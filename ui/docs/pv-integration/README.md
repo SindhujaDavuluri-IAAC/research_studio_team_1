@@ -44,7 +44,7 @@ shows modeled annual energy/source metadata and exports settings/provenance.
 UTC timestamps and minute offsets are retained. Europe/Madrid DST and local
 year-boundary days display their exact source-interval counts, without filling.
 
-See [acquisition/import documentation](../../../pipeline/step_03_pvgis/README.md)
+See [acquisition/import documentation](../../../models/model_01_solar/step_03_pvgis/README.md)
 and the [run manifest](../../../reports/pvgis/A160/hypothetical_acquisition.json).
 Raw responses, settings and normalized CSVs are saved separately under PVGIS
 `hypothetical/` folders. Actual verified generation remains null. Existing importer

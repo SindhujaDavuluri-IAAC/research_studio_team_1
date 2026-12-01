@@ -8,7 +8,7 @@ solar production, demand prediction, energy sharing, impacts, sources/evidence.
 The current implementation is `ui/index.html`, `styles.css`, `integration.css`,
 `profiles.js`, `app.js`, and `assets/neighbourhood.jpg`. Review the fourteen
 desktop/mobile captures in `ui/docs/screenshots/` and the untouched original
-`UI Interface/Roofscapes_UI_Template_Editable_Package/index.html`.
+`ui/design/Roofscapes_UI_Template_Editable_Package/index.html`.
 
 Data come from a read-only API, not design constants. Retain IDs, controls and
 bindings or provide an explicit mapping when refactoring. Existing installed A160

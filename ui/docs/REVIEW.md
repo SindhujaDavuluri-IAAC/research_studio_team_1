@@ -23,7 +23,7 @@ See the implementation report/screenshots for evidence and limitations.
 
 ```powershell
 git diff --stat main..feat/ui-integration-a160
-git diff main..feat/ui-integration-a160 -- ui/data.py ui/server.py ui/app.js tests/test_ui_api.py
+git diff main..feat/ui-integration-a160 -- ui/data.py ui/server.py ui/app.js tests/ui/test_ui_api.py
 ```
 
 The branch/commits are local. No PR was pushed or automatically merged.

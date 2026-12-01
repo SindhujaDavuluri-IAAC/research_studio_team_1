@@ -6,13 +6,13 @@
 not establish an XGBoost gain. The user then selected the office EnergyPlus
 simulation-surrogate route. The V2.2 handover identifies A160 and a mixed-use
 cluster; roof geometry and site assumptions remain unverified. V1 roof-capacity
-code is integrated in `pipeline/step_02_roof_capacity/`. All trained artifacts
+code is integrated in `models/model_01_solar/step_02_roof_capacity/`. All trained artifacts
 belong in `pipeline/models/`. The original staged plan follows below.
 
 **PV integration update, 15 November 2026:** the UI now compares the existing
 image reference against hypothetical roof layouts and reads official hourly
 PVGIS capacity-sensitivity results. Acquisition, cache/provenance, temporal
-normalization and manual fallback are in [step 03](pipeline/step_03_pvgis/README.md).
+normalization and manual fallback are in [step 03](models/model_01_solar/step_03_pvgis/README.md).
 Actual installed specifications/generation remain unknown; sensitivity output is
 separate and sharing-ineligible. The demand surrogate and frozen roof prediction
 remain unchanged.

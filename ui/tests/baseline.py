@@ -4,7 +4,7 @@ from pathlib import Path
 from playwright.sync_api import sync_playwright
 
 ROOT = Path(__file__).resolve().parents[2]
-source = ROOT / 'UI Interface/Roofscapes_UI_Template_Editable_Package/index.html'
+source = ROOT / 'ui/design/Roofscapes_UI_Template_Editable_Package/index.html'
 out = ROOT / 'ui/docs/baseline'
 out.mkdir(parents=True, exist_ok=True)
 with sync_playwright() as p:

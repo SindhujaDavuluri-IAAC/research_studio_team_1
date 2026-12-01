@@ -11,8 +11,8 @@ The handover names a different owner/repository. The actual remote is preserved;
 no remote configuration was changed and no unverified repository was pulled.
 
 The working tree had three untracked user additions: the UI handover, launch
-prompt and `UI Interface/`. Existing tracked files were clean. The approved
-prototype is `UI Interface/Roofscapes_UI_Template_Editable_Package/index.html`;
+prompt and the supplied design folder. Existing tracked files were clean. The approved
+prototype is now `ui/design/Roofscapes_UI_Template_Editable_Package/index.html`;
 it remains unchanged. Its original stylesheet and artwork are reused in `ui/`.
 
 Baseline commands:

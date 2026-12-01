@@ -3,7 +3,7 @@
   'use strict';
   const $ = id => document.getElementById(id);
   const all = selector => [...document.querySelectorAll(selector)];
-  const labels = {overview:'Overview',roof:'Roof intelligence',solar:'Solar production',demand:'Demand prediction',sharing:'Energy sharing',impact:'Impact assessment',evidence:'Sources & evidence'};
+  const labels = {overview:'Overview',property:'Find a property',roof:'Roof intelligence',solar:'Solar production',demand:'Demand prediction',sharing:'Energy sharing',investment:'Investment options',decision:'Your decision',impact:'Impact assessment',evidence:'Sources & evidence'};
   const state = {view:'overview',assessment:'retrospective',roofScenario:'base',hour:12,typology:'office',strategy:'host'};
   let data = null;
   let mapRequest = 0;
@@ -24,6 +24,11 @@
   }
   const fmt = (value,digits=2) => Number.isFinite(value) ? value.toFixed(digits) : 'Unknown';
   function activate(view,focus=true) {
+    if (['solar','impact','evidence'].includes(view)) {
+      const target = view === 'solar' ? 'roof' : 'decision';
+      const details = document.getElementById(view === 'solar' ? 'solar-details' : view === 'impact' ? 'impact-details' : 'source-details');
+      if (details) { activate(target,focus); details.open = true; details.scrollIntoView({block:'start'}); return; }
+    }
     if (!labels[view]) return;
     state.view = view;
     all('.view').forEach(node => node.classList.toggle('active',node.id === `view-${view}`));

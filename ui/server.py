@@ -9,13 +9,18 @@ from .data import RepositoryData
 
 UI = Path(__file__).resolve().parent
 STATIC = {
-    '/': (UI / 'index.html', 'text/html; charset=utf-8'),
-    '/index.html': (UI / 'index.html', 'text/html; charset=utf-8'),
+    '/': (UI / 'focus.html', 'text/html; charset=utf-8'),
+    '/index.html': (UI / 'focus.html', 'text/html; charset=utf-8'),
+    '/research': (UI / 'index.html', 'text/html; charset=utf-8'),
+    '/focus.css': (UI / 'focus.css', 'text/css; charset=utf-8'),
+    '/focus.js': (UI / 'focus.js', 'text/javascript; charset=utf-8'),
     '/app.js': (UI / 'app.js', 'text/javascript; charset=utf-8'),
     '/profiles.js': (UI / 'profiles.js', 'text/javascript; charset=utf-8'),
     '/pv-assessment.js': (UI / 'pv-assessment.js', 'text/javascript; charset=utf-8'),
     '/styles.css': (UI / 'styles.css', 'text/css; charset=utf-8'),
     '/integration.css': (UI / 'integration.css', 'text/css; charset=utf-8'),
+    '/decision.css': (UI / 'decision.css', 'text/css; charset=utf-8'),
+    '/decision.js': (UI / 'decision.js', 'text/javascript; charset=utf-8'),
     '/assets/neighbourhood.jpg': (UI / 'assets/neighbourhood.jpg', 'image/jpeg'),
     '/assets/rooftop-evidence.png': (UI.parent / 'reports/roof_capacity/A160/A160_two_assessments.png', 'image/png'),
 }

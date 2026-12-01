@@ -6,7 +6,7 @@
 count/Wp, tilt/orientation and inverter details unknown. Image identity/coverage
 do not populate those fields. `config/pvgis_hypothetical.json` separately defines
 explicit sensitivity assumptions; automatic `seriescalc` acquisition reuses the
-existing importer and temporal validation. See [step 03](../pipeline/step_03_pvgis/README.md).
+existing importer and temporal validation. See [step 03](../models/model_01_solar/step_03_pvgis/README.md).
 
 Hypothetical normalized series are stored under
 `datasets/processed/pvgis/A160/hypothetical/`, with `data_origin=SIMULATED_PHYSICS`,

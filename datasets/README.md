@@ -3,6 +3,10 @@
 Raw downloads retain the publishers' original formats. These are research inputs,
 not verified case-study measurements. No API keys are used.
 
+Start with `raw/` for direct sources and `synthetic/` for generated or assumed
+data. The [GoiEner-based CEP9 profiles](synthetic/cep9_goiener/README.md) are
+synthetic research scenarios; they are not observed participant demand.
+
 Trained models and fitted baselines belong in `pipeline/models/` relative to the
 project root, separate from this dataset directory. This location supersedes
 the model-output paths in the original handoff document.
@@ -65,3 +69,13 @@ These are mentioned in the handoff but are not a defined bulk CSV download:
 
 No host or participant building is selected by these downloads. `inputs/` and
 `synthetic/` are reserved for later case-study inputs and explicitly assumed schedules.
+# CEP9 demand reference update
+
+For planned Barcelona synthetic-demand work, Daria's cleaned Barcelona file is
+cached under `raw/barcelona_electricity/energy_clean23-25_daria.csv` and the
+GoiEner metadata, verified 2020–2021 imputed archive and extracted hourly CSVs
+are under `raw/goiener/`. These are local-only raw inputs and may be absent from
+a Git checkout. See the [CEP9 and GoiEner review](../reports/BRENO_PIPELINE_CEP9_2026-12.md)
+for source, licence, imputation, timezone and transferability constraints. Neither
+source directly supplies measured hourly demand for the CEP9 participants.
+

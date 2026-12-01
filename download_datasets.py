@@ -42,7 +42,8 @@ def write_json(path, value):
 
 def sources():
     # The original handoff was renamed by the user; the supplement has no source manifest.
-    candidates = [BASE / 'rooftops_repowered_v2_1_context.txt', BASE / 'rooftops_repowered_v2_context.txt']
+    candidates = [BASE / 'docs' / 'archive' / 'rooftops_repowered_v2_1_context.txt',
+                  BASE / 'rooftops_repowered_v2_1_context.txt', BASE / 'rooftops_repowered_v2_context.txt']
     handoff_path = next((p for p in candidates if p.is_file()), None)
     if handoff_path is None:
         raise FileNotFoundError('Original V2/V2.1 handoff with section O source manifest is missing.')

@@ -1,6 +1,47 @@
 # Roofscapes research dashboard
 
-Local read-only integration of the approved seven-view architectural prototype.
+## Main workspace
+
+The main URL now opens a single owner-facing workspace with four independent
+topics: roof potential, energy use, sharing and investment. The A160 footprint,
+hypothetical layouts and scenario values come from the existing read-only API;
+the other topics remain pending until their inputs and models are ready. The
+address field opens an external map search and does not analyse a new roof.
+The original detailed research dashboard remains available at `/research`.
+
+Run the workspace checks with `.\.venv-ui\Scripts\python.exe -m ui.tests.focus_smoke`.
+
+## Decision-support template update
+
+The home view now leads with a six-step owner journey. Research-case details and
+the office-demand model remain available in expandable sections. The demand view
+offers both a host-only path and a sharing path; neither computes a new scenario.
+Solar production is folded into the roof step; community impact and source
+documentation are folded into the final decision step. Home plus the six journey
+steps are the only primary navigation pages.
+The home page includes an interactive day/night illustration and the journey
+progress markers are clickable. The illustration is conceptual, not a PV or
+electricity-demand prediction; animation respects reduced-motion preferences.
+The roof and PVGIS examples continue to refer to A160 and do not describe an
+arbitrary address entered by a visitor. Screenshots from the earlier Stitch
+upload are historical design references, not an automatic sync of this update.
+
+The interface now includes property search, rooftop layouts, generation/demand
+overlap, participant schedules, community sharing, investment alternatives and a
+decision summary. `decision.css` and `decision.js` hold the new visual and
+interaction layer. Existing A160/PVGIS adapters remain intact. Property search
+opens a user-entered address in OpenStreetMap in another tab; it does not yet
+select a parcel or run a rooftop assessment. The internal map graphic is
+illustrative. CEP9 integration, arbitrary-building analysis, matching,
+optimization, investment returns and decision recommendations remain pending.
+Schedule and priority controls are temporary local drafts, not stored results.
+
+Desktop and mobile checks: `.\.venv-ui\Scripts\python.exe -m ui.tests.decision_smoke`.
+The editable local Stitch references are in `ui/stitch/screens/`; see the Stitch
+project link and notes in `ui/design-tools.json`. Browser screenshots are design
+references, not independent evidence of model outputs.
+
+Local read-only decision interface built on the approved architectural prototype.
 No framework, build step, Node runtime, model loading or new runtime dependency.
 
 ## Launch and reload
@@ -102,4 +143,4 @@ rejects explicitly hypothetical/ineligible supply CSVs. No model was retrained.
 
 Automatic acquisition: `python -m pipeline pvgis-acquire`. The UI reads cached
 results; it never calls JRC from browser JavaScript. See
-[acquisition/manual-fallback instructions](../pipeline/step_03_pvgis/README.md).
+[acquisition/manual-fallback instructions](../models/model_01_solar/step_03_pvgis/README.md).
