@@ -6,7 +6,13 @@ Static HTML, CSS and JavaScript; there is no frontend build step.
 - `research.html` — methods and evidence, including the hourly solar-versus-demand comparison and the AI models section before Sources.
 - `ai-models.html` — compatibility redirect to `research.html#ai-models`.
 - `data/` — pipeline-generated website inputs. Regenerate through step 09; do not edit the data by hand.
-- `design/` — Web2 reference, editable template and Stitch screen references.
+- `design/stitch-export/` — current screenshots of the owner and research views, ready for manual Stitch import.
+- `design/export_stitch_previews.py` — regenerates those screenshots from the live pages.
+
+The current website has two functional pages: `index.html` (owner view) and
+`research.html` (research view). `ai-models.html` is a small compatibility
+redirect into the AI models section of Research. Older standalone UI prototypes
+have been removed so they cannot be mistaken for active website pages.
 
 From the project root, run:
 
