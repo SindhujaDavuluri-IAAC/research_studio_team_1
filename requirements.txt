@@ -1,0 +1,28 @@
+﻿# Core pipeline: geospatial processing, PV calculations, weather/API access and data handling.
+requests>=2.32,<3
+numpy>=2.2,<3
+pandas>=2.2,<4
+scipy>=1.13,<2
+shapely>=2.0,<3
+pyproj>=3.6,<4
+laspy[lazrs]>=2.5,<3
+Pillow>=10,<13
+
+# Demand and price model evaluation; joblib loads/saves fitted scikit-learn artifacts.
+scikit-learn>=1.6,<2
+joblib>=1.4,<2
+
+# Development and model checks.
+pytest>=8,<9
+
+# Optional browser-based website smoke tests; these use an installed Google Chrome.
+playwright>=1.50,<2
+
+# Optional gradient-boosted demand experiments; the simple profile average remains the baseline.
+xgboost>=3,<4
+
+# Optional GoiEner archive reader, only needed if the private source archive is supplied separately.
+zstandard>=0.22,<1
+
+# Optional chart generation for research reports.
+matplotlib>=3.9,<4

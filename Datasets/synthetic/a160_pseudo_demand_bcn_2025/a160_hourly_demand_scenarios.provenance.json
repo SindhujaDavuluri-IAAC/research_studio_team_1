@@ -1,0 +1,121 @@
+{
+  "description": "Barcelona-fitted GoiEner hourly profiles (step05 barcelona_pseudo_demand.py) x sourced yearly kWh; synthetic, not site measurements",
+  "profiles": "examples/pseudo_demand_bcn_2025/profiles_per_1kwh_year.csv",
+  "data_origin": "SYNTHETIC_GOIENER_BCN2025_FIT",
+  "method": "profiles_per_1kwh_year.csv: 463 GoiEner meters (imp-post, Jun 2021-Jun 2022) moved onto the 2025 calendar and fitted per day and 6-hour band to Open Data BCN 2025 (homes / non-homes). Hourly kWh = profile x yearly kWh. Nominal local clock converted to UTC: the missing spring 02:00 is added to 03:00, the doubled autumn 02:00 is split in half.",
+  "calendar": "2025, timestamp_utc = hour start in UTC; December 2025 filled from December 2024 (Open Data BCN ends 30 Nov)",
+  "energy_sharing_eligible": true,
+  "hypothetical": true,
+  "training_eligible": false,
+  "annual_assumptions": [
+    {
+      "building_id": "A160",
+      "scenario": "low",
+      "annual_electricity_target_kwh": 521650.106157,
+      "kwh_in_file": 521650.3,
+      "profile_type": "office",
+      "benchmark_source_urls": "https://www.gencat.cat/mediamb/declaracions_ambientals/ES-CAT-000320.pdf",
+      "derivation_note": "yearly kWh from Sindhuja's rooftops_repowered_v2 datasets/synthetic/a160_goiener/provenance.json (R13): 2024 measured office electricity of another organisation per floor area, transferred to A160; ASSUMPTION"
+    },
+    {
+      "building_id": "A160",
+      "scenario": "base",
+      "annual_electricity_target_kwh": 865278.980892,
+      "kwh_in_file": 865279.3,
+      "profile_type": "office",
+      "benchmark_source_urls": "https://www.gencat.cat/mediamb/declaracions_ambientals/ES-CAT-000320.pdf",
+      "derivation_note": "yearly kWh from Sindhuja's rooftops_repowered_v2 datasets/synthetic/a160_goiener/provenance.json (R13): 2022 measured office electricity of another organisation, higher-intensity benchmark; ASSUMPTION, not typical A160"
+    },
+    {
+      "building_id": "A160",
+      "scenario": "high",
+      "annual_electricity_target_kwh": 1395900.0,
+      "kwh_in_file": 1395900.5,
+      "profile_type": "office",
+      "benchmark_source_urls": "https://www.sciencedirect.com/science/article/pii/S0378778823004310",
+      "derivation_note": "yearly kWh from Sindhuja's rooftops_repowered_v2 datasets/synthetic/a160_goiener/provenance.json (R14): fully-electric office benchmark, cross-regional study, not Spanish site data; ASSUMPTION"
+    },
+    {
+      "building_id": "ITAEB",
+      "scenario": "low",
+      "annual_electricity_target_kwh": 29310.0,
+      "kwh_in_file": 29310.0,
+      "profile_type": "education",
+      "benchmark_source_urls": "https://icaen.gencat.cat/web/.content/10_ICAEN/17_publicacions_informes/04_coleccio_QuadernPractic/quadern_practic/arxius/Exemple_6_QP7.pdf",
+      "derivation_note": "yearly kWh from Sindhuja's rooftops_repowered_v2 datasets/synthetic/a160_goiener/provenance.json (R15): measured/audited school electricity reference; vocational equipment may differ; ASSUMPTION"
+    },
+    {
+      "building_id": "ITAEB",
+      "scenario": "base",
+      "annual_electricity_target_kwh": 101725.0,
+      "kwh_in_file": 101725.0,
+      "profile_type": "education",
+      "benchmark_source_urls": "https://icaen.gencat.cat/web/.content/10_ICAEN/17_publicacions_informes/04_coleccio_QuadernPractic/quadern_practic/arxius/Exemple_6_QP7.pdf",
+      "derivation_note": "yearly kWh from Sindhuja's rooftops_repowered_v2 datasets/synthetic/a160_goiener/provenance.json (R15): same reference; ASSUMPTION"
+    },
+    {
+      "building_id": "ITAEB",
+      "scenario": "high",
+      "annual_electricity_target_kwh": 177940.0,
+      "kwh_in_file": 177940.0,
+      "profile_type": "education",
+      "benchmark_source_urls": "https://icaen.gencat.cat/web/.content/10_ICAEN/17_publicacions_informes/04_coleccio_QuadernPractic/quadern_practic/arxius/Exemple_6_QP7.pdf",
+      "derivation_note": "yearly kWh from Sindhuja's rooftops_repowered_v2 datasets/synthetic/a160_goiener/provenance.json (R15): same reference; ASSUMPTION"
+    },
+    {
+      "building_id": "CDG95_97",
+      "scenario": "low",
+      "annual_electricity_target_kwh": 34974.0,
+      "kwh_in_file": 34974.0,
+      "profile_type": "household",
+      "benchmark_source_urls": "https://www.idae.es/sites/default/files/estudios_informes_y_estadisticas/20250911_Estudio_CONSUMO_y_GASTO_ENERGETICO_HOGARES_espanoles.pdf",
+      "derivation_note": "yearly kWh from Sindhuja's rooftops_repowered_v2 datasets/synthetic/a160_goiener/provenance.json (R16): 18 dwellings (10 x 1-bed + 8 x 2-bed), non-thermal household electricity only; ASSUMPTION"
+    },
+    {
+      "building_id": "CDG95_97",
+      "scenario": "base",
+      "annual_electricity_target_kwh": 41550.0,
+      "kwh_in_file": 41550.0,
+      "profile_type": "household",
+      "benchmark_source_urls": "https://www.idae.es/sites/default/files/estudios_informes_y_estadisticas/20250911_Estudio_CONSUMO_y_GASTO_ENERGETICO_HOGARES_espanoles.pdf",
+      "derivation_note": "yearly kWh from Sindhuja's rooftops_repowered_v2 datasets/synthetic/a160_goiener/provenance.json (R16): same; ASSUMPTION"
+    },
+    {
+      "building_id": "CDG95_97",
+      "scenario": "high",
+      "annual_electricity_target_kwh": 53674.0,
+      "kwh_in_file": 53674.0,
+      "profile_type": "household",
+      "benchmark_source_urls": "https://www.idae.es/sites/default/files/estudios_informes_y_estadisticas/20250911_Estudio_CONSUMO_y_GASTO_ENERGETICO_HOGARES_espanoles.pdf",
+      "derivation_note": "yearly kWh from Sindhuja's rooftops_repowered_v2 datasets/synthetic/a160_goiener/provenance.json (R16): same; ASSUMPTION"
+    },
+    {
+      "building_id": "NH_POBLENOU",
+      "scenario": "low",
+      "annual_electricity_target_kwh": 642412.847525,
+      "kwh_in_file": 642412.9,
+      "profile_type": "hospitality",
+      "benchmark_source_urls": "https://grow-smarter.eu/fileadmin/editor-upload/Reports/GrowSmarter_Validation.pdf | https://www.britishchamberspain.com/h10-hotels-opens-the-h10-madison-in-barcelona-a-majestic-hotel-next-to-the-cathedral.html",
+      "derivation_note": "yearly kWh from Sindhuja's rooftops_repowered_v2 datasets/synthetic/a160_goiener/provenance.json (R17|R18): 20% below base; ASSUMPTION"
+    },
+    {
+      "building_id": "NH_POBLENOU",
+      "scenario": "base",
+      "annual_electricity_target_kwh": 803016.059406,
+      "kwh_in_file": 803016.2,
+      "profile_type": "hospitality",
+      "benchmark_source_urls": "https://grow-smarter.eu/fileadmin/editor-upload/Reports/GrowSmarter_Validation.pdf | https://www.britishchamberspain.com/h10-hotels-opens-the-h10-madison-in-barcelona-a-majestic-hotel-next-to-the-cathedral.html",
+      "derivation_note": "yearly kWh from Sindhuja's rooftops_repowered_v2 datasets/synthetic/a160_goiener/provenance.json (R17|R18): post-retrofit kWh per available room of ANOTHER Barcelona 4-star hotel x 129 rooms; ASSUMPTION for NH"
+    },
+    {
+      "building_id": "NH_POBLENOU",
+      "scenario": "high",
+      "annual_electricity_target_kwh": 1123422.683168,
+      "kwh_in_file": 1123422.8,
+      "profile_type": "hospitality",
+      "benchmark_source_urls": "https://grow-smarter.eu/fileadmin/editor-upload/Reports/GrowSmarter_Validation.pdf | https://www.britishchamberspain.com/h10-hotels-opens-the-h10-madison-in-barcelona-a-majestic-hotel-next-to-the-cathedral.html",
+      "derivation_note": "yearly kWh from Sindhuja's rooftops_repowered_v2 datasets/synthetic/a160_goiener/provenance.json (R17|R18): pre-retrofit baseline of that hotel; ASSUMPTION"
+    }
+  ],
+  "rows": 105120
+}

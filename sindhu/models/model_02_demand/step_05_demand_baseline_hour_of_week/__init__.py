@@ -1,1 +1,0 @@
-"""Hour-of-week baseline."""

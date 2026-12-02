@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#102e2a"><title>Roofscapes | Explore your roof</title>
+  <!-- Layout, look and owner journey follow Sindhuja Davuluri's "web2" interface
+       (https://github.com/SindhujaDavuluri-IAAC/rooftops_repowered_v2, ui/web2). Data: the Breno pipeline. -->
+  <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=DM+Serif+Display:ital@0;1&display=swap">
+  <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.10.0/dist/maplibre-gl.css">
+  <link rel="stylesheet" href="owner.css">
+  <script id="maplibre-script" async src="https://unpkg.com/maplibre-gl@5.10.0/dist/maplibre-gl.js"></script>
+  <script defer src="owner.js"></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="topbar">
+    <a class="brand" href="./" aria-label="Roofscapes home"><span class="brand-mark">R<span>·</span></span><span>ROOFSCAPES<small>(RE)POWERED</small></span></a>
+    <span class="brand-divider"></span><span class="header-copy">A clearer way to explore solar.</span>
+    <div class="top-right"><span class="project-label">BARCELONA RESEARCH PROJECT</span><a href="research.html">Research view <span aria-hidden="true">↗</span></a></div>
+  </header>
+  <main id="main" class="workspace">
+    <section class="map-stage" aria-label="Barcelona map">
+      <div id="map" class="map" aria-label="Interactive map of Barcelona"></div>
+      <div id="map-fallback" class="map-fallback" hidden><span>The map is unavailable. You can still explore the studied buildings on the right.</span></div>
+      <div class="map-tint" aria-hidden="true"></div>
+      <div class="map-caption"><span class="location-dot"></span> BARCELONA <span class="caption-sep">/</span> <span id="map-caption">EXPLORE THE CITY</span></div>
+      <div id="map-legend" class="map-legend" hidden>
+        <span><i style="background:#f08a24"></i>Panel half facing the sunnier side</span>
+        <span><i style="background:#f6c344"></i>Panel half facing the other way</span>
+        <span id="legend-real"><i class="line"></i>Real panel blocks (photo count)</span>
+        <span><i class="outline"></i>Building outline</span>
+      </div>
+      <div class="map-bottom"><span>DRAG TO EXPLORE · SCROLL TO ZOOM</span><span>Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap contributors</a> · <a href="https://openfreemap.org/" target="_blank" rel="noopener noreferrer">OpenFreeMap</a> · Roof study: ICGC LiDAR, PVGIS</span></div>
+      <button id="recenter" class="map-control" type="button" title="Return to the selection" aria-label="Return to the selection">⌖</button>
+    </section>
+
+    <section class="panel" aria-live="polite">
+      <div class="panel-inner">
+        <div class="overline"><span class="overline-line"></span> ROOFS, REIMAGINED</div>
+
+        <div id="welcome">
+          <h1>What could your<br><em>roof make possible?</em></h1>
+          <p class="lead">Explore how much solar fits on a roof, who nearby could use it, and what it is worth over 25 years.</p>
+          <div class="search-box"><label for="building-search">START WITH A BUILDING</label>
+            <div class="search-input"><span aria-hidden="true">⌕</span><input id="building-search" type="search" placeholder="Search a name or address" autocomplete="off"><span class="search-hint">BCN</span></div>
+            <div class="search-results"><div class="results-label">STUDIED ROOFS &amp; SCREENING CANDIDATES</div>
+              <div id="building-list" class="neighbour-list"></div>
+              <p id="no-results" hidden>No studied building matches yet. More Barcelona roofs can be added with the pipeline.</p>
+            </div>
+          </div>
+          <p class="search-note">A160 and CEP9 have roof studies. Other offices are screening candidates; selecting one does not run an assessment.</p>
+          <div class="welcome-footer"><span class="mini-sun">✳</span><span>A little more insight.<br><strong>A brighter decision.</strong></span></div>
+        </div>
+
+        <div id="study" hidden>
+          <button class="back" id="change-building" type="button">‹ &nbsp; Change building</button>
+          <div class="case-header"><div><div class="case-kicker">YOUR SELECTED BUILDING</div><h1 id="case-name">—<span class="heading-dot">.</span></h1><p id="case-address"></p><span class="kind" id="case-kind"></span></div><div class="case-icon" aria-hidden="true">⌂</div></div>
+          <div class="tabs" role="tablist" aria-label="Explore this building">
+            <button type="button" id="tab-roof" role="tab" aria-selected="true" aria-controls="view-roof" data-view="roof">Roof potential</button>
+            <button type="button" id="tab-sharing" role="tab" aria-selected="false" aria-controls="view-sharing" data-view="sharing" tabindex="-1">Sharing</button>
+            <button type="button" id="tab-investment" role="tab" aria-selected="false" aria-controls="view-investment" data-view="investment" tabindex="-1">Investment</button>
+          </div>
+
+          <section id="view-roof" role="tabpanel" aria-labelledby="tab-roof" class="topic">
+            <div class="topic-header"><div><span class="tag">ROOFTOP STUDY</span><h2>How much solar<br>fits on this roof?</h2></div><div class="sun-mark" aria-hidden="true">✳</div></div>
+            <div id="roof-pending" hidden><p class="topic-copy">This office is on the team's screening list. Its rooftop assessment has not been run yet.</p><div class="pending-card"><span class="pending-icon">◷</span><div><strong>Roof potential is not yet available</strong><p id="candidate-scale"></p><p id="candidate-priority"></p></div></div><p class="smallprint" id="candidate-location"></p><p class="smallprint">Building size and team priority are screening information, not a PV capacity estimate.</p><a id="candidate-source" class="candidate-source" target="_blank" rel="noopener noreferrer" hidden>View building source</a></div>
+            <div id="roof-ready">
+            <p class="topic-copy">Tidy blocks of East-West panel pairs, laid on the flat roof read from ICGC LiDAR. Pick a layout and a panel size; the map shows every panel.</p>
+            <div class="controls">
+              <div class="control"><span>LAYOUT</span><div class="seg" role="group" aria-label="Layout" id="seg-option">
+                <button type="button" data-option="neat" aria-pressed="true">Neat blocks</button><button type="button" data-option="max" aria-pressed="false">Fill the roof</button></div></div>
+              <div class="control"><span>PANEL</span><div class="seg" role="group" aria-label="Panel" id="seg-wp">
+                <button type="button" data-wp="540" aria-pressed="true">540 W</button><button type="button" data-wp="420" aria-pressed="false">420 W</button></div></div>
+            </div>
+            <div class="metric-card"><div><span class="metric-label" id="metric-label">PEAK POWER</span><div class="metric"><strong id="kwp">—</strong><span>kWp</span></div><span class="metric-foot" id="kwp-foot">Loading the rooftop study</span></div><div class="metric-symbol" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
+            <div class="facts"><div><span>Solar a year</span><strong id="f-kwh">—</strong></div><div><span>Per kWp</span><strong id="f-kwhkwp">—</strong></div><div><span>Blocks</span><strong id="f-blocks">—</strong></div></div>
+            <div class="months" id="months" aria-label="Solar by month"></div>
+            <div class="months-axis" aria-hidden="true"><span>J</span><span>F</span><span>M</span><span>A</span><span>M</span><span>J</span><span>J</span><span>A</span><span>S</span><span>O</span><span>N</span><span>D</span></div>
+            <div id="real-box" hidden>
+              <label class="real-toggle"><input type="checkbox" id="show-real" checked> Show the real plant on the map</label>
+              <div class="compare-real"><table><thead><tr><th></th><th>PANELS</th><th>kWp</th><th>kWh A YEAR</th></tr></thead><tbody id="real-table"></tbody></table></div>
+            </div>
+            <p class="hypo-note" id="roof-hypo" hidden></p>
+            <p class="smallprint" id="roof-note"></p>
+            <details class="details"><summary>How was this layout made?</summary><p id="roof-rule"></p><p>Panels are 10° East-West pairs, back to back, 0.40 m between pairs, on one shared grid along the building's long axis. Sunlight comes from a PVGIS typical year with shade from the LiDAR surface. Structural, electrical and access checks are still needed.</p><a href="research.html#roof">See every step in the research view</a></details>
+            </div>
+          </section>
+
+          <section id="view-sharing" role="tabpanel" aria-labelledby="tab-sharing" class="topic" hidden>
+            <div class="topic-header"><div><span class="tag">SHARING POSSIBILITIES</span><h2>Good energy<br>can go further.</h2></div><div class="sun-mark" aria-hidden="true">◎</div></div>
+            <div id="sharing-full" hidden>
+              <p class="topic-copy" id="sharing-copy"></p>
+              <div class="controls" id="scen-box-s" hidden><div class="control"><span>DEMAND SCENARIO</span><div class="seg" role="group" aria-label="Demand scenario" data-scen-seg></div></div></div>
+              <p class="hypo-note" id="s-hypo" hidden></p>
+              <div class="metric-card"><div><span class="metric-label">SOLAR USED NEARBY · WITH NEIGHBOURS</span><div class="metric"><strong id="s-used">—</strong><span>%</span></div><span class="metric-foot" id="s-foot"></span></div><div class="metric-symbol" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
+              <div class="facts"><div><span>Used by the host alone</span><strong id="s-host">—</strong></div><div><span>Spare solar a year</span><strong id="s-spare">—</strong></div><div><span>Spare at weekends</span><strong id="s-weekend">—</strong></div></div>
+              <div class="neighbour-heading"><span id="s-case">THE COMMUNITY</span><strong>Who shares the solar</strong><p id="s-members-note"></p></div>
+              <div id="member-list" class="neighbour-list"></div>
+              <p class="smallprint" id="s-small"></p>
+            </div>
+            <div id="sharing-pending" hidden>
+              <p class="topic-copy">Could solar this building does not use help nearby buildings? That needs the building's own demand and its neighbours'.</p>
+              <div id="cand-box" hidden>
+                <div class="neighbour-heading"><span id="cand-case">THE CASE STUDY</span><strong>Proposed neighbours</strong><p id="cand-note"></p></div>
+                <div id="cand-list" class="neighbour-list"></div>
+              </div>
+              <div class="pending-card"><span class="pending-icon">◷</span><div><strong>Sharing analysis is in progress</strong><p>Results will appear once demand, eligibility and agreed shares have been reviewed for this building.</p></div></div>
+              <details class="details" id="cand-model" hidden><summary>Can our demand model predict these buildings?</summary><div id="cand-fit"></div></details>
+              <p class="smallprint" id="cand-small" hidden>These are research candidates, not confirmed participants. Eligibility, consent and sharing terms still need to be verified.</p>
+            </div>
+          </section>
+
+          <section id="view-investment" role="tabpanel" aria-labelledby="tab-investment" class="topic" hidden>
+            <div class="topic-header"><div><span class="tag">YOUR DECISION</span><h2>Make the next<br>move with clarity.</h2></div><div class="sun-mark" aria-hidden="true">◌</div></div>
+            <div id="invest-full" hidden>
+              <p class="topic-copy">The owner's money over 25 years for each way of using the solar, discounted at <span id="i-rate">5%</span> a year.</p>
+              <div class="controls"><div class="control"><span>HOW THE NEIGHBOURS ARE LINKED</span><div class="seg" role="group" aria-label="Connection" id="seg-conn"></div></div><div class="control" id="scen-box-i" hidden><span>DEMAND SCENARIO</span><div class="seg" role="group" aria-label="Demand scenario" data-scen-seg></div></div></div>
+              <p class="hypo-note" id="i-hypo" hidden></p>
+              <div class="metric-card"><div><span class="metric-label" id="i-label">RECOMMENDED</span><div class="metric"><strong id="i-npv">—</strong><span>€ over 25 years</span></div><span class="metric-foot" id="i-foot"></span></div><div class="metric-symbol" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
+              <div class="comparison" id="options"></div>
+              <details class="details"><summary>Why this recommendation?</summary><p id="i-why"></p><p id="i-capex"></p><a href="research.html#roi">Open the 25-year return in the research view</a></details>
+              <p class="smallprint" id="i-small"></p>
+            </div>
+            <div id="invest-pending" hidden>
+              <p class="topic-copy">A clear comparison of costs, savings and sharing options will live here.</p>
+              <div class="comparison"><div><span>01</span><div><strong>Use your solar</strong><small>Needs the building's own demand</small></div><b>Pending</b></div><div><span>02</span><div><strong>Share with neighbours</strong><small>Needs the sharing study</small></div><b>Pending</b></div><div><span>03</span><div><strong>Add a battery</strong><small>Needs the hourly balance</small></div><b>Pending</b></div></div>
+              <div class="pending-card"><span class="pending-icon">◷</span><div><strong>Investment not worked out for this building yet</strong><p>Energy, costs and sharing terms need to be reviewed before a comparison can be shown.</p></div></div>
+            </div>
+          </section>
+        </div>
+      </div>
+      <footer class="panel-footer"><span>AN IAAC RESEARCH PROJECT</span><span>PROTOTYPE · NOT AN INSTALLATION DESIGN</span></footer>
+    </section>
+  </main>
+</body>
+</html>

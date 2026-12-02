@@ -1,0 +1,2710 @@
+{
+  "case_id": "a160_repeated_year_integration_demo",
+  "research_only": true,
+  "hypothetical": true,
+  "energy_sharing_eligible": false,
+  "not_a_recommendation": true,
+  "evaluation_relationship": "Exact 365-day replay of planning solar and synthetic demand. Integration test only; evaluation is not independent.",
+  "price_source": "2025 saved price profile replayed onto the shifted evaluation hours; not later-year prices.",
+  "assumed_capacity_kwp": 200.88,
+  "assumed_guest_discount": 0.1,
+  "assumed_guest_member_counts": {
+    "NH_POBLENOU": 1,
+    "ITAEB": 1,
+    "CDG95_97": 18
+  },
+  "price_csv": "data\\research\\a160_2025_replay\\repeated_year_demo\\repeated_prices.csv",
+  "cost_csv": "step08_compare_investment\\costs.csv",
+  "planning_source": {
+    "solar_csv": "data\\research\\a160_2025_replay\\hypothetical_solar_2025_replay.csv",
+    "solar_source": "Hypothetical A160 2023 modelled weather replayed to 2025.",
+    "solar_time_convention": "sample_in_containing_utc_hour",
+    "solar_naive_timestamps_are_utc": true,
+    "demand_csv": "examples\\pseudo_demand_bcn_2025\\a160_hourly_demand_scenarios.csv",
+    "demand_source": "Synthetic GoiEner / Barcelona-fitted 2025 profiles."
+  },
+  "evaluation_source": {
+    "solar_csv": "data\\research\\a160_2025_replay\\repeated_year_demo\\repeated_solar.csv",
+    "solar_source": "Exact 365-day shift of planning solar; not later-year weather.",
+    "solar_time_convention": "sample_in_containing_utc_hour",
+    "demand_csv": "data\\research\\a160_2025_replay\\repeated_year_demo\\repeated_demand.csv",
+    "demand_source": "Exact 365-day shift of planning profiles; not later-year consumption."
+  },
+  "input_sha256": {
+    "case": "9a1172b3d244e333671fc55baf9b5df53b3479fe873e0eecf339a294a6768f91",
+    "prices": "3183c6f009e527f70e4200d3c8f69a4a507290a99fbf2ad13084fa32d3ca2bad",
+    "costs": "e41276fefc43e5ae684e6bde6d2ddb2e4f191b83d3a317f6324359feec683d5f",
+    "planning_solar_csv": "fd68f937350a6b00da855be56a302943ca3e277e322ac5fb70d762e3718eedc6",
+    "planning_demand_csv": "4b6e0298024f265d213220d4a5e2f06da0423f4fc60880de270857469d467ca7",
+    "planning_demand_provenance": "117683a7d061a4c3add2e994f43bf072ee19408348adc772caf93c81fd0727cc",
+    "evaluation_solar_csv": "ece9e340a640bcb4953571e1ff2b539bbb9c00630c8ac30ff493414b99b07e75",
+    "evaluation_demand_csv": "bbac5e5dae895e61c89a43d3845187dfe3eff2b31a6bdab28565ae938b075462"
+  },
+  "cost_assumptions": {
+    "panel_capex_eur_per_kwp": {
+      "value": 1061.0,
+      "unit": "EUR/kWp",
+      "low": 730.0,
+      "high": 1400.0,
+      "source": "Marblanc Solar 2025 (central); APPA 2024 p.13 (low); high = ASSUMPTION",
+      "status": "sourced"
+    },
+    "panel_om_eur_per_kwp_yr": {
+      "value": 15.0,
+      "unit": "EUR/kWp/yr",
+      "low": null,
+      "high": null,
+      "source": "close to NREL ATB 2024",
+      "status": "ASSUMPTION"
+    },
+    "panel_degradation_per_yr": {
+      "value": 0.005,
+      "unit": "fraction",
+      "low": 0.004,
+      "high": 0.007,
+      "source": "typical datasheet warranty",
+      "status": "ASSUMPTION"
+    },
+    "inverter_replacement_eur_per_kwp": {
+      "value": 100.0,
+      "unit": "EUR/kWp",
+      "low": null,
+      "high": null,
+      "source": "once, in year 13",
+      "status": "ASSUMPTION"
+    },
+    "inverter_replacement_year": {
+      "value": 13.0,
+      "unit": "year",
+      "low": null,
+      "high": null,
+      "source": "",
+      "status": "ASSUMPTION"
+    },
+    "grid_compensation_eur_per_kwh": {
+      "value": 0.06,
+      "unit": "EUR/kWh",
+      "low": 0.04,
+      "high": 0.1,
+      "source": "Selectra 'Compensaci\u00f3n de excedentes' updated 9 Feb 2026; Endesa Solar Plus 0.06; read 26 Nov 2026",
+      "status": "sourced"
+    },
+    "simplified_compensation_max_kw": {
+      "value": 100.0,
+      "unit": "kW",
+      "low": null,
+      "high": null,
+      "source": "Over 100 kW you must register as a producer and sell at market (OMIE). Selectra, Endesa",
+      "status": "sourced"
+    },
+    "cable_buried_eur_per_m": {
+      "value": 24.46,
+      "unit": "EUR/m",
+      "low": null,
+      "high": null,
+      "source": "CYPE Generador de Precios IEL010: RZ1-K 5G10 mm2 in 75 mm tube, excavation and main backfill NOT included; read 26 Nov 2026",
+      "status": "sourced"
+    },
+    "trench_and_repave_eur_per_m": {
+      "value": 150.0,
+      "unit": "EUR/m",
+      "low": 100.0,
+      "high": 200.0,
+      "source": "city street excavation + repaving",
+      "status": "ASSUMPTION"
+    },
+    "guest_connection_kit_eur": {
+      "value": 1500.0,
+      "unit": "EUR/guest building",
+      "low": null,
+      "high": null,
+      "source": "protection, switchgear, meter; one per guest building (a block of homes = 1)",
+      "status": "ASSUMPTION"
+    },
+    "legal_net_meter_eur": {
+      "value": 500.0,
+      "unit": "EUR",
+      "low": null,
+      "high": null,
+      "source": "net generation meter required (IDAE Gu\u00eda Autoconsumo Colectivo v2.1, Jul 2024, s3.1); price not published",
+      "status": "ASSUMPTION"
+    },
+    "legal_manager_eur_per_member_yr": {
+      "value": 25.0,
+      "unit": "EUR/member/yr",
+      "low": 0.0,
+      "high": 50.0,
+      "source": "gestor de autoconsumo fee; no figure found. CEP9 pays 0 (Barcelona Energy Agency prepares the coefficient file; CEP9, email from C\u00e9sar Ochoa, 27 Nov 2026): use --manager-fee-eur-per-member 0",
+      "status": "ASSUMPTION"
+    },
+    "battery_installed_eur_per_kwh": {
+      "value": 590.0,
+      "unit": "EUR/kWh",
+      "low": 460.0,
+      "high": 720.0,
+      "source": "pvb.com C&I BESS Europe, updated Jun 2026: ~241 kWh system 460-720 EUR/kWh installed (vendor blog); read 26 Nov 2026",
+      "status": "sourced"
+    },
+    "battery_om_share_of_capex_yr": {
+      "value": 0.025,
+      "unit": "fraction",
+      "low": null,
+      "high": null,
+      "source": "NREL ATB 2024 (already in battery_types.py)",
+      "status": "sourced"
+    },
+    "analysis_years": {
+      "value": 25.0,
+      "unit": "years",
+      "low": null,
+      "high": null,
+      "source": "typical panel warranty",
+      "status": "ASSUMPTION"
+    },
+    "discount_rate": {
+      "value": 0.05,
+      "unit": "fraction",
+      "low": 0.03,
+      "high": 0.08,
+      "source": "",
+      "status": "ASSUMPTION"
+    },
+    "price_escalation_per_yr": {
+      "value": 0.0,
+      "unit": "fraction",
+      "low": -0.02,
+      "high": 0.02,
+      "source": "",
+      "status": "ASSUMPTION"
+    }
+  },
+  "limitations": [
+    "Synthetic research only. Replayed profiles are not independent validation.",
+    "Fixed shares selected on planning solar use, without financial, legal or consent checks.",
+    "If solar uses samples within an hour, pairing to the containing demand hour is approximate.",
+    "Finance repeats evaluation-year cash flows under cost-book assumptions; one cost varies at a time; no battery.",
+    "The assumed commercial tariff, participant counts and grid compensation require review."
+  ],
+  "results": [
+    {
+      "scenario": "low",
+      "participants": [
+        "A160",
+        "NH_POBLENOU",
+        "CDG95_97"
+      ],
+      "groups_compared": 8,
+      "frozen_energy_replay": {
+        "research_only": true,
+        "not_a_recommendation": true,
+        "plan_period_utc": [
+          "2024-12-31T23:00:00+00:00",
+          "2025-12-31T22:00:00+00:00"
+        ],
+        "evaluation_period_utc": [
+          "2025-12-31T23:00:00+00:00",
+          "2026-12-31T22:00:00+00:00"
+        ],
+        "frozen_coefficients": {
+          "A160": 0.4675198489141389,
+          "NH_POBLENOU": 0.4844111377404685,
+          "CDG95_97": 0.04806901334539268
+        },
+        "host_only": {
+          "generated_kwh": 233865.12639999998,
+          "used_kwh": 186842.25170000002,
+          "excess_kwh": 47022.87470000001,
+          "participants": {
+            "A160": {
+              "coefficient": 1.0,
+              "used_kwh": 186842.2517,
+              "excess_kwh": 47022.8747
+            },
+            "NH_POBLENOU": {
+              "coefficient": 0.0,
+              "used_kwh": 0.0,
+              "excess_kwh": 0.0
+            },
+            "CDG95_97": {
+              "coefficient": 0.0,
+              "used_kwh": 0.0,
+              "excess_kwh": 0.0
+            }
+          }
+        },
+        "fixed_share": {
+          "generated_kwh": 233865.12639999998,
+          "used_kwh": 229433.3605389083,
+          "excess_kwh": 4431.765861091714,
+          "participants": {
+            "A160": {
+              "coefficient": 0.4675198489141389,
+              "used_kwh": 107552.83198216787,
+              "excess_kwh": 1783.7565786461141
+            },
+            "NH_POBLENOU": {
+              "coefficient": 0.4844111377404685,
+              "used_kwh": 111454.966326288,
+              "excess_kwh": 1831.9056309544792
+            },
+            "CDG95_97": {
+              "coefficient": 0.04806901334539268,
+              "used_kwh": 10425.562230452426,
+              "excess_kwh": 816.1036514911209
+            }
+          }
+        },
+        "change_in_used_kwh": 42591.10883890829,
+        "note": "Frozen fixed shares are a hypothetical allocation; independent local validation and eligibility checks are required."
+      },
+      "finance": {
+        "research_only": true,
+        "not_a_recommendation": true,
+        "energy_sharing_eligible": false,
+        "assumptions": [
+          "Full-year inputs and frozen coefficients supplied by caller.",
+          "Fixed shares applied to all generation; host is participant zero.",
+          "Guest excess is not credited to the host.",
+          "Legal-route connection costs and PVPC tariff are assumptions requiring site review.",
+          "No battery; no independent legal, tariff or site validation."
+        ],
+        "options": {
+          "no_investment_npv_eur": 0.0,
+          "host_only": {
+            "energy": {
+              "generation_kwh": 233865.12639999998,
+              "host_used_kwh": 186842.2517,
+              "guest_used_kwh": 0.0,
+              "host_excess_kwh": 47022.8747,
+              "guest_excess_kwh": 0.0
+            },
+            "finance": {
+              "option": "host_only",
+              "npv_eur": 27115.334734100492,
+              "roi_lifetime": 0.9638894192766438,
+              "simple_payback_y": 11.332846886471433,
+              "discounted_payback_y": 20,
+              "lifetime_cash_in_eur": 513988.97904349404,
+              "lifetime_cash_out_eur": 95418.0,
+              "capex_eur": 213133.68,
+              "capex_parts": {
+                "panels_eur": 213133.68,
+                "option_eur": 0.0
+              },
+              "year1": {
+                "own_use_eur": 21043.067506061,
+                "guest_sales_eur": 0.0,
+                "grid_income_eur": 776.852653057,
+                "upkeep_eur": 3013.2
+              },
+              "grid": {
+                "rule": "market (OMIE), no cap",
+                "income_eur": 776.852653057,
+                "uncapped_eur": 776.852653057,
+                "lost_to_cap_eur": 0.0,
+                "by_month_eur": [
+                  30.05,
+                  20.06,
+                  99.83,
+                  3.27,
+                  -33.1,
+                  144.26,
+                  227.44,
+                  214.02,
+                  32.36,
+                  10.59,
+                  17.64,
+                  10.46
+                ],
+                "exported_kwh": 47022.87469999999
+              },
+              "money_breakdown": {
+                "own_use_eur": 495689.47569516744,
+                "guest_sales_eur": 0.0,
+                "grid_income_eur": 18299.503348326514,
+                "upkeep_eur": -75330.0,
+                "replacements_eur": -20088.0,
+                "capex_eur": -213133.68
+              },
+              "cash_in": [
+                21819.920159118003,
+                21710.82055832241,
+                21602.2664555308,
+                21494.255123253148,
+                21386.783847636878,
+                21279.849928398697,
+                21173.450678756704,
+                21067.58342536292,
+                20962.245508236105,
+                20857.43428069492,
+                20753.14710929145,
+                20649.38137374499,
+                20546.134466876265,
+                20443.403794541886,
+                20341.186775569175,
+                20239.48084169133,
+                20138.28343748287,
+                20037.59202029546,
+                19937.40406019398,
+                19837.71703989301,
+                19738.528454693547,
+                19639.83581242008,
+                19541.63663335798,
+                19443.928450191186,
+                19346.70880794023
+              ],
+              "cash_out": [
+                3013.2,
+                3013.2,
+                3013.2,
+                3013.2,
+                3013.2,
+                3013.2,
+                3013.2,
+                3013.2,
+                3013.2,
+                3013.2,
+                3013.2,
+                3013.2,
+                23101.2,
+                3013.2,
+                3013.2,
+                3013.2,
+                3013.2,
+                3013.2,
+                3013.2,
+                3013.2,
+                3013.2,
+                3013.2,
+                3013.2,
+                3013.2,
+                3013.2
+              ],
+              "cumulative_cash": [
+                -213133.68,
+                -195222.51794369714,
+                -178263.22492027545,
+                -162205.2903943877,
+                -147000.88060772215,
+                -132604.69689129642,
+                -118973.84146975397,
+                -106067.69036187872,
+                -93847.77300243478,
+                -82277.65823022679,
+                -71322.84630602182,
+                -60950.6666417303,
+                -51130.18093906298,
+                -52485.1867435764,
+                -43681.74939277241,
+                -35346.691478229426,
+                -27455.133743590915,
+                -19983.51656475759,
+                -12909.530043763669,
+                -6212.0478016658435,
+                128.93572508741636,
+                6132.36467001173,
+                11816.177979091739,
+                17197.36267659347,
+                22292.004311565935,
+                27115.334734100492
+              ],
+              "rows": [
+                {
+                  "year": 0,
+                  "cash_in": 0.0,
+                  "cash_out": 213133.68,
+                  "replacements": 0.0,
+                  "net": -213133.68,
+                  "cumulative_discounted": -213133.68
+                },
+                {
+                  "year": 1,
+                  "cash_in": 21819.920159118003,
+                  "cash_out": 3013.2,
+                  "replacements": 0,
+                  "net": 18806.720159118002,
+                  "cumulative_discounted": -195222.51794369714
+                },
+                {
+                  "year": 2,
+                  "cash_in": 21710.82055832241,
+                  "cash_out": 3013.2,
+                  "replacements": 0,
+                  "net": 18697.62055832241,
+                  "cumulative_discounted": -178263.22492027545
+                },
+                {
+                  "year": 3,
+                  "cash_in": 21602.2664555308,
+                  "cash_out": 3013.2,
+                  "replacements": 0,
+                  "net": 18589.0664555308,
+                  "cumulative_discounted": -162205.2903943877
+                },
+                {
+                  "year": 4,
+                  "cash_in": 21494.255123253148,
+                  "cash_out": 3013.2,
+                  "replacements": 0,
+                  "net": 18481.055123253147,
+                  "cumulative_discounted": -147000.88060772215
+                },
+                {
+                  "year": 5,
+                  "cash_in": 21386.783847636878,
+                  "cash_out": 3013.2,
+                  "replacements": 0,
+                  "net": 18373.583847636877,
+                  "cumulative_discounted": -132604.69689129642
+                },
+                {
+                  "year": 6,
+                  "cash_in": 21279.849928398697,
+                  "cash_out": 3013.2,
+                  "replacements": 0,
+                  "net": 18266.649928398696,
+                  "cumulative_discounted": -118973.84146975397
+                },
+                {
+                  "year": 7,
+                  "cash_in": 21173.450678756704,
+                  "cash_out": 3013.2,
+                  "replacements": 0,
+                  "net": 18160.250678756704,
+                  "cumulative_discounted": -106067.69036187872
+                },
+                {
+                  "year": 8,
+                  "cash_in": 21067.58342536292,
+                  "cash_out": 3013.2,
+                  "replacements": 0,
+                  "net": 18054.383425362917,
+                  "cumulative_discounted": -93847.77300243478
+                },
+                {
+                  "year": 9,
+                  "cash_in": 20962.245508236105,
+                  "cash_out": 3013.2,
+                  "replacements": 0,
+                  "net": 17949.045508236104,
+                  "cumulative_discounted": -82277.65823022679
+                },
+                {
+                  "year": 10,
+                  "cash_in": 20857.43428069492,
+                  "cash_out": 3013.2,
+                  "replacements": 0,
+                  "net": 17844.23428069492,
+                  "cumulative_discounted": -71322.84630602182
+                },
+                {
+                  "year": 11,
+                  "cash_in": 20753.14710929145,
+                  "cash_out": 3013.2,
+                  "replacements": 0,
+                  "net": 17739.94710929145,
+                  "cumulative_discounted": -60950.6666417303
+                },
+                {
+                  "year": 12,
+                  "cash_in": 20649.38137374499,
+                  "cash_out": 3013.2,
+                  "replacements": 0,
+                  "net": 17636.18137374499,
+                  "cumulative_discounted": -51130.18093906298
+                },
+                {
+                  "year": 13,
+                  "cash_in": 20546.134466876265,
+                  "cash_out": 23101.2,
+                  "replacements": 20088.0,
+                  "net": -2555.065533123736,
+                  "cumulative_discounted": -52485.1867435764
+                },
+                {
+                  "year": 14,
+                  "cash_in": 20443.403794541886,
+                  "cash_out": 3013.2,
+                  "replacements": 0,
+                  "net": 17430.203794541885,
+                  "cumulative_discounted": -43681.74939277241
+                },
+                {
+                  "year": 15,
+                  "cash_in": 20341.186775569175,
+                  "cash_out": 3013.2,
+                  "replacements": 0,
+                  "net": 17327.986775569174,
+                  "cumulative_discounted": -35346.691478229426
+                },
+                {
+                  "year": 16,
+                  "cash_in": 20239.48084169133,
+                  "cash_out": 3013.2,
+                  "replacements": 0,
+                  "net": 17226.28084169133,
+                  "cumulative_discounted": -27455.133743590915
+                },
+                {
+                  "year": 17,
+                  "cash_in": 20138.28343748287,
+                  "cash_out": 3013.2,
+                  "replacements": 0,
+                  "net": 17125.08343748287,
+                  "cumulative_discounted": -19983.51656475759
+                },
+                {
+                  "year": 18,
+                  "cash_in": 20037.59202029546,
+                  "cash_out": 3013.2,
+                  "replacements": 0,
+                  "net": 17024.392020295458,
+                  "cumulative_discounted": -12909.530043763669
+                },
+                {
+                  "year": 19,
+                  "cash_in": 19937.40406019398,
+                  "cash_out": 3013.2,
+                  "replacements": 0,
+                  "net": 16924.20406019398,
+                  "cumulative_discounted": -6212.0478016658435
+                },
+                {
+                  "year": 20,
+                  "cash_in": 19837.71703989301,
+                  "cash_out": 3013.2,
+                  "replacements": 0,
+                  "net": 16824.51703989301,
+                  "cumulative_discounted": 128.93572508741636
+                },
+                {
+                  "year": 21,
+                  "cash_in": 19738.528454693547,
+                  "cash_out": 3013.2,
+                  "replacements": 0,
+                  "net": 16725.328454693547,
+                  "cumulative_discounted": 6132.36467001173
+                },
+                {
+                  "year": 22,
+                  "cash_in": 19639.83581242008,
+                  "cash_out": 3013.2,
+                  "replacements": 0,
+                  "net": 16626.635812420078,
+                  "cumulative_discounted": 11816.177979091739
+                },
+                {
+                  "year": 23,
+                  "cash_in": 19541.63663335798,
+                  "cash_out": 3013.2,
+                  "replacements": 0,
+                  "net": 16528.43663335798,
+                  "cumulative_discounted": 17197.36267659347
+                },
+                {
+                  "year": 24,
+                  "cash_in": 19443.928450191186,
+                  "cash_out": 3013.2,
+                  "replacements": 0,
+                  "net": 16430.728450191185,
+                  "cumulative_discounted": 22292.004311565935
+                },
+                {
+                  "year": 25,
+                  "cash_in": 19346.70880794023,
+                  "cash_out": 3013.2,
+                  "replacements": 0,
+                  "net": 16333.50880794023,
+                  "cumulative_discounted": 27115.334734100492
+                }
+              ]
+            }
+          },
+          "fixed_share": {
+            "energy": {
+              "generation_kwh": 233865.12639999998,
+              "host_used_kwh": 107552.83198216787,
+              "guest_used_kwh": 121880.52855674044,
+              "host_excess_kwh": 1783.7565786461141,
+              "guest_excess_kwh": 2648.0092824456
+            },
+            "finance": {
+              "option": "fixed_share",
+              "npv_eur": 48795.048179772595,
+              "roi_lifetime": 1.140470582126673,
+              "simple_payback_y": 10.431073560017767,
+              "discounted_payback_y": 18,
+              "lifetime_cash_in_eur": 565194.6073914634,
+              "lifetime_cash_out_eur": 107918.0,
+              "capex_eur": 213633.68,
+              "capex_parts": {
+                "panels_eur": 213133.68,
+                "option_eur": 500.0
+              },
+              "year1": {
+                "own_use_eur": 11855.389229613887,
+                "guest_sales_eur": 12121.474791351178,
+                "grid_income_eur": 16.843452288350797,
+                "upkeep_eur": 3513.2
+              },
+              "grid": {
+                "rule": "market (OMIE), no cap",
+                "income_eur": 16.843452288350797,
+                "uncapped_eur": 16.843452288350797,
+                "lost_to_cap_eur": 0.0,
+                "by_month_eur": [
+                  0.0,
+                  0.0,
+                  1.48,
+                  0.08,
+                  -1.04,
+                  1.48,
+                  7.63,
+                  7.1,
+                  0.11,
+                  0.0,
+                  0.0,
+                  0.0
+                ],
+                "exported_kwh": 1783.7565786461141
+              },
+              "money_breakdown": {
+                "own_use_eur": 279264.97264226415,
+                "guest_sales_eur": 285532.8712055141,
+                "grid_income_eur": 396.76354368508254,
+                "upkeep_eur": -87830.0,
+                "replacements_eur": -20088.0,
+                "capex_eur": -213633.68
+              },
+              "cash_in": [
+                23993.707473253417,
+                23873.738935887148,
+                23754.370241207715,
+                23635.598390001676,
+                23517.420398051665,
+                23399.833296061406,
+                23282.8341295811,
+                23166.419958933195,
+                23050.58785913853,
+                22935.334919842837,
+                22820.658245243623,
+                22706.554954017403,
+                22593.022179247317,
+                22480.05706835108,
+                22367.656783009326,
+                22255.81849909428,
+                22144.539406598804,
+                22033.81670956581,
+                21923.647626017984,
+                21814.02938788789,
+                21704.959240948454,
+                21596.43444474371,
+                21488.452272519993,
+                21381.010011157392,
+                21274.104961101606
+              ],
+              "cash_out": [
+                3513.2,
+                3513.2,
+                3513.2,
+                3513.2,
+                3513.2,
+                3513.2,
+                3513.2,
+                3513.2,
+                3513.2,
+                3513.2,
+                3513.2,
+                3513.2,
+                23601.2,
+                3513.2,
+                3513.2,
+                3513.2,
+                3513.2,
+                3513.2,
+                3513.2,
+                3513.2,
+                3513.2,
+                3513.2,
+                3513.2,
+                3513.2,
+                3513.2
+              ],
+              "cumulative_cash": [
+                -213633.68,
+                -194128.4347873777,
+                -175660.82577523513,
+                -158175.7418826035,
+                -141620.99492840093,
+                -125947.16480672537,
+                -111107.45285393775,
+                -97057.54297454121,
+                -83755.47011572741,
+                -71161.49570212138,
+                -59237.98966277307,
+                -47949.31870187796,
+                -37261.74048311744,
+                -37796.39870670964,
+                -28216.84703243898,
+                -19147.530944594226,
+                -10561.321457869975,
+                -2432.529789017285,
+                5263.168994691148,
+                12548.808284183044,
+                19446.198408331118,
+                25975.99148725606,
+                32157.742851020852,
+                38009.96920541177,
+                43550.20371689876,
+                48795.048179772595
+              ],
+              "rows": [
+                {
+                  "year": 0,
+                  "cash_in": 0.0,
+                  "cash_out": 213633.68,
+                  "replacements": 0.0,
+                  "net": -213633.68,
+                  "cumulative_discounted": -213633.68
+                },
+                {
+                  "year": 1,
+                  "cash_in": 23993.707473253417,
+                  "cash_out": 3513.2,
+                  "replacements": 0,
+                  "net": 20480.507473253416,
+                  "cumulative_discounted": -194128.4347873777
+                },
+                {
+                  "year": 2,
+                  "cash_in": 23873.738935887148,
+                  "cash_out": 3513.2,
+                  "replacements": 0,
+                  "net": 20360.538935887147,
+                  "cumulative_discounted": -175660.82577523513
+                },
+                {
+                  "year": 3,
+                  "cash_in": 23754.370241207715,
+                  "cash_out": 3513.2,
+                  "replacements": 0,
+                  "net": 20241.170241207714,
+                  "cumulative_discounted": -158175.7418826035
+                },
+                {
+                  "year": 4,
+                  "cash_in": 23635.598390001676,
+                  "cash_out": 3513.2,
+                  "replacements": 0,
+                  "net": 20122.398390001676,
+                  "cumulative_discounted": -141620.99492840093
+                },
+                {
+                  "year": 5,
+                  "cash_in": 23517.420398051665,
+                  "cash_out": 3513.2,
+                  "replacements": 0,
+                  "net": 20004.220398051664,
+                  "cumulative_discounted": -125947.16480672537
+                },
+                {
+                  "year": 6,
+                  "cash_in": 23399.833296061406,
+                  "cash_out": 3513.2,
+                  "replacements": 0,
+                  "net": 19886.633296061405,
+                  "cumulative_discounted": -111107.45285393775
+                },
+                {
+                  "year": 7,
+                  "cash_in": 23282.8341295811,
+                  "cash_out": 3513.2,
+                  "replacements": 0,
+                  "net": 19769.6341295811,
+                  "cumulative_discounted": -97057.54297454121
+                },
+                {
+                  "year": 8,
+                  "cash_in": 23166.419958933195,
+                  "cash_out": 3513.2,
+                  "replacements": 0,
+                  "net": 19653.219958933194,
+                  "cumulative_discounted": -83755.47011572741
+                },
+                {
+                  "year": 9,
+                  "cash_in": 23050.58785913853,
+                  "cash_out": 3513.2,
+                  "replacements": 0,
+                  "net": 19537.38785913853,
+                  "cumulative_discounted": -71161.49570212138
+                },
+                {
+                  "year": 10,
+                  "cash_in": 22935.334919842837,
+                  "cash_out": 3513.2,
+                  "replacements": 0,
+                  "net": 19422.134919842836,
+                  "cumulative_discounted": -59237.98966277307
+                },
+                {
+                  "year": 11,
+                  "cash_in": 22820.658245243623,
+                  "cash_out": 3513.2,
+                  "replacements": 0,
+                  "net": 19307.458245243623,
+                  "cumulative_discounted": -47949.31870187796
+                },
+                {
+                  "year": 12,
+                  "cash_in": 22706.554954017403,
+                  "cash_out": 3513.2,
+                  "replacements": 0,
+                  "net": 19193.354954017403,
+                  "cumulative_discounted": -37261.74048311744
+                },
+                {
+                  "year": 13,
+                  "cash_in": 22593.022179247317,
+                  "cash_out": 23601.2,
+                  "replacements": 20088.0,
+                  "net": -1008.177820752684,
+                  "cumulative_discounted": -37796.39870670964
+                },
+                {
+                  "year": 14,
+                  "cash_in": 22480.05706835108,
+                  "cash_out": 3513.2,
+                  "replacements": 0,
+                  "net": 18966.85706835108,
+                  "cumulative_discounted": -28216.84703243898
+                },
+                {
+                  "year": 15,
+                  "cash_in": 22367.656783009326,
+                  "cash_out": 3513.2,
+                  "replacements": 0,
+                  "net": 18854.456783009326,
+                  "cumulative_discounted": -19147.530944594226
+                },
+                {
+                  "year": 16,
+                  "cash_in": 22255.81849909428,
+                  "cash_out": 3513.2,
+                  "replacements": 0,
+                  "net": 18742.61849909428,
+                  "cumulative_discounted": -10561.321457869975
+                },
+                {
+                  "year": 17,
+                  "cash_in": 22144.539406598804,
+                  "cash_out": 3513.2,
+                  "replacements": 0,
+                  "net": 18631.339406598803,
+                  "cumulative_discounted": -2432.529789017285
+                },
+                {
+                  "year": 18,
+                  "cash_in": 22033.81670956581,
+                  "cash_out": 3513.2,
+                  "replacements": 0,
+                  "net": 18520.61670956581,
+                  "cumulative_discounted": 5263.168994691148
+                },
+                {
+                  "year": 19,
+                  "cash_in": 21923.647626017984,
+                  "cash_out": 3513.2,
+                  "replacements": 0,
+                  "net": 18410.447626017984,
+                  "cumulative_discounted": 12548.808284183044
+                },
+                {
+                  "year": 20,
+                  "cash_in": 21814.02938788789,
+                  "cash_out": 3513.2,
+                  "replacements": 0,
+                  "net": 18300.82938788789,
+                  "cumulative_discounted": 19446.198408331118
+                },
+                {
+                  "year": 21,
+                  "cash_in": 21704.959240948454,
+                  "cash_out": 3513.2,
+                  "replacements": 0,
+                  "net": 18191.759240948453,
+                  "cumulative_discounted": 25975.99148725606
+                },
+                {
+                  "year": 22,
+                  "cash_in": 21596.43444474371,
+                  "cash_out": 3513.2,
+                  "replacements": 0,
+                  "net": 18083.23444474371,
+                  "cumulative_discounted": 32157.742851020852
+                },
+                {
+                  "year": 23,
+                  "cash_in": 21488.452272519993,
+                  "cash_out": 3513.2,
+                  "replacements": 0,
+                  "net": 17975.252272519992,
+                  "cumulative_discounted": 38009.96920541177
+                },
+                {
+                  "year": 24,
+                  "cash_in": 21381.010011157392,
+                  "cash_out": 3513.2,
+                  "replacements": 0,
+                  "net": 17867.81001115739,
+                  "cumulative_discounted": 43550.20371689876
+                },
+                {
+                  "year": 25,
+                  "cash_in": 21274.104961101606,
+                  "cash_out": 3513.2,
+                  "replacements": 0,
+                  "net": 17760.904961101605,
+                  "cumulative_discounted": 48795.048179772595
+                }
+              ]
+            },
+            "connection_assumptions": {
+              "capex_eur": 500.0,
+              "yearly_eur": 500.0,
+              "parts": {
+                "net_meter_eur": 500.0,
+                "members": 20,
+                "manager_eur_per_year": 500.0
+              }
+            }
+          }
+        }
+      },
+      "cost_sensitivities": [
+        {
+          "cost_variant": "panel_capex_eur_per_kwp:low",
+          "host_only_npv_eur": 93606.6147341005,
+          "fixed_share_npv_eur": 115286.3281797726
+        },
+        {
+          "cost_variant": "panel_capex_eur_per_kwp:high",
+          "host_only_npv_eur": -40982.985265899464,
+          "fixed_share_npv_eur": -19303.271820227426
+        },
+        {
+          "cost_variant": "panel_degradation_per_yr:low",
+          "host_only_npv_eur": 29870.995203767812,
+          "fixed_share_npv_eur": 51825.238516063815
+        },
+        {
+          "cost_variant": "panel_degradation_per_yr:high",
+          "host_only_npv_eur": 21714.13597663524,
+          "fixed_share_npv_eur": 42855.76049922779
+        },
+        {
+          "cost_variant": "legal_manager_eur_per_member_yr:low",
+          "host_only_npv_eur": 27115.334734100492,
+          "fixed_share_npv_eur": 55842.02046279493
+        },
+        {
+          "cost_variant": "legal_manager_eur_per_member_yr:high",
+          "host_only_npv_eur": 27115.334734100492,
+          "fixed_share_npv_eur": 41748.07589675021
+        },
+        {
+          "cost_variant": "discount_rate:low",
+          "host_only_npv_eur": 81461.63757114162,
+          "fixed_share_npv_eur": 108193.77380826426
+        },
+        {
+          "cost_variant": "discount_rate:high",
+          "host_only_npv_eur": -29049.006799237304,
+          "fixed_share_npv_eur": -12606.863862299957
+        },
+        {
+          "cost_variant": "price_escalation_per_yr:low",
+          "host_only_npv_eur": -20734.194769877533,
+          "fixed_share_npv_eur": -3821.4419484692958
+        },
+        {
+          "cost_variant": "price_escalation_per_yr:high",
+          "host_only_npv_eur": 89693.46540440038,
+          "fixed_share_npv_eur": 117607.46135896436
+        }
+      ]
+    },
+    {
+      "scenario": "base",
+      "participants": [
+        "A160",
+        "NH_POBLENOU"
+      ],
+      "groups_compared": 8,
+      "frozen_energy_replay": {
+        "research_only": true,
+        "not_a_recommendation": true,
+        "plan_period_utc": [
+          "2024-12-31T23:00:00+00:00",
+          "2025-12-31T22:00:00+00:00"
+        ],
+        "evaluation_period_utc": [
+          "2025-12-31T23:00:00+00:00",
+          "2026-12-31T22:00:00+00:00"
+        ],
+        "frozen_coefficients": {
+          "A160": 0.514049460233028,
+          "NH_POBLENOU": 0.485950539766972
+        },
+        "host_only": {
+          "generated_kwh": 233865.12639999998,
+          "used_kwh": 221841.10470000003,
+          "excess_kwh": 12024.0217,
+          "participants": {
+            "A160": {
+              "coefficient": 1.0,
+              "used_kwh": 221841.10470000003,
+              "excess_kwh": 12024.0217
+            },
+            "NH_POBLENOU": {
+              "coefficient": 0.0,
+              "used_kwh": 0.0,
+              "excess_kwh": 0.0
+            }
+          }
+        },
+        "fixed_share": {
+          "generated_kwh": 233865.12639999998,
+          "used_kwh": 233283.17009683733,
+          "excess_kwh": 581.956303162661,
+          "participants": {
+            "A160": {
+              "coefficient": 0.514049460233028,
+              "used_kwh": 120022.78105852491,
+              "excess_kwh": 195.4609347239539
+            },
+            "NH_POBLENOU": {
+              "coefficient": 0.485950539766972,
+              "used_kwh": 113260.38903831242,
+              "excess_kwh": 386.49536843870715
+            }
+          }
+        },
+        "change_in_used_kwh": 11442.065396837308,
+        "note": "Frozen fixed shares are a hypothetical allocation; independent local validation and eligibility checks are required."
+      },
+      "finance": {
+        "research_only": true,
+        "not_a_recommendation": true,
+        "energy_sharing_eligible": false,
+        "assumptions": [
+          "Full-year inputs and frozen coefficients supplied by caller.",
+          "Fixed shares applied to all generation; host is participant zero.",
+          "Guest excess is not credited to the host.",
+          "Legal-route connection costs and PVPC tariff are assumptions requiring site review.",
+          "No battery; no independent legal, tariff or site validation."
+        ],
+        "options": {
+          "no_investment_npv_eur": 0.0,
+          "host_only": {
+            "energy": {
+              "generation_kwh": 233865.12639999998,
+              "host_used_kwh": 221841.10470000003,
+              "guest_used_kwh": 0.0,
+              "host_excess_kwh": 12024.0217,
+              "guest_excess_kwh": 0.0
+            },
+            "finance": {
+              "option": "host_only",
+              "npv_eur": 65813.25986288748,
+              "roi_lifetime": 1.2819967859316586,
+              "simple_payback_y": 9.828646147379505,
+              "discounted_payback_y": 16,
+              "lifetime_cash_in_eur": 581788.3727337866,
+              "lifetime_cash_out_eur": 95418.0,
+              "capex_eur": 213133.68,
+              "capex_parts": {
+                "panels_eur": 213133.68,
+                "option_eur": 0.0
+              },
+              "year1": {
+                "own_use_eur": 24528.972593238002,
+                "guest_sales_eur": 0.0,
+                "grid_income_eur": 169.17534405499998,
+                "upkeep_eur": 3013.2
+              },
+              "grid": {
+                "rule": "market (OMIE), no cap",
+                "income_eur": 169.17534405499998,
+                "uncapped_eur": 169.17534405499998,
+                "lost_to_cap_eur": 0.0,
+                "by_month_eur": [
+                  0.4,
+                  0.24,
+                  20.5,
+                  0.25,
+                  -8.88,
+                  27.14,
+                  62.22,
+                  62.56,
+                  3.31,
+                  0.53,
+                  0.65,
+                  0.25
+                ],
+                "exported_kwh": 12024.0217
+              },
+              "money_breakdown": {
+                "own_use_eur": 577803.2865494164,
+                "guest_sales_eur": 0.0,
+                "grid_income_eur": 3985.086184370168,
+                "upkeep_eur": -75330.0,
+                "replacements_eur": -20088.0,
+                "capex_eur": -213133.68
+              },
+              "cash_in": [
+                24698.147937293,
+                24574.657197606535,
+                24451.783911618502,
+                24329.52499206041,
+                24207.877367100107,
+                24086.83798026461,
+                23966.403790363285,
+                23846.571771411465,
+                23727.33891255441,
+                23608.70221799164,
+                23490.65870690168,
+                23373.20541336717,
+                23256.339386300333,
+                23140.057689368834,
+                23024.357400921992,
+                22909.23561391738,
+                22794.68943584779,
+                22680.71598866855,
+                22567.31240872521,
+                22454.475846681584,
+                22342.203467448177,
+                22230.492450110934,
+                22119.33998786038,
+                22008.74328792108,
+                21898.699571481473
+              ],
+              "cash_out": [
+                3013.2,
+                3013.2,
+                3013.2,
+                3013.2,
+                3013.2,
+                3013.2,
+                3013.2,
+                3013.2,
+                3013.2,
+                3013.2,
+                3013.2,
+                3013.2,
+                23101.2,
+                3013.2,
+                3013.2,
+                3013.2,
+                3013.2,
+                3013.2,
+                3013.2,
+                3013.2,
+                3013.2,
+                3013.2,
+                3013.2,
+                3013.2,
+                3013.2
+              ],
+              "cumulative_cash": [
+                -213133.68,
+                -192481.3486311495,
+                -172924.4713544089,
+                -154405.01651228082,
+                -136868.0231878447,
+                -120261.43888086494,
+                -104535.9657568451,
+                -89644.91501662221,
+                -75544.06895795361,
+                -62191.55032314702,
+                -49547.698548193854,
+                -37574.9525491457,
+                -26237.739700685197,
+                -26155.465971804122,
+                -15990.035158402494,
+                -6364.32629596936,
+                2750.2768607174294,
+                11380.875177586982,
+                19553.134300815233,
+                27291.360580268447,
+                34618.57298051562,
+                41556.57119127465,
+                48126.000137978976,
+                54346.4110825628,
+                60236.31949453211,
+                65813.25986288748
+              ],
+              "rows": [
+                {
+                  "year": 0,
+                  "cash_in": 0.0,
+                  "cash_out": 213133.68,
+                  "replacements": 0.0,
+                  "net": -213133.68,
+                  "cumulative_discounted": -213133.68
+                },
+                {
+                  "year": 1,
+                  "cash_in": 24698.147937293,
+                  "cash_out": 3013.2,
+                  "replacements": 0,
+                  "net": 21684.947937293,
+                  "cumulative_discounted": -192481.3486311495
+                },
+                {
+                  "year": 2,
+                  "cash_in": 24574.657197606535,
+                  "cash_out": 3013.2,
+                  "replacements": 0,
+                  "net": 21561.457197606534,
+                  "cumulative_discounted": -172924.4713544089
+                },
+                {
+                  "year": 3,
+                  "cash_in": 24451.783911618502,
+                  "cash_out": 3013.2,
+                  "replacements": 0,
+                  "net": 21438.5839116185,
+                  "cumulative_discounted": -154405.01651228082
+                },
+                {
+                  "year": 4,
+                  "cash_in": 24329.52499206041,
+                  "cash_out": 3013.2,
+                  "replacements": 0,
+                  "net": 21316.32499206041,
+                  "cumulative_discounted": -136868.0231878447
+                },
+                {
+                  "year": 5,
+                  "cash_in": 24207.877367100107,
+                  "cash_out": 3013.2,
+                  "replacements": 0,
+                  "net": 21194.677367100106,
+                  "cumulative_discounted": -120261.43888086494
+                },
+                {
+                  "year": 6,
+                  "cash_in": 24086.83798026461,
+                  "cash_out": 3013.2,
+                  "replacements": 0,
+                  "net": 21073.637980264608,
+                  "cumulative_discounted": -104535.9657568451
+                },
+                {
+                  "year": 7,
+                  "cash_in": 23966.403790363285,
+                  "cash_out": 3013.2,
+                  "replacements": 0,
+                  "net": 20953.203790363284,
+                  "cumulative_discounted": -89644.91501662221
+                },
+                {
+                  "year": 8,
+                  "cash_in": 23846.571771411465,
+                  "cash_out": 3013.2,
+                  "replacements": 0,
+                  "net": 20833.371771411465,
+                  "cumulative_discounted": -75544.06895795361
+                },
+                {
+                  "year": 9,
+                  "cash_in": 23727.33891255441,
+                  "cash_out": 3013.2,
+                  "replacements": 0,
+                  "net": 20714.13891255441,
+                  "cumulative_discounted": -62191.55032314702
+                },
+                {
+                  "year": 10,
+                  "cash_in": 23608.70221799164,
+                  "cash_out": 3013.2,
+                  "replacements": 0,
+                  "net": 20595.502217991638,
+                  "cumulative_discounted": -49547.698548193854
+                },
+                {
+                  "year": 11,
+                  "cash_in": 23490.65870690168,
+                  "cash_out": 3013.2,
+                  "replacements": 0,
+                  "net": 20477.458706901678,
+                  "cumulative_discounted": -37574.9525491457
+                },
+                {
+                  "year": 12,
+                  "cash_in": 23373.20541336717,
+                  "cash_out": 3013.2,
+                  "replacements": 0,
+                  "net": 20360.00541336717,
+                  "cumulative_discounted": -26237.739700685197
+                },
+                {
+                  "year": 13,
+                  "cash_in": 23256.339386300333,
+                  "cash_out": 23101.2,
+                  "replacements": 20088.0,
+                  "net": 155.13938630033226,
+                  "cumulative_discounted": -26155.465971804122
+                },
+                {
+                  "year": 14,
+                  "cash_in": 23140.057689368834,
+                  "cash_out": 3013.2,
+                  "replacements": 0,
+                  "net": 20126.857689368833,
+                  "cumulative_discounted": -15990.035158402494
+                },
+                {
+                  "year": 15,
+                  "cash_in": 23024.357400921992,
+                  "cash_out": 3013.2,
+                  "replacements": 0,
+                  "net": 20011.15740092199,
+                  "cumulative_discounted": -6364.32629596936
+                },
+                {
+                  "year": 16,
+                  "cash_in": 22909.23561391738,
+                  "cash_out": 3013.2,
+                  "replacements": 0,
+                  "net": 19896.03561391738,
+                  "cumulative_discounted": 2750.2768607174294
+                },
+                {
+                  "year": 17,
+                  "cash_in": 22794.68943584779,
+                  "cash_out": 3013.2,
+                  "replacements": 0,
+                  "net": 19781.48943584779,
+                  "cumulative_discounted": 11380.875177586982
+                },
+                {
+                  "year": 18,
+                  "cash_in": 22680.71598866855,
+                  "cash_out": 3013.2,
+                  "replacements": 0,
+                  "net": 19667.51598866855,
+                  "cumulative_discounted": 19553.134300815233
+                },
+                {
+                  "year": 19,
+                  "cash_in": 22567.31240872521,
+                  "cash_out": 3013.2,
+                  "replacements": 0,
+                  "net": 19554.11240872521,
+                  "cumulative_discounted": 27291.360580268447
+                },
+                {
+                  "year": 20,
+                  "cash_in": 22454.475846681584,
+                  "cash_out": 3013.2,
+                  "replacements": 0,
+                  "net": 19441.275846681583,
+                  "cumulative_discounted": 34618.57298051562
+                },
+                {
+                  "year": 21,
+                  "cash_in": 22342.203467448177,
+                  "cash_out": 3013.2,
+                  "replacements": 0,
+                  "net": 19329.003467448176,
+                  "cumulative_discounted": 41556.57119127465
+                },
+                {
+                  "year": 22,
+                  "cash_in": 22230.492450110934,
+                  "cash_out": 3013.2,
+                  "replacements": 0,
+                  "net": 19217.292450110934,
+                  "cumulative_discounted": 48126.000137978976
+                },
+                {
+                  "year": 23,
+                  "cash_in": 22119.33998786038,
+                  "cash_out": 3013.2,
+                  "replacements": 0,
+                  "net": 19106.13998786038,
+                  "cumulative_discounted": 54346.4110825628
+                },
+                {
+                  "year": 24,
+                  "cash_in": 22008.74328792108,
+                  "cash_out": 3013.2,
+                  "replacements": 0,
+                  "net": 18995.54328792108,
+                  "cumulative_discounted": 60236.31949453211
+                },
+                {
+                  "year": 25,
+                  "cash_in": 21898.699571481473,
+                  "cash_out": 3013.2,
+                  "replacements": 0,
+                  "net": 18885.499571481472,
+                  "cumulative_discounted": 65813.25986288748
+                }
+              ]
+            }
+          },
+          "fixed_share": {
+            "energy": {
+              "generation_kwh": 233865.12639999998,
+              "host_used_kwh": 120022.78105852491,
+              "guest_used_kwh": 113260.38903831242,
+              "host_excess_kwh": 195.4609347239539,
+              "guest_excess_kwh": 386.49536843870715
+            },
+            "finance": {
+              "option": "fixed_share",
+              "npv_eur": 61376.81400077406,
+              "roi_lifetime": 1.2443010699880377,
+              "simple_payback_y": 9.985410875426684,
+              "discounted_payback_y": 17,
+              "lifetime_cash_in_eur": 576126.296609482,
+              "lifetime_cash_out_eur": 96668.0,
+              "capex_eur": 213633.68,
+              "capex_parts": {
+                "panels_eur": 213133.68,
+                "option_eur": 500.0
+              },
+              "year1": {
+                "own_use_eur": 13222.439007217235,
+                "guest_sales_eur": 11235.402518397013,
+                "grid_income_eur": -0.060705135864624477,
+                "upkeep_eur": 3063.2
+              },
+              "grid": {
+                "rule": "market (OMIE), no cap",
+                "income_eur": -0.060705135864624477,
+                "uncapped_eur": -0.060705135864624477,
+                "lost_to_cap_eur": 0.0,
+                "by_month_eur": [
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  -0.13,
+                  -0.0,
+                  0.07,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0
+                ],
+                "exported_kwh": 195.46093472395393
+              },
+              "money_breakdown": {
+                "own_use_eur": 311467.13077886763,
+                "guest_sales_eur": 264660.5957978451,
+                "grid_income_eur": -1.4299672307790954,
+                "upkeep_eur": -76580.0,
+                "replacements_eur": -20088.0,
+                "capex_eur": -213633.68
+              },
+              "cash_in": [
+                24457.780820478383,
+                24335.49191637599,
+                24213.814456794113,
+                24092.74538451014,
+                23972.281657587588,
+                23852.420249299652,
+                23733.158148053153,
+                23614.492357312887,
+                23496.419895526324,
+                23378.93779604869,
+                23262.043107068446,
+                23145.732891533105,
+                23030.00422707544,
+                22914.85420594006,
+                22800.279934910362,
+                22686.27853523581,
+                22572.84714255963,
+                22459.98290684683,
+                22347.6829923126,
+                22235.944577351034,
+                22124.76485446428,
+                22014.14103019196,
+                21904.070325041,
+                21794.549973415793,
+                21685.577223548717
+              ],
+              "cash_out": [
+                3063.2,
+                3063.2,
+                3063.2,
+                3063.2,
+                3063.2,
+                3063.2,
+                3063.2,
+                3063.2,
+                3063.2,
+                3063.2,
+                3063.2,
+                3063.2,
+                23151.2,
+                3063.2,
+                3063.2,
+                3063.2,
+                3063.2,
+                3063.2,
+                3063.2,
+                3063.2,
+                3063.2,
+                3063.2,
+                3063.2,
+                3063.2,
+                3063.2
+              ],
+              "cumulative_cash": [
+                -213633.68,
+                -193257.88874240153,
+                -173963.2928998836,
+                -155692.59690006147,
+                -138391.5378684768,
+                -122008.72527293122,
+                -106495.48903883387,
+                -91805.73568844152,
+                -77895.81208045283,
+                -64724.37634875768,
+                -52252.275660304455,
+                -40442.43043209519,
+                -29259.724666307986,
+                -29323.99737229784,
+                -19297.56301892882,
+                -9803.690103848727,
+                -814.131729915076,
+                7697.862694840314,
+                15757.626630615709,
+                23389.151394183868,
+                30615.15718319782,
+                37457.16034581611,
+                43935.5370939574,
+                50069.583848028844,
+                55877.57439105885,
+                61376.81400077406
+              ],
+              "rows": [
+                {
+                  "year": 0,
+                  "cash_in": 0.0,
+                  "cash_out": 213633.68,
+                  "replacements": 0.0,
+                  "net": -213633.68,
+                  "cumulative_discounted": -213633.68
+                },
+                {
+                  "year": 1,
+                  "cash_in": 24457.780820478383,
+                  "cash_out": 3063.2,
+                  "replacements": 0,
+                  "net": 21394.580820478383,
+                  "cumulative_discounted": -193257.88874240153
+                },
+                {
+                  "year": 2,
+                  "cash_in": 24335.49191637599,
+                  "cash_out": 3063.2,
+                  "replacements": 0,
+                  "net": 21272.29191637599,
+                  "cumulative_discounted": -173963.2928998836
+                },
+                {
+                  "year": 3,
+                  "cash_in": 24213.814456794113,
+                  "cash_out": 3063.2,
+                  "replacements": 0,
+                  "net": 21150.614456794112,
+                  "cumulative_discounted": -155692.59690006147
+                },
+                {
+                  "year": 4,
+                  "cash_in": 24092.74538451014,
+                  "cash_out": 3063.2,
+                  "replacements": 0,
+                  "net": 21029.54538451014,
+                  "cumulative_discounted": -138391.5378684768
+                },
+                {
+                  "year": 5,
+                  "cash_in": 23972.281657587588,
+                  "cash_out": 3063.2,
+                  "replacements": 0,
+                  "net": 20909.081657587587,
+                  "cumulative_discounted": -122008.72527293122
+                },
+                {
+                  "year": 6,
+                  "cash_in": 23852.420249299652,
+                  "cash_out": 3063.2,
+                  "replacements": 0,
+                  "net": 20789.22024929965,
+                  "cumulative_discounted": -106495.48903883387
+                },
+                {
+                  "year": 7,
+                  "cash_in": 23733.158148053153,
+                  "cash_out": 3063.2,
+                  "replacements": 0,
+                  "net": 20669.958148053152,
+                  "cumulative_discounted": -91805.73568844152
+                },
+                {
+                  "year": 8,
+                  "cash_in": 23614.492357312887,
+                  "cash_out": 3063.2,
+                  "replacements": 0,
+                  "net": 20551.292357312886,
+                  "cumulative_discounted": -77895.81208045283
+                },
+                {
+                  "year": 9,
+                  "cash_in": 23496.419895526324,
+                  "cash_out": 3063.2,
+                  "replacements": 0,
+                  "net": 20433.219895526323,
+                  "cumulative_discounted": -64724.37634875768
+                },
+                {
+                  "year": 10,
+                  "cash_in": 23378.93779604869,
+                  "cash_out": 3063.2,
+                  "replacements": 0,
+                  "net": 20315.73779604869,
+                  "cumulative_discounted": -52252.275660304455
+                },
+                {
+                  "year": 11,
+                  "cash_in": 23262.043107068446,
+                  "cash_out": 3063.2,
+                  "replacements": 0,
+                  "net": 20198.843107068446,
+                  "cumulative_discounted": -40442.43043209519
+                },
+                {
+                  "year": 12,
+                  "cash_in": 23145.732891533105,
+                  "cash_out": 3063.2,
+                  "replacements": 0,
+                  "net": 20082.532891533105,
+                  "cumulative_discounted": -29259.724666307986
+                },
+                {
+                  "year": 13,
+                  "cash_in": 23030.00422707544,
+                  "cash_out": 23151.2,
+                  "replacements": 20088.0,
+                  "net": -121.19577292456233,
+                  "cumulative_discounted": -29323.99737229784
+                },
+                {
+                  "year": 14,
+                  "cash_in": 22914.85420594006,
+                  "cash_out": 3063.2,
+                  "replacements": 0,
+                  "net": 19851.65420594006,
+                  "cumulative_discounted": -19297.56301892882
+                },
+                {
+                  "year": 15,
+                  "cash_in": 22800.279934910362,
+                  "cash_out": 3063.2,
+                  "replacements": 0,
+                  "net": 19737.07993491036,
+                  "cumulative_discounted": -9803.690103848727
+                },
+                {
+                  "year": 16,
+                  "cash_in": 22686.27853523581,
+                  "cash_out": 3063.2,
+                  "replacements": 0,
+                  "net": 19623.07853523581,
+                  "cumulative_discounted": -814.131729915076
+                },
+                {
+                  "year": 17,
+                  "cash_in": 22572.84714255963,
+                  "cash_out": 3063.2,
+                  "replacements": 0,
+                  "net": 19509.64714255963,
+                  "cumulative_discounted": 7697.862694840314
+                },
+                {
+                  "year": 18,
+                  "cash_in": 22459.98290684683,
+                  "cash_out": 3063.2,
+                  "replacements": 0,
+                  "net": 19396.78290684683,
+                  "cumulative_discounted": 15757.626630615709
+                },
+                {
+                  "year": 19,
+                  "cash_in": 22347.6829923126,
+                  "cash_out": 3063.2,
+                  "replacements": 0,
+                  "net": 19284.482992312598,
+                  "cumulative_discounted": 23389.151394183868
+                },
+                {
+                  "year": 20,
+                  "cash_in": 22235.944577351034,
+                  "cash_out": 3063.2,
+                  "replacements": 0,
+                  "net": 19172.744577351034,
+                  "cumulative_discounted": 30615.15718319782
+                },
+                {
+                  "year": 21,
+                  "cash_in": 22124.76485446428,
+                  "cash_out": 3063.2,
+                  "replacements": 0,
+                  "net": 19061.56485446428,
+                  "cumulative_discounted": 37457.16034581611
+                },
+                {
+                  "year": 22,
+                  "cash_in": 22014.14103019196,
+                  "cash_out": 3063.2,
+                  "replacements": 0,
+                  "net": 18950.94103019196,
+                  "cumulative_discounted": 43935.5370939574
+                },
+                {
+                  "year": 23,
+                  "cash_in": 21904.070325041,
+                  "cash_out": 3063.2,
+                  "replacements": 0,
+                  "net": 18840.870325041,
+                  "cumulative_discounted": 50069.583848028844
+                },
+                {
+                  "year": 24,
+                  "cash_in": 21794.549973415793,
+                  "cash_out": 3063.2,
+                  "replacements": 0,
+                  "net": 18731.349973415792,
+                  "cumulative_discounted": 55877.57439105885
+                },
+                {
+                  "year": 25,
+                  "cash_in": 21685.577223548717,
+                  "cash_out": 3063.2,
+                  "replacements": 0,
+                  "net": 18622.377223548716,
+                  "cumulative_discounted": 61376.81400077406
+                }
+              ]
+            },
+            "connection_assumptions": {
+              "capex_eur": 500.0,
+              "yearly_eur": 50.0,
+              "parts": {
+                "net_meter_eur": 500.0,
+                "members": 2,
+                "manager_eur_per_year": 50.0
+              }
+            }
+          }
+        }
+      },
+      "cost_sensitivities": [
+        {
+          "cost_variant": "panel_capex_eur_per_kwp:low",
+          "host_only_npv_eur": 132304.53986288744,
+          "fixed_share_npv_eur": 127868.09400077409
+        },
+        {
+          "cost_variant": "panel_capex_eur_per_kwp:high",
+          "host_only_npv_eur": -2285.0601371125185,
+          "fixed_share_npv_eur": -6721.505999225932
+        },
+        {
+          "cost_variant": "panel_degradation_per_yr:low",
+          "host_only_npv_eur": 68932.4147199392,
+          "fixed_share_npv_eur": 64465.612643999906
+        },
+        {
+          "cost_variant": "panel_degradation_per_yr:high",
+          "host_only_npv_eur": 59699.59835643803,
+          "fixed_share_npv_eur": 55322.65182169191
+        },
+        {
+          "cost_variant": "legal_manager_eur_per_member_yr:low",
+          "host_only_npv_eur": 65813.25986288748,
+          "fixed_share_npv_eur": 62081.51122907629
+        },
+        {
+          "cost_variant": "legal_manager_eur_per_member_yr:high",
+          "host_only_npv_eur": 65813.25986288748,
+          "fixed_share_npv_eur": 60672.11677247185
+        },
+        {
+          "cost_variant": "discount_rate:low",
+          "host_only_npv_eur": 129046.69476572005,
+          "fixed_share_npv_eur": 123702.10484946052
+        },
+        {
+          "cost_variant": "discount_rate:high",
+          "host_only_npv_eur": 450.45926251380934,
+          "fixed_share_npv_eur": -3046.8446818924676
+        },
+        {
+          "cost_variant": "price_escalation_per_yr:low",
+          "host_only_npv_eur": 11651.982012140015,
+          "fixed_share_npv_eur": 7742.64410293995
+        },
+        {
+          "cost_variant": "price_escalation_per_yr:high",
+          "host_only_npv_eur": 136645.96308377746,
+          "fixed_share_npv_eur": 131520.1597567797
+        }
+      ]
+    },
+    {
+      "scenario": "high",
+      "participants": [
+        "A160",
+        "NH_POBLENOU"
+      ],
+      "groups_compared": 8,
+      "frozen_energy_replay": {
+        "research_only": true,
+        "not_a_recommendation": true,
+        "plan_period_utc": [
+          "2024-12-31T23:00:00+00:00",
+          "2025-12-31T22:00:00+00:00"
+        ],
+        "evaluation_period_utc": [
+          "2025-12-31T23:00:00+00:00",
+          "2026-12-31T22:00:00+00:00"
+        ],
+        "frozen_coefficients": {
+          "A160": 0.5077388689956863,
+          "NH_POBLENOU": 0.4922611310043136
+        },
+        "host_only": {
+          "generated_kwh": 233865.12639999998,
+          "used_kwh": 232639.1052,
+          "excess_kwh": 1226.0212,
+          "participants": {
+            "A160": {
+              "coefficient": 1.0,
+              "used_kwh": 232639.1052,
+              "excess_kwh": 1226.0212
+            },
+            "NH_POBLENOU": {
+              "coefficient": 0.0,
+              "used_kwh": 0.0,
+              "excess_kwh": 0.0
+            }
+          }
+        },
+        "fixed_share": {
+          "generated_kwh": 233865.12639999998,
+          "used_kwh": 233860.8410006685,
+          "excess_kwh": 4.285399331484172,
+          "participants": {
+            "A160": {
+              "coefficient": 0.5077388689956863,
+              "used_kwh": 118742.41477586923,
+              "excess_kwh": 0.0
+            },
+            "NH_POBLENOU": {
+              "coefficient": 0.4922611310043136,
+              "used_kwh": 115118.42622479927,
+              "excess_kwh": 4.285399331484172
+            }
+          }
+        },
+        "change_in_used_kwh": 1221.73580066851,
+        "note": "Frozen fixed shares are a hypothetical allocation; independent local validation and eligibility checks are required."
+      },
+      "finance": {
+        "research_only": true,
+        "not_a_recommendation": true,
+        "energy_sharing_eligible": false,
+        "assumptions": [
+          "Full-year inputs and frozen coefficients supplied by caller.",
+          "Fixed shares applied to all generation; host is participant zero.",
+          "Guest excess is not credited to the host.",
+          "Legal-route connection costs and PVPC tariff are assumptions requiring site review.",
+          "No battery; no independent legal, tariff or site validation."
+        ],
+        "options": {
+          "no_investment_npv_eur": 0.0,
+          "host_only": {
+            "energy": {
+              "generation_kwh": 233865.12639999998,
+              "host_used_kwh": 232639.1052,
+              "guest_used_kwh": 0.0,
+              "host_excess_kwh": 1226.0212,
+              "guest_excess_kwh": 0.0
+            },
+            "finance": {
+              "option": "host_only",
+              "npv_eur": 78366.68363001262,
+              "roi_lifetime": 1.3851893101761696,
+              "simple_payback_y": 9.422925559312826,
+              "discounted_payback_y": 15,
+              "lifetime_cash_in_eur": 603782.1751745085,
+              "lifetime_cash_out_eur": 95418.0,
+              "capex_eur": 213133.68,
+              "capex_parts": {
+                "panels_eur": 213133.68,
+                "option_eur": 0.0
+              },
+              "year1": {
+                "own_use_eur": 25629.814663808,
+                "guest_sales_eur": 0.0,
+                "grid_income_eur": 2.0167430119999996,
+                "upkeep_eur": 3013.2
+              },
+              "grid": {
+                "rule": "market (OMIE), no cap",
+                "income_eur": 2.0167430119999996,
+                "uncapped_eur": 2.0167430119999996,
+                "lost_to_cap_eur": 0.0,
+                "by_month_eur": [
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.1,
+                  -0.91,
+                  0.18,
+                  2.02,
+                  0.62,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0
+                ],
+                "exported_kwh": 1226.0212000000001
+              },
+              "money_breakdown": {
+                "own_use_eur": 603734.6688741109,
+                "guest_sales_eur": 0.0,
+                "grid_income_eur": 47.506300397612506,
+                "upkeep_eur": -75330.0,
+                "replacements_eur": -20088.0,
+                "capex_eur": -213133.68
+              },
+              "cash_in": [
+                25631.831406819998,
+                25503.672249785897,
+                25376.15388853697,
+                25249.273119094283,
+                25123.026753498812,
+                24997.411619731316,
+                24872.424561632663,
+                24748.062438824498,
+                24624.322126630374,
+                24501.20051599722,
+                24378.69451341724,
+                24256.80104085015,
+                24135.5170356459,
+                24014.83945046767,
+                23894.765253215333,
+                23775.291426949254,
+                23656.41496981451,
+                23538.132894965434,
+                23420.442230490607,
+                23303.340019338153,
+                23186.823319241463,
+                23070.889202645256,
+                22955.53475663203,
+                22840.75708284887,
+                22726.553297434628
+              ],
+              "cash_out": [
+                3013.2,
+                3013.2,
+                3013.2,
+                3013.2,
+                3013.2,
+                3013.2,
+                3013.2,
+                3013.2,
+                3013.2,
+                3013.2,
+                3013.2,
+                3013.2,
+                23101.2,
+                3013.2,
+                3013.2,
+                3013.2,
+                3013.2,
+                3013.2,
+                3013.2,
+                3013.2,
+                3013.2,
+                3013.2,
+                3013.2,
+                3013.2,
+                3013.2
+              ],
+              "cumulative_cash": [
+                -213133.68,
+                -191592.12627921905,
+                -171192.60496422052,
+                -151874.6445810766,
+                -133580.9721963445,
+                -116257.3443988938,
+                -99852.38720533243,
+                -84317.44441825831,
+                -69606.43399138306,
+                -55675.711979085405,
+                -42483.94367022404,
+                -29991.981527139076,
+                -18162.74957075797,
+                -17614.2291634188,
+                -7006.97411662117,
+                3037.4158050777005,
+                12548.76910840202,
+                21555.33542137095,
+                30083.86897899813,
+                38159.70769866747,
+                45806.848077976596,
+                53048.01613556099,
+                59904.734603780795,
+                66397.38657113405,
+                72545.27576182295,
+                78366.68363001262
+              ],
+              "rows": [
+                {
+                  "year": 0,
+                  "cash_in": 0.0,
+                  "cash_out": 213133.68,
+                  "replacements": 0.0,
+                  "net": -213133.68,
+                  "cumulative_discounted": -213133.68
+                },
+                {
+                  "year": 1,
+                  "cash_in": 25631.831406819998,
+                  "cash_out": 3013.2,
+                  "replacements": 0,
+                  "net": 22618.631406819997,
+                  "cumulative_discounted": -191592.12627921905
+                },
+                {
+                  "year": 2,
+                  "cash_in": 25503.672249785897,
+                  "cash_out": 3013.2,
+                  "replacements": 0,
+                  "net": 22490.472249785897,
+                  "cumulative_discounted": -171192.60496422052
+                },
+                {
+                  "year": 3,
+                  "cash_in": 25376.15388853697,
+                  "cash_out": 3013.2,
+                  "replacements": 0,
+                  "net": 22362.95388853697,
+                  "cumulative_discounted": -151874.6445810766
+                },
+                {
+                  "year": 4,
+                  "cash_in": 25249.273119094283,
+                  "cash_out": 3013.2,
+                  "replacements": 0,
+                  "net": 22236.073119094282,
+                  "cumulative_discounted": -133580.9721963445
+                },
+                {
+                  "year": 5,
+                  "cash_in": 25123.026753498812,
+                  "cash_out": 3013.2,
+                  "replacements": 0,
+                  "net": 22109.82675349881,
+                  "cumulative_discounted": -116257.3443988938
+                },
+                {
+                  "year": 6,
+                  "cash_in": 24997.411619731316,
+                  "cash_out": 3013.2,
+                  "replacements": 0,
+                  "net": 21984.211619731315,
+                  "cumulative_discounted": -99852.38720533243
+                },
+                {
+                  "year": 7,
+                  "cash_in": 24872.424561632663,
+                  "cash_out": 3013.2,
+                  "replacements": 0,
+                  "net": 21859.22456163266,
+                  "cumulative_discounted": -84317.44441825831
+                },
+                {
+                  "year": 8,
+                  "cash_in": 24748.062438824498,
+                  "cash_out": 3013.2,
+                  "replacements": 0,
+                  "net": 21734.862438824497,
+                  "cumulative_discounted": -69606.43399138306
+                },
+                {
+                  "year": 9,
+                  "cash_in": 24624.322126630374,
+                  "cash_out": 3013.2,
+                  "replacements": 0,
+                  "net": 21611.122126630373,
+                  "cumulative_discounted": -55675.711979085405
+                },
+                {
+                  "year": 10,
+                  "cash_in": 24501.20051599722,
+                  "cash_out": 3013.2,
+                  "replacements": 0,
+                  "net": 21488.00051599722,
+                  "cumulative_discounted": -42483.94367022404
+                },
+                {
+                  "year": 11,
+                  "cash_in": 24378.69451341724,
+                  "cash_out": 3013.2,
+                  "replacements": 0,
+                  "net": 21365.494513417238,
+                  "cumulative_discounted": -29991.981527139076
+                },
+                {
+                  "year": 12,
+                  "cash_in": 24256.80104085015,
+                  "cash_out": 3013.2,
+                  "replacements": 0,
+                  "net": 21243.60104085015,
+                  "cumulative_discounted": -18162.74957075797
+                },
+                {
+                  "year": 13,
+                  "cash_in": 24135.5170356459,
+                  "cash_out": 23101.2,
+                  "replacements": 20088.0,
+                  "net": 1034.3170356458977,
+                  "cumulative_discounted": -17614.2291634188
+                },
+                {
+                  "year": 14,
+                  "cash_in": 24014.83945046767,
+                  "cash_out": 3013.2,
+                  "replacements": 0,
+                  "net": 21001.63945046767,
+                  "cumulative_discounted": -7006.97411662117
+                },
+                {
+                  "year": 15,
+                  "cash_in": 23894.765253215333,
+                  "cash_out": 3013.2,
+                  "replacements": 0,
+                  "net": 20881.565253215333,
+                  "cumulative_discounted": 3037.4158050777005
+                },
+                {
+                  "year": 16,
+                  "cash_in": 23775.291426949254,
+                  "cash_out": 3013.2,
+                  "replacements": 0,
+                  "net": 20762.091426949253,
+                  "cumulative_discounted": 12548.76910840202
+                },
+                {
+                  "year": 17,
+                  "cash_in": 23656.41496981451,
+                  "cash_out": 3013.2,
+                  "replacements": 0,
+                  "net": 20643.214969814508,
+                  "cumulative_discounted": 21555.33542137095
+                },
+                {
+                  "year": 18,
+                  "cash_in": 23538.132894965434,
+                  "cash_out": 3013.2,
+                  "replacements": 0,
+                  "net": 20524.932894965434,
+                  "cumulative_discounted": 30083.86897899813
+                },
+                {
+                  "year": 19,
+                  "cash_in": 23420.442230490607,
+                  "cash_out": 3013.2,
+                  "replacements": 0,
+                  "net": 20407.242230490607,
+                  "cumulative_discounted": 38159.70769866747
+                },
+                {
+                  "year": 20,
+                  "cash_in": 23303.340019338153,
+                  "cash_out": 3013.2,
+                  "replacements": 0,
+                  "net": 20290.140019338152,
+                  "cumulative_discounted": 45806.848077976596
+                },
+                {
+                  "year": 21,
+                  "cash_in": 23186.823319241463,
+                  "cash_out": 3013.2,
+                  "replacements": 0,
+                  "net": 20173.623319241462,
+                  "cumulative_discounted": 53048.01613556099
+                },
+                {
+                  "year": 22,
+                  "cash_in": 23070.889202645256,
+                  "cash_out": 3013.2,
+                  "replacements": 0,
+                  "net": 20057.689202645255,
+                  "cumulative_discounted": 59904.734603780795
+                },
+                {
+                  "year": 23,
+                  "cash_in": 22955.53475663203,
+                  "cash_out": 3013.2,
+                  "replacements": 0,
+                  "net": 19942.33475663203,
+                  "cumulative_discounted": 66397.38657113405
+                },
+                {
+                  "year": 24,
+                  "cash_in": 22840.75708284887,
+                  "cash_out": 3013.2,
+                  "replacements": 0,
+                  "net": 19827.55708284887,
+                  "cumulative_discounted": 72545.27576182295
+                },
+                {
+                  "year": 25,
+                  "cash_in": 22726.553297434628,
+                  "cash_out": 3013.2,
+                  "replacements": 0,
+                  "net": 19713.353297434627,
+                  "cumulative_discounted": 78366.68363001262
+                }
+              ]
+            }
+          },
+          "fixed_share": {
+            "energy": {
+              "generation_kwh": 233865.12639999998,
+              "host_used_kwh": 118742.41477586923,
+              "guest_used_kwh": 115118.42622479927,
+              "host_excess_kwh": 0.0,
+              "guest_excess_kwh": 4.285399331484172
+            },
+            "finance": {
+              "option": "fixed_share",
+              "npv_eur": 61918.44991374348,
+              "roi_lifetime": 1.2487430424402897,
+              "simple_payback_y": 9.966644080848738,
+              "discounted_payback_y": 17,
+              "lifetime_cash_in_eur": 577075.2515309153,
+              "lifetime_cash_out_eur": 96668.0,
+              "capex_eur": 213633.68,
+              "capex_parts": {
+                "panels_eur": 213133.68,
+                "option_eur": 500.0
+              },
+              "year1": {
+                "own_use_eur": 13082.770647550176,
+                "guest_sales_eur": 11415.295318066548,
+                "grid_income_eur": 0.0,
+                "upkeep_eur": 3063.2
+              },
+              "grid": {
+                "rule": "market (OMIE), no cap",
+                "income_eur": 0.0,
+                "uncapped_eur": 0.0,
+                "lost_to_cap_eur": 0.0,
+                "by_month_eur": [
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0
+                ],
+                "exported_kwh": 0.0
+              },
+              "money_breakdown": {
+                "own_use_eur": 308177.1096850025,
+                "guest_sales_eur": 268898.1418459127,
+                "grid_income_eur": 0.0,
+                "upkeep_eur": -76580.0,
+                "replacements_eur": -20088.0,
+                "capex_eur": -213633.68
+              },
+              "cash_in": [
+                24498.065965616726,
+                24375.575635788642,
+                24253.6977576097,
+                24132.429268821652,
+                24011.76712247754,
+                23891.708286865156,
+                23772.24974543083,
+                23653.388496703672,
+                23535.121554220157,
+                23417.445946449054,
+                23300.35871671681,
+                23183.856923133226,
+                23067.937638517556,
+                22952.597950324973,
+                22837.834960573346,
+                22723.64578577048,
+                22610.027556841625,
+                22496.977419057417,
+                22384.492531962132,
+                22272.57006930232,
+                22161.20721895581,
+                22050.40118286103,
+                21940.149176946725,
+                21830.448431061992,
+                21721.296188906683
+              ],
+              "cash_out": [
+                3063.2,
+                3063.2,
+                3063.2,
+                3063.2,
+                3063.2,
+                3063.2,
+                3063.2,
+                3063.2,
+                3063.2,
+                3063.2,
+                3063.2,
+                3063.2,
+                23151.2,
+                3063.2,
+                3063.2,
+                3063.2,
+                3063.2,
+                3063.2,
+                3063.2,
+                3063.2,
+                3063.2,
+                3063.2,
+                3063.2,
+                3063.2,
+                3063.2
+              ],
+              "cumulative_cash": [
+                -213633.68,
+                -193219.52193750787,
+                -173888.56897987647,
+                -155583.4202852563,
+                -138249.71322383918,
+                -121835.96273335716,
+                -106293.4091607248,
+                -91575.87414191116,
+                -77639.62409575185,
+                -64443.240929790234,
+                -51947.49957743689,
+                -40115.25200581751,
+                -28911.31735270357,
+                -28955.473160702855,
+                -18909.97565161896,
+                -9398.038127075726,
+                -391.3613851270038,
+                8136.854731223621,
+                16211.99065093926,
+                23858.082199288892,
+                31097.891751024334,
+                37952.975622126316,
+                44443.74789878311,
+                50589.54089178116,
+                56408.66239455589,
+                61918.44991374348
+              ],
+              "rows": [
+                {
+                  "year": 0,
+                  "cash_in": 0.0,
+                  "cash_out": 213633.68,
+                  "replacements": 0.0,
+                  "net": -213633.68,
+                  "cumulative_discounted": -213633.68
+                },
+                {
+                  "year": 1,
+                  "cash_in": 24498.065965616726,
+                  "cash_out": 3063.2,
+                  "replacements": 0,
+                  "net": 21434.865965616726,
+                  "cumulative_discounted": -193219.52193750787
+                },
+                {
+                  "year": 2,
+                  "cash_in": 24375.575635788642,
+                  "cash_out": 3063.2,
+                  "replacements": 0,
+                  "net": 21312.37563578864,
+                  "cumulative_discounted": -173888.56897987647
+                },
+                {
+                  "year": 3,
+                  "cash_in": 24253.6977576097,
+                  "cash_out": 3063.2,
+                  "replacements": 0,
+                  "net": 21190.4977576097,
+                  "cumulative_discounted": -155583.4202852563
+                },
+                {
+                  "year": 4,
+                  "cash_in": 24132.429268821652,
+                  "cash_out": 3063.2,
+                  "replacements": 0,
+                  "net": 21069.22926882165,
+                  "cumulative_discounted": -138249.71322383918
+                },
+                {
+                  "year": 5,
+                  "cash_in": 24011.76712247754,
+                  "cash_out": 3063.2,
+                  "replacements": 0,
+                  "net": 20948.56712247754,
+                  "cumulative_discounted": -121835.96273335716
+                },
+                {
+                  "year": 6,
+                  "cash_in": 23891.708286865156,
+                  "cash_out": 3063.2,
+                  "replacements": 0,
+                  "net": 20828.508286865155,
+                  "cumulative_discounted": -106293.4091607248
+                },
+                {
+                  "year": 7,
+                  "cash_in": 23772.24974543083,
+                  "cash_out": 3063.2,
+                  "replacements": 0,
+                  "net": 20709.049745430828,
+                  "cumulative_discounted": -91575.87414191116
+                },
+                {
+                  "year": 8,
+                  "cash_in": 23653.388496703672,
+                  "cash_out": 3063.2,
+                  "replacements": 0,
+                  "net": 20590.18849670367,
+                  "cumulative_discounted": -77639.62409575185
+                },
+                {
+                  "year": 9,
+                  "cash_in": 23535.121554220157,
+                  "cash_out": 3063.2,
+                  "replacements": 0,
+                  "net": 20471.921554220156,
+                  "cumulative_discounted": -64443.240929790234
+                },
+                {
+                  "year": 10,
+                  "cash_in": 23417.445946449054,
+                  "cash_out": 3063.2,
+                  "replacements": 0,
+                  "net": 20354.245946449053,
+                  "cumulative_discounted": -51947.49957743689
+                },
+                {
+                  "year": 11,
+                  "cash_in": 23300.35871671681,
+                  "cash_out": 3063.2,
+                  "replacements": 0,
+                  "net": 20237.15871671681,
+                  "cumulative_discounted": -40115.25200581751
+                },
+                {
+                  "year": 12,
+                  "cash_in": 23183.856923133226,
+                  "cash_out": 3063.2,
+                  "replacements": 0,
+                  "net": 20120.656923133225,
+                  "cumulative_discounted": -28911.31735270357
+                },
+                {
+                  "year": 13,
+                  "cash_in": 23067.937638517556,
+                  "cash_out": 23151.2,
+                  "replacements": 20088.0,
+                  "net": -83.26236148244425,
+                  "cumulative_discounted": -28955.473160702855
+                },
+                {
+                  "year": 14,
+                  "cash_in": 22952.597950324973,
+                  "cash_out": 3063.2,
+                  "replacements": 0,
+                  "net": 19889.397950324972,
+                  "cumulative_discounted": -18909.97565161896
+                },
+                {
+                  "year": 15,
+                  "cash_in": 22837.834960573346,
+                  "cash_out": 3063.2,
+                  "replacements": 0,
+                  "net": 19774.634960573345,
+                  "cumulative_discounted": -9398.038127075726
+                },
+                {
+                  "year": 16,
+                  "cash_in": 22723.64578577048,
+                  "cash_out": 3063.2,
+                  "replacements": 0,
+                  "net": 19660.44578577048,
+                  "cumulative_discounted": -391.3613851270038
+                },
+                {
+                  "year": 17,
+                  "cash_in": 22610.027556841625,
+                  "cash_out": 3063.2,
+                  "replacements": 0,
+                  "net": 19546.827556841625,
+                  "cumulative_discounted": 8136.854731223621
+                },
+                {
+                  "year": 18,
+                  "cash_in": 22496.977419057417,
+                  "cash_out": 3063.2,
+                  "replacements": 0,
+                  "net": 19433.777419057416,
+                  "cumulative_discounted": 16211.99065093926
+                },
+                {
+                  "year": 19,
+                  "cash_in": 22384.492531962132,
+                  "cash_out": 3063.2,
+                  "replacements": 0,
+                  "net": 19321.29253196213,
+                  "cumulative_discounted": 23858.082199288892
+                },
+                {
+                  "year": 20,
+                  "cash_in": 22272.57006930232,
+                  "cash_out": 3063.2,
+                  "replacements": 0,
+                  "net": 19209.37006930232,
+                  "cumulative_discounted": 31097.891751024334
+                },
+                {
+                  "year": 21,
+                  "cash_in": 22161.20721895581,
+                  "cash_out": 3063.2,
+                  "replacements": 0,
+                  "net": 19098.00721895581,
+                  "cumulative_discounted": 37952.975622126316
+                },
+                {
+                  "year": 22,
+                  "cash_in": 22050.40118286103,
+                  "cash_out": 3063.2,
+                  "replacements": 0,
+                  "net": 18987.20118286103,
+                  "cumulative_discounted": 44443.74789878311
+                },
+                {
+                  "year": 23,
+                  "cash_in": 21940.149176946725,
+                  "cash_out": 3063.2,
+                  "replacements": 0,
+                  "net": 18876.949176946724,
+                  "cumulative_discounted": 50589.54089178116
+                },
+                {
+                  "year": 24,
+                  "cash_in": 21830.448431061992,
+                  "cash_out": 3063.2,
+                  "replacements": 0,
+                  "net": 18767.24843106199,
+                  "cumulative_discounted": 56408.66239455589
+                },
+                {
+                  "year": 25,
+                  "cash_in": 21721.296188906683,
+                  "cash_out": 3063.2,
+                  "replacements": 0,
+                  "net": 18658.096188906682,
+                  "cumulative_discounted": 61918.44991374348
+                }
+              ]
+            },
+            "connection_assumptions": {
+              "capex_eur": 500.0,
+              "yearly_eur": 50.0,
+              "parts": {
+                "net_meter_eur": 500.0,
+                "members": 2,
+                "manager_eur_per_year": 50.0
+              }
+            }
+          }
+        }
+      },
+      "cost_sensitivities": [
+        {
+          "cost_variant": "panel_capex_eur_per_kwp:low",
+          "host_only_npv_eur": 144857.96363001261,
+          "fixed_share_npv_eur": 128409.72991374355
+        },
+        {
+          "cost_variant": "panel_capex_eur_per_kwp:high",
+          "host_only_npv_eur": 10268.363630012576,
+          "fixed_share_npv_eur": -6179.870086256503
+        },
+        {
+          "cost_variant": "panel_degradation_per_yr:low",
+          "host_only_npv_eur": 81603.75434603152,
+          "fixed_share_npv_eur": 65012.33620995627
+        },
+        {
+          "cost_variant": "panel_degradation_per_yr:high",
+          "host_only_npv_eur": 72021.90257964644,
+          "fixed_share_npv_eur": 55854.315742358966
+        },
+        {
+          "cost_variant": "legal_manager_eur_per_member_yr:low",
+          "host_only_npv_eur": 78366.68363001262,
+          "fixed_share_npv_eur": 62623.14714204576
+        },
+        {
+          "cost_variant": "legal_manager_eur_per_member_yr:high",
+          "host_only_npv_eur": 78366.68363001262,
+          "fixed_share_npv_eur": 61213.75268544126
+        },
+        {
+          "cost_variant": "discount_rate:low",
+          "host_only_npv_eur": 144483.06211509145,
+          "fixed_share_npv_eur": 124368.12959914713
+        },
+        {
+          "cost_variant": "discount_rate:high",
+          "host_only_npv_eur": 10019.946441598007,
+          "fixed_share_npv_eur": -2633.955097262448
+        },
+        {
+          "cost_variant": "price_escalation_per_yr:low",
+          "host_only_npv_eur": 22157.904487018663,
+          "fixed_share_npv_eur": 8195.937564295877
+        },
+        {
+          "cost_variant": "price_escalation_per_yr:high",
+          "host_only_npv_eur": 151877.13112011531,
+          "fixed_share_npv_eur": 132177.3308806095
+        }
+      ]
+    }
+  ]
+}

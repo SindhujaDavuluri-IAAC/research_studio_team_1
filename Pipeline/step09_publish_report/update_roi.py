@@ -1,0 +1,183 @@
+"""Step 09: refresh the website's sharing and investment data for one case, without the long export.
+
+Two ways to run it:
+
+1. A case already in site_data.json (CEP9): replace only its ROI block, and add its page text.
+
+    python -m step09_publish_report.update_roi --name cep9 --text examples\\cep9_site_text.json
+
+   Replaces the "roi" block with data/roi/<name>_legal, <name>_legal_fee0 and <name>_wired (the same
+   folders export_site_data reads), sets "roi_allocation_verified" and, with --text, the "text" block
+   (the case's wording for the owner view). Everything else in site_data.json stays as it is.
+
+2. A case with demand scenarios (A160, 2 Dec 2026): write website/data/<case>_case.json.
+
+    python -m step09_publish_report.update_roi --case a160 --scenarios low base high --default-scenario base ^
+        --building a160 --text examples\\a160_site_text.json
+
+   For each scenario s it reads (all written by steps 04-08 for that scenario):
+     data/host/<case>_<s>/host_summary.json                  self-use and spare solar (step 04)
+     data/neighbours/<case>_<s>/candidate_buildings.geojson  the members (step 07 candidates)
+     data/sharing/<case>_<s>_fixed/fixed_share_summary.json  the legal route's fixed shares (step 07)
+     data/sharing/<case>_<s>/battery_agent_summary.json      best possible matching (step 07)
+     data/roi/<case>_<s>_<run>/roi_summary.json              the 25-year return per route (step 08)
+   and sets the building's "full" in website/data/buildings.json to the new file, so the owner view
+   opens its Sharing and Investment tabs.
+
+roi_allocation_verified is true only when every run's option B uses the sharing its route allows:
+legal = fixed shares (sourced, or the labelled host-first ASSUMPTION), wired = the battery agent.
+The owner view hides the investment tab when it is false.
+"""
+import argparse
+import json
+from pathlib import Path
+
+from step09_publish_report.export_site_data import ROI_RUNS, fact, roi_allocation_verified, roi_runs
+
+WEB_DATA = Path(__file__).resolve().parents[2] / "website" / "data"
+SITE_DATA = WEB_DATA / "site_data.json"
+TEXT_KEYS = ("case_heading", "shares_label", "sharing_copy", "members_note", "small_print", "kwp_label",
+             "invest_note", "scenario_note", "host_label", "host_kind")
+
+
+def _read(path):
+    return json.loads(Path(path).read_text(encoding="utf-8"))
+
+
+def _write(path, data):
+    Path(path).write_text(json.dumps(data, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+
+
+def read_text(path):
+    """The case's page wording (a small JSON file kept next to the case's inputs). Unknown keys are refused,
+    so a typo can't silently drop a sentence."""
+    if not path:
+        return None
+    text = _read(path)
+    extra = set(text) - set(TEXT_KEYS) - {"_comment"}
+    if extra:
+        raise SystemExit(f"{path}: unknown text keys {sorted(extra)}; allowed {TEXT_KEYS}")
+    return {k: v for k, v in text.items() if k != "_comment"}
+
+
+def update_roi(name, data_dir="data", site_data=SITE_DATA, roi_dirs=None, text=None):
+    """-> (runs written, verified). Raises if no ROI folder is found, so a typo can't empty the section."""
+    site_data = Path(site_data)
+    roi = roi_runs(roi_dirs or [Path(data_dir) / "roi" / f"{name}_{k}" for k in ROI_RUNS], name)
+    if not roi:
+        raise SystemExit(f"no roi_summary.json in {data_dir}/roi/{name}_<run> for runs {ROI_RUNS}")
+    data = _read(site_data)
+    data["roi"] = roi
+    data["roi_allocation_verified"] = roi_allocation_verified(roi)
+    if text:
+        data["text"] = text
+    _write(site_data, data)
+    return sorted(roi), data["roi_allocation_verified"]
+
+
+def members(geojson, host_label, host_kind, keep):
+    """The members as the owner view lists them: host first, then the guests that share the solar (keep)."""
+    out = [{"id": "host", "label": host_label, "kind": host_kind, "distance_m": 0, "distance_label": "host"}]
+    for f in _read(geojson)["features"]:
+        p = f["properties"]
+        if f["geometry"]["type"] != "Point" or p["building_id"] not in keep:
+            continue
+        private = str(p.get("location_private") or "").lower() in ("yes", "true", "1")
+        out.append({"id": p["building_id"], "label": p.get("name") or p["building_id"].replace("_", " "),
+                    "kind": p["use_type"], "distance_m": None if private else p["distance_m"],
+                    "distance_label": "location private" if private else f"{p['distance_m']:,} m",
+                    "dwellings": int(p["dwellings"]) if str(p.get("dwellings") or "").strip() else None, "source": p.get("demand_source")})
+    return out
+
+
+def scenario_block(case, s, data_dir, kwp):
+    """One demand scenario: the fixed-share result (legal route), the facts the sharing tab shows and the ROI."""
+    d = Path(data_dir)
+    hs = _read(d / "host" / f"{case}_{s}" / "host_summary.json")
+    fixed = _read(d / "sharing" / f"{case}_{s}_fixed" / "fixed_share_summary.json")
+    agent = _read(d / "sharing" / f"{case}_{s}" / "battery_agent_summary.json")
+    typ = fixed["price_years"]["typical"]["without_battery"]
+    agreed = {"generated_kwh": typ["generated_kwh"], "used_kwh": typ["used_by_buildings_kwh"],
+              "to_grid_kwh": typ["generated_kwh"] - typ["used_by_buildings_kwh"], "used_share": typ["used_share"],
+              "guest_price_share_of_grid": fixed["guest_price_share_of_grid"],
+              "allocation_method": fixed["allocation_method"], "share_rule": fixed.get("share_rule"),
+              "shares_source": fixed["shares_source"], "shares_frozen_from": fixed.get("shares_frozen_from"),
+              "per_building": typ["per_building"]}
+    facts = {"host_self_share": fact(hs["self_consumption_ratio"], "modelled", "step 04"),
+             "surplus_kwh": fact(hs["surplus_kwh"], "modelled", "step 04", "kWh/yr"),
+             "surplus_weekend_kwh": fact(hs["surplus_weekend_kwh"], "modelled", "step 04", "kWh/yr"),
+             "shared_used_share": fact(agent["price_years"]["typical"]["without_battery"]["used_share"],
+                                       "modelled", "step 07"),
+             "host_use_kwh": fact(hs["host_demand_kwh"], "assumption", "step 05", "kWh/yr", hs["demand_source"]),
+             "kwp": fact(kwp, "assumption", "step 03", "kWp", "hypothetical")}
+    roi = roi_runs([d / "roi" / f"{case}_{s}_{k}" for k in ROI_RUNS], f"{case}_{s}")
+    if not roi:
+        raise SystemExit(f"no roi_summary.json in {d}/roi/{case}_{s}_<run> for runs {ROI_RUNS}")
+    return {"agreed": agreed, "facts": facts, "roi": roi, "roi_allocation_verified": roi_allocation_verified(roi),
+            "demand_source": hs["demand_source"]}
+
+
+def write_case(case, scenarios, default, text, data_dir="data", web_data=WEB_DATA, building=None):
+    """Write <web_data>/<case>_case.json and point the building's "full" at it. -> (path, {scenario: verified})."""
+    if default not in scenarios:
+        raise SystemExit(f"--default-scenario {default} is not one of {scenarios}")
+    web_data = Path(web_data)
+    blocks = {}
+    kwp = None
+    for s in scenarios:
+        roi_kwp = {r["kwp"] for r in roi_runs([Path(data_dir) / "roi" / f"{case}_{s}_{k}" for k in ROI_RUNS],
+                                             f"{case}_{s}").values()}
+        if len(roi_kwp) != 1 or (kwp is not None and roi_kwp != {kwp}):
+            raise SystemExit(f"the ROI runs of {case} must share one kWp; found {sorted(roi_kwp)} in {s}")
+        kwp = roi_kwp.pop()
+        blocks[s] = scenario_block(case, s, data_dir, kwp)
+    shares = {s: {k: v["share"] for k, v in b["agreed"]["per_building"].items()} for s, b in blocks.items()}
+    out = {"case": case, "text": text or {}, "default_scenario": default, "scenario_order": list(scenarios),
+           "buildings": members(Path(data_dir) / "neighbours" / f"{case}_{default}" / "candidate_buildings.geojson",
+                                (text or {}).get("host_label", "Host"), (text or {}).get("host_kind", "office"),
+                                blocks[default]["agreed"]["per_building"]),
+           "shares_same_in_every_scenario": all(v == shares[default] for v in shares.values()),
+           "scenarios": blocks}
+    path = web_data / f"{case}_case.json"
+    _write(path, out)
+    if building:
+        bpath = web_data / "buildings.json"
+        b = _read(bpath)
+        hit = [x for x in b["buildings"] if x["id"] == building]
+        if not hit:
+            raise SystemExit(f"{building} is not in {bpath}")
+        hit[0]["full"] = path.name
+        bpath.write_text(json.dumps(b, ensure_ascii=False, indent=1), encoding="utf-8")   # same layout as export_owner_data
+    return path, {s: blk["roi_allocation_verified"] for s, blk in blocks.items()}
+
+
+def main():
+    ap = argparse.ArgumentParser(description="Step 09: refresh the website's sharing and investment data")
+    who = ap.add_mutually_exclusive_group(required=True)
+    who.add_argument("--name", help="a case already in site_data.json (only its ROI and text are replaced)")
+    who.add_argument("--case", help="a case with demand scenarios: writes website/data/<case>_case.json")
+    ap.add_argument("--scenarios", nargs="+", default=["low", "base", "high"])
+    ap.add_argument("--default-scenario", default="base")
+    ap.add_argument("--building", help="the id in website/data/buildings.json whose 'full' becomes the case file")
+    ap.add_argument("--text", help="the case's page wording, e.g. examples\\a160_site_text.json")
+    ap.add_argument("--data-dir", default="data")
+    ap.add_argument("--site-data", default=str(SITE_DATA))
+    ap.add_argument("--web-data", default=str(WEB_DATA))
+    ap.add_argument("--roi-dir", action="append", default=[], help="(--name only) step 08 output folder; repeat it")
+    args = ap.parse_args()
+    text = read_text(args.text)
+    if args.name:
+        runs, ok = update_roi(args.name, args.data_dir, args.site_data, args.roi_dir, text)
+        print(f"ROI runs {', '.join(runs)} -> {args.site_data}")
+        oks = {"": ok}
+    else:
+        path, oks = write_case(args.case, args.scenarios, args.default_scenario, text, args.data_dir,
+                               args.web_data, args.building)
+        print(f"{args.case}: scenarios {', '.join(args.scenarios)} (default {args.default_scenario}) -> {path}")
+    for s, ok in oks.items():
+        print(f"Investment tab{' ' + s if s else ''}: " + ("shown (each route's sharing method checked)" if ok else
+                                                          "HIDDEN: a run's sharing method does not match its route"))
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,48 @@
+{
+  "research_only": true,
+  "hypothetical": true,
+  "energy_sharing_eligible": false,
+  "not_a_recommendation": true,
+  "cases": 117,
+  "scenario_counts_not_probabilities": {
+    "no_investment": 8,
+    "host_only": 75,
+    "fixed_share": 34,
+    "host_battery": 0,
+    "fixed_share_battery": 0,
+    "tie": 0
+  },
+  "battery_sizes_tested_kwh": [
+    10,
+    50,
+    100
+  ],
+  "cost_variants": [
+    "central",
+    "panel_capex_eur_per_kwp:low",
+    "panel_capex_eur_per_kwp:high",
+    "panel_degradation_per_yr:low",
+    "panel_degradation_per_yr:high",
+    "legal_manager_eur_per_member_yr:low",
+    "legal_manager_eur_per_member_yr:high",
+    "battery_installed_eur_per_kwh:low",
+    "battery_installed_eur_per_kwh:high",
+    "discount_rate:low",
+    "discount_rate:high",
+    "price_escalation_per_yr:low",
+    "price_escalation_per_yr:high"
+  ],
+  "fixed_plan_sha256": "2dfef15cdfd9352ae6f17e3f587b9ba264822aecb4ec9bc041ee1a7d327a94eb",
+  "fixed_comparison_sha256": "ef01daa2b0b357870307f60f239ba9723cf099691de66f525bec62ccbd15db32",
+  "output_sha256": "981c068b1c41d953e21afdbea928e419936410dc0bdbfbb0c7192e28e3cddaef",
+  "limitations": [
+    "Synthetic base plan and synthetic scenario data are not independent validation.",
+    "2023 modeled solar and saved price profiles are replayed onto a different demand calendar.",
+    "Only host-share PV can charge the host-owned battery; only the host can use its discharge.",
+    "The 48-hour controller sees future prices perfectly and is not a validated AI forecast.",
+    "Only three battery sizes and one-at-a-time cost variations are tested; the counts are not probabilities.",
+    "Guest eligibility, allocation agreements, network, billing and applicable tariff are unverified.",
+    "Price-per-kWh range is from a larger reference system and may not transfer to these small battery sizes.",
+    "No wiring option, engineering design, operational control or investment recommendation."
+  ]
+}

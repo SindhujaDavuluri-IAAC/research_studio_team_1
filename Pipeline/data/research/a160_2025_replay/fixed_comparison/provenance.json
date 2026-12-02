@@ -1,0 +1,51 @@
+{
+  "research_only": true,
+  "hypothetical": true,
+  "not_a_recommendation": true,
+  "cases": 99,
+  "scenario_counts_not_probabilities": {
+    "no_investment": 8,
+    "host_only": 63,
+    "fixed_share": 28,
+    "tie": 0
+  },
+  "included_options": [
+    "no_investment",
+    "host_only",
+    "fixed_share"
+  ],
+  "excluded_options": [
+    "battery",
+    "fixed_share_plus_battery",
+    "wiring"
+  ],
+  "varied_cost_keys": [
+    "discount_rate",
+    "legal_manager_eur_per_member_yr",
+    "panel_capex_eur_per_kwp",
+    "panel_degradation_per_yr",
+    "price_escalation_per_yr"
+  ],
+  "limitations": [
+    "Same synthetic base year used to choose participants and set coefficients; not independent validation.",
+    "Solar is a hypothetical 2023-to-2025 weather replay; actual installed PV and generation are unknown.",
+    "Saved solar-year price profiles are replayed by UTC month/day/hour, not an actual matching tariff bill.",
+    "PVPC and guest-discount assumptions are not verified for large commercial supplies.",
+    "Guest excess is not credited to host; participant billing, grid eligibility, consent and contracts are unverified.",
+    "Cost variants are one-at-a-time sensitivities, not a representative probability distribution.",
+    "No battery, no private wiring or construction feasibility, no legal determination."
+  ],
+  "assumptions": {
+    "pv_capacity_kwp": 200.88,
+    "guest_discount": 0.1,
+    "guest_count": 1,
+    "costs_source": "step08_compare_investment/costs.csv"
+  },
+  "inputs_sha256": {
+    "profiles": "4b6e0298024f265d213220d4a5e2f06da0423f4fc60880de270857469d467ca7",
+    "prices": "0ddfd4b2d7e63cdf17a3585269366b80ee0d6692ce6f1046febd6bc7c45d1465",
+    "costs": "e41276fefc43e5ae684e6bde6d2ddb2e4f191b83d3a317f6324359feec683d5f",
+    "frozen_plan": "2dfef15cdfd9352ae6f17e3f587b9ba264822aecb4ec9bc041ee1a7d327a94eb"
+  },
+  "output_sha256": "ef01daa2b0b357870307f60f239ba9723cf099691de66f525bec62ccbd15db32"
+}
