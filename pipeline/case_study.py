@@ -25,3 +25,12 @@ def validate_inventory(inventory, host_id, participant_ids):
     if inventory.building_use.isna().any() or inventory.source_url.isna().any():
         raise InputError('Building uses and their source references must be supplied.')
     return inventory
+
+
+def validate_case_study_demand(frame):
+    """Explicit research-only demand must not enter the real-case workflow."""
+    if 'hypothetical' in frame and not frame.hypothetical.astype(str).str.strip().str.lower().isin(['false', '0', 'no']).all():
+        raise InputError('Hypothetical or unclear demand cannot supply real-case energy sharing.')
+    if 'energy_sharing_eligible' in frame and not frame.energy_sharing_eligible.astype(str).str.strip().str.lower().eq('true').all():
+        raise InputError('Demand is explicitly ineligible or unverified for real-case energy sharing.')
+

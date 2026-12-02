@@ -1,0 +1,120 @@
+{
+  "description": "A160 cluster: GoiEner-derived hourly shapes scaled to historical annual literature-based assumptions, not site measurements",
+  "case": "A160, separate from CEP9",
+  "source_dataset": "https://doi.org/10.5281/zenodo.7362094",
+  "upstream_tables": "external/breno_pipeline_snapshot/pipeline/examples/demand_model/",
+  "upstream_table_sha256": {
+    "hourly_shape.csv": "e2074545f3633c0527131e75295deef54edb011567d8043e42222b38d30e21f5",
+    "daily_averages.csv": "ddfc5c01647fe1cb9ff7e90ba612f889650c064b72e39c8cf166c4349163b1d8"
+  },
+  "benchmark_archive": "datasets\\synthetic\\literature_reference\\Roofscapes_A160_Synthetic_Data_Literature_Calibrated_Hourly_Update.zip",
+  "benchmark_archive_sha256": "3b1c383b22204a9d3bd60ddbd528757ebb27136b4e7c9b4fdc868c80f5485370",
+  "benchmark_member": "datasets/synthetic/a160_cluster/electricity_benchmarks.csv",
+  "benchmark_member_sha256": "8b3869446b71ca5e20cba7f44cc74d43fe3f78aa6f990422c0e123926f5e760f",
+  "annual_assumptions": [
+    {
+      "building_id": "A160",
+      "scenario": "low",
+      "annual_electricity_target_kwh": "521650.106157",
+      "source_ids": "R13",
+      "benchmark_source_urls": "https://www.gencat.cat/mediamb/declaracions_ambientals/ES-CAT-000320.pdf",
+      "derivation_note": "2024 measured organization annual office electricity per its reported floor area; small-office-to-A160 transfer"
+    },
+    {
+      "building_id": "A160",
+      "scenario": "base",
+      "annual_electricity_target_kwh": "865278.980892",
+      "source_ids": "R13",
+      "benchmark_source_urls": "https://www.gencat.cat/mediamb/declaracions_ambientals/ES-CAT-000320.pdf",
+      "derivation_note": "2022 measured organization office electricity, used as higher-intensity office benchmark; not typical A160"
+    },
+    {
+      "building_id": "A160",
+      "scenario": "high",
+      "annual_electricity_target_kwh": "1395900.000000",
+      "source_ids": "R14",
+      "benchmark_source_urls": "https://www.sciencedirect.com/science/article/pii/S0378778823004310",
+      "derivation_note": "High fully-electric benchmark from cross-regional study, NOT Spanish A160 site data"
+    },
+    {
+      "building_id": "ITAEB",
+      "scenario": "low",
+      "annual_electricity_target_kwh": "29310.000000",
+      "source_ids": "R15",
+      "benchmark_source_urls": "https://icaen.gencat.cat/web/.content/10_ICAEN/17_publicacions_informes/04_coleccio_QuadernPractic/quadern_practic/arxius/Exemple_6_QP7.pdf",
+      "derivation_note": "Measured/audited CEIP electricity reference; vocational audiovisual equipment and building electric HVAC may differ materially"
+    },
+    {
+      "building_id": "ITAEB",
+      "scenario": "base",
+      "annual_electricity_target_kwh": "101725.000000",
+      "source_ids": "R15",
+      "benchmark_source_urls": "https://icaen.gencat.cat/web/.content/10_ICAEN/17_publicacions_informes/04_coleccio_QuadernPractic/quadern_practic/arxius/Exemple_6_QP7.pdf",
+      "derivation_note": "Measured/audited CEIP electricity reference; vocational audiovisual equipment and building electric HVAC may differ materially"
+    },
+    {
+      "building_id": "ITAEB",
+      "scenario": "high",
+      "annual_electricity_target_kwh": "177940.000000",
+      "source_ids": "R15",
+      "benchmark_source_urls": "https://icaen.gencat.cat/web/.content/10_ICAEN/17_publicacions_informes/04_coleccio_QuadernPractic/quadern_practic/arxius/Exemple_6_QP7.pdf",
+      "derivation_note": "Measured/audited CEIP electricity reference; vocational audiovisual equipment and building electric HVAC may differ materially"
+    },
+    {
+      "building_id": "CDG95_97",
+      "scenario": "low",
+      "annual_electricity_target_kwh": "34974.000000",
+      "source_ids": "R16",
+      "benchmark_source_urls": "https://www.idae.es/sites/default/files/estudios_informes_y_estadisticas/20250911_Estudio_CONSUMO_y_GASTO_ENERGETICO_HOGARES_espanoles.pdf",
+      "derivation_note": "Published 18 dwelling count / 10x1-bedroom + 8x2-bedroom; resident counts are hypothetical; non-thermal household electricity ONLY, no common services, electric HVAC, DHW, EV, PV"
+    },
+    {
+      "building_id": "CDG95_97",
+      "scenario": "base",
+      "annual_electricity_target_kwh": "41550.000000",
+      "source_ids": "R16",
+      "benchmark_source_urls": "https://www.idae.es/sites/default/files/estudios_informes_y_estadisticas/20250911_Estudio_CONSUMO_y_GASTO_ENERGETICO_HOGARES_espanoles.pdf",
+      "derivation_note": "Published 18 dwelling count / 10x1-bedroom + 8x2-bedroom; resident counts are hypothetical; non-thermal household electricity ONLY, no common services, electric HVAC, DHW, EV, PV"
+    },
+    {
+      "building_id": "CDG95_97",
+      "scenario": "high",
+      "annual_electricity_target_kwh": "53674.000000",
+      "source_ids": "R16",
+      "benchmark_source_urls": "https://www.idae.es/sites/default/files/estudios_informes_y_estadisticas/20250911_Estudio_CONSUMO_y_GASTO_ENERGETICO_HOGARES_espanoles.pdf",
+      "derivation_note": "Published 18 dwelling count / 10x1-bedroom + 8x2-bedroom; resident counts are hypothetical; non-thermal household electricity ONLY, no common services, electric HVAC, DHW, EV, PV"
+    },
+    {
+      "building_id": "NH_POBLENOU",
+      "scenario": "low",
+      "annual_electricity_target_kwh": "642412.847525",
+      "source_ids": "R17|R18",
+      "benchmark_source_urls": "https://grow-smarter.eu/fileadmin/editor-upload/Reports/GrowSmarter_Validation.pdf | https://www.britishchamberspain.com/h10-hotels-opens-the-h10-madison-in-barcelona-a-majestic-hotel-next-to-the-cathedral.html",
+      "derivation_note": "20% downward sensitivity from a separate Barcelona 4* hotel; adjustment not in source"
+    },
+    {
+      "building_id": "NH_POBLENOU",
+      "scenario": "base",
+      "annual_electricity_target_kwh": "803016.059406",
+      "source_ids": "R17|R18",
+      "benchmark_source_urls": "https://grow-smarter.eu/fileadmin/editor-upload/Reports/GrowSmarter_Validation.pdf | https://www.britishchamberspain.com/h10-hotels-opens-the-h10-madison-in-barcelona-a-majestic-hotel-next-to-the-cathedral.html",
+      "derivation_note": "Post-retrofit KPI of other Barcelona hotel, normalized per AVAILABLE room, not per occupied room-night"
+    },
+    {
+      "building_id": "NH_POBLENOU",
+      "scenario": "high",
+      "annual_electricity_target_kwh": "1123422.683168",
+      "source_ids": "R17|R18",
+      "benchmark_source_urls": "https://grow-smarter.eu/fileadmin/editor-upload/Reports/GrowSmarter_Validation.pdf | https://www.britishchamberspain.com/h10-hotels-opens-the-h10-madison-in-barcelona-a-majestic-hotel-next-to-the-cathedral.html",
+      "derivation_note": "Pre-retrofit baseline KPI of other hotel; transfer sensitivity, not a statement about NH"
+    }
+  ],
+  "method": "Normalize GoiEner-derived monthly, seasonal and weekday/weekend typology weights for nominal 2023, then scale to each assumed annual target. The annual targets are illustrative estimates; all scenarios for a typology have the same normalized hourly shape.",
+  "calendar": "2023 nominal local wall-clock labels, 8760 entries; no timezone or DST conversion, not UTC-aligned. Do not join to PV.",
+  "limitations": "GoiEner is mostly Basque Country, not Barcelona; upstream assumes source timestamps UTC without confirmation. No building-specific schedules, holidays, weather response, CEP9 or A160 meter validation. The underlying annual magnitudes require independent review and are not site measurements. No statistical confidence intervals.",
+  "hypothetical": true,
+  "training_eligible": false,
+  "energy_sharing_eligible": false,
+  "rows": 105120,
+  "output_sha256": "af41f0190c098e20072be643b85446fe52170a55fc98534c8cc3c39e34877023"
+}

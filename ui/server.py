@@ -12,6 +12,10 @@ STATIC = {
     '/': (UI / 'focus.html', 'text/html; charset=utf-8'),
     '/index.html': (UI / 'focus.html', 'text/html; charset=utf-8'),
     '/research': (UI / 'index.html', 'text/html; charset=utf-8'),
+    '/web2': (UI / 'web2/index.html', 'text/html; charset=utf-8'),
+    '/web2/': (UI / 'web2/index.html', 'text/html; charset=utf-8'),
+    '/web2/style.css': (UI / 'web2/style.css', 'text/css; charset=utf-8'),
+    '/web2/app.js': (UI / 'web2/app.js', 'text/javascript; charset=utf-8'),
     '/focus.css': (UI / 'focus.css', 'text/css; charset=utf-8'),
     '/focus.js': (UI / 'focus.js', 'text/javascript; charset=utf-8'),
     '/app.js': (UI / 'app.js', 'text/javascript; charset=utf-8'),
@@ -42,7 +46,12 @@ def handler_for(repository):
             self.send_header('Cache-Control', 'no-store')
             self.send_header('X-Content-Type-Options', 'nosniff')
             self.send_header('Referrer-Policy', 'no-referrer')
-            self.send_header('Content-Security-Policy', "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'")
+            if urlsplit(self.path).path in ('/web2', '/web2/'):
+                # MapLibre renderer + OSM-derived OpenFreeMap tiles, for this page only.
+                csp = "default-src 'self'; img-src 'self' data: blob: https://tiles.openfreemap.org; style-src 'self' 'unsafe-inline' https://unpkg.com; script-src 'self' https://unpkg.com; connect-src 'self' https://tiles.openfreemap.org; worker-src blob:; object-src 'none'; base-uri 'none'; frame-ancestors 'none'"
+            else:
+                csp = "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'"
+            self.send_header('Content-Security-Policy', csp)
             self.end_headers()
             if not head:
                 self.wfile.write(payload)

@@ -1,5 +1,20 @@
 # Roofscapes research dashboard
 
+## Web2: simplified owner interface
+
+Run the local server as described below, then open **http://127.0.0.1:8765/web2**.
+This separate interface has an OpenStreetMap-based 3D Barcelona map, a searchable
+list of connected examples, and three views for roof potential, sharing and
+investment. A160 is currently the only connected office. The rooftop figure is
+the additional-PV base scenario, not the existing installation. Sharing,
+investment returns and other building analyses remain pending.
+
+The map uses MapLibre GL JS and OpenFreeMap; internet access and WebGL are
+required. If the map cannot load, the study can still be explored. The app
+does not transmit the typed search to an external geocoder. Map tiles do require
+requests to the map provider. Test the owner journey with
+`.\.venv-ui\Scripts\python.exe -m ui.tests.web2_smoke`.
+
 ## Main workspace
 
 The main URL now opens a single owner-facing workspace with four independent

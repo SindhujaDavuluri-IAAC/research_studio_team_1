@@ -40,7 +40,7 @@ def planned_shares(forecasts):
     return result
 
 
-def evaluate(pv, demand, host_building_id, coefficients):
+def evaluate(pv, demand, host_building_id, coefficients, agreed_coefficients=None):
     loads = hourly_matrix(demand, 'demand_kwh', 'Demand')
     if host_building_id not in loads.columns:
         raise InputError('Host building must be present in the participant demand inventory.')
@@ -67,6 +67,13 @@ def evaluate(pv, demand, host_building_id, coefficients):
         'demand_informed_preagreed': shares,
     }
     plans['host_only'][host_building_id] = 1.0
+    if agreed_coefficients is not None:
+        agreed = hourly_matrix(agreed_coefficients, 'beta', 'Agreed coefficients')
+        if not agreed.index.equals(loads.index) or not agreed.columns.equals(loads.columns):
+            raise InputError('Agreed coefficient hours and participant IDs must exactly match demand.')
+        if not np.allclose(agreed.sum(axis=1), 1, atol=1e-9, rtol=0) or (agreed > 1).any().any():
+            raise InputError('Every agreed coefficient must be in [0,1] and hourly sums must equal 1.')
+        plans['fixed_agreed_shares'] = agreed
     all_rows, totals = [], []
     for name, beta in plans.items():
         allocated = beta.mul(generation, axis=0)

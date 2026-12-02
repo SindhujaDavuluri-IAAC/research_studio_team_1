@@ -253,7 +253,7 @@ class RepositoryData:
             from .solar import status
             return status(self)
         if name == 'demand':
-            return {**pending('The office-reference model is available; A160/mixed-use demand is not validated.',
+            return {**pending('GoiEner-based synthetic schedules are available for research; A160/mixed-use demand is not validated.',
                 ['A160 geometry/HVAC and operation domain', 'Education, residential and hospitality physics archetypes',
                  'Aligned hourly weather and calendar convention']), 'actual_meter_available':False, 'hourly_demand':None}
         if name == 'sharing':

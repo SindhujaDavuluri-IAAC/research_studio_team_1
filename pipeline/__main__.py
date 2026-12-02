@@ -38,11 +38,15 @@ def main(argv=None):
     for name, help_text in [('status', 'Show real progress and missing host inputs'),
                             ('audit', 'Scan all eight original CSV datasets'),
                             ('prepare', 'Prepare measured demand and building-level splits'),
+                            ('synthetic-goiener-a160', 'Generate research-only A160 cluster profiles using GoiEner-derived hourly shapes'),
                             ('train', 'Fit and benchmark XGBoost and baselines'),
                             ('train-office-surrogate', 'Fit/evaluate the office EnergyPlus surrogate after simulations'),
                             ('match', 'Evaluate four energy scenarios once host inputs are supplied'),
                             ('impacts', 'Screen saved balances using sourced assumptions')]:
         commands.add_parser(name, help=help_text)
+    aligned = commands.add_parser('align-research-a160', help='Create research-only GoiEner demand aligned to an A160 hypothetical PVGIS clock')
+    aligned.add_argument('--solar-scenario', default='retrospective_base')
+    aligned.add_argument('--demand-scenario', choices=('low', 'base', 'high'), default='base')
     predict = commands.add_parser('predict', aliases=['predict-bdg2'], help='Estimate demand using the configured route; predict-bdg2 explicitly uses the measured benchmark')
     predict.add_argument('--input', required=True)
     predict.add_argument('--output')
@@ -117,6 +121,12 @@ def main(argv=None):
         elif args.command == 'prepare':
             from pipeline.step_04_demand_preparation.prepare import run
             run(cfg)
+        elif args.command == 'synthetic-goiener-a160':
+            from models.model_02_demand.generate_a160_goiener_synthetic import run
+            run()
+        elif args.command == 'align-research-a160':
+            from models.model_02_demand.align_a160_research import build
+            build(args.solar_scenario, args.demand_scenario)
         elif args.command == 'train':
             from pipeline.step_05_demand_xgboost.train import run
             run(cfg)
@@ -137,6 +147,8 @@ def main(argv=None):
                     raise InputError('--model overrides apply to predict-bdg2. Configure demand_model.route/artifact for the primary route.')
                 output = args.output or cfg['case_study']['demand_csv']
                 run(args.input, output, cfg['demand_model']['artifact'])
+            elif route == 'goiener_synthetic_scenarios':
+                raise InputError('GoiEner synthetic scenarios are not a trained predict model. Run python -m pipeline synthetic-goiener-a160 or use predict-office explicitly for the preserved simulation surrogate.')
             else:
                 raise InputError(f'Unsupported demand_model.route: {route}')
         elif args.command == 'plan-shares':
@@ -164,13 +176,14 @@ def main(argv=None):
             write_json(target.with_suffix('.settings.json'), settings)
         elif args.command == 'match':
             import pandas as pd
-            from pipeline.case_study import validate_inventory
+            from pipeline.case_study import validate_inventory, validate_case_study_demand
             from pipeline.step_07_energy_balance.evaluate import evaluate
             case = case_ready(cfg)
             pv = pd.read_csv(require_file(resolve(case['pv_csv'])))
             from pipeline.step_03_pvgis.importer import validate_case_study_supply
             validate_case_study_supply(pv)
             demand = pd.read_csv(require_file(resolve(case['demand_csv'])))
+            validate_case_study_demand(demand)
             if 'data_origin' not in demand or demand.data_origin.isna().any():
                 raise InputError('Demand needs a data_origin label for every row (observed, simulated or predicted).')
             if 'demand_kwh' not in demand:

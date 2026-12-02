@@ -33,6 +33,20 @@ def test_sharing_can_perform_worse_than_host_only():
     assert collective.import_reduction_vs_host_only_kwh < 0
 
 
+def test_explicit_agreed_coefficients_are_compared_and_conserve_energy():
+    pv, demand, shares = inputs(host_load=10, neighbour_load=100)
+    agreed = shares.copy()
+    agreed['beta'] = agreed.building_id.map({'host': 0.3, 'neighbour': 0.7})
+    hourly, summary = evaluate(pv, demand, 'host', shares, agreed_coefficients=agreed)
+    fixed = hourly[hourly.scenario.eq('fixed_agreed_shares')]
+    assert set(fixed.beta) == {0.3, 0.7}
+    np.testing.assert_allclose(fixed.used_pv_kwh + fixed.unconsumed_allocated_pv_kwh, fixed.allocated_pv_kwh)
+    assert summary.set_index('scenario').loc['fixed_agreed_shares', 'pv_generation_kwh'] == 80
+    agreed['beta'] = 0.8
+    with pytest.raises(InputError, match='agreed coefficient'):
+        evaluate(pv, demand, 'host', shares, agreed_coefficients=agreed)
+
+
 @pytest.mark.parametrize('problem', ['negative_pv', 'duplicate_pv', 'missing_load', 'bad_beta', 'wrong_year', 'negative_load'])
 def test_invalid_energy_inputs_are_rejected(problem):
     pv, demand, shares = inputs()

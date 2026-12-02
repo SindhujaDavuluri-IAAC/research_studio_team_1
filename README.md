@@ -37,7 +37,7 @@ The local dashboard combines A160 roof and PVGIS evidence with an editable decis
 | --- | --- |
 | A160 rooftop | Provisional retrospective and additional-PV screening; actual installed capacity remains unknown. |
 | PVGIS | Automatic acquisition and visualization of explicitly hypothetical A160 scenarios. |
-| Demand | Barcelona sector data and GoiEner Spanish hourly profiles are the intended combined synthetic-data basis; site-specific demand is pending. |
+| Demand | GoiEner-derived synthetic hourly profiles exist for CEP9 and A160; Barcelona postcode data supplies separate local context. Site-specific demand and time alignment are pending. |
 | Energy sharing | Code foundations exist; a reviewed CEP9 case and independent scenario evaluation are pending. |
 | Economics and impact | Interface templates and code foundations; no validated case-study savings or impact results. |
 | UI | Local decision-support template; address-to-roof analysis and model integration remain future work. |
@@ -52,7 +52,7 @@ See also the [latest Breno pipeline and CEP9 review](reports/BRENO_PIPELINE_CEP9
 
 ## The AI model
 
-The current XGBoost model is a **surrogate for an EnergyPlus reference-office simulation**. On held-out simulated operating configurations its reported hourly MAE was approximately **0.648 kWh**, versus **1.465 kWh** for a linear baseline. This supports simulator approximation within the tested domain; it does not demonstrate accuracy for A160, CEP9 or real building meters. Earlier measured-data BDG2 experiments did not beat the primary baseline. See the [simulation model card](reports/simulation_surrogate/MODEL_CARD.md) and [measured-data model card](reports/demand_model/MODEL_CARD.md).
+The retained XGBoost model is a **surrogate for an EnergyPlus reference-office simulation**. On held-out simulated operating configurations its reported hourly MAE was approximately **0.648 kWh**, versus **1.465 kWh** for a linear baseline. This supports simulator approximation within the tested domain; it does not demonstrate accuracy for A160, CEP9 or real building meters. It is not the selected source for new synthetic schedules: those now use GoiEner-derived hourly shapes. Earlier measured-data BDG2 experiments did not beat the primary baseline. See the [simulation model card](reports/simulation_surrogate/MODEL_CARD.md) and [measured-data model card](reports/demand_model/MODEL_CARD.md).
 
 The planned AI-assisted sharing workflow must respect participant agreements and be tested on independent demand data. It does not operate the grid or change agreements.
 

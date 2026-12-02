@@ -1,5 +1,10 @@
 # Barcelona demand evidence review — 20 November 2026
 
+**Later clarification, 2 December 2026:** Daria confirms that her Barcelona
+postcode electricity data is measured Barcelona Open Data, not Swiss data. The
+Swiss source belongs to a separate A160 neighbour demand model. See
+[Daria's 2025 cleaning and sector-label notes](../docs/sources/DARIA_BARCELONA_ELECTRICITY_2025.md).
+
 ## Inputs
 
 - Daria supplied `energy_clean23-25.csv`: 679,935 rows for 2023–2025, with postcode, economic sector, date and four six-hour bands plus `No consta`. The 2025 coverage ends 30 November. The 08018 residential and services rows have complete 2023 and 2024 band dates; confirm postcode for each participant individually. Units, transformations and source metadata of the supplied cleaned file need confirmation before absolute magnitudes are used.

@@ -75,9 +75,10 @@ label. Historical meter labels and IDs never become prediction features.
 
 ## Office surrogate inputs
 
-The generic `predict` command follows `demand_model.route` and `artifact` in
-`config/project.json`; the current route is the office EnergyPlus surrogate.
-`predict-office` selects that route explicitly. Its input template is
+The current configured demand route generates GoiEner-derived synthetic
+scenarios with `python -m pipeline synthetic-goiener-a160`. These are not a
+trained prediction model. `predict-office` explicitly selects the preserved
+office EnergyPlus surrogate. Its input template is
 `datasets/inputs/office_surrogate_features_TEMPLATE.csv`.
 
 The surrogate requires `timestamp_utc`, building ID, `archetype`, exact reference
@@ -104,6 +105,10 @@ claims separate from actual-building applicability.
   Missing hours, duplicates and mismatched years fail rather than silently filling.
 - No automatic historical-year or typical-year relabeling is implemented. That
   calendar/day-type decision must be documented once the actual exports exist.
+- A separate [A160 research-only sensitivity](../datasets/synthetic/research_aligned/a160/README.md)
+  recomputes synthetic demand on a hypothetical 2017 PV clock using civil-time
+  schedules. It makes an explicit PVGIS minute-offset approximation and remains
+  ineligible for real-case sharing; it is not an implicit cross-year join.
 
 ## PVGIS input
 
