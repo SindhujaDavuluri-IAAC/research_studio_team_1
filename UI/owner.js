@@ -339,10 +339,10 @@
     $('s-members-note').textContent = fill(T.members_note, vars);
     const G = V.guests;
     $('s-guests').hidden = !G;
-    if (G) $('s-guests').textContent = G.found_100m === 0
-      ? `No buildings within 100 m to share with: all ${fmt(G.surplus_kwh)}${S} kWh of surplus goes to the grid.`
-      : `${fmt(G.found_100m)} buildings found within 100 m; ${fmt(G.sharing)} share the solar and take ${fmt(G.taken_kwh)}${S} kWh` +
-        ` (${pct(G.taken_share)}) of the ${fmt(G.surplus_kwh)}${S} kWh surplus; ${fmt(G.left_kwh)}${S} kWh is left over and goes to the grid.`;
+    if (G) $('s-guests').textContent = !G.found_100m
+      ? `No buildings within 100 m to share with: all ${fmt(G.surplus_kwh)}${S} kWh of spare solar goes to the grid.`
+      : `${fmt(G.found_100m)} buildings found within 100 m; ${fmt(G.sharing)} share the solar. Of the ${fmt(G.surplus_kwh)}${S} kWh` +
+        ` of spare solar, ${pct(G.kept_share)} is now used nearby; ${fmt(G.left_kwh)}${S} kWh is left over and goes to the grid.`;
     const list = $('member-list');
     list.replaceChildren();
     const icons = {school: '▤', sports: '▤', office: '▥', hotel: '▥', home: '⌂', shop: '▧'};
@@ -514,18 +514,19 @@
     for (const key of siteData.layout_order || Object.keys(siteData.layouts)) {
       const L = siteData.layouts[key], R = o.layouts[key];
       const tr = el('tr', {class: key === layoutKey() ? 'shown' : ''}, body);
-      el('td', {text: R ? `${R.name}, ${R.panel_wp} W` : key}, tr);
-      if (!L || !L.fits || !R || !R.panels) { el('td', {class: 'nofit', colspan: '7', text: 'does not fit on this roof'}, tr); continue; }
+      const name = el('td', {text: R ? R.name : key}, tr);
+      if (R) el('small', {text: `${R.panel_wp} W panels`}, name);
+      if (!L || !L.fits || !R || !R.panels) { el('td', {class: 'nofit', colspan: '5', text: 'does not fit on this roof'}, tr); continue; }
       const blk = (L.main ? siteData.scenarios : L.scenarios)[state.scenario];
       const roi = blk.roi[state.conn] || blk.roi[Object.keys(blk.roi)[0]];
-      el('td', {text: `${fmt(R.panels)}${S} / ${fmt(R.kwp, 1)}${S}`}, tr);
-      el('td', {text: fmt(R.yearly_kwh) + S}, tr);
-      el('td', {text: pct(blk.facts.host_self_share.v) + S}, tr);
-      el('td', {text: fmt(blk.facts.surplus_kwh.v) + S}, tr);
+      const out = el('td', {text: `${fmt(R.panels)}${S} panels`}, tr);
+      el('small', {text: `${fmt(R.kwp, 1)}${S} kWp · ${fmt(R.yearly_kwh)}${S} kWh a year`}, out);
+      const use = el('td', {text: `${pct(blk.facts.host_self_share.v)}${S} on site`}, tr);
+      el('small', {text: `${fmt(blk.facts.surplus_kwh.v)}${S} kWh surplus`}, use);
       for (const k of ['A', 'B', 'C']) {
         const x = roi.options[k];
         if (!x) {
-          el('td', {class: 'nofit', text: k === 'C' && roi.not_useful && roi.not_useful.C ? 'not useful: no surplus to store' : k === 'B' ? 'no guests' : '—'}, tr);
+          el('td', {class: 'nofit wrap', text: k === 'C' && roi.not_useful && roi.not_useful.C ? 'not useful: no surplus to store' : k === 'B' ? 'no guests' : '—'}, tr);
           continue;
         }
         const td = el('td', {class: x.npv_eur < 0 ? 'neg' : '', text: eur(x.npv_eur) + S}, tr);

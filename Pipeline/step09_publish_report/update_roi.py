@@ -76,6 +76,9 @@ def update_roi(name, data_dir="data", site_data=SITE_DATA, roi_dirs=None, text=N
     return sorted(roi), data["roi_allocation_verified"]
 
 
+USE_WORD = {"home": "Homes", "office": "Offices", "school": "School", "shop": "Shops", "hotel": "Hotel"}
+
+
 def _lonlat(geom):
     """(lon, lat) of a candidate: a Point is already lon/lat (A160's list); a Catastro polygon is EPSG:25831
     (step 07 candidates) and gives a point inside it. None when there is no geometry."""
@@ -100,7 +103,10 @@ def members(geojson, host_label, host_kind, keep):
             continue
         ll = _lonlat(f["geometry"])
         private = str(p.get("location_private") or "").lower() in ("yes", "true", "1")
-        out.append({"id": p["building_id"], "label": p.get("name") or p["building_id"].replace("_", " "),
+        # a Catastro guest has no name: its use and plot reference instead (e.g. "Homes · plot 3342325DF3834C")
+        label = p.get("name") or (f"{USE_WORD.get(p.get('use_type'), str(p.get('use_type') or 'Building').capitalize())} · "
+                                  f"plot {p['building_id']}" if p.get("use_type") else p["building_id"].replace("_", " "))
+        out.append({"id": p["building_id"], "label": label,
                     "kind": p["use_type"], "distance_m": None if private else p["distance_m"],
                     "distance_label": "location private" if private else f"{p['distance_m']:,} m",
                     "dwellings": int(p["dwellings"]) if str(p.get("dwellings") or "").strip() else None, "source": p.get("demand_source"),
@@ -109,19 +115,18 @@ def members(geojson, host_label, host_kind, keep):
     return out
 
 
-def guests_summary(case, s, data_dir, agreed):
-    """The Sharing tab's line: buildings found within 100 m, how many share, how much of the surplus they take
-    and what is left (legal route, fixed shares)."""
-    import csv
-    short = Path(data_dir) / "neighbours" / f"{case}_{s}" / "shortlist.csv"
-    found = sum(1 for _ in csv.DictReader(short.open(encoding="utf-8"))) if short.exists() else None
+def guests_summary(case, s, data_dir, agreed, spare_kwh):
+    """The Sharing tab's line (legal route, fixed shares): buildings found within 100 m (every candidate step 07
+    listed), how many share, the guests' kWh, and how much of the host's spare solar (step 04) is no longer sent
+    to the grid. kept_share = (spare - left) / spare."""
+    gj = Path(data_dir) / "neighbours" / f"{case}_{s}" / "candidate_buildings.geojson"
+    found = len(_read(gj)["features"]) if gj.exists() else None
     per = agreed["per_building"]
     taken = sum(m.get("used_kwh") or 0 for k, m in per.items() if k != "host")
-    host_used = (per.get("host") or {}).get("used_kwh") or 0
-    surplus = agreed["generated_kwh"] - host_used
+    left = agreed["to_grid_kwh"]
     return {"found_100m": found, "sharing": len([k for k in per if k != "host"]), "taken_kwh": round(taken),
-            "surplus_kwh": round(surplus), "left_kwh": round(agreed["to_grid_kwh"]),
-            "taken_share": round(taken / surplus, 3) if surplus > 0 else None}
+            "surplus_kwh": round(spare_kwh), "left_kwh": round(left),
+            "kept_share": round((spare_kwh - left) / spare_kwh, 3) if spare_kwh > 0 else None}
 
 
 def scenario_block(case, s, data_dir, kwp):
@@ -148,7 +153,7 @@ def scenario_block(case, s, data_dir, kwp):
     if not roi:
         raise SystemExit(f"no roi_summary.json in {d}/roi/{case}_{s}_<run> for runs {ROI_RUNS}")
     return {"agreed": agreed, "facts": facts, "roi": roi, "roi_allocation_verified": roi_allocation_verified(roi),
-            "guests": guests_summary(case, s, data_dir, agreed),
+            "guests": guests_summary(case, s, data_dir, agreed, hs["surplus_kwh"]),
             "demand_source": hs["demand_source"], "roof_source": hs.get("roof_source") or "lidar"}
 
 

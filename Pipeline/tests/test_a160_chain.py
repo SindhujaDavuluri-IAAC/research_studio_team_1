@@ -331,4 +331,5 @@ def test_case_file_has_each_layouts_own_money_and_polygon_guests_get_a_position(
     g1 = case["buildings"][1]
     assert g1["id"] == "g1" and 2.19 < g1["lon"] < 2.21 and 41.40 < g1["lat"] < 41.41
     gs = case["scenarios"]["base"]["guests"]
-    assert gs == {"found_100m": 2, "sharing": 1, "taken_kwh": 10, "surplus_kwh": 30, "left_kwh": 20, "taken_share": 0.333}
+    assert gs == {"found_100m": 2, "sharing": 1, "taken_kwh": 10, "surplus_kwh": 100, "left_kwh": 20, "kept_share": 0.8}
+    assert g1["label"] == "G1"                                             # a named guest keeps its name

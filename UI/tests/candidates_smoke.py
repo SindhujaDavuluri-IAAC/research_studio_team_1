@@ -23,10 +23,39 @@ def main():
                 page.goto(f'http://127.0.0.1:{server.server_port}/', wait_until='domcontentloaded')
                 # 2 development cases + 8 offices + 5 schools and sports centres (3 Dec 2026)
                 expect(page.locator('#building-list button')).to_have_count(15)
-                page.get_by_label('START WITH A BUILDING').fill('Pere IV')
-                page.locator('[data-id="esc_pereiv"]').click()
-                expect(page.locator('#kwp-foot')).to_contain_text('panels')
-                page.get_by_role('button', name='Change building').click()
+                # the 5 surplus hosts (3 Dec 2026): 4 layouts each with its own sharing and money, legal no fee first
+                for bid, search, sports, beach in (('cem_marbella', 'Mar Bella', True, True), ('cem_bogatell', 'Complex Esportiu Municipal Bogatell', True, False),
+                                                   ('esc_bogatell', 'Escola Bogatell', False, False), ('esc_pereiv', 'Pere IV', False, False),
+                                                   ('esc_marbella', 'Escola La Mar Bella', False, False)):
+                    page.get_by_label('START WITH A BUILDING').fill(search)
+                    page.locator(f'[data-id="{bid}"]').click()
+                    expect(page.locator('#case-kind')).to_contain_text('SURPLUS HOST CANDIDATE')
+                    expect(page.locator('#kwp-foot')).to_contain_text('panels')
+                    expect(page.locator('#roof-hypo')).to_contain_text('Screening estimate: synthetic demand, roof treated as empty, not measured')
+                    if sports:
+                        expect(page.locator('#roof-hypo')).to_contain_text('Sports electricity use per m² unconfirmed (ASSUMPTION)')
+                    assert page.locator('#roof-pvgis').is_hidden()          # all 5 on LiDAR now
+                    page.get_by_role('tab', name='Sharing').click()
+                    expect(page.locator('#s-guests')).to_be_visible()
+                    if beach:
+                        expect(page.locator('#s-guests')).to_contain_text('No buildings within 100 m')
+                    page.get_by_role('tab', name='Investment').click()
+                    expect(page.locator('#invest-full')).to_be_visible()
+                    expect(page.locator('#seg-conn button[aria-pressed="true"]')).to_have_text('Legal, no fee')
+                    expect(page.locator('#seg-conn')).to_contain_text('Legal, €25 fee (ASSUMPTION)')
+                    expect(page.locator('#lc-body tr')).to_have_count(4)
+                    expect(page.locator('#lc-body')).not_to_contain_text('ecommended')
+                    first = page.locator('#lc-body tr.shown td').first.inner_text()
+                    page.get_by_role('tab', name='Roof potential').click()
+                    other = 'neat' if bid == 'esc_marbella' else 'max'        # Escola La Mar Bella opens on fill (no neat block fits)
+                    page.locator(f'#seg-option button[data-option="{other}"]').click()
+                    page.get_by_role('tab', name='Investment').click()
+                    if bid == 'esc_marbella':
+                        expect(page.locator('#invest-reason')).to_contain_text('Does not fit')
+                    else:
+                        assert page.locator('#lc-body tr.shown td').first.inner_text() != first   # the layout switch moved the money
+                    page.get_by_role('tab', name='Roof potential').click()
+                    page.get_by_role('button', name='Change building').click()
                 # A100: stopped at step 02 (no roof in the LiDAR): candidate pin with its reason
                 page.get_by_label('START WITH A BUILDING').fill('Almog')
                 page.locator('[data-id="a100"]').click()
