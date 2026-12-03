@@ -7,9 +7,9 @@
        (https://github.com/SindhujaDavuluri-IAAC/rooftops_repowered_v2, ui/web2). Data: the Breno pipeline. -->
   <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=DM+Serif+Display:ital@0;1&display=swap">
-  <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.10.0/dist/maplibre-gl.css">
+  <link rel="stylesheet" href="https://js.arcgis.com/4.33/esri/themes/light/main.css">
   <link rel="stylesheet" href="owner.css">
-  <script id="maplibre-script" async src="https://unpkg.com/maplibre-gl@5.10.0/dist/maplibre-gl.js"></script>
+  <script id="arcgis-script" defer src="https://js.arcgis.com/4.33/"></script>
   <script defer src="owner.js"></script>
 </head>
 <body>
@@ -30,9 +30,10 @@
         <span><i style="background:#f6c344"></i>Panel half facing the other way</span>
         <span id="legend-real"><i class="line"></i>Real panel blocks (photo count)</span>
         <span id="legend-existing" hidden><i class="existing"></i>Panels already on the roof (not ours)</span>
+        <span id="legend-sharing" hidden><i class="sharing-line"></i>Proposed sharing links · modelled positions</span>
         <span><i class="outline"></i>Building outline</span>
       </div>
-      <div class="map-bottom"><span>DRAG TO EXPLORE · SCROLL TO ZOOM</span><span>Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap contributors</a> · <a href="https://openfreemap.org/" target="_blank" rel="noopener noreferrer">OpenFreeMap</a> · Roof study: ICGC LiDAR, PVGIS</span></div>
+      <div class="map-bottom"><span>DRAG TO EXPLORE · SCROLL TO ZOOM</span><span>3D buildings: Ajuntament de Barcelona · CC BY 4.0 · roof study: ICGC LiDAR, PVGIS · <a href="https://geo.bcn.cat/agisportal/apps/experiencebuilder/experience/?id=611fe63459e340e2bab037a23ba4f916&amp;draft=true" target="_blank" rel="noopener noreferrer">Open BCN 3D viewer</a></span></div>
       <button id="recenter" class="map-control" type="button" title="Return to the selection" aria-label="Return to the selection">⌖</button>
     </section>
 
@@ -82,6 +83,7 @@
             <div class="facts"><div><span>Solar a year</span><strong id="f-kwh">—</strong></div><div><span>Per kWp</span><strong id="f-kwhkwp">—</strong></div><div><span>Blocks</span><strong id="f-blocks">—</strong></div></div>
             <div class="months" id="months" aria-label="Solar by month"></div>
             <div class="months-axis" aria-hidden="true"><span>J</span><span>F</span><span>M</span><span>A</span><span>M</span><span>J</span><span>J</span><span>A</span><span>S</span><span>O</span><span>N</span><span>D</span></div>
+            <p class="evidence-link"><span>Estimate method</span><a href="research.html#roof">LiDAR roof geometry + PVGIS solar simulation ↗</a></p>
             <div id="real-box" hidden>
               <label class="real-toggle"><input type="checkbox" id="show-real" checked> Show the real plant on the map</label>
               <div class="compare-real"><table><thead><tr><th></th><th>PANELS</th><th>kWp</th><th>kWh A YEAR</th></tr></thead><tbody id="real-table"></tbody></table></div>
@@ -100,6 +102,8 @@
               <p class="hypo-note" id="s-hypo" hidden></p>
               <p class="hypo-note pvgis-note" id="s-pvgis" hidden></p>
               <div class="metric-card"><div><span class="metric-label">SOLAR USED NEARBY · WITH NEIGHBOURS</span><div class="metric"><strong id="s-used">—</strong><span>%</span></div><span class="metric-foot" id="s-foot"></span></div><div class="metric-symbol" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
+              <div id="sharing-flow" class="sharing-flow" role="img" aria-label="Solar use split between the host, neighbours, and grid export"></div>
+              <p class="evidence-link"><span>Scenario evidence</span><a href="research.html#synthetic-replay">Compare host-only and sharing cases ↗</a></p>
               <div class="facts"><div><span>Used by the host alone</span><strong id="s-host">—</strong></div><div><span>Spare solar a year</span><strong id="s-spare">—</strong></div><div><span>Spare at weekends</span><strong id="s-weekend">—</strong></div></div>
               <div class="neighbour-heading"><span id="s-case">THE COMMUNITY</span><strong>Who shares the solar</strong><p id="s-members-note"></p></div>
               <div id="member-list" class="neighbour-list"></div>
@@ -112,8 +116,9 @@
             <div id="sharing-pending" hidden>
               <p class="hypo-note" id="sharing-reason" hidden></p>
               <p class="topic-copy">Could solar this building does not use help nearby buildings? That needs the building's own demand and its neighbours'.</p>
+              <p class="evidence-link"><span>How candidates are screened</span><a href="research.html#neighbours">See demand profiles and matching method ↗</a></p>
               <div id="cand-box" hidden>
-                <div class="neighbour-heading"><span id="cand-case">THE CASE STUDY</span><strong>Proposed neighbours</strong><p id="cand-note"></p></div>
+                <div class="neighbour-heading"><span id="cand-case">THE CASE STUDY</span><strong>Potential sharing community</strong><p id="cand-note"></p></div>
                 <div id="cand-list" class="neighbour-list"></div>
               </div>
               <div class="pending-card"><span class="pending-icon">◷</span><div><strong>Sharing analysis is in progress</strong><p>Results will appear once demand, eligibility and agreed shares have been reviewed for this building.</p></div></div>
@@ -130,7 +135,9 @@
               <p class="hypo-note" id="i-hypo" hidden></p>
               <p class="hypo-note pvgis-note" id="i-pvgis" hidden></p>
               <div class="metric-card"><div><span class="metric-label" id="i-label">RECOMMENDED</span><div class="metric"><strong id="i-npv">—</strong><span>€ over 25 years</span></div><span class="metric-foot" id="i-foot"></span></div><div class="metric-symbol" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
+              <div class="investment-chart" aria-label="Net present value comparison across investment options"><div class="investment-chart-title">COMPARE THE OPTIONS <span>Net present value · €</span></div><div class="investment-chart-axis"><span>Lower return</span><i></i><span>Higher return</span></div></div>
               <div class="comparison" id="options"></div>
+              <p class="evidence-link"><span>Assumptions behind this comparison</span><a href="research.html#roi">Review costs, tariffs, and sensitivities ↗</a></p>
               <details class="details"><summary>Why this recommendation?</summary><p id="i-why"></p><p id="i-capex"></p><a href="research.html#roi">Open the 25-year return in the research view</a></details>
               <p class="smallprint" id="i-small"></p>
             </div>

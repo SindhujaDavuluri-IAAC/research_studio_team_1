@@ -87,7 +87,10 @@ def members(geojson, host_label, host_kind, keep):
         out.append({"id": p["building_id"], "label": p.get("name") or p["building_id"].replace("_", " "),
                     "kind": p["use_type"], "distance_m": None if private else p["distance_m"],
                     "distance_label": "location private" if private else f"{p['distance_m']:,} m",
-                    "dwellings": int(p["dwellings"]) if str(p.get("dwellings") or "").strip() else None, "source": p.get("demand_source")})
+                    "dwellings": int(p["dwellings"]) if str(p.get("dwellings") or "").strip() else None, "source": p.get("demand_source"),
+                    # plot position for the owner view's sharing map (left out when the location is private)
+                    **({} if private or not f["geometry"].get("coordinates") else
+                       {"lon": round(f["geometry"]["coordinates"][0], 6), "lat": round(f["geometry"]["coordinates"][1], 6)})})
     return out
 
 

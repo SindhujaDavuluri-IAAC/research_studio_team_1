@@ -91,6 +91,18 @@
       s.appendChild(document.createTextNode(it.label));
     }
   }
+  function comparisonBars(host, rows, maxValue, suffix = "") {
+    host.replaceChildren();
+    for (const row of rows) {
+      const line = el("div", { class: "comparison-row" }, host);
+      el("span", { class: "comparison-label", text: row.label }, line);
+      const track = el("span", { class: "comparison-track" }, line);
+      const bar = el("i", { class: `comparison-bar ${row.kind || "model"}` }, track);
+      const value = Number.isFinite(row.value) ? row.value : 0;
+      bar.style.width = `${Math.max(0, Math.min(100, value / Math.max(1, maxValue) * 100))}%`;
+      el("b", { class: "comparison-value", text: `${fmt(row.value)}${suffix}` }, line);
+    }
+  }
   // crosshair hover for hourly line/area charts
   function crosshair(f, n, title, rowsAt) {
     const hair = el("line", { y1: f.m.t, y2: f.m.t + f.ih, stroke: css("--ink-3"), "stroke-width": 1, opacity: 0 }, f.svg);
@@ -120,10 +132,10 @@
       if (w.next) el("em", { class: "next", text: "Next: " + w.next }, t);
     }
     const stats = [
-      ["Solar a year", F.solar_kwh, fmt(F.solar_kwh.v), "kWh"],
+      ["Solar generated each year", F.solar_kwh, fmt(F.solar_kwh.v), "kWh"],
       ["Used by the host alone", F.host_self_share, pct(F.host_self_share.v), ""],
       ["Used with neighbours", F.shared_used_share, pct(F.shared_used_share.v), ""],
-      ["Battery the agent picks", F.battery_chosen_kwh, F.battery_chosen_kwh.v > 0 ? fmt(F.battery_chosen_kwh.v) : "None", F.battery_chosen_kwh.v > 0 ? "kWh" : ""],
+      ["Battery size tested", F.battery_chosen_kwh, F.battery_chosen_kwh.v > 0 ? fmt(F.battery_chosen_kwh.v) : "None", F.battery_chosen_kwh.v > 0 ? "kWh" : ""],
     ];
     const host = $("hero-stats");
     for (const [label, f, value, unit] of stats) {
@@ -156,22 +168,22 @@
     }
     function show(r) {
       card.hidden = false;
-      $("prop-title").textContent = r.query + " · " + (r.analysed ? "analysed in steps 02-10" : "step 01 only");
-      const f = $("prop-facts");
-      f.replaceChildren();
+      $("prop-title").textContent = r.query + " · " + (r.analysed ? "full roof assessment" : "building outline only");
+      const f = $("prop-facts"), fd = $("prop-detail-facts");
+      f.replaceChildren(); fd.replaceChildren();
       const rf = r.roof || {};
-      field(f, "Address in Catastro", r.catastro_address, "Catastro");
-      field(f, "Cadastral reference", r.refcat, "Catastro");
-      field(f, "Coordinates", r.lat != null ? `${r.lat.toFixed(5)}, ${r.lon.toFixed(5)}` : null, r.geocoder ? "geocoder: " + r.geocoder : "");
-      field(f, "Year built", r.year_built, "Catastro");
-      field(f, "Current use", USE[r.current_use] || r.current_use, "Catastro");
-      field(f, "Dwellings", r.dwellings, "Catastro");
-      field(f, "Height", r.building_height_m != null ? fmt(r.building_height_m, 1) + " m" : null, r.height_source ? "from " + r.height_source.replace("lidar", "LiDAR") : "");
-      field(f, "Footprint", r.footprint_area_m2 != null ? fmt(r.footprint_area_m2, 0) + " m²" : null, r.footprint_source === "lidar" ? "traced from LiDAR (no building in Catastro)" : "Catastro");
-      field(f, "LiDAR sheets", (r.lidar_tiles || []).map((t) => (t.match(/1km(\d+)/) || [, t])[1]).join(", "), "ICGC Territorial LiDAR");
-      field(f, "Flat roof", r.flat_roof == null ? null : (r.flat_roof ? "yes" : "no") + (rf.flat_share != null ? `: ${pct(rf.flat_share)} of cells under 5°, median slope ${fmt(rf.median_slope_deg, 1)}°` : ""), "modelled from LiDAR");
-      field(f, "Roof height range", rf.roof_height_min != null ? `${fmt(rf.roof_height_min, 1)} to ${fmt(rf.roof_height_max, 1)} m` : null, "LiDAR");
-      field(f, "Heritage protected", r.heritage_protected == null ? "unknown, not checked yet" : (r.heritage_protected ? "yes" : "no"), "see gaps below");
+      field(fd, "Address in Catastro", r.catastro_address, "Catastro");
+      field(fd, "Cadastral reference", r.refcat, "Catastro");
+      field(fd, "Coordinates", r.lat != null ? `${r.lat.toFixed(5)}, ${r.lon.toFixed(5)}` : null, r.geocoder ? "geocoder: " + r.geocoder : "");
+      field(fd, "Year built", r.year_built, "Catastro");
+      field(f, "Building type", USE[r.current_use] || r.current_use, "Catastro");
+      field(fd, "Dwellings", r.dwellings, "Catastro");
+      field(f, "Building height", r.building_height_m != null ? fmt(r.building_height_m, 1) + " m" : null, r.height_source ? "from " + r.height_source.replace("lidar", "LiDAR") : "");
+      field(f, "Roof area", r.footprint_area_m2 != null ? fmt(r.footprint_area_m2, 0) + " m²" : null, r.footprint_source === "lidar" ? "traced from LiDAR (no building in Catastro)" : "Catastro");
+      field(fd, "LiDAR sheets", (r.lidar_tiles || []).map((t) => (t.match(/1km(\d+)/) || [, t])[1]).join(", "), "ICGC Territorial LiDAR");
+      field(f, "Roof shape", r.flat_roof == null ? null : (r.flat_roof ? "flat" : "sloped") + (rf.flat_share != null ? `: ${pct(rf.flat_share)} of cells under 5°, median slope ${fmt(rf.median_slope_deg, 1)}°` : ""), "modelled from LiDAR");
+      field(fd, "Roof height range", rf.roof_height_min != null ? `${fmt(rf.roof_height_min, 1)} to ${fmt(rf.roof_height_max, 1)} m` : null, "LiDAR");
+      field(fd, "Heritage protected", r.heritage_protected == null ? "unknown, not checked yet" : (r.heritage_protected ? "yes" : "no"), "see gaps below");
       const w = $("prop-warn");
       w.replaceChildren();
       for (const t of r.warnings || []) {
@@ -179,26 +191,26 @@
         el("b", { text: "Check" }, b);
         const sp = el("span", {}, b);
         sp.appendChild(document.createTextNode(t + " "));
-        el("em", { class: "next", text: "Next: decide whether to relax the flat-roof limit or lay panels on the flat parts only (see gaps)." }, sp);
+        el("em", { class: "next", text: "Check the roof constraints and layout notes before relying on this estimate." }, sp);
       }
       if (!r.analysed) {
         const b = el("div", { class: "banner" }, w);
         el("b", { text: "Check" }, b);
         const sp = el("span", {}, b);
-        sp.appendChild(document.createTextNode("Only step 01 has been run for this property. "));
-        el("em", { class: "next", text: "Next: run steps 02-10 for it (commands in pipeline/README.md); the rest of this page shows " + D.meta.case + "." }, sp);
+        sp.appendChild(document.createTextNode("Only the building outline is available for this location. "));
+        el("em", { class: "next", text: "Solar and sharing estimates are not available for this building yet. Case study: " + D.meta.case + "." }, sp);
       }
       if (r.about) el("p", { class: "small", text: r.about }, w);
     }
     $("search").addEventListener("submit", (e) => {
       e.preventDefault();
       const q = norm($("addr").value);
-      if (!q) { msg.textContent = "Type an address or a cadastral reference."; return; }
+      if (!q) { msg.textContent = "Enter an address or choose a listed building."; return; }
       const hit = known.find((r) => [r.query, r.catastro_address, r.refcat].some((t) => norm(t).includes(q) || q.includes(norm(t))))
         || known.find((r) => q.split(" ").filter((w) => w.length > 2).every((w) => norm(r.query + " " + r.catastro_address).includes(w)));
       if (hit) { msg.textContent = ""; show(hit); return; }
       card.hidden = true;
-      msg.textContent = `We have not run "${$("addr").value}" yet. This page cannot call Catastro or ICGC itself, so run step 01 on a laptop: ${S.run_command}. Then add the building.json with export_site_data --property.`;
+      msg.textContent = "This demo contains results only for the listed case studies. Choose one above to explore its estimates.";
     });
     const g = $("gaps-table");
     const hr = el("tr", {}, el("thead", {}, g));
@@ -314,6 +326,11 @@
       const tb = el("tbody", {}, t);
       const nm = (id) => { const c = R.candidates.find((x) => x.building_id === id); return (c && (c.name || c.building_id)) || id; };
       const rows = [{ buildings: [], ...a, used_share: a.used_share }, ...R.top.slice(0, 6)];
+      comparisonBars($("match-comparison"), rows.map((g, i) => ({
+        label: i === 0 ? "Host alone" : `Group ${i} · ${g.buildings.length} neighbours`,
+        value: g.used_share * 100,
+        kind: i === 0 ? "measured" : "model",
+      })), 100, "% of solar");
       rows.forEach((g, i) => {
         const r = el("tr", { class: i === 1 ? "pick" : "" }, tb);
         el("td", { text: i === 0 ? "Host alone" : g.buildings.map(nm).join(" + ") }, r);
@@ -331,8 +348,8 @@
   function roof(D) {
     const F = D.facts;
     const addr = D.roof.address || D.meta.address, usable = D.roof.usable_m2 != null ? D.roof.usable_m2 : F.usable_m2.v;
-    $("roof-lede").textContent = `${addr}: ${fmt(usable)} m² of usable roof, read from ICGC LiDAR, with the sun from a PVGIS typical year. Pick how many panels to install: fill the whole roof, or only neat blocks of the best panels, as real installers do.` +
-      (D.roof.separate ? " " + (D.roof.below_note || `This section shows another roof than the sections below (${D.meta.address}).`) : "");
+    $("roof-lede").textContent = addr + ": " + fmt(usable) + " square metres of usable roof. Compare panel layouts and estimated yearly solar output.";
+    if (D.roof.separate) $("roof-lede").textContent += " " + (D.roof.below_note || "Roof potential is shown separately from the other results.");
     if (D.compare && D.compare.file) {
       $("compare-card").hidden = false;
       $("compare-img").src = /^(data:|https?:)/.test(D.compare.file) ? D.compare.file : "data/" + D.compare.file;
@@ -382,7 +399,7 @@
       return [v, r];
     });
     const usedV = V.find((v) => v.option === chosen.option && v.panel_wp === chosen.panel_wp);
-    $("layout-used").textContent = (D.roof.separate ? (D.roof.below_note || `The sections below use another roof (${D.meta.address}).`) : `The rest of this page (spare power, neighbours, battery and money) uses ${usedV ? usedV.name.toLowerCase() + " with " + usedV.panel_wp + " W panels" : "the pipeline's layout"}.`) + ` Block sizes and the share of the best panel are our assumptions (step 03, options.py). Panel sizes come from the panel catalogue (step 02, panels.csv): the 540 W panel is the CEP9 one from the project documents, the 420 W size is a typical residential panel (assumption). Next: to see the money for another layout, run steps 03-10 with --layout and --panel-wp for it.`;
+    $("layout-used").textContent = "The rest of the page uses " + (usedV ? usedV.name.toLowerCase() + " with " + usedV.panel_wp + " W panels" : "the selected layout") + ". Choose another option above to compare roof scenarios.";
 
     function draw() {
       const v = pick();
@@ -391,8 +408,8 @@
       $("monthly-chip").dataset.kind = v.actual ? "reported" : "modelled";
       $("monthly-chip").textContent = v.actual ? "reported total · our monthly shape" : "modelled · step 03";
       $("layout-rule").textContent = v.actual
-        ? `The system that is really on the Institut Quatre Cantons roof: ${fmt(v.panels)} panels, ${fmt(v.kwp, 2)} kWp and about ${fmt(v.yearly_kwh)} kWh a year [${v.source}]. ${v.panel_wp_note}. The Escola Pere IV next door is not part of CEP9 [CEP9, 27 Nov 2026]. The CEP9 source gives no monthly figures and no panel plan, so the months follow our model's shape and the panel areas are the ones step 02 finds on the roof photo. For this check the model treats the roof as empty and lays its own panels, to see how close it gets to the real system.` + (v.by_roof ? ` By roof: ${v.by_roof.map((r) => `${r.roof} ${r.panels} panels`).join(", ")} [${v.by_roof_source}].` : "")
-        : `${v.name}: ${v.rule}.` + (v.blocks ? ` ${v.blocks} blocks.` : "") + (v.roofs ? ` By roof: ${v.roofs.map((r) => `${r.roof} ${r.panels} panels`).join(", ")}.` : "");
+        ? "Published CEP9 installation data. Compare the modelled roof layout with the panels reported on the real roof."
+        : v.name + ": " + v.rule + (v.blocks ? " " + v.blocks + " blocks." : "");
       const st = $("layout-stats");
       st.replaceChildren();
       for (const [label, val, unit] of [["Panels", fmt(v.panels), ""], ["Peak power", fmt(v.kwp, v.actual ? 2 : 1), "kWp"],
@@ -540,8 +557,10 @@
 
     function validation(tabs) {
       const act = tabs.find((v) => v.actual);
-      const roofs = D.roof.roofs || [];
-      if (!act || !act.by_roof || roofs.length < 2) return;
+      const roofs = D.roof.roofs && D.roof.roofs.length
+        ? D.roof.roofs
+        : (act && act.by_roof ? act.by_roof.map((x) => x.roof) : []);
+      if (!act || !act.by_roof || !roofs.length) return;
       $("validation-card").hidden = false;
       const lay = tabs.filter((v) => !v.actual);
       const name = (r) => (act.by_roof.find((b) => b.roof.toLowerCase().includes(r)) || { roof: r }).roof;
@@ -560,18 +579,29 @@
         const a = actualOn(r);
         el("td", { class: "n", text: fmt(a) }, tr);
         for (const v of lay) {
-          const n = ((v.roofs || []).find((x) => x.roof === r) || {}).panels;
+          const n = ((v.roofs || []).find((x) => x.roof === r) || {}).panels ?? (roofs.length === 1 ? v.panels : null);
           el("td", { class: "n" + (near(a, n) ? " close" : ""), text: fmt(n) }, tr);
         }
       }
-      for (const [label, k, d] of [["Both roofs · panels", "panels", 0], ["Both roofs · kWp", "kwp", 1], ["Both roofs · kWh a year", "yearly_kwh", 0]]) {
+      const chartRows = [];
+      for (const r of roofs) {
+        const roofName = name(r), actual = actualOn(r);
+        chartRows.push({ label: `${roofName} · installed`, value: actual, kind: "measured" });
+        for (const v of lay) {
+          const count = ((v.roofs || []).find((x) => x.roof === r) || {}).panels ?? (roofs.length === 1 ? v.panels : null);
+          chartRows.push({ label: `${roofName} · ${v.panel_wp} W ${v.name}`, value: count, kind: "model" });
+        }
+      }
+      comparisonBars($("validation-chart"), chartRows, Math.max(...chartRows.map((x) => x.value || 0)), " panels");
+      const scope = roofs.length === 1 ? "Study roof" : `${roofs.length} roofs combined`;
+      for (const [label, k, d] of [[`${scope} · panels`, "panels", 0], [`${scope} · kWp`, "kwp", 1], [`${scope} · kWh a year`, "yearly_kwh", 0]]) {
         const tr = el("tr", {}, tb);
         el("td", { text: label }, tr);
         el("td", { class: "n", text: fmt(act[k], k === "kwp" ? 2 : d) }, tr);
         for (const v of lay) el("td", { class: "n" + (near(act[k], v[k]) ? " close" : ""), text: fmt(v[k], d) }, tr);
       }
       const n540 = lay.find((v) => v.panel_wp === act.panel_wp && v.option === "neat");
-      $("validation-note").textContent = "Both roofs are treated as empty, so our tool lays its own panels and we compare them with what CEP9 really installed. The target is the 540 W neat-blocks layout (the real panels are 540 W)." +
+      $("validation-note").textContent = `${scope} is treated as empty for the modelled layout, then compared with the CEP9 installation recorded for that roof. The target is the 540 W neat-blocks layout (the real panels are 540 W).` +
         (n540 ? ` Today it gives ${fmt(n540.panels)} panels against ${fmt(act.panels)} real ones (${n540.panels >= act.panels ? "+" : ""}${pct(n540.panels / act.panels - 1)}) and ${fmt(n540.yearly_kwh)} kWh against ${fmt(act.yearly_kwh)} reported (${n540.yearly_kwh >= act.yearly_kwh ? "+" : ""}${pct(n540.yearly_kwh / act.yearly_kwh - 1)}).` : "") +
         " Bold green: within 10% of the real value.";
       const det = act.detected;
@@ -688,7 +718,7 @@
         { label: "Solar production", color: solarColor, line: true },
         { label: "Building demand", color: demandColor, line: true },
       ]);
-      $("production-demand-note").textContent = `Representative modeled case: ${D.meta.host_label || D.meta.case || "study building"} · ${day.date || active}. Hourly scenario values; not observed building meter data.`;
+      $("production-demand-note").textContent = "Example day: " + (day.date || active) + ". Solar and building demand are estimated for this scenario, not measured at the building.";
     }
     draw();
   }
@@ -757,15 +787,15 @@
       const ho = el("span", {}, lg); el("i", { style: "background:" + css("--accent-soft") + ";border:1px solid " + css("--accent") }, ho); ho.appendChild(document.createTextNode("school holidays"));
       el("span", { class: "small", text: `kWh in one hour, same colours in every view. ${SP.time_note}` }, lg);
       $("heat-sentence").textContent = V.sentence;
-      $("heat-total").textContent = `${V.label}: ${fmt(V.total_kwh)} kWh a year, ${pct(V.share_of_solar)} of the solar. Shows ${V.what}. Holidays: ${SP.holiday_source}`;
+      $("heat-total").textContent = V.label + ": " + fmt(V.total_kwh) + " kWh a year, or " + pct(V.share_of_solar) + " of the roof solar.";
     }
     draw();
   }
 
   const BCOL = ["--s1", "--s2", "--s3", "--s7"];
   function neighbours(D) {
-    $("nb-eyebrow").textContent = `Steps 05-08 · buildings within ${fmt(D.max_distance_m)} m`;
-    $("nb-lede").textContent = D.meta.reach_note || `Guests are wired directly to the host, so the tool only looks within ${fmt(D.max_distance_m)} m and takes the closest buildings that can use some of the spare solar.`;
+    $("nb-eyebrow").textContent = "Potential nearby users";
+    $("nb-lede").textContent = "Compare nearby building demand with solar the host does not use. Locations and demand are estimates, not confirmed participants.";
     const B = D.buildings;
     const colors = B.map((_, i) => css(BCOL[i] || "--ink-3"));
     let daytype = "weekday", season = "spring_autumn";
@@ -855,19 +885,77 @@
     const t = P.typical;
     const lo = t.indexOf(Math.min(...t)), hi = t.indexOf(Math.max(...t));
     $("prices-lede").textContent = `On an average day the regulated price is lowest around ${String(lo).padStart(2, "0")}:00 (€${fmt(t[lo], 3)}/kWh) and highest around ${String(hi).padStart(2, "0")}:00 (€${fmt(t[hi], 3)}/kWh). In 2025 the evening was dearer than midday on ${F.evening_days.v} of 365 days. That gap is what a battery can earn from.`;
-    const tb = $("forecast-table");
-    tb.replaceChildren();
-    const hr = el("tr", {}, el("thead", {}, tb));
-    for (const h of ["Days ahead", "Model", "Same hour last week", "Typical year"]) el("th", { text: h, class: h === "Days ahead" ? "" : "n" }, hr);
-    const body = el("tbody", {}, tb);
-    for (const [k, r] of Object.entries(D.prices.model.horizons)) {
-      const tr = el("tr", {}, body);
-      el("td", { text: k.replace("_days", "") }, tr);
-      const best = Math.min(r.model.mae, r.same_hour_last_week.mae, r.typical_year.mae);
-      for (const v of [r.model.mae, r.same_hour_last_week.mae, r.typical_year.mae]) {
-        const td = el("td", { class: "n", text: fmt(v, 4) }, tr);
-        if (v === best) td.style.fontWeight = "600";
-      }
+    const horizons = Object.entries(D.prices.model.horizons);
+    const series = [
+      {key:"model",label:"Gradient boosting",color:css("--s1")},
+      {key:"same_hour_last_week",label:"Same hour last week",color:css("--s2")},
+      {key:"typical_year",label:"Typical year",color:css("--s3")},
+    ];
+    const forecastMax = niceMax(Math.max(...horizons.flatMap(([,r]) => series.map(s => r[s.key].mae))));
+    const forecastFrame = frame($("forecast-chart"), 620, 270, {l:58,r:16,t:30,b:32});
+    forecastFrame.svg.setAttribute("aria-label", "Mean absolute price error for model and two baselines across two to seven days ahead");
+    yAxis(forecastFrame, forecastMax, 4, v => fmt(v, 3), "MAE · €/kWh");
+    for (let i=0;i<horizons.length;i++) {
+      const x=forecastFrame.m.l+((i+0.5)/horizons.length)*forecastFrame.iw;
+      el("text",{x,y:forecastFrame.h-8,"text-anchor":"middle",text:horizons[i][0].replace("_days","d")},forecastFrame.svg);
+    }
+    for (const s of series) {
+      const values=horizons.map(([,r])=>r[s.key].mae);
+      el("path",{d:linePath(values,forecastFrame,forecastMax,horizons.length),fill:"none",stroke:s.color,"stroke-width":s.key==="model"?3:2},forecastFrame.svg);
+      values.forEach((value,i)=>{
+        const x=forecastFrame.m.l+((i+0.5)/horizons.length)*forecastFrame.iw;
+        const y=forecastFrame.m.t+forecastFrame.ih-(value/forecastMax)*forecastFrame.ih;
+        const dot=el("circle",{cx:x,cy:y,r:4,fill:s.color,stroke:"#fff","stroke-width":1.5},forecastFrame.svg);
+        dot.addEventListener("pointermove",evt=>showTip(evt,`${i+2} days ahead`,series.map(item=>({
+          value:fmt(horizons[i][1][item.key].mae,4),label:item.label,color:item.color
+        }))));
+        dot.addEventListener("pointerleave",hideTip);
+      });
+    }
+    legend($("forecast-legend"),series.map(s=>({label:s.label,color:s.color,line:true})));
+  }
+
+  function demandBenchmark() {
+    const host = $("demand-shape-benchmark");
+    if (!host) return;
+    const methods = [
+      {label:"6-hour blocks",value:19.5},
+      {label:"Schedule engine",value:21.4},
+      {label:"GoiEner type average",value:18.5,active:true},
+      {label:"Gradient boosting",value:18.4},
+      {label:"Boosting + bill",value:18.4},
+    ];
+    const scale = 25;
+    for (const method of methods) {
+      const row = el("div",{class:"benchmark-row"},host);
+      const label=el("span",{class:"benchmark-label",text:method.label},row);
+      if (method.active) label.setAttribute("aria-label",`${method.label}, active method`);
+      const track=el("div",{class:"benchmark-track"},row);
+      const bar=el("i",{class:method.active?"active":""},track);
+      bar.style.width=`${method.value/scale*100}%`;
+      const score=el("strong",{class:"benchmark-score",text:`${method.value.toFixed(1)}%`},row);
+      if(method.active) score.title="Active baseline selected for simplicity and interpretability";
+    }
+  }
+
+  function drawSensitivityChart(rows, labelFor, formatMoney) {
+    const host=$("roi-sensitivity-chart");
+    if(!host) return;
+    host.replaceChildren();
+    const max=Math.max(1,...rows.flatMap(s=>[Math.abs(s.margin_low||0),Math.abs(s.margin_high||0)]));
+    for(const s of rows){
+      const row=el("div",{class:`sensitivity-row${s.flips?" flips":""}`},host);
+      const label=el("span",{class:"sensitivity-label",text:labelFor(s.key)},row);
+      if(s.flips) label.title="The leading investment option changes between the low and high input";
+      const track=el("div",{class:"sensitivity-track"},row);
+      el("i",{class:"sensitivity-zero"},track);
+      const low=Number(s.margin_low||0), high=Number(s.margin_high||0);
+      const left=Math.min(50+(low/max)*48,50+(high/max)*48);
+      const width=Math.max(1,Math.abs((high-low)/max*48));
+      const range=el("i",{class:`sensitivity-range ${low<0||high<0?"negative":"positive"}`},track);
+      range.style.left=`${left}%`; range.style.width=`${Math.min(width,96)}%`;
+      range.title=`Lead at low input: ${formatMoney(low)} · at high input: ${formatMoney(high)}`;
+      el("span",{class:"sensitivity-values",text:`${formatMoney(low)} → ${formatMoney(high)}`},row);
     }
   }
 
@@ -1024,6 +1112,10 @@
       el("td", { class: "n", text: fmt(r.saving_eur) }, tr);
     }
     const tot = D.sharing.typical.without;
+    comparisonBars($("agreed-chart"), [
+      { label: "Hourly matching (modelled)", value: tot.used_share * 100, kind: "model" },
+      { label: "CEP9 fixed shares", value: A.used_share * 100, kind: "measured" },
+    ], 100, "% of solar used");
     $("agreed-note").textContent = `Solar used: our tool ${pct(tot.used_share)}, CEP9 terms ${pct(A.used_share)} (${fmt(A.to_grid_kwh)} kWh a year goes to the grid because a share isn't always needed). ` + (D.compare_note || "");
   }
 
@@ -1150,6 +1242,7 @@
         const fv = (v) => (unit === "fraction" ? fmt(v * 100, 1) + "%" : "€" + fmt(v, Math.abs(v) < 1 ? 2 : 0));
         for (const v of [`${fv(s.low)} → ${fv(s.high)}`, money(s.margin_low), money(s.margin_high), `${s.recommended_low} / ${s.recommended_high}`]) el("td", { class: "n", text: v }, tr);
       }
+      drawSensitivityChart(run.sensitivity, key => LABEL[key] || key, money);
       $("roi-warnings").textContent = "Notes: " + run.warnings.join(" ");
     }
     sel.addEventListener("change", draw);
@@ -1186,8 +1279,17 @@
   }
 
   function start(D) {
-    for (const fn of [overview, property, siteMap, roof, surplus, hourlyComparison, neighbours, match, prices, battery, money, agreed, roi, sources]) {
-      try { fn(D); } catch (err) { console.error(fn.name, err); }
+    const sectionIds = {property:"search",siteMap:"s1-map-card",roof:"layoutpick",surplus:"heatmap",hourlyComparison:"production-demand-chart",neighbours:"profiles",match:"match-card",prices:"pricechart",demandBenchmark:"demand-shape-benchmark",battery:"sizing",money:"money-stats",agreed:"agreed-chart",roi:"roi-chart",sources:"sources-body"};
+    for (const fn of [overview, property, siteMap, roof, surplus, hourlyComparison, neighbours, match, prices, demandBenchmark, battery, money, agreed, roi, sources]) {
+      try { fn(D); } catch (err) {
+        console.error(fn.name, err);
+        const target = $(sectionIds[fn.name]);
+        const section = fn.name === "overview" ? $("overview") : target && target.closest("section");
+        if (section) {
+          const notice = el("p", { class: "banner", role: "status", text: "This comparison could not be displayed. Check that the matching result data is available, then reload the research page." });
+          section.prepend(notice);
+        }
+      }
     }
     trackSteps();
   }
