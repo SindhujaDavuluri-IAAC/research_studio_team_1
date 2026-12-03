@@ -15,6 +15,9 @@ margin because we only know plot centres, ranked by fit.
 Two ways to get the candidates:
 - Catastro (default): every plot whose centre is within --max-distance of the host. For each plot:
   dwellings, floors, footprint and use from Catastro, then step 05's baseline profile.
+  With --host-footprint (4 Dec 2026, every building of run_all_properties.py): the distance is EDGE TO EDGE,
+  from the host's Catastro outline to the plot's Catastro building outlines (as CEP9's list was measured),
+  so a large site no longer misses buildings near its edge (CEM Bogatell missed 2 with the point rule).
 - --candidates-csv: a list you made yourself (e.g. other UPC buildings with SIRENA data).
   Columns: building_id, lat, lon, use_type (home/office/school/shop), optional name, and either
   yearly_kwh, or floor_m2 (+ dwellings for homes), or metered (path to a meter CSV).
@@ -60,13 +63,14 @@ def distance_m(a, b):
 
 def candidate_distance(row, host_latlon):
     """-> (metres, how it was measured). A candidate list may give distance_m itself (for CEP9: edge to edge
-    between building outlines, from step 01's map); location_private = yes means the position is not published
-    (counted as 0 m); otherwise the straight line between the two points."""
+    between building outlines, from step 01's map), and the Catastro search does with --host-footprint;
+    location_private = yes means the position is not published (counted as 0 m); otherwise the straight line
+    between the two points."""
     if str(row.get("location_private") or "").strip().lower() in ("yes", "true", "1"):
         return 0.0, "location private (counted as 0 m)"
     given = str(row.get("distance_m") or "").strip()
     if given:
-        return float(given), "given in the candidate list"
+        return float(given), row.get("distance_source") or "given in the candidate list"
     return distance_m(host_latlon, (float(row["lat"]), float(row["lon"]))), "between the two points"
 
 
@@ -103,19 +107,49 @@ def demand_for(row, times, shapes, join_rate=JOIN_RATE, dataset=None, scenario="
     return yearly * shapes.get(kind, shapes["home"]), f"proxy_{kind}"
 
 
-def from_catastro(host_lat, host_lon, max_distance, cache_path):
-    """Plots around the host from Catastro -> candidate rows (needs internet)."""
-    from pyproj import Transformer
+def load_outline(paths):
+    """Host footprint GeoJSON file(s), EPSG:25831 (run_all_properties.py writes them) -> one shapely geometry."""
+    from shapely.geometry import shape
+    from shapely.ops import unary_union
+    return unary_union([shape(f["geometry"]) for p in paths
+                        for f in json.loads(Path(p).read_text(encoding="utf-8"))["features"]])
+
+
+def parcels_around(cx, cy, half, tile=200.0):
+    """Catastro plots in the square cx +- half, cy +- half, in pieces small enough for the WFS area limit."""
     from step01_select_host.parcels import download_parcels
+    n = max(1, math.ceil(half / tile))
+    h = half / n
+    found = {}
+    for i in range(n):
+        for j in range(n):
+            for p in download_parcels(cx - half + h * (2 * i + 1), cy - half + h * (2 * j + 1), half=h):
+                found.setdefault(p["refcat"], p)
+    return list(found.values())
+
+
+def from_catastro(host_lat, host_lon, max_distance, cache_path, host_outline=None):
+    """Plots around the host from Catastro -> candidate rows (needs internet). host_outline (shapely, EPSG:25831):
+    distance edge to edge, host outline to the plot's building outlines; otherwise address point to plot centre."""
+    from pyproj import Transformer
     to_utm = Transformer.from_crs("EPSG:4326", "EPSG:25831", always_xy=True).transform
     to_wgs = Transformer.from_crs("EPSG:25831", "EPSG:4326", always_xy=True).transform
     cx, cy = to_utm(host_lon, host_lat)
+    half = max_distance + 50
+    if host_outline is not None:
+        x0, y0, x1, y1 = host_outline.bounds
+        cx, cy, half = (x0 + x1) / 2, (y0 + y1) / 2, max_distance + 50 + max(x1 - x0, y1 - y0) / 2
     cache = dm.load_cache(cache_path)
     rows = []
-    for p in download_parcels(cx, cy, half=max_distance + 50):
+    for p in parcels_around(cx, cy, half):
         lon, lat = to_wgs(p["point"].x, p["point"].y)
-        d = distance_m((host_lat, host_lon), (lat, lon))
-        if d > max_distance:
+        if host_outline is None:
+            d, how = distance_m((host_lat, host_lon), (lat, lon)), "between the two points"
+        elif p["geometry"] is not None and host_outline.distance(p["geometry"]) > max_distance:
+            continue     # a building lies inside its plot, so it can't be closer than the plot's edge
+        else:
+            d = None     # measured on the building outlines below
+        if d is not None and d > max_distance:
             continue
         if len(rows) % 25 == 24:
             dm.save_cache(cache, cache_path)   # keep the work if the run is stopped (500 m = hundreds of plots)
@@ -124,12 +158,21 @@ def from_catastro(host_lat, host_lon, max_distance, cache_path):
         except Exception as e:     # one bad plot should not stop the search
             print(f"skip {p['refcat']}: {str(e)[:80]}")
             continue
+        if d is None:
+            try:
+                d, how = host_outline.distance(dm.building_outline(p["refcat"], cache)), \
+                    "edge to edge (Catastro building outlines)"
+            except Exception as e:
+                print(f"skip {p['refcat']}: {str(e)[:80]}")
+                continue
+            if d > max_distance:
+                continue
         b = dm.predict_yearly(p["refcat"], info["dwellings"], info["floors"], info["footprint_m2"],
                               info["current_use"], info["year_built"])
         use_type = "home" if b.home_kwh >= b.shop_kwh else b.kind
         rows.append({"building_id": p["refcat"], "lat": lat, "lon": lon, "use_type": use_type,
                      "dwellings": b.dwellings, "yearly_kwh": b.home_kwh if use_type == "home" else b.shop_kwh,
-                     "geometry": p["geometry"]})
+                     "geometry": p["geometry"], "distance_m": round(d, 1), "distance_source": how})
     dm.save_cache(cache, cache_path)
     return rows
 
@@ -138,7 +181,8 @@ def shortlist(host, candidates, host_latlon, max_distance=MAX_DISTANCE_M, n=SHOR
               exclude=(), margin=DISTANCE_MARGIN_M, rank="distance", dataset=None, scenario="base",
               allow_ineligible=False, all_members=False):
     """Score every candidate within reach; return (all rows, shortlisted rows, {id: hourly demand}).
-    all_members: every candidate within reach is kept, even one with no fit (a fixed member list, e.g. A160's)."""
+    all_members: every candidate within reach is kept, even one with no fit (a fixed member list, e.g. A160's).
+    n = 0: no limit (the legal route, 4 Dec 2026: the law has no member cap; fixed_shares --grow-until picks)."""
     times, surplus = host["times"], host["surplus_kwh"]
     shapes = dm.profile_shapes(times)
     reach = max_distance - margin
@@ -157,7 +201,8 @@ def shortlist(host, candidates, host_latlon, max_distance=MAX_DISTANCE_M, n=SHOR
         scored.sort(key=lambda r: (r["distance_m"], -r["fit_kwh"]))   # closest first
     else:
         scored.sort(key=lambda r: -r["fit_kwh"])                       # best fit first
-    best = [r for r in scored if r["eligible_status"].startswith("tentative") and (all_members or r["fit_kwh"] > 0)][:n]
+    best = [r for r in scored if r["eligible_status"].startswith("tentative") and (all_members or r["fit_kwh"] > 0)]
+    best = best[:n] if n else best
     return scored, best, {r["building_id"]: demand[r["building_id"]] for r in best}
 
 
@@ -218,7 +263,12 @@ def main():
     ap.add_argument("--max-distance", type=float, help="metres (default 100, or 500 with --legal-mode)")
     ap.add_argument("--legal-mode", action="store_true",
                     help="Spanish shared self-consumption rules: 500 m, 50 m margin, best fit first")
-    ap.add_argument("--shortlist", type=int, default=SHORTLIST)
+    ap.add_argument("--host-footprint", action="append", default=[],
+                    help="the host's Catastro outline (GeoJSON, EPSG:25831; repeat for several): distances edge to "
+                         "edge to each plot's building outlines, instead of address point to plot centre")
+    ap.add_argument("--shortlist", type=int, default=SHORTLIST, help="how many to keep (0 = every one with a fit)")
+    ap.add_argument("--rank", choices=["distance", "fit"],
+                    help="order of the shortlist (default: distance; fit with --legal-mode)")
     ap.add_argument("--join-rate", type=float, default=JOIN_RATE)
     ap.add_argument("--all-members", action="store_true",
                     help="a fixed member list: keep every candidate within reach, even with no fit (A160)")
@@ -241,6 +291,7 @@ def main():
     if args.lat is None or args.lon is None:
         ap.error("give --host, or --lat and --lon")
     margin, rank = (LEGAL_MARGIN_M, "fit") if args.legal_mode else (DISTANCE_MARGIN_M, "distance")
+    rank = args.rank or rank
     if args.max_distance is None:
         args.max_distance = LEGAL_MAX_DISTANCE_M if args.legal_mode else MAX_DISTANCE_M
     host = read_host_table(args.host_dir)
@@ -251,7 +302,8 @@ def main():
         Path(args.out).mkdir(parents=True, exist_ok=True)
         cache_path = Path(args.catastro_cache) if args.catastro_cache else Path(args.out) / "catastro_cache.json"
         cache_path.parent.mkdir(parents=True, exist_ok=True)
-        candidates = from_catastro(args.lat, args.lon, args.max_distance, cache_path)
+        outline = load_outline(args.host_footprint) if args.host_footprint else None
+        candidates = from_catastro(args.lat, args.lon, args.max_distance, cache_path, outline)
     scored, best, demand = shortlist(host, candidates, (args.lat, args.lon), args.max_distance, args.shortlist,
                                      args.join_rate, exclude={x for x in [host_id, *args.exclude_refcat] if x}, margin=margin, rank=rank,
                                      dataset=dataset, scenario=args.dataset_scenario,

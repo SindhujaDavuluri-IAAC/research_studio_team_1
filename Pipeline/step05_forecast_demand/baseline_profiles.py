@@ -288,9 +288,27 @@ def building_from_catastro(refcat, cache):
     info = {"dwellings": sum(b["dwellings"] or 0 for b in buildings),
             "floors": max(floors) if floors else None,
             "footprint_m2": round(fp, 1), "current_use": main["current_use"],
-            "year_built": main["year_built"]}
+            "year_built": main["year_built"], "outline_wkt": outline_wkt(buildings)}
     cache[refcat] = info
     return info
+
+
+def outline_wkt(buildings):
+    """The plot's Catastro building outlines (EPSG:25831) as WKT, for edge-to-edge distances (step 07)."""
+    from shapely import wkt
+    from shapely.ops import unary_union
+    return wkt.dumps(unary_union([b["footprint"] for b in buildings]).simplify(0.05), rounding_precision=2)
+
+
+def building_outline(refcat, cache):
+    """A plot's building outlines (shapely, EPSG:25831), from the cache; plots cached before 4 Dec 2026 have no
+    outline yet, so it is fetched once and added."""
+    from shapely import wkt
+    info = building_from_catastro(refcat, cache)
+    if not info.get("outline_wkt"):
+        buildings, _ = catastro.buildings_for_refcat(refcat)
+        info["outline_wkt"] = outline_wkt(buildings)
+    return wkt.loads(info["outline_wkt"])
 
 
 def load_cache(path):

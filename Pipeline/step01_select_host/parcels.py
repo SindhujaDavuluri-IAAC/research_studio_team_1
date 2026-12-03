@@ -55,6 +55,8 @@ def download_parcels(cx, cy, half=TILE_M):
             r = requests.get(WFS_CP_URL, params=params, timeout=TIMEOUT)
             r.raise_for_status()
             if "ExceptionReport" in r.text[:2000]:
+                if "No records founded" in r.text[:2000]:
+                    continue      # a tile with no plot at all (e.g. the sea): Catastro answers with an error
                 raise CatastroError(f"Catastro parcels WFS error: {r.text[:300]}")
             for p in parse_parcels(r.text):
                 found.setdefault(p["refcat"], p)

@@ -204,3 +204,21 @@ def test_optimiser_falls_back_to_local_search_when_there_are_too_many_groups():
 def test_no_guest_pays_more_than_the_grid():
     m = _case().evaluate((0, 2))
     assert m["guests_save_eur"] >= 0
+
+
+def test_catastro_distance_is_edge_to_edge_from_the_host_outline(monkeypatch, tmp_path):
+    """4 Dec 2026: a large host (CEM Bogatell) measured from its address point missed plots near its far edge.
+    With the host's outline, a plot whose building is 80 m from the host's edge is in, whatever its centre."""
+    from shapely.geometry import Point, box
+    from step05_forecast_demand import baseline_profiles as dm
+    host = box(0, 0, 200, 100)                                   # a 200 m site; its point is at the left end
+    near = {"refcat": "NEAR", "point": Point(330, 50), "geometry": box(280, 0, 380, 100)}   # building edge 80 m away
+    far = {"refcat": "FAR", "point": Point(400, 50), "geometry": box(350, 0, 450, 100)}     # plot edge 150 m away
+    monkeypatch.setattr(nb, "parcels_around", lambda cx, cy, half: [near, far])
+    info = {"dwellings": 10, "floors": 5, "footprint_m2": 1000.0, "current_use": "1_residential", "year_built": 1990,
+            "outline_wkt": box(280, 0, 380, 100).wkt}
+    monkeypatch.setattr(dm, "building_from_catastro", lambda ref, cache: info)
+    rows = nb.from_catastro(0.0, 0.0, 100.0, tmp_path / "cache.json", host_outline=host)
+    assert [r["building_id"] for r in rows] == ["NEAR"]
+    assert rows[0]["distance_m"] == 80.0 and rows[0]["distance_source"].startswith("edge to edge")
+    assert nb.candidate_distance(rows[0], (0.0, 0.0)) == (80.0, "edge to edge (Catastro building outlines)")

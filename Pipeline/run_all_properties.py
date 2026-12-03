@@ -21,7 +21,9 @@ Per building (team rules, 3 Dec 2026; Project Notes/references/SOURCES.md):
       sports: sports + common floor x 40 / 50 / 60 ASSUMPTION, GoiEner 'other' shape, flagged).
   04  2025 replay of the solar, host table for low / base / high (synthetic: --allow-ineligible-demand).
   06  prices, battery sizing (option C is always worked out, even with no guest).
-  07  guests within 100 m (Catastro), used for both routes; legal = fixed shares, host-first rule (ASSUMPTION).
+  07  guests within 100 m (Catastro), edge to edge from the host's Catastro outline to each plot's building
+      outlines (4 Dec 2026); legal = fixed shares, host-first rule (ASSUMPTION).
+      --from-step 7 reuses steps 04-06 on disk and reruns the neighbour scoring and everything after it.
   08  25-year return: legal (EUR 25 fee and no fee) and wired.
   09  website: <id>_owner.json + <id>_case.json.
 
@@ -150,6 +152,16 @@ def roofs_of(prop):
     return roofs, round(terraces, 1)
 
 
+def host_outline_file(prop):
+    """The host's Catastro building outlines (every plot of the site), EPSG:25831, for step 07's edge-to-edge
+    distances -> path relative to Pipeline/."""
+    from step01_select_host import catastro
+    geoms = [b["footprint"] for ref in prop["plots"] for b in catastro.buildings_for_refcat(ref)[0]]
+    path = f"data/neighbours/{prop['id']}_host_outline.geojson"
+    write_geojson(HERE / path, geoms)
+    return path
+
+
 def write_geojson(path, geoms, wgs=False, props=None):
     import numpy as np
     import shapely
@@ -258,22 +270,27 @@ def layout_tag(pid, key, main_key):
     return pid if key == main_key else f"{pid}__{key}"
 
 
-def money_steps(pid, did, tag, solar, kwp, kind, dataset, cand, prop, lat, lon, log, info):
+def money_steps(pid, did, tag, solar, kwp, kind, dataset, cand, prop, lat, lon, log, info, from_step=1, host_fp=None):
     """Steps 04-08 of one layout (folders named after tag): replay, host tables, prices, guests within 100 m
-    (Catastro search cached in CACHE, so another layout only rescores), battery, sharing, 25-year return."""
-    run(["-m", "step04_read_host_demand.research_solar_replay", "--solar", solar, "--dataset", dataset,
-         "--building-id", did, "--dest", f"data/research/{tag}_2025_replay",
-         "--case", f"{cand['name']} screening {KIND_WORD[kind]}; synthetic demand, hypothetical panels"], log)
-    for s in SCENARIOS:
+    (Catastro search cached in CACHE, so another layout only rescores), battery, sharing, 25-year return.
+    from_step 7: steps 04-06 are on disk; only the neighbours and what follows are run again."""
+    fresh = from_step < 7
+    if fresh:
+        run(["-m", "step04_read_host_demand.research_solar_replay", "--solar", solar, "--dataset", dataset,
+             "--building-id", did, "--dest", f"data/research/{tag}_2025_replay",
+             "--case", f"{cand['name']} screening {KIND_WORD[kind]}; synthetic demand, hypothetical panels"], log)
+    for s in SCENARIOS if fresh else ():
         run(["-m", "step04_read_host_demand.host_table", "--solar",
              f"data/research/{tag}_2025_replay/hypothetical_solar_2025_replay.csv",
              # --host-kind only picks the proxy shape when the dataset lacks the building; sports has no proxy
              "--host-kind", "school" if kind == "school" else "office",
              "--building-id", did, "--dataset", dataset, "--dataset-id", did, "--dataset-scenario", s,
              "--allow-ineligible-demand", "--out", f"data/host/{tag}_{s}"], log)
-    run(["-m", "step06_prices_and_battery.replay_prices", "--host-dir", f"data/host/{tag}_base",
-         "--out", f"data/prices/{tag}_2025"], log)
+    if fresh:
+        run(["-m", "step06_prices_and_battery.replay_prices", "--host-dir", f"data/host/{tag}_base",
+             "--out", f"data/prices/{tag}_2025"], log)
     excl = [a for r in prop["plots"][1:] for a in ("--exclude-refcat", r)]
+    excl += ["--host-footprint", host_fp] if host_fp else []
     for s in SCENARIOS:
         out = run(["-m", "step07_share_energy.candidates", "--host-dir", f"data/host/{tag}_{s}", "--lat", str(lat),
                    "--lon", str(lon), "--host-refcat", prop["plots"][0], *excl, "--catastro-cache", CACHE,
@@ -282,7 +299,7 @@ def money_steps(pid, did, tag, solar, kwp, kind, dataset, cand, prop, lat, lon, 
         if s == "base":
             line = [x for x in out.splitlines() if "candidates," in x]
             info["guests_100m"] = line[-1].split(" ->")[0] if line else None
-    for s in SCENARIOS:
+    for s in SCENARIOS if fresh else ():
         run(["-m", "step06_prices_and_battery.battery_size", "--host-dir", f"data/host/{tag}_{s}",
              "--prices-dir", f"data/prices/{tag}_2025", "--compare-types", "--out", f"data/battery/{tag}_{s}"], log)
     run(["-m", "step07_share_energy.fixed_shares", "--host-dir", f"data/host/{tag}_base", "--neighbours-dir",
@@ -387,7 +404,9 @@ def run_building(prop, cand, from_step, log, layouts=()):
             listed = ", ".join(f"{k.lower()} {v:,} m²" for k, v in uses.items()) or "no units"
             raise Pending(f"Catastro lists no {KIND_WORD[kind]} floor area on plot {' + '.join(prop['plots'])} ({listed}), "
                           "so there is no demand estimate yet (step 05)")
-        if kind != "office":
+        if from_step >= 7:
+            pass                       # the demand files on disk are reused
+        elif kind != "office":
             upsert_host_row(did, kind, m2, floor_source, prop["plots"])
             run(["-m", "step05_forecast_demand.use_demand"], log)
         elif did != "P180":
@@ -398,6 +417,7 @@ def run_building(prop, cand, from_step, log, layouts=()):
 
         # ----- 04-08 for each layout the owner can pick (main first; the others with --layouts) -----
         lat, lon = cand["lat"], cand["lon"]
+        host_fp = host_outline_file(prop)
         info["layouts"] = {}
         # with --layouts every layout is listed (in LAYOUTS order, the website's): run the ones asked for (and the
         # main one), reuse the others' results already on disk, mark the ones with no panel "does not fit"
@@ -413,7 +433,7 @@ def run_building(prop, cand, from_step, log, layouts=()):
                     continue   # not asked for and never run: left off the website
             else:
                 money_steps(pid, did, tag, f"{pv}_hourly_{key}.csv", v["kwp"], kind, dataset, cand, prop, lat, lon,
-                            log, info if key == main_key else {})
+                            log, info if key == main_key else {}, from_step, host_fp)
             info["layouts"][key] = {"fits": True, "tag": tag, "panels": v["panels"], "kwp": v["kwp"],
                                     "yearly_kwh": v["yearly_kwh"], **summarise(tag)}
         info["steps"].append("04-08 layouts " + ", ".join(k for k, x in info["layouts"].items() if x["fits"]))
@@ -481,7 +501,8 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--config", default=str(CONFIG))
     ap.add_argument("--only", nargs="+", help="building ids (default: all in the config)")
-    ap.add_argument("--from-step", type=int, default=1, help="4 = reuse the roofs already read (steps 01-03)")
+    ap.add_argument("--from-step", type=int, default=1, help="4 = reuse the roofs already read (steps 01-03); "
+                                                                   "7 = also reuse steps 04-06 (rerun neighbours onwards)")
     ap.add_argument("--layouts", nargs="+", default=[], choices=["all", *LAYOUTS],
                     help="also run steps 04-08 for these layouts (all = the 4: 540/420 W neat and fill); "
                          "default: the main layout only")

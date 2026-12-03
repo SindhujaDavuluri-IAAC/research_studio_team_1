@@ -1,279 +1,300 @@
 
-$ py -m step05_forecast_demand.use_demand
-15 building-scenarios, 131400 rows -> ..\Datasets\synthetic\hosts_pseudo_demand_bcn_2025\hosts_hourly_demand_scenarios.csv
-scenario           low      base      high
-building_id                               
-CEM_BOGATELL   19000.0   23750.0   28500.0
-CEM_MARBELLA  232080.0  290100.0  348120.0
-ESC_BOGATELL   66905.0  139322.6  174076.2
-ESC_MARBELLA   68702.6  143066.0  178753.4
-ESC_PEREIV     61883.2  128865.2  161010.3
-
-
-
-$ py -m step04_read_host_demand.research_solar_replay --solar data/pv/esc_bogatell_blocks_hourly_540_max.csv --dataset ../Datasets/synthetic/hosts_pseudo_demand_bcn_2025/hosts_hourly_demand_scenarios.csv --building-id ESC_BOGATELL --dest data/research/esc_bogatell__540_max_2025_replay --case "Escola Bogatell screening school; synthetic demand, hypothetical panels"
-Research-only replay: 8760 hours, 314,036.3 kWh -> data\research\esc_bogatell__540_max_2025_replay\hypothetical_solar_2025_replay.csv
-
-
-
-$ py -m step04_read_host_demand.host_table --solar data/research/esc_bogatell__540_max_2025_replay/hypothetical_solar_2025_replay.csv --host-kind school --building-id ESC_BOGATELL --dataset ../Datasets/synthetic/hosts_pseudo_demand_bcn_2025/hosts_hourly_demand_scenarios.csv --dataset-id ESC_BOGATELL --dataset-scenario low --allow-ineligible-demand --out data/host/esc_bogatell__540_max_low
-{
-  "building_id": "ESC_BOGATELL",
-  "solar_file": "data/research/esc_bogatell__540_max_2025_replay/hypothetical_solar_2025_replay.csv",
-  "demand_source": "dataset:SYNTHETIC_GOIENER_BCN2025_FIT:low",
-  "dataset_file": "../Datasets/synthetic/hosts_pseudo_demand_bcn_2025/hosts_hourly_demand_scenarios.csv",
-  "metered_file": null,
-  "roof_source": "lidar",
-  "generation_kwh": 314036,
-  "host_demand_kwh": 66905,
-  "self_consumed_kwh": 37847,
-  "self_consumption_ratio": 0.121,
-  "surplus_kwh": 276190,
-  "surplus_share": 0.879,
-  "hours_with_surplus": 3910,
-  "surplus_weekday_kwh": 191185,
-  "surplus_weekend_kwh": 85005,
-  "surplus_by_month_kwh": {
-    "Jan": 9663,
-    "Feb": 13082,
-    "Mar": 23182,
-    "Apr": 31035,
-    "May": 35775,
-    "Jun": 36501,
-    "Jul": 38350,
-    "Aug": 36125,
-    "Sep": 22019,
-    "Oct": 10951,
-    "Nov": 10312,
-    "Dec": 9194
-  }
-}
--> data/host/esc_bogatell__540_max_low
-
-
-
-$ py -m step04_read_host_demand.host_table --solar data/research/esc_bogatell__540_max_2025_replay/hypothetical_solar_2025_replay.csv --host-kind school --building-id ESC_BOGATELL --dataset ../Datasets/synthetic/hosts_pseudo_demand_bcn_2025/hosts_hourly_demand_scenarios.csv --dataset-id ESC_BOGATELL --dataset-scenario base --allow-ineligible-demand --out data/host/esc_bogatell__540_max_base
-{
-  "building_id": "ESC_BOGATELL",
-  "solar_file": "data/research/esc_bogatell__540_max_2025_replay/hypothetical_solar_2025_replay.csv",
-  "demand_source": "dataset:SYNTHETIC_GOIENER_BCN2025_FIT:base",
-  "dataset_file": "../Datasets/synthetic/hosts_pseudo_demand_bcn_2025/hosts_hourly_demand_scenarios.csv",
-  "metered_file": null,
-  "roof_source": "lidar",
-  "generation_kwh": 314036,
-  "host_demand_kwh": 139323,
-  "self_consumed_kwh": 74281,
-  "self_consumption_ratio": 0.237,
-  "surplus_kwh": 239756,
-  "surplus_share": 0.763,
-  "hours_with_surplus": 3503,
-  "surplus_weekday_kwh": 160873,
-  "surplus_weekend_kwh": 78882,
-  "surplus_by_month_kwh": {
-    "Jan": 7096,
-    "Feb": 10068,
-    "Mar": 19505,
-    "Apr": 28236,
-    "May": 32136,
-    "Jun": 32303,
-    "Jul": 35149,
-    "Aug": 34134,
-    "Sep": 18979,
-    "Oct": 8278,
-    "Nov": 7342,
-    "Dec": 6530
-  }
-}
--> data/host/esc_bogatell__540_max_base
-
-
-
-$ py -m step04_read_host_demand.host_table --solar data/research/esc_bogatell__540_max_2025_replay/hypothetical_solar_2025_replay.csv --host-kind school --building-id ESC_BOGATELL --dataset ../Datasets/synthetic/hosts_pseudo_demand_bcn_2025/hosts_hourly_demand_scenarios.csv --dataset-id ESC_BOGATELL --dataset-scenario high --allow-ineligible-demand --out data/host/esc_bogatell__540_max_high
-{
-  "building_id": "ESC_BOGATELL",
-  "solar_file": "data/research/esc_bogatell__540_max_2025_replay/hypothetical_solar_2025_replay.csv",
-  "demand_source": "dataset:SYNTHETIC_GOIENER_BCN2025_FIT:high",
-  "dataset_file": "../Datasets/synthetic/hosts_pseudo_demand_bcn_2025/hosts_hourly_demand_scenarios.csv",
-  "metered_file": null,
-  "roof_source": "lidar",
-  "generation_kwh": 314036,
-  "host_demand_kwh": 174076,
-  "self_consumed_kwh": 90044,
-  "self_consumption_ratio": 0.287,
-  "surplus_kwh": 223992,
-  "surplus_share": 0.713,
-  "hours_with_surplus": 3330,
-  "surplus_weekday_kwh": 147938,
-  "surplus_weekend_kwh": 76054,
-  "surplus_by_month_kwh": {
-    "Jan": 6088,
-    "Feb": 8801,
-    "Mar": 17854,
-    "Apr": 26991,
-    "May": 30465,
-    "Jun": 30371,
-    "Jul": 33718,
-    "Aug": 33210,
-    "Sep": 17617,
-    "Oct": 7233,
-    "Nov": 6135,
-    "Dec": 5510
-  }
-}
--> data/host/esc_bogatell__540_max_high
-
-
-
-$ py -m step06_prices_and_battery.replay_prices --host-dir data/host/esc_bogatell__540_max_base --out data/prices/esc_bogatell__540_max_2025
-8760 hours from 2024-12-31T23:30 UTC, ree_rebuild_whole_week_shift:
-      2023: PVPC mean 0.146 EUR/kWh, spot mean 0.087
-      2024: PVPC mean 0.128 EUR/kWh, spot mean 0.063
-      2025: PVPC mean 0.136 EUR/kWh, spot mean 0.065
-   typical: PVPC mean 0.137 EUR/kWh, spot mean 0.072
--> data/prices/esc_bogatell__540_max_2025
-
-
-
-$ py -m step07_share_energy.candidates --host-dir data/host/esc_bogatell__540_max_low --lat 41.3934008 --lon 2.1944483 --host-refcat 2729701DF3822H --catastro-cache data/neighbours/catastro_cache.json --dataset ../Datasets/synthetic/hosts_pseudo_demand_bcn_2025/hosts_hourly_demand_scenarios.csv --dataset-scenario low --allow-ineligible-demand --out data/neighbours/esc_bogatell__540_max_low
+$ py -m step07_share_energy.candidates --host-dir data/host/esc_bogatell_low --lat 41.3934008 --lon 2.1944483 --host-refcat 2729701DF3822H --host-footprint data/neighbours/esc_bogatell_host_outline.geojson --catastro-cache data/neighbours/catastro_cache.json --dataset ../Datasets/synthetic/hosts_pseudo_demand_bcn_2025/hosts_hourly_demand_scenarios.csv --dataset-scenario low --allow-ineligible-demand --out data/neighbours/esc_bogatell_low
+skip 2529717DF3822H: No building with a footprint found on plot 2529717DF3822H
 skip 2630707DF3823B: No building with a footprint found on plot 2630707DF3823B
-9 candidates, 5 shortlisted -> data/neighbours/esc_bogatell__540_max_low
-  2630708DF3823B: home, 31 m, could take 48,445 kWh of surplus a year
-  2729702DF3822H: shop, 62 m, could take 12,007 kWh of surplus a year
-  2729703DF3822H: shop, 67 m, could take 4,670 kWh of surplus a year
-  2729704DF3822H: home, 69 m, could take 780 kWh of surplus a year
-  2729705DF3822H: home, 72 m, could take 2,136 kWh of surplus a year
+skip 2731704DF3823B: No building with a footprint found on plot 2731704DF3823B
+skip 2830702DF3823B: No building with a footprint found on plot 2830702DF3823B
+skip 2830703DF3823B: No building with a footprint found on plot 2830703DF3823B
+19 candidates, 5 shortlisted -> data/neighbours/esc_bogatell_low
+  2729702DF3822H: shop, 4 m, could take 11,530 kWh of surplus a year
+  2729708DF3822H: shop, 8 m, could take 5,499 kWh of surplus a year
+  2729707DF3822H: home, 11 m, could take 8,333 kWh of surplus a year
+  2729703DF3822H: shop, 14 m, could take 4,510 kWh of surplus a year
+  2729704DF3822H: home, 20 m, could take 748 kWh of surplus a year
 
 
 
-$ py -m step07_share_energy.candidates --host-dir data/host/esc_bogatell__540_max_base --lat 41.3934008 --lon 2.1944483 --host-refcat 2729701DF3822H --catastro-cache data/neighbours/catastro_cache.json --dataset ../Datasets/synthetic/hosts_pseudo_demand_bcn_2025/hosts_hourly_demand_scenarios.csv --dataset-scenario base --allow-ineligible-demand --out data/neighbours/esc_bogatell__540_max_base
+$ py -m step07_share_energy.candidates --host-dir data/host/esc_bogatell_base --lat 41.3934008 --lon 2.1944483 --host-refcat 2729701DF3822H --host-footprint data/neighbours/esc_bogatell_host_outline.geojson --catastro-cache data/neighbours/catastro_cache.json --dataset ../Datasets/synthetic/hosts_pseudo_demand_bcn_2025/hosts_hourly_demand_scenarios.csv --dataset-scenario base --allow-ineligible-demand --out data/neighbours/esc_bogatell_base
+skip 2529717DF3822H: No building with a footprint found on plot 2529717DF3822H
 skip 2630707DF3823B: No building with a footprint found on plot 2630707DF3823B
-9 candidates, 5 shortlisted -> data/neighbours/esc_bogatell__540_max_base
-  2630708DF3823B: home, 31 m, could take 43,954 kWh of surplus a year
-  2729702DF3822H: shop, 62 m, could take 10,998 kWh of surplus a year
-  2729703DF3822H: shop, 67 m, could take 4,279 kWh of surplus a year
-  2729704DF3822H: home, 69 m, could take 702 kWh of surplus a year
-  2729705DF3822H: home, 72 m, could take 1,924 kWh of surplus a year
+skip 2731704DF3823B: No building with a footprint found on plot 2731704DF3823B
+skip 2830702DF3823B: No building with a footprint found on plot 2830702DF3823B
+skip 2830703DF3823B: No building with a footprint found on plot 2830703DF3823B
+19 candidates, 5 shortlisted -> data/neighbours/esc_bogatell_base
+  2729702DF3822H: shop, 4 m, could take 10,065 kWh of surplus a year
+  2729708DF3822H: shop, 8 m, could take 4,807 kWh of surplus a year
+  2729707DF3822H: home, 11 m, could take 7,156 kWh of surplus a year
+  2729703DF3822H: shop, 14 m, could take 3,940 kWh of surplus a year
+  2729704DF3822H: home, 20 m, could take 643 kWh of surplus a year
 
 
 
-$ py -m step07_share_energy.candidates --host-dir data/host/esc_bogatell__540_max_high --lat 41.3934008 --lon 2.1944483 --host-refcat 2729701DF3822H --catastro-cache data/neighbours/catastro_cache.json --dataset ../Datasets/synthetic/hosts_pseudo_demand_bcn_2025/hosts_hourly_demand_scenarios.csv --dataset-scenario high --allow-ineligible-demand --out data/neighbours/esc_bogatell__540_max_high
+$ py -m step07_share_energy.candidates --host-dir data/host/esc_bogatell_high --lat 41.3934008 --lon 2.1944483 --host-refcat 2729701DF3822H --host-footprint data/neighbours/esc_bogatell_host_outline.geojson --catastro-cache data/neighbours/catastro_cache.json --dataset ../Datasets/synthetic/hosts_pseudo_demand_bcn_2025/hosts_hourly_demand_scenarios.csv --dataset-scenario high --allow-ineligible-demand --out data/neighbours/esc_bogatell_high
+skip 2529717DF3822H: No building with a footprint found on plot 2529717DF3822H
 skip 2630707DF3823B: No building with a footprint found on plot 2630707DF3823B
-9 candidates, 5 shortlisted -> data/neighbours/esc_bogatell__540_max_high
-  2630708DF3823B: home, 31 m, could take 42,009 kWh of surplus a year
-  2729702DF3822H: shop, 62 m, could take 10,531 kWh of surplus a year
-  2729703DF3822H: shop, 67 m, could take 4,112 kWh of surplus a year
-  2729704DF3822H: home, 69 m, could take 670 kWh of surplus a year
-  2729705DF3822H: home, 72 m, could take 1,837 kWh of surplus a year
+skip 2731704DF3823B: No building with a footprint found on plot 2731704DF3823B
+skip 2830702DF3823B: No building with a footprint found on plot 2830702DF3823B
+skip 2830703DF3823B: No building with a footprint found on plot 2830703DF3823B
+19 candidates, 5 shortlisted -> data/neighbours/esc_bogatell_high
+  2729702DF3822H: shop, 4 m, could take 9,450 kWh of surplus a year
+  2729708DF3822H: shop, 8 m, could take 4,503 kWh of surplus a year
+  2729707DF3822H: home, 11 m, could take 6,699 kWh of surplus a year
+  2729703DF3822H: shop, 14 m, could take 3,691 kWh of surplus a year
+  2729704DF3822H: home, 20 m, could take 598 kWh of surplus a year
 
 
 
-$ py -m step06_prices_and_battery.battery_size --host-dir data/host/esc_bogatell__540_max_low --prices-dir data/prices/esc_bogatell__540_max_2025 --compare-types --out data/battery/esc_bogatell__540_max_low
-Screen: 276,190 kWh surplus a year; at most 27,459 kWh could be moved to the host's own later use (363 days with more than 1 kWh).
-  type             kWh  used  wasted kWh  cycles/yr  gain EUR/yr  cost EUR/yr  net EUR/yr  payback  break-even EUR/kWh
-  lfp                0  12%     276,190        0.0            0            0           0        -  -
-  lfp                5  12%     274,787      378.8          219          539        -320     20.3  240
-  lfp               10  13%     273,401      376.4          433        1,073        -640     20.7  238
-  lfp               20  14%     270,674      363.9          822        2,084      -1,262     22.4  233
-  lfp               30  15%     267,982      356.2        1,163        3,069      -1,906     24.6  224
-  lfp               50  16%     262,657      347.7        1,754        5,011      -3,257     29.0  207
-  lfp               75  18%     257,459      342.1        2,332        7,414      -5,082     36.1  186
-  lfp              100  19%     254,290      332.5        2,717        9,649      -6,932     47.5  166
-  lfp              150  20%     250,700      291.8        3,129       12,973      -9,844     96.6  142
-  lfp              200  21%     249,055      249.2        3,340       15,202     -11,862    302.6  130
-  nmc                0  12%     276,190        0.0            0            0           0        -  -
-  nmc                5  12%     274,787      378.8          219          914        -695     24.6  160
-  nmc               10  13%     273,401      376.4          433        1,817      -1,384     25.0  159
-  nmc               20  14%     270,674      363.9          822        3,525      -2,703     27.3  155
-  nmc               30  15%     267,982      356.2        1,163        5,187      -4,024     30.2  149
-  nmc               50  16%     262,657      347.7        1,754        8,458      -6,704     36.2  138
-  nmc               75  18%     257,459      342.1        2,332       12,502     -10,170     46.2  124
-  nmc              100  19%     254,290      332.5        2,717       16,249     -13,532     63.5  111
-  nmc              150  20%     250,700      291.8        3,129       21,696     -18,567    158.9  96
-  nmc              200  21%     249,055      249.2        3,340       25,191     -21,851  19369.8  88
-lfp: no size pays for itself for the host alone (check again with guests in step 07)
-nmc: no size pays for itself for the host alone (check again with guests in step 07)
--> data\battery\esc_bogatell__540_max_low
+$ py -m step07_share_energy.fixed_shares --host-dir data/host/esc_bogatell_base --neighbours-dir data/neighbours/esc_bogatell_base --prices-dir data/prices/esc_bogatell_2025 --rule host_first --out data/sharing/esc_bogatell_base_fixed
+Shares: host 0.3250, 2729702DF3822H 0.2533, 2729708DF3822H 0.1203, 2729707DF3822H 0.1861, 2729703DF3822H 0.0985, 2729704DF3822H 0.0167
+Fixed shares (assumed_fixed_coefficients): 37% of the solar used; host excess 21,576 kWh, guests' excess 114,188 kWh
+  owner, typical-year prices: own use EUR 6,308, guest sales EUR 3,788
+-> data\sharing\esc_bogatell_base_fixed
 
 
 
-$ py -m step06_prices_and_battery.battery_size --host-dir data/host/esc_bogatell__540_max_base --prices-dir data/prices/esc_bogatell__540_max_2025 --compare-types --out data/battery/esc_bogatell__540_max_base
-Screen: 239,756 kWh surplus a year; at most 49,732 kWh could be moved to the host's own later use (362 days with more than 1 kWh).
-  type             kWh  used  wasted kWh  cycles/yr  gain EUR/yr  cost EUR/yr  net EUR/yr  payback  break-even EUR/kWh
-  lfp                0  24%     239,756        0.0            0            0           0        -  -
-  lfp                5  24%     238,337      382.8          223          544        -321     19.8  242
-  lfp               10  24%     236,946      379.5          443        1,080        -637     20.0  242
-  lfp               20  25%     234,218      374.0          873        2,134      -1,261     20.4  241
-  lfp               30  26%     231,558      365.4        1,273        3,137      -1,864     21.3  239
-  lfp               50  28%     226,337      352.1        2,001        5,065      -3,064     23.3  233
-  lfp               75  30%     219,907      342.7        2,796        7,425      -4,629     26.2  222
-  lfp              100  32%     213,626      336.0        3,493        9,735      -6,242     29.2  212
-  lfp              150  35%     203,287      325.7        4,620       14,223      -9,603     36.8  192
-  lfp              200  37%     197,342      313.0        5,351       18,339     -12,988     49.1  172
-  nmc                0  24%     239,756        0.0            0            0           0        -  -
-  nmc                5  24%     238,337      382.8          223          923        -700     23.9  161
-  nmc               10  24%     236,946      379.5          443        1,831      -1,388     24.1  161
-  nmc               20  25%     234,218      374.0          873        3,614      -2,741     24.7  161
-  nmc               30  26%     231,558      365.4        1,273        5,308      -4,035     25.9  160
-  nmc               50  28%     226,337      352.1        2,001        8,554      -6,553     28.5  156
-  nmc               75  30%     219,907      342.7        2,796       12,522      -9,726     32.3  149
-  nmc              100  32%     213,626      336.0        3,493       16,402     -12,909     36.5  142
-  nmc              150  35%     203,287      325.7        4,620       23,926     -19,306     47.2  129
-  nmc              200  37%     197,342      313.0        5,351       30,787     -25,436     66.1  116
-lfp: no size pays for itself for the host alone (check again with guests in step 07)
-nmc: no size pays for itself for the host alone (check again with guests in step 07)
--> data\battery\esc_bogatell__540_max_base
+$ py -m step07_share_energy.fixed_shares --host-dir data/host/esc_bogatell_low --neighbours-dir data/neighbours/esc_bogatell_base --prices-dir data/prices/esc_bogatell_2025 --shares-from data/sharing/esc_bogatell_base_fixed/fixed_share_summary.json --out data/sharing/esc_bogatell_low_fixed
+Shares: host 0.3250, 2729702DF3822H 0.2533, 2729708DF3822H 0.1203, 2729707DF3822H 0.1861, 2729703DF3822H 0.0985, 2729704DF3822H 0.0167
+Fixed shares (assumed_fixed_coefficients): 29% of the solar used; host excess 39,440 kWh, guests' excess 114,188 kWh
+  owner, typical-year prices: own use EUR 4,210, guest sales EUR 3,788
+-> data\sharing\esc_bogatell_low_fixed
 
 
 
-$ py -m step06_prices_and_battery.battery_size --host-dir data/host/esc_bogatell__540_max_high --prices-dir data/prices/esc_bogatell__540_max_2025 --compare-types --out data/battery/esc_bogatell__540_max_high
-Screen: 223,992 kWh surplus a year; at most 57,127 kWh could be moved to the host's own later use (359 days with more than 1 kWh).
-  type             kWh  used  wasted kWh  cycles/yr  gain EUR/yr  cost EUR/yr  net EUR/yr  payback  break-even EUR/kWh
-  lfp                0  29%     223,992        0.0            0            0           0        -  -
-  lfp                5  29%     222,579      381.6          222          543        -321     19.9  241
-  lfp               10  30%     221,189      378.4          442        1,078        -636     20.0  242
-  lfp               20  30%     218,478      372.6          875        2,127      -1,252     20.3  243
-  lfp               30  31%     215,833      366.2        1,286        3,143      -1,857     21.0  241
-  lfp               50  33%     210,650      353.1        2,045        5,078      -3,033     22.6  238
-  lfp               75  35%     204,403      340.9        2,878        7,392      -4,514     25.0  230
-  lfp              100  37%     198,321      332.2        3,610        9,642      -6,032     27.6  221
-  lfp              150  40%     186,829      319.2        4,847       13,983      -9,136     33.6  205
-  lfp              200  43%     178,642      309.0        5,782       18,142     -12,360     41.7  188
-  nmc                0  29%     223,992        0.0            0            0           0        -  -
-  nmc                5  29%     222,579      381.6          222          920        -698     24.0  161
-  nmc               10  30%     221,189      378.4          442        1,826      -1,384     24.2  161
-  nmc               20  30%     218,478      372.6          875        3,602      -2,727     24.6  162
-  nmc               30  31%     215,833      366.2        1,286        5,318      -4,032     25.4  161
-  nmc               50  33%     210,650      353.1        2,045        8,576      -6,531     27.5  159
-  nmc               75  35%     204,403      340.9        2,878       12,463      -9,585     30.7  154
-  nmc              100  37%     198,321      332.2        3,610       16,236     -12,626     34.3  148
-  nmc              150  40%     186,829      319.2        4,847       23,498     -18,651     42.6  138
-  nmc              200  43%     178,642      309.0        5,782       30,437     -24,655     54.4  127
-lfp: no size pays for itself for the host alone (check again with guests in step 07)
-nmc: no size pays for itself for the host alone (check again with guests in step 07)
--> data\battery\esc_bogatell__540_max_high
+$ py -m step07_share_energy.fixed_shares --host-dir data/host/esc_bogatell_high --neighbours-dir data/neighbours/esc_bogatell_base --prices-dir data/prices/esc_bogatell_2025 --shares-from data/sharing/esc_bogatell_base_fixed/fixed_share_summary.json --out data/sharing/esc_bogatell_high_fixed
+Shares: host 0.3250, 2729702DF3822H 0.2533, 2729708DF3822H 0.1203, 2729707DF3822H 0.1861, 2729703DF3822H 0.0985, 2729704DF3822H 0.0167
+Fixed shares (assumed_fixed_coefficients): 40% of the solar used; host excess 16,405 kWh, guests' excess 114,188 kWh
+  owner, typical-year prices: own use EUR 6,852, guest sales EUR 3,788
+-> data\sharing\esc_bogatell_high_fixed
+
+
+
+$ py -m step07_share_energy.battery_agent --host-dir data/host/esc_bogatell_low --neighbours-dir data/neighbours/esc_bogatell_low --prices-dir data/prices/esc_bogatell_2025 --out data/sharing/esc_bogatell_low
+Re-checking the battery size with 5 guests ...
+Battery: 0 kWh lfp. Typical-year prices:
+  without battery: 31% of solar used, 150,353 kWh wasted, owner 14,636 EUR/yr, guests save 376 EUR/yr
+  with battery   : 31% of solar used, 150,353 kWh wasted, owner 14,636 EUR/yr, guests save 376 EUR/yr
+  battery gain per price year: typical +0 EUR, 2023 +0 EUR, 2024 +0 EUR, 2025 +0 EUR
+  with a 10 kWh battery, a perfect price forecast would add at most 2 EUR in 2025 over the typical-year forecast
+-> data\sharing\esc_bogatell_low
+
+
+
+$ py -m step07_share_energy.battery_agent --host-dir data/host/esc_bogatell_base --neighbours-dir data/neighbours/esc_bogatell_base --prices-dir data/prices/esc_bogatell_2025 --out data/sharing/esc_bogatell_base
+Re-checking the battery size with 5 guests ...
+Battery: 0 kWh lfp. Typical-year prices:
+  without battery: 44% of solar used, 120,744 kWh wasted, owner 17,102 EUR/yr, guests save 315 EUR/yr
+  with battery   : 44% of solar used, 120,744 kWh wasted, owner 17,102 EUR/yr, guests save 315 EUR/yr
+  battery gain per price year: typical +0 EUR, 2023 +0 EUR, 2024 +0 EUR, 2025 +0 EUR
+  with a 10 kWh battery, a perfect price forecast would add at most 2 EUR in 2025 over the typical-year forecast
+-> data\sharing\esc_bogatell_base
+
+
+
+$ py -m step07_share_energy.battery_agent --host-dir data/host/esc_bogatell_high --neighbours-dir data/neighbours/esc_bogatell_high --prices-dir data/prices/esc_bogatell_2025 --out data/sharing/esc_bogatell_high
+Re-checking the battery size with 5 guests ...
+Battery: 0 kWh lfp. Typical-year prices:
+  without battery: 50% of solar used, 108,652 kWh wasted, owner 18,087 EUR/yr, guests save 291 EUR/yr
+  with battery   : 50% of solar used, 108,652 kWh wasted, owner 18,087 EUR/yr, guests save 291 EUR/yr
+  battery gain per price year: typical +0 EUR, 2023 +0 EUR, 2024 +0 EUR, 2025 +0 EUR
+  with a 10 kWh battery, a perfect price forecast would add at most 4 EUR in 2025 over the typical-year forecast
+-> data\sharing\esc_bogatell_high
+
+
+
+$ py -m step08_compare_investment.roi --host-dir data/host/esc_bogatell_low --battery-dir data/battery/esc_bogatell_low --prices-dir data/prices/esc_bogatell_2025 --kwp 170.64 --match-dir data/neighbours/esc_bogatell_base --sharing-dir data/sharing/esc_bogatell_low_fixed --connection legal --out data/roi/esc_bogatell_low_legal
+Connection: legal, 170.64 kWp, prices: typical year, cable 74 m
+  option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
+  A        181,049     5,210        0    7,559         0    -54,496    21%     17.7        -  
+  B        181,549     4,210    3,788    1,476         0   -110,217   -32%     29.6        -  
+  C        183,999     5,500        0    7,498         0    -61,386    15%     17.8        -  5 kWh
+  EUR; own use, guests, grid and lost cap are year 1. *ROI over the life, NOT discounted.
+  Least bad (no option pays back): sell the surplus to the grid. Payback 17.7 years, NPV EUR -54,496, ROI 21% over 25 years. A battery pays only below EUR 182/kWh installed.
+  Moves the answer most: battery_installed_eur_per_kwh (margin swings EUR 4,395), discount_rate (margin swings EUR 2,546), price_escalation_per_yr (margin swings EUR 1,161)
+  NOTE: Prices are PVPC for every building; supplies over 15 kW really pay the 3.0TD tariff (step 06).
+-> data/roi/esc_bogatell_low_legal
+
+
+
+$ py -m step08_compare_investment.roi --host-dir data/host/esc_bogatell_low --battery-dir data/battery/esc_bogatell_low --prices-dir data/prices/esc_bogatell_2025 --kwp 170.64 --match-dir data/neighbours/esc_bogatell_base --sharing-dir data/sharing/esc_bogatell_low_fixed --connection legal --manager-fee-eur-per-member 0 --out data/roi/esc_bogatell_low_legal_fee0
+Connection: legal, 170.64 kWp, prices: typical year, cable 74 m
+  option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
+  A        181,049     5,210        0    7,559         0    -54,496    21%     17.7        -  
+  B        181,549     4,210    3,788    1,476         0    -99,294   -22%     26.3        -  
+  C        183,999     5,500        0    7,498         0    -61,386    15%     17.8        -  5 kWh
+  EUR; own use, guests, grid and lost cap are year 1. *ROI over the life, NOT discounted.
+  Least bad (no option pays back): sell the surplus to the grid. Payback 17.7 years, NPV EUR -54,496, ROI 21% over 25 years. A battery pays only below EUR 182/kWh installed.
+  Moves the answer most: battery_installed_eur_per_kwh (margin swings EUR 4,395), discount_rate (margin swings EUR 2,546), price_escalation_per_yr (margin swings EUR 1,161)
+  NOTE: Prices are PVPC for every building; supplies over 15 kW really pay the 3.0TD tariff (step 06).
+-> data/roi/esc_bogatell_low_legal_fee0
+
+
+
+$ py -m step08_compare_investment.roi --host-dir data/host/esc_bogatell_low --battery-dir data/battery/esc_bogatell_low --prices-dir data/prices/esc_bogatell_2025 --kwp 170.64 --match-dir data/neighbours/esc_bogatell_low --sharing-dir data/sharing/esc_bogatell_low --connection wired --out data/roi/esc_bogatell_low_wired
+Connection: wired, 170.64 kWp, prices: typical year, cable 74 m
+  option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
+  A        181,049     5,210        0    7,559         0    -54,496    21%     17.7        -  
+  B        201,477     5,210    3,379    6,047         0    -49,820    31%     16.7        -  
+  C        183,999     5,500        0    7,498         0    -61,386    15%     17.8        -  5 kWh
+  B+C      207,377     5,737    3,427    5,910         0    -63,880    19%     16.8        -  10 kWh
+  EUR; own use, guests, grid and lost cap are year 1. *ROI over the life, NOT discounted.
+  Least bad (no option pays back): share with 5 neighbouring buildings (30 guests) with a cable to each. Payback 16.7 years, NPV EUR -49,820, ROI 31% over 25 years. A battery pays only below EUR 182/kWh installed. Wires pay only if the guests are within 101 m of cable in total.
+  Moves the answer most: discount_rate (FLIPS it), price_escalation_per_yr (margin swings EUR 9,449), trench_and_repave_eur_per_m (margin swings EUR 7,410)
+  NOTE: Prices are PVPC for every building; supplies over 15 kW really pay the 3.0TD tariff (step 06).
+-> data/roi/esc_bogatell_low_wired
+
+
+
+$ py -m step08_compare_investment.roi --host-dir data/host/esc_bogatell_base --battery-dir data/battery/esc_bogatell_base --prices-dir data/prices/esc_bogatell_2025 --kwp 170.64 --match-dir data/neighbours/esc_bogatell_base --sharing-dir data/sharing/esc_bogatell_base_fixed --connection legal --out data/roi/esc_bogatell_base_legal
+Connection: legal, 170.64 kWp, prices: typical year, cable 74 m
+  option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
+  A        181,049     9,738        0    5,765         0    -17,726    57%     14.0        -  
+  B        181,549     6,308    3,788      703         0    -92,405   -15%     24.3        -  
+  C        183,999    10,026        0    5,706         0    -24,625    50%     14.0        -  5 kWh
+  EUR; own use, guests, grid and lost cap are year 1. *ROI over the life, NOT discounted.
+  Least bad (no option pays back): sell the surplus to the grid. Payback 14.0 years, NPV EUR -17,726, ROI 57% over 25 years. A battery pays only below EUR 182/kWh installed.
+  Moves the answer most: battery_installed_eur_per_kwh (margin swings EUR 4,395), discount_rate (margin swings EUR 2,549), price_escalation_per_yr (margin swings EUR 1,158)
+  NOTE: Prices are PVPC for every building; supplies over 15 kW really pay the 3.0TD tariff (step 06).
+-> data/roi/esc_bogatell_base_legal
+
+
+
+$ py -m step08_compare_investment.roi --host-dir data/host/esc_bogatell_base --battery-dir data/battery/esc_bogatell_base --prices-dir data/prices/esc_bogatell_2025 --kwp 170.64 --match-dir data/neighbours/esc_bogatell_base --sharing-dir data/sharing/esc_bogatell_base_fixed --connection legal --manager-fee-eur-per-member 0 --out data/roi/esc_bogatell_base_legal_fee0
+Connection: legal, 170.64 kWp, prices: typical year, cable 74 m
+  option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
+  A        181,049     9,738        0    5,765         0    -17,726    57%     14.0        -  
+  B        181,549     6,308    3,788      703         0    -81,483    -5%     22.0        -  
+  C        183,999    10,026        0    5,706         0    -24,625    50%     14.0        -  5 kWh
+  EUR; own use, guests, grid and lost cap are year 1. *ROI over the life, NOT discounted.
+  Least bad (no option pays back): sell the surplus to the grid. Payback 14.0 years, NPV EUR -17,726, ROI 57% over 25 years. A battery pays only below EUR 182/kWh installed.
+  Moves the answer most: battery_installed_eur_per_kwh (margin swings EUR 4,395), discount_rate (margin swings EUR 2,549), price_escalation_per_yr (margin swings EUR 1,158)
+  NOTE: Prices are PVPC for every building; supplies over 15 kW really pay the 3.0TD tariff (step 06).
+-> data/roi/esc_bogatell_base_legal_fee0
+
+
+
+$ py -m step08_compare_investment.roi --host-dir data/host/esc_bogatell_base --battery-dir data/battery/esc_bogatell_base --prices-dir data/prices/esc_bogatell_2025 --kwp 170.64 --match-dir data/neighbours/esc_bogatell_base --sharing-dir data/sharing/esc_bogatell_base --connection wired --out data/roi/esc_bogatell_base_wired
+Connection: wired, 170.64 kWp, prices: typical year, cable 74 m
+  option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
+  A        181,049     9,738        0    5,765         0    -17,726    57%     14.0        -  
+  B        201,477     9,738    2,834    4,531         0    -16,657    60%     13.9        -  
+  C        183,999    10,026        0    5,706         0    -24,625    50%     14.0        -  5 kWh
+  B+C      207,377    10,280    2,850    4,401         0    -30,840    47%     14.0        -  10 kWh
+  EUR; own use, guests, grid and lost cap are year 1. *ROI over the life, NOT discounted.
+  Least bad (no option pays back): share with 5 neighbouring buildings (30 guests) with a cable to each. Payback 13.9 years, NPV EUR -16,657, ROI 60% over 25 years. A battery pays only below EUR 182/kWh installed. Wires pay only if the guests are within 80 m of cable in total.
+  Moves the answer most: discount_rate (FLIPS it), price_escalation_per_yr (FLIPS it), trench_and_repave_eur_per_m (FLIPS it)
+  NOTE: Prices are PVPC for every building; supplies over 15 kW really pay the 3.0TD tariff (step 06).
+-> data/roi/esc_bogatell_base_wired
+
+
+
+$ py -m step08_compare_investment.roi --host-dir data/host/esc_bogatell_high --battery-dir data/battery/esc_bogatell_high --prices-dir data/prices/esc_bogatell_2025 --kwp 170.64 --match-dir data/neighbours/esc_bogatell_base --sharing-dir data/sharing/esc_bogatell_high_fixed --connection legal --out data/roi/esc_bogatell_high_legal
+Connection: legal, 170.64 kWp, prices: typical year, cable 74 m
+  option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
+  A        181,049    11,520        0    5,081         0     -2,972    71%     12.9        -  
+  B        181,549     6,852    3,788      507         0    -87,737   -11%     23.2        -  
+  C        183,999    11,798        0    5,026         0     -9,946    64%     13.0        -  5 kWh
+  EUR; own use, guests, grid and lost cap are year 1. *ROI over the life, NOT discounted.
+  Least bad (no option pays back): sell the surplus to the grid. Payback 12.9 years, NPV EUR -2,972, ROI 71% over 25 years. A battery pays only below EUR 188/kWh installed.
+  Moves the answer most: battery_installed_eur_per_kwh (margin swings EUR 4,395), discount_rate (margin swings EUR 2,585), price_escalation_per_yr (margin swings EUR 1,129)
+  NOTE: Prices are PVPC for every building; supplies over 15 kW really pay the 3.0TD tariff (step 06).
+-> data/roi/esc_bogatell_high_legal
+
+
+
+$ py -m step08_compare_investment.roi --host-dir data/host/esc_bogatell_high --battery-dir data/battery/esc_bogatell_high --prices-dir data/prices/esc_bogatell_2025 --kwp 170.64 --match-dir data/neighbours/esc_bogatell_base --sharing-dir data/sharing/esc_bogatell_high_fixed --connection legal --manager-fee-eur-per-member 0 --out data/roi/esc_bogatell_high_legal_fee0
+Connection: legal, 170.64 kWp, prices: typical year, cable 74 m
+  option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
+  A        181,049    11,520        0    5,081         0     -2,972    71%     12.9        -  
+  B        181,549     6,852    3,788      507         0    -76,815    -0%     21.1        -  
+  C        183,999    11,798        0    5,026         0     -9,946    64%     13.0        -  5 kWh
+  EUR; own use, guests, grid and lost cap are year 1. *ROI over the life, NOT discounted.
+  Least bad (no option pays back): sell the surplus to the grid. Payback 12.9 years, NPV EUR -2,972, ROI 71% over 25 years. A battery pays only below EUR 188/kWh installed.
+  Moves the answer most: battery_installed_eur_per_kwh (margin swings EUR 4,395), discount_rate (margin swings EUR 2,585), price_escalation_per_yr (margin swings EUR 1,129)
+  NOTE: Prices are PVPC for every building; supplies over 15 kW really pay the 3.0TD tariff (step 06).
+-> data/roi/esc_bogatell_high_legal_fee0
+
+
+
+$ py -m step08_compare_investment.roi --host-dir data/host/esc_bogatell_high --battery-dir data/battery/esc_bogatell_high --prices-dir data/prices/esc_bogatell_2025 --kwp 170.64 --match-dir data/neighbours/esc_bogatell_high --sharing-dir data/sharing/esc_bogatell_high --connection wired --out data/roi/esc_bogatell_high_wired
+Connection: wired, 170.64 kWp, prices: typical year, cable 74 m
+  option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
+  A        181,049    11,520        0    5,081         0     -2,972    71%     12.9        -  
+  B        201,477    11,520    2,615    3,952         0     -3,414    71%     13.0        -  
+  C        183,999    11,798        0    5,026         0     -9,946    64%     13.0        -  5 kWh
+  B+C      207,377    12,033    2,622    3,837         0    -15,246    61%     13.1        -  10 kWh
+  EUR; own use, guests, grid and lost cap are year 1. *ROI over the life, NOT discounted.
+  Least bad (no option pays back): sell the surplus to the grid. Payback 12.9 years, NPV EUR -2,972, ROI 71% over 25 years. A battery pays only below EUR 188/kWh installed. Wires pay only if the guests are within 72 m of cable in total.
+  Moves the answer most: discount_rate (FLIPS it), price_escalation_per_yr (FLIPS it), trench_and_repave_eur_per_m (FLIPS it)
+  NOTE: Prices are PVPC for every building; supplies over 15 kW really pay the 3.0TD tariff (step 06).
+-> data/roi/esc_bogatell_high_wired
+
+
+
+$ py -m step07_share_energy.candidates --host-dir data/host/esc_bogatell__540_max_low --lat 41.3934008 --lon 2.1944483 --host-refcat 2729701DF3822H --host-footprint data/neighbours/esc_bogatell_host_outline.geojson --catastro-cache data/neighbours/catastro_cache.json --dataset ../Datasets/synthetic/hosts_pseudo_demand_bcn_2025/hosts_hourly_demand_scenarios.csv --dataset-scenario low --allow-ineligible-demand --out data/neighbours/esc_bogatell__540_max_low
+skip 2529717DF3822H: No building with a footprint found on plot 2529717DF3822H
+skip 2630707DF3823B: No building with a footprint found on plot 2630707DF3823B
+skip 2731704DF3823B: No building with a footprint found on plot 2731704DF3823B
+skip 2830702DF3823B: No building with a footprint found on plot 2830702DF3823B
+skip 2830703DF3823B: No building with a footprint found on plot 2830703DF3823B
+19 candidates, 5 shortlisted -> data/neighbours/esc_bogatell__540_max_low
+  2729702DF3822H: shop, 4 m, could take 12,007 kWh of surplus a year
+  2729708DF3822H: shop, 8 m, could take 5,700 kWh of surplus a year
+  2729707DF3822H: home, 11 m, could take 8,711 kWh of surplus a year
+  2729703DF3822H: shop, 14 m, could take 4,670 kWh of surplus a year
+  2729704DF3822H: home, 20 m, could take 780 kWh of surplus a year
+
+
+
+$ py -m step07_share_energy.candidates --host-dir data/host/esc_bogatell__540_max_base --lat 41.3934008 --lon 2.1944483 --host-refcat 2729701DF3822H --host-footprint data/neighbours/esc_bogatell_host_outline.geojson --catastro-cache data/neighbours/catastro_cache.json --dataset ../Datasets/synthetic/hosts_pseudo_demand_bcn_2025/hosts_hourly_demand_scenarios.csv --dataset-scenario base --allow-ineligible-demand --out data/neighbours/esc_bogatell__540_max_base
+skip 2529717DF3822H: No building with a footprint found on plot 2529717DF3822H
+skip 2630707DF3823B: No building with a footprint found on plot 2630707DF3823B
+skip 2731704DF3823B: No building with a footprint found on plot 2731704DF3823B
+skip 2830702DF3823B: No building with a footprint found on plot 2830702DF3823B
+skip 2830703DF3823B: No building with a footprint found on plot 2830703DF3823B
+19 candidates, 5 shortlisted -> data/neighbours/esc_bogatell__540_max_base
+  2729702DF3822H: shop, 4 m, could take 10,998 kWh of surplus a year
+  2729708DF3822H: shop, 8 m, could take 5,224 kWh of surplus a year
+  2729707DF3822H: home, 11 m, could take 7,854 kWh of surplus a year
+  2729703DF3822H: shop, 14 m, could take 4,279 kWh of surplus a year
+  2729704DF3822H: home, 20 m, could take 702 kWh of surplus a year
+
+
+
+$ py -m step07_share_energy.candidates --host-dir data/host/esc_bogatell__540_max_high --lat 41.3934008 --lon 2.1944483 --host-refcat 2729701DF3822H --host-footprint data/neighbours/esc_bogatell_host_outline.geojson --catastro-cache data/neighbours/catastro_cache.json --dataset ../Datasets/synthetic/hosts_pseudo_demand_bcn_2025/hosts_hourly_demand_scenarios.csv --dataset-scenario high --allow-ineligible-demand --out data/neighbours/esc_bogatell__540_max_high
+skip 2529717DF3822H: No building with a footprint found on plot 2529717DF3822H
+skip 2630707DF3823B: No building with a footprint found on plot 2630707DF3823B
+skip 2731704DF3823B: No building with a footprint found on plot 2731704DF3823B
+skip 2830702DF3823B: No building with a footprint found on plot 2830702DF3823B
+skip 2830703DF3823B: No building with a footprint found on plot 2830703DF3823B
+19 candidates, 5 shortlisted -> data/neighbours/esc_bogatell__540_max_high
+  2729702DF3822H: shop, 4 m, could take 10,531 kWh of surplus a year
+  2729708DF3822H: shop, 8 m, could take 5,020 kWh of surplus a year
+  2729707DF3822H: home, 11 m, could take 7,488 kWh of surplus a year
+  2729703DF3822H: shop, 14 m, could take 4,112 kWh of surplus a year
+  2729704DF3822H: home, 20 m, could take 670 kWh of surplus a year
 
 
 
 $ py -m step07_share_energy.fixed_shares --host-dir data/host/esc_bogatell__540_max_base --neighbours-dir data/neighbours/esc_bogatell__540_max_base --prices-dir data/prices/esc_bogatell__540_max_2025 --rule host_first --out data/sharing/esc_bogatell__540_max_base_fixed
-Shares: host 0.2365, 2630708DF3823B 0.5464, 2729702DF3822H 0.1329, 2729703DF3822H 0.0515, 2729704DF3822H 0.0087, 2729705DF3822H 0.0240
-Fixed shares (assumed_fixed_coefficients): 38% of the solar used; host excess 24,196 kWh, guests' excess 170,555 kWh
-  owner, typical-year prices: own use EUR 6,494, guest sales EUR 7,907
+Shares: host 0.2365, 2729702DF3822H 0.2868, 2729708DF3822H 0.1358, 2729707DF3822H 0.2108, 2729703DF3822H 0.1112, 2729704DF3822H 0.0188
+Fixed shares (assumed_fixed_coefficients): 26% of the solar used; host excess 24,196 kWh, guests' excess 206,625 kWh
+  owner, typical-year prices: own use EUR 6,494, guest sales EUR 3,945
 -> data\sharing\esc_bogatell__540_max_base_fixed
 
 
 
 $ py -m step07_share_energy.fixed_shares --host-dir data/host/esc_bogatell__540_max_low --neighbours-dir data/neighbours/esc_bogatell__540_max_base --prices-dir data/prices/esc_bogatell__540_max_2025 --shares-from data/sharing/esc_bogatell__540_max_base_fixed/fixed_share_summary.json --out data/sharing/esc_bogatell__540_max_low_fixed
-Shares: host 0.2365, 2630708DF3823B 0.5464, 2729702DF3822H 0.1329, 2729703DF3822H 0.0515, 2729704DF3822H 0.0087, 2729705DF3822H 0.0240
-Fixed shares (assumed_fixed_coefficients): 32% of the solar used; host excess 42,894 kWh, guests' excess 170,555 kWh
-  owner, typical-year prices: own use EUR 4,275, guest sales EUR 7,907
+Shares: host 0.2365, 2729702DF3822H 0.2868, 2729708DF3822H 0.1358, 2729707DF3822H 0.2108, 2729703DF3822H 0.1112, 2729704DF3822H 0.0188
+Fixed shares (assumed_fixed_coefficients): 20% of the solar used; host excess 42,894 kWh, guests' excess 206,625 kWh
+  owner, typical-year prices: own use EUR 4,275, guest sales EUR 3,945
 -> data\sharing\esc_bogatell__540_max_low_fixed
 
 
 
 $ py -m step07_share_energy.fixed_shares --host-dir data/host/esc_bogatell__540_max_high --neighbours-dir data/neighbours/esc_bogatell__540_max_base --prices-dir data/prices/esc_bogatell__540_max_2025 --shares-from data/sharing/esc_bogatell__540_max_base_fixed/fixed_share_summary.json --out data/sharing/esc_bogatell__540_max_high_fixed
-Shares: host 0.2365, 2630708DF3823B 0.5464, 2729702DF3822H 0.1329, 2729703DF3822H 0.0515, 2729704DF3822H 0.0087, 2729705DF3822H 0.0240
-Fixed shares (assumed_fixed_coefficients): 40% of the solar used; host excess 18,642 kWh, guests' excess 170,555 kWh
-  owner, typical-year prices: own use EUR 7,087, guest sales EUR 7,907
+Shares: host 0.2365, 2729702DF3822H 0.2868, 2729708DF3822H 0.1358, 2729707DF3822H 0.2108, 2729703DF3822H 0.1112, 2729704DF3822H 0.0188
+Fixed shares (assumed_fixed_coefficients): 28% of the solar used; host excess 18,642 kWh, guests' excess 206,625 kWh
+  owner, typical-year prices: own use EUR 7,087, guest sales EUR 3,945
 -> data\sharing\esc_bogatell__540_max_high_fixed
 
 
@@ -281,8 +302,8 @@ Fixed shares (assumed_fixed_coefficients): 40% of the solar used; host excess 18
 $ py -m step07_share_energy.battery_agent --host-dir data/host/esc_bogatell__540_max_low --neighbours-dir data/neighbours/esc_bogatell__540_max_low --prices-dir data/prices/esc_bogatell__540_max_2025 --out data/sharing/esc_bogatell__540_max_low
 Re-checking the battery size with 5 guests ...
 Battery: 0 kWh lfp. Typical-year prices:
-  without battery: 33% of solar used, 210,646 kWh wasted, owner 21,240 EUR/yr, guests save 817 EUR/yr
-  with battery   : 33% of solar used, 210,646 kWh wasted, owner 21,240 EUR/yr, guests save 817 EUR/yr
+  without battery: 22% of solar used, 245,130 kWh wasted, owner 19,172 EUR/yr, guests save 403 EUR/yr
+  with battery   : 22% of solar used, 245,130 kWh wasted, owner 19,172 EUR/yr, guests save 403 EUR/yr
   battery gain per price year: typical +0 EUR, 2023 +0 EUR, 2024 +0 EUR, 2025 +0 EUR
   with a 10 kWh battery, a perfect price forecast would add at most 3 EUR in 2025 over the typical-year forecast
 -> data\sharing\esc_bogatell__540_max_low
@@ -292,8 +313,8 @@ Battery: 0 kWh lfp. Typical-year prices:
 $ py -m step07_share_energy.battery_agent --host-dir data/host/esc_bogatell__540_max_base --neighbours-dir data/neighbours/esc_bogatell__540_max_base --prices-dir data/prices/esc_bogatell__540_max_2025 --out data/sharing/esc_bogatell__540_max_base
 Re-checking the battery size with 5 guests ...
 Battery: 0 kWh lfp. Typical-year prices:
-  without battery: 43% of solar used, 180,217 kWh wasted, owner 23,835 EUR/yr, guests save 722 EUR/yr
-  with battery   : 43% of solar used, 180,217 kWh wasted, owner 23,835 EUR/yr, guests save 722 EUR/yr
+  without battery: 33% of solar used, 211,535 kWh wasted, owner 21,976 EUR/yr, guests save 357 EUR/yr
+  with battery   : 33% of solar used, 211,535 kWh wasted, owner 21,976 EUR/yr, guests save 357 EUR/yr
   battery gain per price year: typical +0 EUR, 2023 +0 EUR, 2024 +0 EUR, 2025 +0 EUR
   with a 10 kWh battery, a perfect price forecast would add at most 2 EUR in 2025 over the typical-year forecast
 -> data\sharing\esc_bogatell__540_max_base
@@ -303,19 +324,19 @@ Battery: 0 kWh lfp. Typical-year prices:
 $ py -m step07_share_energy.battery_agent --host-dir data/host/esc_bogatell__540_max_high --neighbours-dir data/neighbours/esc_bogatell__540_max_high --prices-dir data/prices/esc_bogatell__540_max_2025 --out data/sharing/esc_bogatell__540_max_high
 Re-checking the battery size with 5 guests ...
 Battery: 0 kWh lfp. Typical-year prices:
-  without battery: 47% of solar used, 167,062 kWh wasted, owner 24,944 EUR/yr, guests save 683 EUR/yr
-  with battery   : 47% of solar used, 167,062 kWh wasted, owner 24,944 EUR/yr, guests save 683 EUR/yr
+  without battery: 37% of solar used, 197,124 kWh wasted, owner 23,169 EUR/yr, guests save 336 EUR/yr
+  with battery   : 37% of solar used, 197,124 kWh wasted, owner 23,169 EUR/yr, guests save 336 EUR/yr
   battery gain per price year: typical +0 EUR, 2023 +0 EUR, 2024 +0 EUR, 2025 +0 EUR
-  with a 10 kWh battery, a perfect price forecast would add at most 4 EUR in 2025 over the typical-year forecast
+  with a 10 kWh battery, a perfect price forecast would add at most 3 EUR in 2025 over the typical-year forecast
 -> data\sharing\esc_bogatell__540_max_high
 
 
 
 $ py -m step08_compare_investment.roi --host-dir data/host/esc_bogatell__540_max_low --battery-dir data/battery/esc_bogatell__540_max_low --prices-dir data/prices/esc_bogatell__540_max_2025 --kwp 251.64 --match-dir data/neighbours/esc_bogatell__540_max_base --sharing-dir data/sharing/esc_bogatell__540_max_low_fixed --connection legal --out data/roi/esc_bogatell__540_max_low_legal
-Connection: legal, 251.64 kWp, prices: typical year, cable 391 m
+Connection: legal, 251.64 kWp, prices: typical year, cable 74 m
   option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
   A        266,990     5,364        0   11,823         0   -102,449     7%     19.9        -  
-  B        267,490     4,275    7,907    1,615         0   -183,766   -47%     35.6        -  
+  B        267,490     4,275    3,945    1,615         0   -212,731   -65%     50.6        -  
   C        269,940     5,653        0   11,767         0   -109,300     3%     19.9        -  5 kWh
   EUR; own use, guests, grid and lost cap are year 1. *ROI over the life, NOT discounted.
   Least bad (no option pays back): sell the surplus to the grid. Payback 19.9 years, NPV EUR -102,449, ROI 7% over 25 years. A battery pays only below EUR 185/kWh installed.
@@ -326,10 +347,10 @@ Connection: legal, 251.64 kWp, prices: typical year, cable 391 m
 
 
 $ py -m step08_compare_investment.roi --host-dir data/host/esc_bogatell__540_max_low --battery-dir data/battery/esc_bogatell__540_max_low --prices-dir data/prices/esc_bogatell__540_max_2025 --kwp 251.64 --match-dir data/neighbours/esc_bogatell__540_max_base --sharing-dir data/sharing/esc_bogatell__540_max_low_fixed --connection legal --manager-fee-eur-per-member 0 --out data/roi/esc_bogatell__540_max_low_legal_fee0
-Connection: legal, 251.64 kWp, prices: typical year, cable 391 m
+Connection: legal, 251.64 kWp, prices: typical year, cable 74 m
   option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
   A        266,990     5,364        0   11,823         0   -102,449     7%     19.9        -  
-  B        267,490     4,275    7,907    1,615         0   -148,531   -23%     26.7        -  
+  B        267,490     4,275    3,945    1,615         0   -201,808   -58%     44.1        -  
   C        269,940     5,653        0   11,767         0   -109,300     3%     19.9        -  5 kWh
   EUR; own use, guests, grid and lost cap are year 1. *ROI over the life, NOT discounted.
   Least bad (no option pays back): sell the surplus to the grid. Payback 19.9 years, NPV EUR -102,449, ROI 7% over 25 years. A battery pays only below EUR 185/kWh installed.
@@ -340,25 +361,25 @@ Connection: legal, 251.64 kWp, prices: typical year, cable 391 m
 
 
 $ py -m step08_compare_investment.roi --host-dir data/host/esc_bogatell__540_max_low --battery-dir data/battery/esc_bogatell__540_max_low --prices-dir data/prices/esc_bogatell__540_max_2025 --kwp 251.64 --match-dir data/neighbours/esc_bogatell__540_max_low --sharing-dir data/sharing/esc_bogatell__540_max_low --connection wired --out data/roi/esc_bogatell__540_max_low_wired
-Connection: wired, 251.64 kWp, prices: typical year, cable 391 m
+Connection: wired, 251.64 kWp, prices: typical year, cable 74 m
   option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
   A        266,990     5,364        0   11,823         0   -102,449     7%     19.9        -  
-  B        342,756     5,364    7,349    8,528         0   -123,715    11%     19.6        -  
+  B        287,418     5,364    3,624   10,185         0    -96,182    16%     18.7        -  
   C        269,940     5,653        0   11,767         0   -109,300     3%     19.9        -  5 kWh
-  B+C      348,656     5,867    7,419    8,392         0   -137,786     4%     19.6        -  10 kWh
+  B+C      293,318     5,901    3,661   10,046         0   -110,277     7%     18.7        -  10 kWh
   EUR; own use, guests, grid and lost cap are year 1. *ROI over the life, NOT discounted.
-  Least bad (no option pays back): sell the surplus to the grid. Payback 19.9 years, NPV EUR -102,449, ROI 7% over 25 years. A battery pays only below EUR 185/kWh installed. Wires pay only if the guests are within 269 m of cable in total.
-  Moves the answer most: trench_and_repave_eur_per_m (margin swings EUR 5,149), battery_installed_eur_per_kwh (margin swings EUR 4,395), discount_rate (margin swings EUR 2,527)
+  Least bad (no option pays back): share with 5 neighbouring buildings (30 guests) with a cable to each. Payback 18.7 years, NPV EUR -96,182, ROI 16% over 25 years. A battery pays only below EUR 185/kWh installed. Wires pay only if the guests are within 110 m of cable in total.
+  Moves the answer most: discount_rate (FLIPS it), price_escalation_per_yr (margin swings EUR 10,048), trench_and_repave_eur_per_m (margin swings EUR 7,410)
   NOTE: Prices are PVPC for every building; supplies over 15 kW really pay the 3.0TD tariff (step 06).
 -> data/roi/esc_bogatell__540_max_low_wired
 
 
 
 $ py -m step08_compare_investment.roi --host-dir data/host/esc_bogatell__540_max_base --battery-dir data/battery/esc_bogatell__540_max_base --prices-dir data/prices/esc_bogatell__540_max_2025 --kwp 251.64 --match-dir data/neighbours/esc_bogatell__540_max_base --sharing-dir data/sharing/esc_bogatell__540_max_base_fixed --connection legal --out data/roi/esc_bogatell__540_max_base_legal
-Connection: legal, 251.64 kWp, prices: typical year, cable 391 m
+Connection: legal, 251.64 kWp, prices: typical year, cable 74 m
   option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
   A        266,990    10,388        0    9,798         0    -62,125    33%     16.3        -  
-  B        267,490     6,494    7,907      797         0   -164,926   -34%     30.0        -  
+  B        267,490     6,494    3,945      797         0   -193,891   -53%     40.0        -  
   C        269,940    10,682        0    9,741         0    -68,922    29%     16.3        -  5 kWh
   EUR; own use, guests, grid and lost cap are year 1. *ROI over the life, NOT discounted.
   Least bad (no option pays back): sell the surplus to the grid. Payback 16.3 years, NPV EUR -62,125, ROI 33% over 25 years. A battery pays only below EUR 188/kWh installed.
@@ -369,10 +390,10 @@ Connection: legal, 251.64 kWp, prices: typical year, cable 391 m
 
 
 $ py -m step08_compare_investment.roi --host-dir data/host/esc_bogatell__540_max_base --battery-dir data/battery/esc_bogatell__540_max_base --prices-dir data/prices/esc_bogatell__540_max_2025 --kwp 251.64 --match-dir data/neighbours/esc_bogatell__540_max_base --sharing-dir data/sharing/esc_bogatell__540_max_base_fixed --connection legal --manager-fee-eur-per-member 0 --out data/roi/esc_bogatell__540_max_base_legal_fee0
-Connection: legal, 251.64 kWp, prices: typical year, cable 391 m
+Connection: legal, 251.64 kWp, prices: typical year, cable 74 m
   option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
   A        266,990    10,388        0    9,798         0    -62,125    33%     16.3        -  
-  B        267,490     6,494    7,907      797         0   -129,692   -11%     23.4        -  
+  B        267,490     6,494    3,945      797         0   -182,968   -46%     35.9        -  
   C        269,940    10,682        0    9,741         0    -68,922    29%     16.3        -  5 kWh
   EUR; own use, guests, grid and lost cap are year 1. *ROI over the life, NOT discounted.
   Least bad (no option pays back): sell the surplus to the grid. Payback 16.3 years, NPV EUR -62,125, ROI 33% over 25 years. A battery pays only below EUR 188/kWh installed.
@@ -383,25 +404,25 @@ Connection: legal, 251.64 kWp, prices: typical year, cable 391 m
 
 
 $ py -m step08_compare_investment.roi --host-dir data/host/esc_bogatell__540_max_base --battery-dir data/battery/esc_bogatell__540_max_base --prices-dir data/prices/esc_bogatell__540_max_2025 --kwp 251.64 --match-dir data/neighbours/esc_bogatell__540_max_base --sharing-dir data/sharing/esc_bogatell__540_max_base --connection wired --out data/roi/esc_bogatell__540_max_base_wired
-Connection: wired, 251.64 kWp, prices: typical year, cable 391 m
+Connection: wired, 251.64 kWp, prices: typical year, cable 74 m
   option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
   A        266,990    10,388        0    9,798         0    -62,125    33%     16.3        -  
-  B        342,756    10,388    6,503    6,945         0    -88,830    29%     17.1        -  
+  B        287,418    10,388    3,211    8,376         0    -58,502    39%     15.8        -  
   C        269,940    10,682        0    9,741         0    -68,922    29%     16.3        -  5 kWh
-  B+C      348,656    10,920    6,539    6,810         0   -102,948    22%     17.1        -  10 kWh
+  B+C      293,318    10,938    3,238    8,239         0    -72,540    30%     15.9        -  10 kWh
   EUR; own use, guests, grid and lost cap are year 1. *ROI over the life, NOT discounted.
-  Least bad (no option pays back): sell the surplus to the grid. Payback 16.3 years, NPV EUR -62,125, ROI 33% over 25 years. A battery pays only below EUR 188/kWh installed. Wires pay only if the guests are within 238 m of cable in total.
-  Moves the answer most: battery_installed_eur_per_kwh (margin swings EUR 4,395), discount_rate (margin swings EUR 2,502), price_escalation_per_yr (margin swings EUR 1,197)
+  Least bad (no option pays back): share with 5 neighbouring buildings (30 guests) with a cable to each. Payback 15.8 years, NPV EUR -58,502, ROI 39% over 25 years. A battery pays only below EUR 188/kWh installed. Wires pay only if the guests are within 95 m of cable in total.
+  Moves the answer most: discount_rate (FLIPS it), price_escalation_per_yr (FLIPS it), trench_and_repave_eur_per_m (FLIPS it)
   NOTE: Prices are PVPC for every building; supplies over 15 kW really pay the 3.0TD tariff (step 06).
 -> data/roi/esc_bogatell__540_max_base_wired
 
 
 
 $ py -m step08_compare_investment.roi --host-dir data/host/esc_bogatell__540_max_high --battery-dir data/battery/esc_bogatell__540_max_high --prices-dir data/prices/esc_bogatell__540_max_2025 --kwp 251.64 --match-dir data/neighbours/esc_bogatell__540_max_base --sharing-dir data/sharing/esc_bogatell__540_max_high_fixed --connection legal --out data/roi/esc_bogatell__540_max_high_legal
-Connection: legal, 251.64 kWp, prices: typical year, cable 391 m
+Connection: legal, 251.64 kWp, prices: typical year, cable 74 m
   option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
   A        266,990    12,511        0    8,961         0    -44,842    45%     15.1        -  
-  B        267,490     7,087    7,907      583         0   -159,829   -31%     28.8        -  
+  B        267,490     7,087    3,945      583         0   -188,794   -50%     37.9        -  
   C        269,940    12,804        0    8,904         0    -51,641    40%     15.1        -  5 kWh
   EUR; own use, guests, grid and lost cap are year 1. *ROI over the life, NOT discounted.
   Least bad (no option pays back): sell the surplus to the grid. Payback 15.1 years, NPV EUR -44,842, ROI 45% over 25 years. A battery pays only below EUR 188/kWh installed.
@@ -412,10 +433,10 @@ Connection: legal, 251.64 kWp, prices: typical year, cable 391 m
 
 
 $ py -m step08_compare_investment.roi --host-dir data/host/esc_bogatell__540_max_high --battery-dir data/battery/esc_bogatell__540_max_high --prices-dir data/prices/esc_bogatell__540_max_2025 --kwp 251.64 --match-dir data/neighbours/esc_bogatell__540_max_base --sharing-dir data/sharing/esc_bogatell__540_max_high_fixed --connection legal --manager-fee-eur-per-member 0 --out data/roi/esc_bogatell__540_max_high_legal_fee0
-Connection: legal, 251.64 kWp, prices: typical year, cable 391 m
+Connection: legal, 251.64 kWp, prices: typical year, cable 74 m
   option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
   A        266,990    12,511        0    8,961         0    -44,842    45%     15.1        -  
-  B        267,490     7,087    7,907      583         0   -124,594    -8%     22.7        -  
+  B        267,490     7,087    3,945      583         0   -177,871   -42%     34.1        -  
   C        269,940    12,804        0    8,904         0    -51,641    40%     15.1        -  5 kWh
   EUR; own use, guests, grid and lost cap are year 1. *ROI over the life, NOT discounted.
   Least bad (no option pays back): sell the surplus to the grid. Payback 15.1 years, NPV EUR -44,842, ROI 45% over 25 years. A battery pays only below EUR 188/kWh installed.
@@ -426,283 +447,85 @@ Connection: legal, 251.64 kWp, prices: typical year, cable 391 m
 
 
 $ py -m step08_compare_investment.roi --host-dir data/host/esc_bogatell__540_max_high --battery-dir data/battery/esc_bogatell__540_max_high --prices-dir data/prices/esc_bogatell__540_max_2025 --kwp 251.64 --match-dir data/neighbours/esc_bogatell__540_max_high --sharing-dir data/sharing/esc_bogatell__540_max_high --connection wired --out data/roi/esc_bogatell__540_max_high_wired
-Connection: wired, 251.64 kWp, prices: typical year, cable 391 m
+Connection: wired, 251.64 kWp, prices: typical year, cable 74 m
   option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
   A        266,990    12,511        0    8,961         0    -44,842    45%     15.1        -  
-  B        342,756    12,511    6,145    6,289         0    -73,920    37%     16.2        -  
+  B        287,418    12,511    3,022    7,636         0    -42,453    48%     14.8        -  
   C        269,940    12,804        0    8,904         0    -51,641    40%     15.1        -  5 kWh
-  B+C      348,656    13,047    6,167    6,158         0    -88,118    29%     16.3        -  10 kWh
+  B+C      293,318    13,069    3,038    7,500         0    -56,513    40%     14.9        -  10 kWh
   EUR; own use, guests, grid and lost cap are year 1. *ROI over the life, NOT discounted.
-  Least bad (no option pays back): sell the surplus to the grid. Payback 15.1 years, NPV EUR -44,842, ROI 45% over 25 years. A battery pays only below EUR 188/kWh installed. Wires pay only if the guests are within 225 m of cable in total.
-  Moves the answer most: battery_installed_eur_per_kwh (margin swings EUR 4,396), discount_rate (margin swings EUR 2,503), price_escalation_per_yr (margin swings EUR 1,195)
+  Least bad (no option pays back): share with 5 neighbouring buildings (30 guests) with a cable to each. Payback 14.8 years, NPV EUR -42,453, ROI 48% over 25 years. A battery pays only below EUR 188/kWh installed. Wires pay only if the guests are within 88 m of cable in total.
+  Moves the answer most: discount_rate (FLIPS it), price_escalation_per_yr (FLIPS it), trench_and_repave_eur_per_m (FLIPS it)
   NOTE: Prices are PVPC for every building; supplies over 15 kW really pay the 3.0TD tariff (step 06).
 -> data/roi/esc_bogatell__540_max_high_wired
 
 
 
-$ py -m step04_read_host_demand.research_solar_replay --solar data/pv/esc_bogatell_blocks_hourly_420_neat.csv --dataset ../Datasets/synthetic/hosts_pseudo_demand_bcn_2025/hosts_hourly_demand_scenarios.csv --building-id ESC_BOGATELL --dest data/research/esc_bogatell__420_neat_2025_replay --case "Escola Bogatell screening school; synthetic demand, hypothetical panels"
-Research-only replay: 8760 hours, 224,970.6 kWh -> data\research\esc_bogatell__420_neat_2025_replay\hypothetical_solar_2025_replay.csv
-
-
-
-$ py -m step04_read_host_demand.host_table --solar data/research/esc_bogatell__420_neat_2025_replay/hypothetical_solar_2025_replay.csv --host-kind school --building-id ESC_BOGATELL --dataset ../Datasets/synthetic/hosts_pseudo_demand_bcn_2025/hosts_hourly_demand_scenarios.csv --dataset-id ESC_BOGATELL --dataset-scenario low --allow-ineligible-demand --out data/host/esc_bogatell__420_neat_low
-{
-  "building_id": "ESC_BOGATELL",
-  "solar_file": "data/research/esc_bogatell__420_neat_2025_replay/hypothetical_solar_2025_replay.csv",
-  "demand_source": "dataset:SYNTHETIC_GOIENER_BCN2025_FIT:low",
-  "dataset_file": "../Datasets/synthetic/hosts_pseudo_demand_bcn_2025/hosts_hourly_demand_scenarios.csv",
-  "metered_file": null,
-  "roof_source": "lidar",
-  "generation_kwh": 224971,
-  "host_demand_kwh": 66905,
-  "self_consumed_kwh": 37065,
-  "self_consumption_ratio": 0.165,
-  "surplus_kwh": 187905,
-  "surplus_share": 0.835,
-  "hours_with_surplus": 3758,
-  "surplus_weekday_kwh": 128629,
-  "surplus_weekend_kwh": 59276,
-  "surplus_by_month_kwh": {
-    "Jan": 6217,
-    "Feb": 8512,
-    "Mar": 15614,
-    "Apr": 21499,
-    "May": 24607,
-    "Jun": 24987,
-    "Jul": 26578,
-    "Aug": 25351,
-    "Sep": 14977,
-    "Oct": 7105,
-    "Nov": 6574,
-    "Dec": 5883
-  }
-}
--> data/host/esc_bogatell__420_neat_low
-
-
-
-$ py -m step04_read_host_demand.host_table --solar data/research/esc_bogatell__420_neat_2025_replay/hypothetical_solar_2025_replay.csv --host-kind school --building-id ESC_BOGATELL --dataset ../Datasets/synthetic/hosts_pseudo_demand_bcn_2025/hosts_hourly_demand_scenarios.csv --dataset-id ESC_BOGATELL --dataset-scenario base --allow-ineligible-demand --out data/host/esc_bogatell__420_neat_base
-{
-  "building_id": "ESC_BOGATELL",
-  "solar_file": "data/research/esc_bogatell__420_neat_2025_replay/hypothetical_solar_2025_replay.csv",
-  "demand_source": "dataset:SYNTHETIC_GOIENER_BCN2025_FIT:base",
-  "dataset_file": "../Datasets/synthetic/hosts_pseudo_demand_bcn_2025/hosts_hourly_demand_scenarios.csv",
-  "metered_file": null,
-  "roof_source": "lidar",
-  "generation_kwh": 224971,
-  "host_demand_kwh": 139323,
-  "self_consumed_kwh": 70909,
-  "self_consumption_ratio": 0.315,
-  "surplus_kwh": 154062,
-  "surplus_share": 0.685,
-  "hours_with_surplus": 3243,
-  "surplus_weekday_kwh": 100735,
-  "surplus_weekend_kwh": 53326,
-  "surplus_by_month_kwh": {
-    "Jan": 3991,
-    "Feb": 5772,
-    "Mar": 12102,
-    "Apr": 18840,
-    "May": 21087,
-    "Jun": 20919,
-    "Jul": 23522,
-    "Aug": 23407,
-    "Sep": 12090,
-    "Oct": 4787,
-    "Nov": 3945,
-    "Dec": 3599
-  }
-}
--> data/host/esc_bogatell__420_neat_base
-
-
-
-$ py -m step04_read_host_demand.host_table --solar data/research/esc_bogatell__420_neat_2025_replay/hypothetical_solar_2025_replay.csv --host-kind school --building-id ESC_BOGATELL --dataset ../Datasets/synthetic/hosts_pseudo_demand_bcn_2025/hosts_hourly_demand_scenarios.csv --dataset-id ESC_BOGATELL --dataset-scenario high --allow-ineligible-demand --out data/host/esc_bogatell__420_neat_high
-{
-  "building_id": "ESC_BOGATELL",
-  "solar_file": "data/research/esc_bogatell__420_neat_2025_replay/hypothetical_solar_2025_replay.csv",
-  "demand_source": "dataset:SYNTHETIC_GOIENER_BCN2025_FIT:high",
-  "dataset_file": "../Datasets/synthetic/hosts_pseudo_demand_bcn_2025/hosts_hourly_demand_scenarios.csv",
-  "metered_file": null,
-  "roof_source": "lidar",
-  "generation_kwh": 224971,
-  "host_demand_kwh": 174076,
-  "self_consumed_kwh": 84848,
-  "self_consumption_ratio": 0.377,
-  "surplus_kwh": 140123,
-  "surplus_share": 0.623,
-  "hours_with_surplus": 3004,
-  "surplus_weekday_kwh": 89474,
-  "surplus_weekend_kwh": 50649,
-  "surplus_by_month_kwh": {
-    "Jan": 3215,
-    "Feb": 4677,
-    "Mar": 10583,
-    "Apr": 17666,
-    "May": 19519,
-    "Jun": 19134,
-    "Jul": 22147,
-    "Aug": 22507,
-    "Sep": 10843,
-    "Oct": 3899,
-    "Nov": 3051,
-    "Dec": 2884
-  }
-}
--> data/host/esc_bogatell__420_neat_high
-
-
-
-$ py -m step06_prices_and_battery.replay_prices --host-dir data/host/esc_bogatell__420_neat_base --out data/prices/esc_bogatell__420_neat_2025
-8760 hours from 2024-12-31T23:30 UTC, ree_rebuild_whole_week_shift:
-      2023: PVPC mean 0.146 EUR/kWh, spot mean 0.087
-      2024: PVPC mean 0.128 EUR/kWh, spot mean 0.063
-      2025: PVPC mean 0.136 EUR/kWh, spot mean 0.065
-   typical: PVPC mean 0.137 EUR/kWh, spot mean 0.072
--> data/prices/esc_bogatell__420_neat_2025
-
-
-
-$ py -m step07_share_energy.candidates --host-dir data/host/esc_bogatell__420_neat_low --lat 41.3934008 --lon 2.1944483 --host-refcat 2729701DF3822H --catastro-cache data/neighbours/catastro_cache.json --dataset ../Datasets/synthetic/hosts_pseudo_demand_bcn_2025/hosts_hourly_demand_scenarios.csv --dataset-scenario low --allow-ineligible-demand --out data/neighbours/esc_bogatell__420_neat_low
+$ py -m step07_share_energy.candidates --host-dir data/host/esc_bogatell__420_neat_low --lat 41.3934008 --lon 2.1944483 --host-refcat 2729701DF3822H --host-footprint data/neighbours/esc_bogatell_host_outline.geojson --catastro-cache data/neighbours/catastro_cache.json --dataset ../Datasets/synthetic/hosts_pseudo_demand_bcn_2025/hosts_hourly_demand_scenarios.csv --dataset-scenario low --allow-ineligible-demand --out data/neighbours/esc_bogatell__420_neat_low
+skip 2529717DF3822H: No building with a footprint found on plot 2529717DF3822H
 skip 2630707DF3823B: No building with a footprint found on plot 2630707DF3823B
-9 candidates, 5 shortlisted -> data/neighbours/esc_bogatell__420_neat_low
-  2630708DF3823B: home, 31 m, could take 45,637 kWh of surplus a year
-  2729702DF3822H: shop, 62 m, could take 11,588 kWh of surplus a year
-  2729703DF3822H: shop, 67 m, could take 4,533 kWh of surplus a year
-  2729704DF3822H: home, 69 m, could take 751 kWh of surplus a year
-  2729705DF3822H: home, 72 m, could take 2,059 kWh of surplus a year
+skip 2731704DF3823B: No building with a footprint found on plot 2731704DF3823B
+skip 2830702DF3823B: No building with a footprint found on plot 2830702DF3823B
+skip 2830703DF3823B: No building with a footprint found on plot 2830703DF3823B
+19 candidates, 5 shortlisted -> data/neighbours/esc_bogatell__420_neat_low
+  2729702DF3822H: shop, 4 m, could take 11,588 kWh of surplus a year
+  2729708DF3822H: shop, 8 m, could take 5,529 kWh of surplus a year
+  2729707DF3822H: home, 11 m, could take 8,388 kWh of surplus a year
+  2729703DF3822H: shop, 14 m, could take 4,533 kWh of surplus a year
+  2729704DF3822H: home, 20 m, could take 751 kWh of surplus a year
 
 
 
-$ py -m step07_share_energy.candidates --host-dir data/host/esc_bogatell__420_neat_base --lat 41.3934008 --lon 2.1944483 --host-refcat 2729701DF3822H --catastro-cache data/neighbours/catastro_cache.json --dataset ../Datasets/synthetic/hosts_pseudo_demand_bcn_2025/hosts_hourly_demand_scenarios.csv --dataset-scenario base --allow-ineligible-demand --out data/neighbours/esc_bogatell__420_neat_base
+$ py -m step07_share_energy.candidates --host-dir data/host/esc_bogatell__420_neat_base --lat 41.3934008 --lon 2.1944483 --host-refcat 2729701DF3822H --host-footprint data/neighbours/esc_bogatell_host_outline.geojson --catastro-cache data/neighbours/catastro_cache.json --dataset ../Datasets/synthetic/hosts_pseudo_demand_bcn_2025/hosts_hourly_demand_scenarios.csv --dataset-scenario base --allow-ineligible-demand --out data/neighbours/esc_bogatell__420_neat_base
+skip 2529717DF3822H: No building with a footprint found on plot 2529717DF3822H
 skip 2630707DF3823B: No building with a footprint found on plot 2630707DF3823B
-9 candidates, 5 shortlisted -> data/neighbours/esc_bogatell__420_neat_base
-  2630708DF3823B: home, 31 m, could take 40,109 kWh of surplus a year
-  2729702DF3822H: shop, 62 m, could take 10,181 kWh of surplus a year
-  2729703DF3822H: shop, 67 m, could take 3,990 kWh of surplus a year
-  2729704DF3822H: home, 69 m, could take 651 kWh of surplus a year
-  2729705DF3822H: home, 72 m, could take 1,780 kWh of surplus a year
+skip 2731704DF3823B: No building with a footprint found on plot 2731704DF3823B
+skip 2830702DF3823B: No building with a footprint found on plot 2830702DF3823B
+skip 2830703DF3823B: No building with a footprint found on plot 2830703DF3823B
+19 candidates, 5 shortlisted -> data/neighbours/esc_bogatell__420_neat_base
+  2729702DF3822H: shop, 4 m, could take 10,181 kWh of surplus a year
+  2729708DF3822H: shop, 8 m, could take 4,865 kWh of surplus a year
+  2729707DF3822H: home, 11 m, could take 7,239 kWh of surplus a year
+  2729703DF3822H: shop, 14 m, could take 3,990 kWh of surplus a year
+  2729704DF3822H: home, 20 m, could take 651 kWh of surplus a year
 
 
 
-$ py -m step07_share_energy.candidates --host-dir data/host/esc_bogatell__420_neat_high --lat 41.3934008 --lon 2.1944483 --host-refcat 2729701DF3822H --catastro-cache data/neighbours/catastro_cache.json --dataset ../Datasets/synthetic/hosts_pseudo_demand_bcn_2025/hosts_hourly_demand_scenarios.csv --dataset-scenario high --allow-ineligible-demand --out data/neighbours/esc_bogatell__420_neat_high
+$ py -m step07_share_energy.candidates --host-dir data/host/esc_bogatell__420_neat_high --lat 41.3934008 --lon 2.1944483 --host-refcat 2729701DF3822H --host-footprint data/neighbours/esc_bogatell_host_outline.geojson --catastro-cache data/neighbours/catastro_cache.json --dataset ../Datasets/synthetic/hosts_pseudo_demand_bcn_2025/hosts_hourly_demand_scenarios.csv --dataset-scenario high --allow-ineligible-demand --out data/neighbours/esc_bogatell__420_neat_high
+skip 2529717DF3822H: No building with a footprint found on plot 2529717DF3822H
 skip 2630707DF3823B: No building with a footprint found on plot 2630707DF3823B
-9 candidates, 5 shortlisted -> data/neighbours/esc_bogatell__420_neat_high
-  2630708DF3823B: home, 31 m, could take 37,676 kWh of surplus a year
-  2729702DF3822H: shop, 62 m, could take 9,556 kWh of surplus a year
-  2729703DF3822H: shop, 67 m, could take 3,732 kWh of surplus a year
-  2729704DF3822H: home, 69 m, could take 608 kWh of surplus a year
-  2729705DF3822H: home, 72 m, could take 1,663 kWh of surplus a year
-
-
-
-$ py -m step06_prices_and_battery.battery_size --host-dir data/host/esc_bogatell__420_neat_low --prices-dir data/prices/esc_bogatell__420_neat_2025 --compare-types --out data/battery/esc_bogatell__420_neat_low
-Screen: 187,905 kWh surplus a year; at most 26,380 kWh could be moved to the host's own later use (363 days with more than 1 kWh).
-  type             kWh  used  wasted kWh  cycles/yr  gain EUR/yr  cost EUR/yr  net EUR/yr  payback  break-even EUR/kWh
-  lfp                0  16%     187,905        0.0            0            0           0        -  -
-  lfp                5  17%     186,501      379.2          220          540        -320     20.2  240
-  lfp               10  18%     185,128      375.0          436        1,069        -633     20.5  241
-  lfp               20  19%     182,420      361.9          825        2,074      -1,249     22.3  235
-  lfp               30  20%     179,744      354.3        1,168        3,055      -1,887     24.4  226
-  lfp               50  22%     174,478      344.9        1,756        4,977      -3,221     29.0  208
-  lfp               75  25%     169,377      337.0        2,326        7,320      -4,994     36.3  187
-  lfp              100  26%     166,268      326.6        2,703        9,504      -6,801     48.0  168
-  lfp              150  28%     162,807      284.0        3,108       12,685      -9,577     98.8  145
-  lfp              200  28%     161,394      238.2        3,309       14,661     -11,352    328.7  133
-  nmc                0  16%     187,905        0.0            0            0           0        -  -
-  nmc                5  17%     186,501      379.2          220          915        -695     24.4  160
-  nmc               10  18%     185,128      375.0          436        1,811      -1,375     24.7  160
-  nmc               20  19%     182,420      361.9          825        3,508      -2,683     27.1  157
-  nmc               30  20%     179,744      354.3        1,168        5,162      -3,994     29.9  151
-  nmc               50  22%     174,478      344.9        1,756        8,396      -6,640     36.1  139
-  nmc               75  25%     169,377      337.0        2,326       12,335     -10,009     46.5  126
-  nmc              100  26%     166,268      326.6        2,703       15,990     -13,287     64.3  113
-  nmc              150  28%     162,807      284.0        3,108       21,183     -18,075    164.4  98
-  nmc              200  28%     161,394      238.2        3,309       24,226     -20,917        -  91
-lfp: no size pays for itself for the host alone (check again with guests in step 07)
-nmc: no size pays for itself for the host alone (check again with guests in step 07)
--> data\battery\esc_bogatell__420_neat_low
-
-
-
-$ py -m step06_prices_and_battery.battery_size --host-dir data/host/esc_bogatell__420_neat_base --prices-dir data/prices/esc_bogatell__420_neat_2025 --compare-types --out data/battery/esc_bogatell__420_neat_base
-Screen: 154,062 kWh surplus a year; at most 43,377 kWh could be moved to the host's own later use (357 days with more than 1 kWh).
-  type             kWh  used  wasted kWh  cycles/yr  gain EUR/yr  cost EUR/yr  net EUR/yr  payback  break-even EUR/kWh
-  lfp                0  32%     154,062        0.0            0            0           0        -  -
-  lfp                5  32%     152,666      377.0          221          537        -316     20.0  243
-  lfp               10  33%     151,302      373.0          439        1,064        -625     20.2  243
-  lfp               20  34%     148,643      366.4          863        2,096      -1,233     20.8  243
-  lfp               30  35%     146,070      356.7        1,253        3,073      -1,820     21.8  241
-  lfp               50  37%     141,104      340.4        1,953        4,922      -2,969     24.3  234
-  lfp               75  40%     135,155      327.0        2,703        7,135      -4,432     27.7  224
-  lfp              100  42%     129,453      317.0        3,341        9,268      -5,927     31.6  213
-  lfp              150  47%     120,054      302.4        4,356       13,364      -9,008     41.3  192
-  lfp              200  49%     115,190      285.9        4,967       17,007     -12,040     58.5  172
-  nmc                0  32%     154,062        0.0            0            0           0        -  -
-  nmc                5  32%     152,666      377.0          221          910        -689     24.2  162
-  nmc               10  33%     151,302      373.0          439        1,803      -1,364     24.5  162
-  nmc               20  34%     148,643      366.4          863        3,547      -2,684     25.2  162
-  nmc               30  35%     146,070      356.7        1,253        5,193      -3,940     26.6  161
-  nmc               50  37%     141,104      340.4        1,953        8,298      -6,345     29.8  157
-  nmc               75  40%     135,155      327.0        2,703       12,006      -9,303     34.4  150
-  nmc              100  42%     129,453      317.0        3,341       15,569     -12,228     39.8  143
-  nmc              150  47%     120,054      302.4        4,356       22,393     -18,037     53.9  130
-  nmc              200  49%     115,190      285.9        4,967       28,410     -23,443     81.6  117
-lfp: no size pays for itself for the host alone (check again with guests in step 07)
-nmc: no size pays for itself for the host alone (check again with guests in step 07)
--> data\battery\esc_bogatell__420_neat_base
-
-
-
-$ py -m step06_prices_and_battery.battery_size --host-dir data/host/esc_bogatell__420_neat_high --prices-dir data/prices/esc_bogatell__420_neat_2025 --compare-types --out data/battery/esc_bogatell__420_neat_high
-Screen: 140,123 kWh surplus a year; at most 48,257 kWh could be moved to the host's own later use (348 days with more than 1 kWh).
-  type             kWh  used  wasted kWh  cycles/yr  gain EUR/yr  cost EUR/yr  net EUR/yr  payback  break-even EUR/kWh
-  lfp                0  38%     140,123        0.0            0            0           0        -  -
-  lfp                5  38%     138,758      369.3          216          528        -312     20.7  242
-  lfp               10  39%     137,445      362.8          427        1,039        -612     21.1  242
-  lfp               20  40%     134,899      354.5          841        2,038      -1,197     21.6  243
-  lfp               30  41%     132,440      346.3        1,230        2,996      -1,766     22.5  242
-  lfp               50  43%     127,695      330.1        1,934        4,795      -2,861     24.7  238
-  lfp               75  46%     122,070      315.2        2,698        6,918      -4,220     27.8  230
-  lfp              100  48%     116,604      305.3        3,363        8,980      -5,617     31.2  221
-  lfp              150  53%     106,419      289.5        4,444       12,888      -8,444     39.7  203
-  lfp              200  56%      99,368      276.3        5,225       16,535     -11,310     51.9  186
-  nmc                0  38%     140,123        0.0            0            0           0        -  -
-  nmc                5  38%     138,758      369.3          216          893        -677     25.1  161
-  nmc               10  39%     137,445      362.8          427        1,758      -1,331     25.6  162
-  nmc               20  40%     134,899      354.5          841        3,443      -2,602     26.3  163
-  nmc               30  41%     132,440      346.3        1,230        5,056      -3,826     27.4  162
-  nmc               50  43%     127,695      330.1        1,934        8,072      -6,138     30.3  160
-  nmc               75  46%     122,070      315.2        2,698       11,618      -8,920     34.5  155
-  nmc              100  48%     116,604      305.3        3,363       15,056     -11,693     39.3  149
-  nmc              150  53%     106,419      289.5        4,444       21,545     -17,101     51.4  138
-  nmc              200  56%      99,368      276.3        5,225       27,568     -22,343     70.5  126
-lfp: no size pays for itself for the host alone (check again with guests in step 07)
-nmc: no size pays for itself for the host alone (check again with guests in step 07)
--> data\battery\esc_bogatell__420_neat_high
+skip 2731704DF3823B: No building with a footprint found on plot 2731704DF3823B
+skip 2830702DF3823B: No building with a footprint found on plot 2830702DF3823B
+skip 2830703DF3823B: No building with a footprint found on plot 2830703DF3823B
+19 candidates, 5 shortlisted -> data/neighbours/esc_bogatell__420_neat_high
+  2729702DF3822H: shop, 4 m, could take 9,556 kWh of surplus a year
+  2729708DF3822H: shop, 8 m, could take 4,553 kWh of surplus a year
+  2729707DF3822H: home, 11 m, could take 6,777 kWh of surplus a year
+  2729703DF3822H: shop, 14 m, could take 3,732 kWh of surplus a year
+  2729704DF3822H: home, 20 m, could take 608 kWh of surplus a year
 
 
 
 $ py -m step07_share_energy.fixed_shares --host-dir data/host/esc_bogatell__420_neat_base --neighbours-dir data/neighbours/esc_bogatell__420_neat_base --prices-dir data/prices/esc_bogatell__420_neat_2025 --rule host_first --out data/sharing/esc_bogatell__420_neat_base_fixed
-Shares: host 0.3152, 2630708DF3823B 0.4864, 2729702DF3822H 0.1213, 2729703DF3822H 0.0472, 2729704DF3822H 0.0080, 2729705DF3822H 0.0219
-Fixed shares (assumed_fixed_coefficients): 51% of the solar used; host excess 21,837 kWh, guests' excess 89,178 kWh
-  owner, typical-year prices: own use EUR 6,339, guest sales EUR 7,318
+Shares: host 0.3152, 2729702DF3822H 0.2570, 2729708DF3822H 0.1220, 2729707DF3822H 0.1888, 2729703DF3822H 0.0999, 2729704DF3822H 0.0169
+Fixed shares (assumed_fixed_coefficients): 36% of the solar used; host excess 21,837 kWh, guests' excess 121,861 kWh
+  owner, typical-year prices: own use EUR 6,339, guest sales EUR 3,807
 -> data\sharing\esc_bogatell__420_neat_base_fixed
 
 
 
 $ py -m step07_share_energy.fixed_shares --host-dir data/host/esc_bogatell__420_neat_low --neighbours-dir data/neighbours/esc_bogatell__420_neat_base --prices-dir data/prices/esc_bogatell__420_neat_2025 --shares-from data/sharing/esc_bogatell__420_neat_base_fixed/fixed_share_summary.json --out data/sharing/esc_bogatell__420_neat_low_fixed
-Shares: host 0.3152, 2630708DF3823B 0.4864, 2729702DF3822H 0.1213, 2729703DF3822H 0.0472, 2729704DF3822H 0.0080, 2729705DF3822H 0.0219
-Fixed shares (assumed_fixed_coefficients): 43% of the solar used; host excess 39,838 kWh, guests' excess 89,178 kWh
-  owner, typical-year prices: own use EUR 4,223, guest sales EUR 7,318
+Shares: host 0.3152, 2729702DF3822H 0.2570, 2729708DF3822H 0.1220, 2729707DF3822H 0.1888, 2729703DF3822H 0.0999, 2729704DF3822H 0.0169
+Fixed shares (assumed_fixed_coefficients): 28% of the solar used; host excess 39,838 kWh, guests' excess 121,861 kWh
+  owner, typical-year prices: own use EUR 4,223, guest sales EUR 3,807
 -> data\sharing\esc_bogatell__420_neat_low_fixed
 
 
 
 $ py -m step07_share_energy.fixed_shares --host-dir data/host/esc_bogatell__420_neat_high --neighbours-dir data/neighbours/esc_bogatell__420_neat_base --prices-dir data/prices/esc_bogatell__420_neat_2025 --shares-from data/sharing/esc_bogatell__420_neat_base_fixed/fixed_share_summary.json --out data/sharing/esc_bogatell__420_neat_high_fixed
-Shares: host 0.3152, 2630708DF3823B 0.4864, 2729702DF3822H 0.1213, 2729703DF3822H 0.0472, 2729704DF3822H 0.0080, 2729705DF3822H 0.0219
-Fixed shares (assumed_fixed_coefficients): 53% of the solar used; host excess 16,618 kWh, guests' excess 89,178 kWh
-  owner, typical-year prices: own use EUR 6,889, guest sales EUR 7,318
+Shares: host 0.3152, 2729702DF3822H 0.2570, 2729708DF3822H 0.1220, 2729707DF3822H 0.1888, 2729703DF3822H 0.0999, 2729704DF3822H 0.0169
+Fixed shares (assumed_fixed_coefficients): 38% of the solar used; host excess 16,618 kWh, guests' excess 121,861 kWh
+  owner, typical-year prices: own use EUR 6,889, guest sales EUR 3,807
 -> data\sharing\esc_bogatell__420_neat_high_fixed
 
 
@@ -710,10 +533,10 @@ Fixed shares (assumed_fixed_coefficients): 53% of the solar used; host excess 16
 $ py -m step07_share_energy.battery_agent --host-dir data/host/esc_bogatell__420_neat_low --neighbours-dir data/neighbours/esc_bogatell__420_neat_low --prices-dir data/prices/esc_bogatell__420_neat_2025 --out data/sharing/esc_bogatell__420_neat_low
 Re-checking the battery size with 5 guests ...
 Battery: 0 kWh lfp. Typical-year prices:
-  without battery: 44% of solar used, 126,594 kWh wasted, owner 16,928 EUR/yr, guests save 752 EUR/yr
-  with battery   : 44% of solar used, 126,594 kWh wasted, owner 16,928 EUR/yr, guests save 752 EUR/yr
+  without battery: 30% of solar used, 158,330 kWh wasted, owner 15,035 EUR/yr, guests save 379 EUR/yr
+  with battery   : 30% of solar used, 158,330 kWh wasted, owner 15,035 EUR/yr, guests save 379 EUR/yr
   battery gain per price year: typical +0 EUR, 2023 +0 EUR, 2024 +0 EUR, 2025 +0 EUR
-  with a 10 kWh battery, a perfect price forecast would add at most 3 EUR in 2025 over the typical-year forecast
+  with a 10 kWh battery, a perfect price forecast would add at most 2 EUR in 2025 over the typical-year forecast
 -> data\sharing\esc_bogatell__420_neat_low
 
 
@@ -721,10 +544,10 @@ Battery: 0 kWh lfp. Typical-year prices:
 $ py -m step07_share_energy.battery_agent --host-dir data/host/esc_bogatell__420_neat_base --neighbours-dir data/neighbours/esc_bogatell__420_neat_base --prices-dir data/prices/esc_bogatell__420_neat_2025 --out data/sharing/esc_bogatell__420_neat_base
 Re-checking the battery size with 5 guests ...
 Battery: 0 kWh lfp. Typical-year prices:
-  without battery: 55% of solar used, 100,312 kWh wasted, owner 19,178 EUR/yr, guests save 635 EUR/yr
-  with battery   : 55% of solar used, 100,312 kWh wasted, owner 19,178 EUR/yr, guests save 635 EUR/yr
+  without battery: 43% of solar used, 128,236 kWh wasted, owner 17,543 EUR/yr, guests save 320 EUR/yr
+  with battery   : 43% of solar used, 128,236 kWh wasted, owner 17,543 EUR/yr, guests save 320 EUR/yr
   battery gain per price year: typical +0 EUR, 2023 +0 EUR, 2024 +0 EUR, 2025 +0 EUR
-  with a 10 kWh battery, a perfect price forecast would add at most 3 EUR in 2025 over the typical-year forecast
+  with a 10 kWh battery, a perfect price forecast would add at most 2 EUR in 2025 over the typical-year forecast
 -> data\sharing\esc_bogatell__420_neat_base
 
 
@@ -732,62 +555,62 @@ Battery: 0 kWh lfp. Typical-year prices:
 $ py -m step07_share_energy.battery_agent --host-dir data/host/esc_bogatell__420_neat_high --neighbours-dir data/neighbours/esc_bogatell__420_neat_high --prices-dir data/prices/esc_bogatell__420_neat_2025 --out data/sharing/esc_bogatell__420_neat_high
 Re-checking the battery size with 5 guests ...
 Battery: 0 kWh lfp. Typical-year prices:
-  without battery: 60% of solar used, 89,878 kWh wasted, owner 20,051 EUR/yr, guests save 582 EUR/yr
-  with battery   : 60% of solar used, 89,878 kWh wasted, owner 20,051 EUR/yr, guests save 582 EUR/yr
+  without battery: 48% of solar used, 115,815 kWh wasted, owner 18,558 EUR/yr, guests save 296 EUR/yr
+  with battery   : 48% of solar used, 115,815 kWh wasted, owner 18,558 EUR/yr, guests save 296 EUR/yr
   battery gain per price year: typical +0 EUR, 2023 +0 EUR, 2024 +0 EUR, 2025 +0 EUR
-  with a 10 kWh battery, a perfect price forecast would add at most 2 EUR in 2025 over the typical-year forecast
+  with a 10 kWh battery, a perfect price forecast would add at most 3 EUR in 2025 over the typical-year forecast
 -> data\sharing\esc_bogatell__420_neat_high
 
 
 
 $ py -m step08_compare_investment.roi --host-dir data/host/esc_bogatell__420_neat_low --battery-dir data/battery/esc_bogatell__420_neat_low --prices-dir data/prices/esc_bogatell__420_neat_2025 --kwp 175.56 --match-dir data/neighbours/esc_bogatell__420_neat_base --sharing-dir data/sharing/esc_bogatell__420_neat_low_fixed --connection legal --out data/roi/esc_bogatell__420_neat_low_legal
-Connection: legal, 175.56 kWp, prices: typical year, cable 391 m
+Connection: legal, 175.56 kWp, prices: typical year, cable 74 m
   option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
   A        186,269     5,227        0    7,926         0    -55,847    22%     17.7        -  
-  B        186,769     4,223    7,318    1,493         0    -93,186   -14%     23.6        -  
+  B        186,769     4,223    3,807    1,493         0   -116,078   -35%     30.5        -  
   C        189,219     5,517        0    7,866         0    -62,736    15%     17.7        -  5 kWh
   EUR; own use, guests, grid and lost cap are year 1. *ROI over the life, NOT discounted.
   Least bad (no option pays back): sell the surplus to the grid. Payback 17.7 years, NPV EUR -55,847, ROI 22% over 25 years. A battery pays only below EUR 183/kWh installed.
-  Moves the answer most: legal_manager_eur_per_member_yr (margin swings EUR 4,785), battery_installed_eur_per_kwh (margin swings EUR 4,395), discount_rate (margin swings EUR 2,545)
+  Moves the answer most: battery_installed_eur_per_kwh (margin swings EUR 4,395), discount_rate (margin swings EUR 2,545), price_escalation_per_yr (margin swings EUR 1,162)
   NOTE: Prices are PVPC for every building; supplies over 15 kW really pay the 3.0TD tariff (step 06).
 -> data/roi/esc_bogatell__420_neat_low_legal
 
 
 
 $ py -m step08_compare_investment.roi --host-dir data/host/esc_bogatell__420_neat_low --battery-dir data/battery/esc_bogatell__420_neat_low --prices-dir data/prices/esc_bogatell__420_neat_2025 --kwp 175.56 --match-dir data/neighbours/esc_bogatell__420_neat_base --sharing-dir data/sharing/esc_bogatell__420_neat_low_fixed --connection legal --manager-fee-eur-per-member 0 --out data/roi/esc_bogatell__420_neat_low_legal_fee0
-Connection: legal, 175.56 kWp, prices: typical year, cable 391 m
+Connection: legal, 175.56 kWp, prices: typical year, cable 74 m
   option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
   A        186,269     5,227        0    7,926         0    -55,847    22%     17.7        -  
-  B        186,769     4,223    7,318    1,493         0    -57,951    20%     18.0        -  
+  B        186,769     4,223    3,807    1,493         0   -105,155   -25%     27.1        -  
   C        189,219     5,517        0    7,866         0    -62,736    15%     17.7        -  5 kWh
   EUR; own use, guests, grid and lost cap are year 1. *ROI over the life, NOT discounted.
   Least bad (no option pays back): sell the surplus to the grid. Payback 17.7 years, NPV EUR -55,847, ROI 22% over 25 years. A battery pays only below EUR 183/kWh installed.
-  Moves the answer most: legal_manager_eur_per_member_yr (margin swings EUR 4,785), discount_rate (margin swings EUR 749), price_escalation_per_yr (margin swings EUR 604)
+  Moves the answer most: battery_installed_eur_per_kwh (margin swings EUR 4,395), discount_rate (margin swings EUR 2,545), price_escalation_per_yr (margin swings EUR 1,162)
   NOTE: Prices are PVPC for every building; supplies over 15 kW really pay the 3.0TD tariff (step 06).
 -> data/roi/esc_bogatell__420_neat_low_legal_fee0
 
 
 
 $ py -m step08_compare_investment.roi --host-dir data/host/esc_bogatell__420_neat_low --battery-dir data/battery/esc_bogatell__420_neat_low --prices-dir data/prices/esc_bogatell__420_neat_2025 --kwp 175.56 --match-dir data/neighbours/esc_bogatell__420_neat_low --sharing-dir data/sharing/esc_bogatell__420_neat_low --connection wired --out data/roi/esc_bogatell__420_neat_low_wired
-Connection: wired, 175.56 kWp, prices: typical year, cable 391 m
+Connection: wired, 175.56 kWp, prices: typical year, cable 74 m
   option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
   A        186,269     5,227        0    7,926         0    -55,847    22%     17.7        -  
-  B        262,035     5,227    6,765    4,936         0    -80,862    20%     18.3        -  
+  B        206,697     5,227    3,408    6,400         0    -50,979    31%     16.7        -  
   C        189,219     5,517        0    7,866         0    -62,736    15%     17.7        -  5 kWh
-  B+C      267,935     5,730    6,828    4,802         0    -95,008    11%     18.4        -  10 kWh
+  B+C      212,597     5,755    3,455    6,262         0    -65,042    19%     16.8        -  10 kWh
   EUR; own use, guests, grid and lost cap are year 1. *ROI over the life, NOT discounted.
-  Least bad (no option pays back): sell the surplus to the grid. Payback 17.7 years, NPV EUR -55,847, ROI 22% over 25 years. A battery pays only below EUR 183/kWh installed. Wires pay only if the guests are within 248 m of cable in total.
-  Moves the answer most: battery_installed_eur_per_kwh (margin swings EUR 4,395), discount_rate (margin swings EUR 2,545), trench_and_repave_eur_per_m (margin swings EUR 1,439)
+  Least bad (no option pays back): share with 5 neighbouring buildings (30 guests) with a cable to each. Payback 16.7 years, NPV EUR -50,979, ROI 31% over 25 years. A battery pays only below EUR 183/kWh installed. Wires pay only if the guests are within 102 m of cable in total.
+  Moves the answer most: discount_rate (FLIPS it), price_escalation_per_yr (margin swings EUR 9,522), trench_and_repave_eur_per_m (margin swings EUR 7,410)
   NOTE: Prices are PVPC for every building; supplies over 15 kW really pay the 3.0TD tariff (step 06).
 -> data/roi/esc_bogatell__420_neat_low_wired
 
 
 
 $ py -m step08_compare_investment.roi --host-dir data/host/esc_bogatell__420_neat_base --battery-dir data/battery/esc_bogatell__420_neat_base --prices-dir data/prices/esc_bogatell__420_neat_2025 --kwp 175.56 --match-dir data/neighbours/esc_bogatell__420_neat_base --sharing-dir data/sharing/esc_bogatell__420_neat_base_fixed --connection legal --out data/roi/esc_bogatell__420_neat_base_legal
-Connection: legal, 175.56 kWp, prices: typical year, cable 391 m
+Connection: legal, 175.56 kWp, prices: typical year, cable 74 m
   option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
   A        186,269     9,817        0    6,104         0    -18,626    57%     14.0        -  
-  B        186,769     6,339    7,318      713         0    -75,216     3%     20.2        -  
+  B        186,769     6,339    3,807      713         0    -98,108   -18%     25.1        -  
   C        189,219    10,107        0    6,045         0    -25,504    50%     14.1        -  5 kWh
   EUR; own use, guests, grid and lost cap are year 1. *ROI over the life, NOT discounted.
   Least bad (no option pays back): sell the surplus to the grid. Payback 14.0 years, NPV EUR -18,626, ROI 57% over 25 years. A battery pays only below EUR 183/kWh installed.
@@ -798,10 +621,10 @@ Connection: legal, 175.56 kWp, prices: typical year, cable 391 m
 
 
 $ py -m step08_compare_investment.roi --host-dir data/host/esc_bogatell__420_neat_base --battery-dir data/battery/esc_bogatell__420_neat_base --prices-dir data/prices/esc_bogatell__420_neat_2025 --kwp 175.56 --match-dir data/neighbours/esc_bogatell__420_neat_base --sharing-dir data/sharing/esc_bogatell__420_neat_base_fixed --connection legal --manager-fee-eur-per-member 0 --out data/roi/esc_bogatell__420_neat_base_legal_fee0
-Connection: legal, 175.56 kWp, prices: typical year, cable 391 m
+Connection: legal, 175.56 kWp, prices: typical year, cable 74 m
   option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
   A        186,269     9,817        0    6,104         0    -18,626    57%     14.0        -  
-  B        186,769     6,339    7,318      713         0    -39,981    37%     15.9        -  
+  B        186,769     6,339    3,807      713         0    -87,185    -8%     22.7        -  
   C        189,219    10,107        0    6,045         0    -25,504    50%     14.1        -  5 kWh
   EUR; own use, guests, grid and lost cap are year 1. *ROI over the life, NOT discounted.
   Least bad (no option pays back): sell the surplus to the grid. Payback 14.0 years, NPV EUR -18,626, ROI 57% over 25 years. A battery pays only below EUR 183/kWh installed.
@@ -812,25 +635,25 @@ Connection: legal, 175.56 kWp, prices: typical year, cable 391 m
 
 
 $ py -m step08_compare_investment.roi --host-dir data/host/esc_bogatell__420_neat_base --battery-dir data/battery/esc_bogatell__420_neat_base --prices-dir data/prices/esc_bogatell__420_neat_2025 --kwp 175.56 --match-dir data/neighbours/esc_bogatell__420_neat_base --sharing-dir data/sharing/esc_bogatell__420_neat_base --connection wired --out data/roi/esc_bogatell__420_neat_base_wired
-Connection: wired, 175.56 kWp, prices: typical year, cable 391 m
+Connection: wired, 175.56 kWp, prices: typical year, cable 74 m
   option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
   A        186,269     9,817        0    6,104         0    -18,626    57%     14.0        -  
-  B        262,035     9,817    5,718    3,643         0    -50,615    41%     15.8        -  
+  B        206,697     9,817    2,877    4,849         0    -17,260    60%     13.9        -  
   C        189,219    10,107        0    6,045         0    -25,504    50%     14.1        -  5 kWh
-  B+C      267,935    10,323    5,740    3,523         0    -65,068    31%     15.9        -  10 kWh
+  B+C      212,597    10,363    2,893    4,717         0    -31,416    47%     14.0        -  10 kWh
   EUR; own use, guests, grid and lost cap are year 1. *ROI over the life, NOT discounted.
-  Least bad (no option pays back): sell the surplus to the grid. Payback 14.0 years, NPV EUR -18,626, ROI 57% over 25 years. A battery pays only below EUR 183/kWh installed. Wires pay only if the guests are within 208 m of cable in total.
-  Moves the answer most: battery_installed_eur_per_kwh (margin swings EUR 4,395), discount_rate (margin swings EUR 2,540), price_escalation_per_yr (margin swings EUR 1,165)
+  Least bad (no option pays back): share with 5 neighbouring buildings (30 guests) with a cable to each. Payback 13.9 years, NPV EUR -17,260, ROI 60% over 25 years. A battery pays only below EUR 183/kWh installed. Wires pay only if the guests are within 82 m of cable in total.
+  Moves the answer most: discount_rate (FLIPS it), price_escalation_per_yr (FLIPS it), trench_and_repave_eur_per_m (FLIPS it)
   NOTE: Prices are PVPC for every building; supplies over 15 kW really pay the 3.0TD tariff (step 06).
 -> data/roi/esc_bogatell__420_neat_base_wired
 
 
 
 $ py -m step08_compare_investment.roi --host-dir data/host/esc_bogatell__420_neat_high --battery-dir data/battery/esc_bogatell__420_neat_high --prices-dir data/prices/esc_bogatell__420_neat_2025 --kwp 175.56 --match-dir data/neighbours/esc_bogatell__420_neat_base --sharing-dir data/sharing/esc_bogatell__420_neat_high_fixed --connection legal --out data/roi/esc_bogatell__420_neat_high_legal
-Connection: legal, 175.56 kWp, prices: typical year, cable 391 m
+Connection: legal, 175.56 kWp, prices: typical year, cable 74 m
   option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
   A        186,269    11,644        0    5,401         0     -3,529    71%     12.9        -  
-  B        186,769     6,889    7,318      514         0    -70,498     8%     19.5        -  
+  B        186,769     6,889    3,807      514         0    -93,390   -14%     23.9        -  
   C        189,219    11,926        0    5,344         0    -10,471    64%     13.0        -  5 kWh
   EUR; own use, guests, grid and lost cap are year 1. *ROI over the life, NOT discounted.
   Least bad (no option pays back): sell the surplus to the grid. Payback 12.9 years, NPV EUR -3,529, ROI 71% over 25 years. A battery pays only below EUR 179/kWh installed.
@@ -841,10 +664,10 @@ Connection: legal, 175.56 kWp, prices: typical year, cable 391 m
 
 
 $ py -m step08_compare_investment.roi --host-dir data/host/esc_bogatell__420_neat_high --battery-dir data/battery/esc_bogatell__420_neat_high --prices-dir data/prices/esc_bogatell__420_neat_2025 --kwp 175.56 --match-dir data/neighbours/esc_bogatell__420_neat_base --sharing-dir data/sharing/esc_bogatell__420_neat_high_fixed --connection legal --manager-fee-eur-per-member 0 --out data/roi/esc_bogatell__420_neat_high_legal_fee0
-Connection: legal, 175.56 kWp, prices: typical year, cable 391 m
+Connection: legal, 175.56 kWp, prices: typical year, cable 74 m
   option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
   A        186,269    11,644        0    5,401         0     -3,529    71%     12.9        -  
-  B        186,769     6,889    7,318      514         0    -35,263    41%     15.5        -  
+  B        186,769     6,889    3,807      514         0    -82,467    -3%     21.8        -  
   C        189,219    11,926        0    5,344         0    -10,471    64%     13.0        -  5 kWh
   EUR; own use, guests, grid and lost cap are year 1. *ROI over the life, NOT discounted.
   Least bad (no option pays back): sell the surplus to the grid. Payback 12.9 years, NPV EUR -3,529, ROI 71% over 25 years. A battery pays only below EUR 179/kWh installed.
@@ -855,283 +678,85 @@ Connection: legal, 175.56 kWp, prices: typical year, cable 391 m
 
 
 $ py -m step08_compare_investment.roi --host-dir data/host/esc_bogatell__420_neat_high --battery-dir data/battery/esc_bogatell__420_neat_high --prices-dir data/prices/esc_bogatell__420_neat_2025 --kwp 175.56 --match-dir data/neighbours/esc_bogatell__420_neat_high --sharing-dir data/sharing/esc_bogatell__420_neat_high --connection wired --out data/roi/esc_bogatell__420_neat_high_wired
-Connection: wired, 175.56 kWp, prices: typical year, cable 391 m
+Connection: wired, 175.56 kWp, prices: typical year, cable 74 m
   option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
   A        186,269    11,644        0    5,401         0     -3,529    71%     12.9        -  
-  B        262,035    11,644    5,240    3,167         0    -38,870    48%     15.0        -  
+  B        206,697    11,644    2,666    4,248         0     -3,610    71%     13.0        -  
   C        189,219    11,926        0    5,344         0    -10,471    64%     13.0        -  5 kWh
-  B+C      267,935    12,124    5,256    3,059         0    -50,926    41%     15.2        -  10 kWh
+  B+C      212,597    12,169    2,675    4,128         0    -17,995    58%     13.1        -  10 kWh
   EUR; own use, guests, grid and lost cap are year 1. *ROI over the life, NOT discounted.
-  Least bad (no option pays back): sell the surplus to the grid. Payback 12.9 years, NPV EUR -3,529, ROI 71% over 25 years. A battery pays only below EUR 179/kWh installed. Wires pay only if the guests are within 189 m of cable in total.
-  Moves the answer most: battery_installed_eur_per_kwh (margin swings EUR 4,395), discount_rate (margin swings EUR 2,570), price_escalation_per_yr (margin swings EUR 1,141)
+  Least bad (no option pays back): sell the surplus to the grid. Payback 12.9 years, NPV EUR -3,529, ROI 71% over 25 years. A battery pays only below EUR 179/kWh installed. Wires pay only if the guests are within 74 m of cable in total.
+  Moves the answer most: discount_rate (FLIPS it), price_escalation_per_yr (FLIPS it), trench_and_repave_eur_per_m (FLIPS it)
   NOTE: Prices are PVPC for every building; supplies over 15 kW really pay the 3.0TD tariff (step 06).
 -> data/roi/esc_bogatell__420_neat_high_wired
 
 
 
-$ py -m step04_read_host_demand.research_solar_replay --solar data/pv/esc_bogatell_blocks_hourly_420_max.csv --dataset ../Datasets/synthetic/hosts_pseudo_demand_bcn_2025/hosts_hourly_demand_scenarios.csv --building-id ESC_BOGATELL --dest data/research/esc_bogatell__420_max_2025_replay --case "Escola Bogatell screening school; synthetic demand, hypothetical panels"
-Research-only replay: 8760 hours, 320,257.7 kWh -> data\research\esc_bogatell__420_max_2025_replay\hypothetical_solar_2025_replay.csv
-
-
-
-$ py -m step04_read_host_demand.host_table --solar data/research/esc_bogatell__420_max_2025_replay/hypothetical_solar_2025_replay.csv --host-kind school --building-id ESC_BOGATELL --dataset ../Datasets/synthetic/hosts_pseudo_demand_bcn_2025/hosts_hourly_demand_scenarios.csv --dataset-id ESC_BOGATELL --dataset-scenario low --allow-ineligible-demand --out data/host/esc_bogatell__420_max_low
-{
-  "building_id": "ESC_BOGATELL",
-  "solar_file": "data/research/esc_bogatell__420_max_2025_replay/hypothetical_solar_2025_replay.csv",
-  "demand_source": "dataset:SYNTHETIC_GOIENER_BCN2025_FIT:low",
-  "dataset_file": "../Datasets/synthetic/hosts_pseudo_demand_bcn_2025/hosts_hourly_demand_scenarios.csv",
-  "metered_file": null,
-  "roof_source": "lidar",
-  "generation_kwh": 320258,
-  "host_demand_kwh": 66905,
-  "self_consumed_kwh": 37884,
-  "self_consumption_ratio": 0.118,
-  "surplus_kwh": 282374,
-  "surplus_share": 0.882,
-  "hours_with_surplus": 3911,
-  "surplus_weekday_kwh": 195560,
-  "surplus_weekend_kwh": 86814,
-  "surplus_by_month_kwh": {
-    "Jan": 9945,
-    "Feb": 13410,
-    "Mar": 23721,
-    "Apr": 31720,
-    "May": 36492,
-    "Jun": 37240,
-    "Jul": 39118,
-    "Aug": 36878,
-    "Sep": 22533,
-    "Oct": 11231,
-    "Nov": 10617,
-    "Dec": 9469
-  }
-}
--> data/host/esc_bogatell__420_max_low
-
-
-
-$ py -m step04_read_host_demand.host_table --solar data/research/esc_bogatell__420_max_2025_replay/hypothetical_solar_2025_replay.csv --host-kind school --building-id ESC_BOGATELL --dataset ../Datasets/synthetic/hosts_pseudo_demand_bcn_2025/hosts_hourly_demand_scenarios.csv --dataset-id ESC_BOGATELL --dataset-scenario base --allow-ineligible-demand --out data/host/esc_bogatell__420_max_base
-{
-  "building_id": "ESC_BOGATELL",
-  "solar_file": "data/research/esc_bogatell__420_max_2025_replay/hypothetical_solar_2025_replay.csv",
-  "demand_source": "dataset:SYNTHETIC_GOIENER_BCN2025_FIT:base",
-  "dataset_file": "../Datasets/synthetic/hosts_pseudo_demand_bcn_2025/hosts_hourly_demand_scenarios.csv",
-  "metered_file": null,
-  "roof_source": "lidar",
-  "generation_kwh": 320258,
-  "host_demand_kwh": 139323,
-  "self_consumed_kwh": 74452,
-  "self_consumption_ratio": 0.232,
-  "surplus_kwh": 245805,
-  "surplus_share": 0.768,
-  "hours_with_surplus": 3523,
-  "surplus_weekday_kwh": 165122,
-  "surplus_weekend_kwh": 80683,
-  "surplus_by_month_kwh": {
-    "Jan": 7361,
-    "Feb": 10378,
-    "Mar": 20038,
-    "Apr": 28914,
-    "May": 32846,
-    "Jun": 33033,
-    "Jul": 35911,
-    "Aug": 34885,
-    "Sep": 19484,
-    "Oct": 8536,
-    "Nov": 7631,
-    "Dec": 6789
-  }
-}
--> data/host/esc_bogatell__420_max_base
-
-
-
-$ py -m step04_read_host_demand.host_table --solar data/research/esc_bogatell__420_max_2025_replay/hypothetical_solar_2025_replay.csv --host-kind school --building-id ESC_BOGATELL --dataset ../Datasets/synthetic/hosts_pseudo_demand_bcn_2025/hosts_hourly_demand_scenarios.csv --dataset-id ESC_BOGATELL --dataset-scenario high --allow-ineligible-demand --out data/host/esc_bogatell__420_max_high
-{
-  "building_id": "ESC_BOGATELL",
-  "solar_file": "data/research/esc_bogatell__420_max_2025_replay/hypothetical_solar_2025_replay.csv",
-  "demand_source": "dataset:SYNTHETIC_GOIENER_BCN2025_FIT:high",
-  "dataset_file": "../Datasets/synthetic/hosts_pseudo_demand_bcn_2025/hosts_hourly_demand_scenarios.csv",
-  "metered_file": null,
-  "roof_source": "lidar",
-  "generation_kwh": 320258,
-  "host_demand_kwh": 174076,
-  "self_consumed_kwh": 90313,
-  "self_consumption_ratio": 0.282,
-  "surplus_kwh": 229944,
-  "surplus_share": 0.718,
-  "hours_with_surplus": 3345,
-  "surplus_weekday_kwh": 152097,
-  "surplus_weekend_kwh": 77848,
-  "surplus_by_month_kwh": {
-    "Jan": 6345,
-    "Feb": 9102,
-    "Mar": 18376,
-    "Apr": 27662,
-    "May": 31170,
-    "Jun": 31096,
-    "Jul": 34475,
-    "Aug": 33958,
-    "Sep": 18115,
-    "Oct": 7483,
-    "Nov": 6410,
-    "Dec": 5752
-  }
-}
--> data/host/esc_bogatell__420_max_high
-
-
-
-$ py -m step06_prices_and_battery.replay_prices --host-dir data/host/esc_bogatell__420_max_base --out data/prices/esc_bogatell__420_max_2025
-8760 hours from 2024-12-31T23:30 UTC, ree_rebuild_whole_week_shift:
-      2023: PVPC mean 0.146 EUR/kWh, spot mean 0.087
-      2024: PVPC mean 0.128 EUR/kWh, spot mean 0.063
-      2025: PVPC mean 0.136 EUR/kWh, spot mean 0.065
-   typical: PVPC mean 0.137 EUR/kWh, spot mean 0.072
--> data/prices/esc_bogatell__420_max_2025
-
-
-
-$ py -m step07_share_energy.candidates --host-dir data/host/esc_bogatell__420_max_low --lat 41.3934008 --lon 2.1944483 --host-refcat 2729701DF3822H --catastro-cache data/neighbours/catastro_cache.json --dataset ../Datasets/synthetic/hosts_pseudo_demand_bcn_2025/hosts_hourly_demand_scenarios.csv --dataset-scenario low --allow-ineligible-demand --out data/neighbours/esc_bogatell__420_max_low
+$ py -m step07_share_energy.candidates --host-dir data/host/esc_bogatell__420_max_low --lat 41.3934008 --lon 2.1944483 --host-refcat 2729701DF3822H --host-footprint data/neighbours/esc_bogatell_host_outline.geojson --catastro-cache data/neighbours/catastro_cache.json --dataset ../Datasets/synthetic/hosts_pseudo_demand_bcn_2025/hosts_hourly_demand_scenarios.csv --dataset-scenario low --allow-ineligible-demand --out data/neighbours/esc_bogatell__420_max_low
+skip 2529717DF3822H: No building with a footprint found on plot 2529717DF3822H
 skip 2630707DF3823B: No building with a footprint found on plot 2630707DF3823B
-9 candidates, 5 shortlisted -> data/neighbours/esc_bogatell__420_max_low
-  2630708DF3823B: home, 31 m, could take 48,607 kWh of surplus a year
-  2729702DF3822H: shop, 62 m, could take 12,029 kWh of surplus a year
-  2729703DF3822H: shop, 67 m, could take 4,679 kWh of surplus a year
-  2729704DF3822H: home, 69 m, could take 781 kWh of surplus a year
-  2729705DF3822H: home, 72 m, could take 2,142 kWh of surplus a year
+skip 2731704DF3823B: No building with a footprint found on plot 2731704DF3823B
+skip 2830702DF3823B: No building with a footprint found on plot 2830702DF3823B
+skip 2830703DF3823B: No building with a footprint found on plot 2830703DF3823B
+19 candidates, 5 shortlisted -> data/neighbours/esc_bogatell__420_max_low
+  2729702DF3822H: shop, 4 m, could take 12,029 kWh of surplus a year
+  2729708DF3822H: shop, 8 m, could take 5,711 kWh of surplus a year
+  2729707DF3822H: home, 11 m, could take 8,731 kWh of surplus a year
+  2729703DF3822H: shop, 14 m, could take 4,679 kWh of surplus a year
+  2729704DF3822H: home, 20 m, could take 781 kWh of surplus a year
 
 
 
-$ py -m step07_share_energy.candidates --host-dir data/host/esc_bogatell__420_max_base --lat 41.3934008 --lon 2.1944483 --host-refcat 2729701DF3822H --catastro-cache data/neighbours/catastro_cache.json --dataset ../Datasets/synthetic/hosts_pseudo_demand_bcn_2025/hosts_hourly_demand_scenarios.csv --dataset-scenario base --allow-ineligible-demand --out data/neighbours/esc_bogatell__420_max_base
+$ py -m step07_share_energy.candidates --host-dir data/host/esc_bogatell__420_max_base --lat 41.3934008 --lon 2.1944483 --host-refcat 2729701DF3822H --host-footprint data/neighbours/esc_bogatell_host_outline.geojson --catastro-cache data/neighbours/catastro_cache.json --dataset ../Datasets/synthetic/hosts_pseudo_demand_bcn_2025/hosts_hourly_demand_scenarios.csv --dataset-scenario base --allow-ineligible-demand --out data/neighbours/esc_bogatell__420_max_base
+skip 2529717DF3822H: No building with a footprint found on plot 2529717DF3822H
 skip 2630707DF3823B: No building with a footprint found on plot 2630707DF3823B
-9 candidates, 5 shortlisted -> data/neighbours/esc_bogatell__420_max_base
-  2630708DF3823B: home, 31 m, could take 44,182 kWh of surplus a year
-  2729702DF3822H: shop, 62 m, could take 11,039 kWh of surplus a year
-  2729703DF3822H: shop, 67 m, could take 4,294 kWh of surplus a year
-  2729704DF3822H: home, 69 m, could take 706 kWh of surplus a year
-  2729705DF3822H: home, 72 m, could take 1,934 kWh of surplus a year
+skip 2731704DF3823B: No building with a footprint found on plot 2731704DF3823B
+skip 2830702DF3823B: No building with a footprint found on plot 2830702DF3823B
+skip 2830703DF3823B: No building with a footprint found on plot 2830703DF3823B
+19 candidates, 5 shortlisted -> data/neighbours/esc_bogatell__420_max_base
+  2729702DF3822H: shop, 4 m, could take 11,039 kWh of surplus a year
+  2729708DF3822H: shop, 8 m, could take 5,243 kWh of surplus a year
+  2729707DF3822H: home, 11 m, could take 7,891 kWh of surplus a year
+  2729703DF3822H: shop, 14 m, could take 4,294 kWh of surplus a year
+  2729704DF3822H: home, 20 m, could take 706 kWh of surplus a year
 
 
 
-$ py -m step07_share_energy.candidates --host-dir data/host/esc_bogatell__420_max_high --lat 41.3934008 --lon 2.1944483 --host-refcat 2729701DF3822H --catastro-cache data/neighbours/catastro_cache.json --dataset ../Datasets/synthetic/hosts_pseudo_demand_bcn_2025/hosts_hourly_demand_scenarios.csv --dataset-scenario high --allow-ineligible-demand --out data/neighbours/esc_bogatell__420_max_high
+$ py -m step07_share_energy.candidates --host-dir data/host/esc_bogatell__420_max_high --lat 41.3934008 --lon 2.1944483 --host-refcat 2729701DF3822H --host-footprint data/neighbours/esc_bogatell_host_outline.geojson --catastro-cache data/neighbours/catastro_cache.json --dataset ../Datasets/synthetic/hosts_pseudo_demand_bcn_2025/hosts_hourly_demand_scenarios.csv --dataset-scenario high --allow-ineligible-demand --out data/neighbours/esc_bogatell__420_max_high
+skip 2529717DF3822H: No building with a footprint found on plot 2529717DF3822H
 skip 2630707DF3823B: No building with a footprint found on plot 2630707DF3823B
-9 candidates, 5 shortlisted -> data/neighbours/esc_bogatell__420_max_high
-  2630708DF3823B: home, 31 m, could take 42,261 kWh of surplus a year
-  2729702DF3822H: shop, 62 m, could take 10,593 kWh of surplus a year
-  2729703DF3822H: shop, 67 m, could take 4,128 kWh of surplus a year
-  2729704DF3822H: home, 69 m, could take 673 kWh of surplus a year
-  2729705DF3822H: home, 72 m, could take 1,844 kWh of surplus a year
-
-
-
-$ py -m step06_prices_and_battery.battery_size --host-dir data/host/esc_bogatell__420_max_low --prices-dir data/prices/esc_bogatell__420_max_2025 --compare-types --out data/battery/esc_bogatell__420_max_low
-Screen: 282,374 kWh surplus a year; at most 27,494 kWh could be moved to the host's own later use (363 days with more than 1 kWh).
-  type             kWh  used  wasted kWh  cycles/yr  gain EUR/yr  cost EUR/yr  net EUR/yr  payback  break-even EUR/kWh
-  lfp                0  12%     282,374        0.0            0            0           0        -  -
-  lfp                5  12%     280,972      378.7          219          539        -320     20.3  240
-  lfp               10  13%     279,585      376.4          434        1,073        -639     20.6  239
-  lfp               20  14%     276,859      363.8          821        2,084      -1,263     22.4  232
-  lfp               30  14%     274,165      356.3        1,162        3,070      -1,908     24.6  223
-  lfp               50  16%     268,838      347.8        1,754        5,013      -3,259     29.0  206
-  lfp               75  18%     263,641      342.3        2,332        7,417      -5,085     36.1  185
-  lfp              100  19%     260,460      332.7        2,717        9,654      -6,937     47.5  166
-  lfp              150  20%     256,874      292.1        3,130       12,984      -9,854     96.5  142
-  lfp              200  20%     255,227      249.6        3,341       15,222     -11,881    301.8  129
-  nmc                0  12%     282,374        0.0            0            0           0        -  -
-  nmc                5  12%     280,972      378.7          219          914        -695     24.6  160
-  nmc               10  13%     279,585      376.4          434        1,817      -1,383     24.9  159
-  nmc               20  14%     276,859      363.8          821        3,524      -2,703     27.3  155
-  nmc               30  14%     274,165      356.3        1,162        5,188      -4,026     30.2  149
-  nmc               50  16%     268,838      347.8        1,754        8,460      -6,706     36.2  138
-  nmc               75  18%     263,641      342.3        2,332       12,509     -10,177     46.2  124
-  nmc              100  19%     260,460      332.7        2,717       16,258     -13,541     63.5  111
-  nmc              150  20%     256,874      292.1        3,130       21,716     -18,586    158.7  96
-  nmc              200  20%     255,227      249.6        3,341       25,226     -21,885  16912.7  88
-lfp: no size pays for itself for the host alone (check again with guests in step 07)
-nmc: no size pays for itself for the host alone (check again with guests in step 07)
--> data\battery\esc_bogatell__420_max_low
-
-
-
-$ py -m step06_prices_and_battery.battery_size --host-dir data/host/esc_bogatell__420_max_base --prices-dir data/prices/esc_bogatell__420_max_2025 --compare-types --out data/battery/esc_bogatell__420_max_base
-Screen: 245,805 kWh surplus a year; at most 50,126 kWh could be moved to the host's own later use (362 days with more than 1 kWh).
-  type             kWh  used  wasted kWh  cycles/yr  gain EUR/yr  cost EUR/yr  net EUR/yr  payback  break-even EUR/kWh
-  lfp                0  23%     245,805        0.0            0            0           0        -  -
-  lfp                5  24%     244,386      383.1          223          545        -322     19.8  242
-  lfp               10  24%     242,993      379.8          443        1,081        -638     20.0  242
-  lfp               20  25%     240,259      374.5          874        2,136      -1,262     20.4  241
-  lfp               30  26%     237,591      366.0        1,275        3,142      -1,867     21.3  239
-  lfp               50  27%     232,367      352.6        2,003        5,072      -3,069     23.3  233
-  lfp               75  30%     225,929      343.2        2,799        7,434      -4,635     26.1  222
-  lfp              100  31%     219,614      336.8        3,498        9,755      -6,257     29.2  212
-  lfp              150  35%     209,223      326.8        4,631       14,263      -9,632     36.6  192
-  lfp              200  36%     203,212      314.4        5,370       18,408     -13,038     48.8  172
-  nmc                0  23%     245,805        0.0            0            0           0        -  -
-  nmc                5  24%     244,386      383.1          223          923        -700     23.9  161
-  nmc               10  24%     242,993      379.8          443        1,832      -1,389     24.1  161
-  nmc               20  25%     240,259      374.5          874        3,618      -2,744     24.7  161
-  nmc               30  26%     237,591      366.0        1,275        5,315      -4,040     25.8  160
-  nmc               50  27%     232,367      352.6        2,003        8,565      -6,562     28.5  156
-  nmc               75  30%     225,929      343.2        2,799       12,539      -9,740     32.3  149
-  nmc              100  31%     219,614      336.8        3,498       16,438     -12,940     36.4  142
-  nmc              150  35%     209,223      326.8        4,631       23,998     -19,367     46.9  129
-  nmc              200  36%     203,212      314.4        5,370       30,910     -25,540     65.5  116
-lfp: no size pays for itself for the host alone (check again with guests in step 07)
-nmc: no size pays for itself for the host alone (check again with guests in step 07)
--> data\battery\esc_bogatell__420_max_base
-
-
-
-$ py -m step06_prices_and_battery.battery_size --host-dir data/host/esc_bogatell__420_max_high --prices-dir data/prices/esc_bogatell__420_max_2025 --compare-types --out data/battery/esc_bogatell__420_max_high
-Screen: 229,944 kWh surplus a year; at most 57,714 kWh could be moved to the host's own later use (359 days with more than 1 kWh).
-  type             kWh  used  wasted kWh  cycles/yr  gain EUR/yr  cost EUR/yr  net EUR/yr  payback  break-even EUR/kWh
-  lfp                0  28%     229,944        0.0            0            0           0        -  -
-  lfp                5  29%     228,529      382.0          223          543        -320     19.8  242
-  lfp               10  29%     227,138      378.8          443        1,079        -636     20.0  242
-  lfp               20  30%     224,428      372.7          875        2,127      -1,252     20.3  243
-  lfp               30  31%     221,783      366.3        1,287        3,144      -1,857     21.0  242
-  lfp               50  32%     216,572      353.9        2,050        5,088      -3,038     22.5  238
-  lfp               75  34%     210,294      341.9        2,887        7,410      -4,523     24.8  230
-  lfp              100  36%     204,167      333.5        3,622        9,674      -6,052     27.5  221
-  lfp              150  40%     192,597      320.7        4,867       14,038      -9,171     33.3  205
-  lfp              200  42%     184,330      310.9        5,811       18,236     -12,425     41.2  188
-  nmc                0  28%     229,944        0.0            0            0           0        -  -
-  nmc                5  29%     228,529      382.0          223          921        -698     23.9  161
-  nmc               10  29%     227,138      378.8          443        1,828      -1,385     24.1  162
-  nmc               20  30%     224,428      372.7          875        3,602      -2,727     24.6  162
-  nmc               30  31%     221,783      366.3        1,287        5,319      -4,032     25.4  161
-  nmc               50  32%     216,572      353.9        2,050        8,594      -6,544     27.4  159
-  nmc               75  34%     210,294      341.9        2,887       12,496      -9,609     30.5  154
-  nmc              100  36%     204,167      333.5        3,622       16,293     -12,671     34.1  148
-  nmc              150  40%     192,597      320.7        4,867       23,597     -18,730     42.2  137
-  nmc              200  42%     184,330      310.9        5,811       30,603     -24,792     53.8  127
-lfp: no size pays for itself for the host alone (check again with guests in step 07)
-nmc: no size pays for itself for the host alone (check again with guests in step 07)
--> data\battery\esc_bogatell__420_max_high
+skip 2731704DF3823B: No building with a footprint found on plot 2731704DF3823B
+skip 2830702DF3823B: No building with a footprint found on plot 2830702DF3823B
+skip 2830703DF3823B: No building with a footprint found on plot 2830703DF3823B
+19 candidates, 5 shortlisted -> data/neighbours/esc_bogatell__420_max_high
+  2729702DF3822H: shop, 4 m, could take 10,593 kWh of surplus a year
+  2729708DF3822H: shop, 8 m, could take 5,040 kWh of surplus a year
+  2729707DF3822H: home, 11 m, could take 7,532 kWh of surplus a year
+  2729703DF3822H: shop, 14 m, could take 4,128 kWh of surplus a year
+  2729704DF3822H: home, 20 m, could take 673 kWh of surplus a year
 
 
 
 $ py -m step07_share_energy.fixed_shares --host-dir data/host/esc_bogatell__420_max_base --neighbours-dir data/neighbours/esc_bogatell__420_max_base --prices-dir data/prices/esc_bogatell__420_max_2025 --rule host_first --out data/sharing/esc_bogatell__420_max_base_fixed
-Shares: host 0.2325, 2630708DF3823B 0.5496, 2729702DF3822H 0.1334, 2729703DF3822H 0.0517, 2729704DF3822H 0.0088, 2729705DF3822H 0.0241
-Fixed shares (assumed_fixed_coefficients): 37% of the solar used; host excess 24,288 kWh, guests' excess 176,395 kWh
-  owner, typical-year prices: own use EUR 6,505, guest sales EUR 7,936
+Shares: host 0.2325, 2729702DF3822H 0.2883, 2729708DF3822H 0.1365, 2729707DF3822H 0.2120, 2729703DF3822H 0.1117, 2729704DF3822H 0.0189
+Fixed shares (assumed_fixed_coefficients): 26% of the solar used; host excess 24,288 kWh, guests' excess 212,632 kWh
+  owner, typical-year prices: own use EUR 6,505, guest sales EUR 3,951
 -> data\sharing\esc_bogatell__420_max_base_fixed
 
 
 
 $ py -m step07_share_energy.fixed_shares --host-dir data/host/esc_bogatell__420_max_low --neighbours-dir data/neighbours/esc_bogatell__420_max_base --prices-dir data/prices/esc_bogatell__420_max_2025 --shares-from data/sharing/esc_bogatell__420_max_base_fixed/fixed_share_summary.json --out data/sharing/esc_bogatell__420_max_low_fixed
-Shares: host 0.2325, 2630708DF3823B 0.5496, 2729702DF3822H 0.1334, 2729703DF3822H 0.0517, 2729704DF3822H 0.0088, 2729705DF3822H 0.0241
-Fixed shares (assumed_fixed_coefficients): 32% of the solar used; host excess 43,039 kWh, guests' excess 176,395 kWh
-  owner, typical-year prices: own use EUR 4,279, guest sales EUR 7,936
+Shares: host 0.2325, 2729702DF3822H 0.2883, 2729708DF3822H 0.1365, 2729707DF3822H 0.2120, 2729703DF3822H 0.1117, 2729704DF3822H 0.0189
+Fixed shares (assumed_fixed_coefficients): 20% of the solar used; host excess 43,039 kWh, guests' excess 212,632 kWh
+  owner, typical-year prices: own use EUR 4,279, guest sales EUR 3,951
 -> data\sharing\esc_bogatell__420_max_low_fixed
 
 
 
 $ py -m step07_share_energy.fixed_shares --host-dir data/host/esc_bogatell__420_max_high --neighbours-dir data/neighbours/esc_bogatell__420_max_base --prices-dir data/prices/esc_bogatell__420_max_2025 --shares-from data/sharing/esc_bogatell__420_max_base_fixed/fixed_share_summary.json --out data/sharing/esc_bogatell__420_max_high_fixed
-Shares: host 0.2325, 2630708DF3823B 0.5496, 2729702DF3822H 0.1334, 2729703DF3822H 0.0517, 2729704DF3822H 0.0088, 2729705DF3822H 0.0241
-Fixed shares (assumed_fixed_coefficients): 39% of the solar used; host excess 18,710 kWh, guests' excess 176,395 kWh
-  owner, typical-year prices: own use EUR 7,101, guest sales EUR 7,936
+Shares: host 0.2325, 2729702DF3822H 0.2883, 2729708DF3822H 0.1365, 2729707DF3822H 0.2120, 2729703DF3822H 0.1117, 2729704DF3822H 0.0189
+Fixed shares (assumed_fixed_coefficients): 28% of the solar used; host excess 18,710 kWh, guests' excess 212,632 kWh
+  owner, typical-year prices: own use EUR 7,101, guest sales EUR 3,951
 -> data\sharing\esc_bogatell__420_max_high_fixed
 
 
@@ -1139,8 +764,8 @@ Fixed shares (assumed_fixed_coefficients): 39% of the solar used; host excess 18
 $ py -m step07_share_energy.battery_agent --host-dir data/host/esc_bogatell__420_max_low --neighbours-dir data/neighbours/esc_bogatell__420_max_low --prices-dir data/prices/esc_bogatell__420_max_2025 --out data/sharing/esc_bogatell__420_max_low
 Re-checking the battery size with 5 guests ...
 Battery: 0 kWh lfp. Typical-year prices:
-  without battery: 32% of solar used, 216,590 kWh wasted, owner 21,543 EUR/yr, guests save 820 EUR/yr
-  with battery   : 32% of solar used, 216,590 kWh wasted, owner 21,543 EUR/yr, guests save 820 EUR/yr
+  without battery: 22% of solar used, 251,238 kWh wasted, owner 19,465 EUR/yr, guests save 404 EUR/yr
+  with battery   : 22% of solar used, 251,238 kWh wasted, owner 19,465 EUR/yr, guests save 404 EUR/yr
   battery gain per price year: typical +0 EUR, 2023 +0 EUR, 2024 +0 EUR, 2025 +0 EUR
   with a 10 kWh battery, a perfect price forecast would add at most 3 EUR in 2025 over the typical-year forecast
 -> data\sharing\esc_bogatell__420_max_low
@@ -1150,8 +775,8 @@ Battery: 0 kWh lfp. Typical-year prices:
 $ py -m step07_share_energy.battery_agent --host-dir data/host/esc_bogatell__420_max_base --neighbours-dir data/neighbours/esc_bogatell__420_max_base --prices-dir data/prices/esc_bogatell__420_max_2025 --out data/sharing/esc_bogatell__420_max_base
 Re-checking the battery size with 5 guests ...
 Battery: 0 kWh lfp. Typical-year prices:
-  without battery: 42% of solar used, 185,944 kWh wasted, owner 24,155 EUR/yr, guests save 728 EUR/yr
-  with battery   : 42% of solar used, 185,944 kWh wasted, owner 24,155 EUR/yr, guests save 728 EUR/yr
+  without battery: 32% of solar used, 217,446 kWh wasted, owner 22,284 EUR/yr, guests save 359 EUR/yr
+  with battery   : 32% of solar used, 217,446 kWh wasted, owner 22,284 EUR/yr, guests save 359 EUR/yr
   battery gain per price year: typical +0 EUR, 2023 +0 EUR, 2024 +0 EUR, 2025 +0 EUR
   with a 10 kWh battery, a perfect price forecast would add at most 3 EUR in 2025 over the typical-year forecast
 -> data\sharing\esc_bogatell__420_max_base
@@ -1161,8 +786,8 @@ Battery: 0 kWh lfp. Typical-year prices:
 $ py -m step07_share_energy.battery_agent --host-dir data/host/esc_bogatell__420_max_high --neighbours-dir data/neighbours/esc_bogatell__420_max_high --prices-dir data/prices/esc_bogatell__420_max_2025 --out data/sharing/esc_bogatell__420_max_high
 Re-checking the battery size with 5 guests ...
 Battery: 0 kWh lfp. Typical-year prices:
-  without battery: 46% of solar used, 172,649 kWh wasted, owner 25,276 EUR/yr, guests save 689 EUR/yr
-  with battery   : 46% of solar used, 172,649 kWh wasted, owner 25,276 EUR/yr, guests save 689 EUR/yr
+  without battery: 37% of solar used, 202,916 kWh wasted, owner 23,487 EUR/yr, guests save 339 EUR/yr
+  with battery   : 37% of solar used, 202,916 kWh wasted, owner 23,487 EUR/yr, guests save 339 EUR/yr
   battery gain per price year: typical +0 EUR, 2023 +0 EUR, 2024 +0 EUR, 2025 +0 EUR
   with a 10 kWh battery, a perfect price forecast would add at most 3 EUR in 2025 over the typical-year forecast
 -> data\sharing\esc_bogatell__420_max_high
@@ -1170,10 +795,10 @@ Battery: 0 kWh lfp. Typical-year prices:
 
 
 $ py -m step08_compare_investment.roi --host-dir data/host/esc_bogatell__420_max_low --battery-dir data/battery/esc_bogatell__420_max_low --prices-dir data/prices/esc_bogatell__420_max_2025 --kwp 255.36 --match-dir data/neighbours/esc_bogatell__420_max_base --sharing-dir data/sharing/esc_bogatell__420_max_low_fixed --connection legal --out data/roi/esc_bogatell__420_max_low_legal
-Connection: legal, 255.36 kWp, prices: typical year, cable 391 m
+Connection: legal, 255.36 kWp, prices: typical year, cable 74 m
   option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
   A        270,937     5,371        0   12,103         0   -103,520     7%     19.9        -  
-  B        271,437     4,279    7,936    1,622         0   -188,156   -48%     36.2        -  
+  B        271,437     4,279    3,951    1,622         0   -217,426   -66%     51.7        -  
   C        273,887     5,660        0   12,047         0   -110,362     3%     19.8        -  5 kWh
   EUR; own use, guests, grid and lost cap are year 1. *ROI over the life, NOT discounted.
   Least bad (no option pays back): sell the surplus to the grid. Payback 19.9 years, NPV EUR -103,520, ROI 7% over 25 years. A battery pays only below EUR 185/kWh installed.
@@ -1184,10 +809,10 @@ Connection: legal, 255.36 kWp, prices: typical year, cable 391 m
 
 
 $ py -m step08_compare_investment.roi --host-dir data/host/esc_bogatell__420_max_low --battery-dir data/battery/esc_bogatell__420_max_low --prices-dir data/prices/esc_bogatell__420_max_2025 --kwp 255.36 --match-dir data/neighbours/esc_bogatell__420_max_base --sharing-dir data/sharing/esc_bogatell__420_max_low_fixed --connection legal --manager-fee-eur-per-member 0 --out data/roi/esc_bogatell__420_max_low_legal_fee0
-Connection: legal, 255.36 kWp, prices: typical year, cable 391 m
+Connection: legal, 255.36 kWp, prices: typical year, cable 74 m
   option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
   A        270,937     5,371        0   12,103         0   -103,520     7%     19.9        -  
-  B        271,437     4,279    7,936    1,622         0   -152,921   -25%     27.1        -  
+  B        271,437     4,279    3,951    1,622         0   -206,503   -59%     45.1        -  
   C        273,887     5,660        0   12,047         0   -110,362     3%     19.8        -  5 kWh
   EUR; own use, guests, grid and lost cap are year 1. *ROI over the life, NOT discounted.
   Least bad (no option pays back): sell the surplus to the grid. Payback 19.9 years, NPV EUR -103,520, ROI 7% over 25 years. A battery pays only below EUR 185/kWh installed.
@@ -1198,25 +823,25 @@ Connection: legal, 255.36 kWp, prices: typical year, cable 391 m
 
 
 $ py -m step08_compare_investment.roi --host-dir data/host/esc_bogatell__420_max_low --battery-dir data/battery/esc_bogatell__420_max_low --prices-dir data/prices/esc_bogatell__420_max_2025 --kwp 255.36 --match-dir data/neighbours/esc_bogatell__420_max_low --sharing-dir data/sharing/esc_bogatell__420_max_low --connection wired --out data/roi/esc_bogatell__420_max_low_wired
-Connection: wired, 255.36 kWp, prices: typical year, cable 391 m
+Connection: wired, 255.36 kWp, prices: typical year, cable 74 m
   option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
   A        270,937     5,371        0   12,103         0   -103,520     7%     19.9        -  
-  B        346,703     5,371    7,382    8,790         0   -124,579    11%     19.6        -  
+  B        291,364     5,371    3,635   10,459         0    -97,179    16%     18.6        -  
   C        273,887     5,660        0   12,047         0   -110,362     3%     19.8        -  5 kWh
-  B+C      352,603     5,873    7,453    8,654         0   -138,652     5%     19.6        -  10 kWh
+  B+C      297,264     5,908    3,672   10,320         0   -111,278     8%     18.7        -  10 kWh
   EUR; own use, guests, grid and lost cap are year 1. *ROI over the life, NOT discounted.
-  Least bad (no option pays back): sell the surplus to the grid. Payback 19.9 years, NPV EUR -103,520, ROI 7% over 25 years. A battery pays only below EUR 185/kWh installed. Wires pay only if the guests are within 271 m of cable in total.
-  Moves the answer most: trench_and_repave_eur_per_m (margin swings EUR 5,348), battery_installed_eur_per_kwh (margin swings EUR 4,396), discount_rate (margin swings EUR 2,523)
+  Least bad (no option pays back): share with 5 neighbouring buildings (30 guests) with a cable to each. Payback 18.6 years, NPV EUR -97,179, ROI 16% over 25 years. A battery pays only below EUR 185/kWh installed. Wires pay only if the guests are within 110 m of cable in total.
+  Moves the answer most: discount_rate (FLIPS it), price_escalation_per_yr (margin swings EUR 10,076), trench_and_repave_eur_per_m (margin swings EUR 7,410)
   NOTE: Prices are PVPC for every building; supplies over 15 kW really pay the 3.0TD tariff (step 06).
 -> data/roi/esc_bogatell__420_max_low_wired
 
 
 
 $ py -m step08_compare_investment.roi --host-dir data/host/esc_bogatell__420_max_base --battery-dir data/battery/esc_bogatell__420_max_base --prices-dir data/prices/esc_bogatell__420_max_2025 --kwp 255.36 --match-dir data/neighbours/esc_bogatell__420_max_base --sharing-dir data/sharing/esc_bogatell__420_max_base_fixed --connection legal --out data/roi/esc_bogatell__420_max_base_legal
-Connection: legal, 255.36 kWp, prices: typical year, cable 391 m
+Connection: legal, 255.36 kWp, prices: typical year, cable 74 m
   option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
   A        270,937    10,417        0   10,068         0    -63,037    33%     16.3        -  
-  B        271,437     6,505    7,936      801         0   -169,264   -35%     30.5        -  
+  B        271,437     6,505    3,951      801         0   -198,534   -54%     40.8        -  
   C        273,887    10,711        0   10,011         0    -69,834    29%     16.3        -  5 kWh
   EUR; own use, guests, grid and lost cap are year 1. *ROI over the life, NOT discounted.
   Least bad (no option pays back): sell the surplus to the grid. Payback 16.3 years, NPV EUR -63,037, ROI 33% over 25 years. A battery pays only below EUR 188/kWh installed.
@@ -1227,10 +852,10 @@ Connection: legal, 255.36 kWp, prices: typical year, cable 391 m
 
 
 $ py -m step08_compare_investment.roi --host-dir data/host/esc_bogatell__420_max_base --battery-dir data/battery/esc_bogatell__420_max_base --prices-dir data/prices/esc_bogatell__420_max_2025 --kwp 255.36 --match-dir data/neighbours/esc_bogatell__420_max_base --sharing-dir data/sharing/esc_bogatell__420_max_base_fixed --connection legal --manager-fee-eur-per-member 0 --out data/roi/esc_bogatell__420_max_base_legal_fee0
-Connection: legal, 255.36 kWp, prices: typical year, cable 391 m
+Connection: legal, 255.36 kWp, prices: typical year, cable 74 m
   option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
   A        270,937    10,417        0   10,068         0    -63,037    33%     16.3        -  
-  B        271,437     6,505    7,936      801         0   -134,029   -12%     23.8        -  
+  B        271,437     6,505    3,951      801         0   -187,612   -47%     36.5        -  
   C        273,887    10,711        0   10,011         0    -69,834    29%     16.3        -  5 kWh
   EUR; own use, guests, grid and lost cap are year 1. *ROI over the life, NOT discounted.
   Least bad (no option pays back): sell the surplus to the grid. Payback 16.3 years, NPV EUR -63,037, ROI 33% over 25 years. A battery pays only below EUR 188/kWh installed.
@@ -1241,25 +866,25 @@ Connection: legal, 255.36 kWp, prices: typical year, cable 391 m
 
 
 $ py -m step08_compare_investment.roi --host-dir data/host/esc_bogatell__420_max_base --battery-dir data/battery/esc_bogatell__420_max_base --prices-dir data/prices/esc_bogatell__420_max_2025 --kwp 255.36 --match-dir data/neighbours/esc_bogatell__420_max_base --sharing-dir data/sharing/esc_bogatell__420_max_base --connection wired --out data/roi/esc_bogatell__420_max_base_wired
-Connection: wired, 255.36 kWp, prices: typical year, cable 391 m
+Connection: wired, 255.36 kWp, prices: typical year, cable 74 m
   option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
   A        270,937    10,417        0   10,068         0    -63,037    33%     16.3        -  
-  B        346,703    10,417    6,546    7,192         0    -89,465    29%     17.1        -  
+  B        291,364    10,417    3,231    8,637         0    -59,275    39%     15.8        -  
   C        273,887    10,711        0   10,011         0    -69,834    29%     16.3        -  5 kWh
-  B+C      352,603    10,950    6,584    7,057         0   -103,556    22%     17.1        -  10 kWh
+  B+C      297,264    10,967    3,258    8,499         0    -73,312    30%     15.9        -  10 kWh
   EUR; own use, guests, grid and lost cap are year 1. *ROI over the life, NOT discounted.
-  Least bad (no option pays back): sell the surplus to the grid. Payback 16.3 years, NPV EUR -63,037, ROI 33% over 25 years. A battery pays only below EUR 188/kWh installed. Wires pay only if the guests are within 240 m of cable in total.
-  Moves the answer most: battery_installed_eur_per_kwh (margin swings EUR 4,395), discount_rate (margin swings EUR 2,502), price_escalation_per_yr (margin swings EUR 1,196)
+  Least bad (no option pays back): share with 5 neighbouring buildings (30 guests) with a cable to each. Payback 15.8 years, NPV EUR -59,275, ROI 39% over 25 years. A battery pays only below EUR 188/kWh installed. Wires pay only if the guests are within 96 m of cable in total.
+  Moves the answer most: discount_rate (FLIPS it), price_escalation_per_yr (FLIPS it), trench_and_repave_eur_per_m (margin swings EUR 7,410)
   NOTE: Prices are PVPC for every building; supplies over 15 kW really pay the 3.0TD tariff (step 06).
 -> data/roi/esc_bogatell__420_max_base_wired
 
 
 
 $ py -m step08_compare_investment.roi --host-dir data/host/esc_bogatell__420_max_high --battery-dir data/battery/esc_bogatell__420_max_high --prices-dir data/prices/esc_bogatell__420_max_2025 --kwp 255.36 --match-dir data/neighbours/esc_bogatell__420_max_base --sharing-dir data/sharing/esc_bogatell__420_max_high_fixed --connection legal --out data/roi/esc_bogatell__420_max_high_legal
-Connection: legal, 255.36 kWp, prices: typical year, cable 391 m
+Connection: legal, 255.36 kWp, prices: typical year, cable 74 m
   option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
   A        270,937    12,556        0    9,224         0    -45,634    45%     15.1        -  
-  B        271,437     7,101    7,936      586         0   -164,151   -32%     29.2        -  
+  B        271,437     7,101    3,951      586         0   -193,421   -51%     38.6        -  
   C        273,887    12,849        0    9,167         0    -52,436    40%     15.1        -  5 kWh
   EUR; own use, guests, grid and lost cap are year 1. *ROI over the life, NOT discounted.
   Least bad (no option pays back): sell the surplus to the grid. Payback 15.1 years, NPV EUR -45,634, ROI 45% over 25 years. A battery pays only below EUR 188/kWh installed.
@@ -1270,10 +895,10 @@ Connection: legal, 255.36 kWp, prices: typical year, cable 391 m
 
 
 $ py -m step08_compare_investment.roi --host-dir data/host/esc_bogatell__420_max_high --battery-dir data/battery/esc_bogatell__420_max_high --prices-dir data/prices/esc_bogatell__420_max_2025 --kwp 255.36 --match-dir data/neighbours/esc_bogatell__420_max_base --sharing-dir data/sharing/esc_bogatell__420_max_high_fixed --connection legal --manager-fee-eur-per-member 0 --out data/roi/esc_bogatell__420_max_high_legal_fee0
-Connection: legal, 255.36 kWp, prices: typical year, cable 391 m
+Connection: legal, 255.36 kWp, prices: typical year, cable 74 m
   option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
   A        270,937    12,556        0    9,224         0    -45,634    45%     15.1        -  
-  B        271,437     7,101    7,936      586         0   -128,916    -9%     23.0        -  
+  B        271,437     7,101    3,951      586         0   -182,498   -44%     34.8        -  
   C        273,887    12,849        0    9,167         0    -52,436    40%     15.1        -  5 kWh
   EUR; own use, guests, grid and lost cap are year 1. *ROI over the life, NOT discounted.
   Least bad (no option pays back): sell the surplus to the grid. Payback 15.1 years, NPV EUR -45,634, ROI 45% over 25 years. A battery pays only below EUR 188/kWh installed.
@@ -1284,22 +909,22 @@ Connection: legal, 255.36 kWp, prices: typical year, cable 391 m
 
 
 $ py -m step08_compare_investment.roi --host-dir data/host/esc_bogatell__420_max_high --battery-dir data/battery/esc_bogatell__420_max_high --prices-dir data/prices/esc_bogatell__420_max_2025 --kwp 255.36 --match-dir data/neighbours/esc_bogatell__420_max_high --sharing-dir data/sharing/esc_bogatell__420_max_high --connection wired --out data/roi/esc_bogatell__420_max_high_wired
-Connection: wired, 255.36 kWp, prices: typical year, cable 391 m
+Connection: wired, 255.36 kWp, prices: typical year, cable 74 m
   option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
   A        270,937    12,556        0    9,224         0    -45,634    45%     15.1        -  
-  B        346,703    12,556    6,194    6,526         0    -74,393    37%     16.2        -  
+  B        291,364    12,556    3,044    7,887         0    -43,105    48%     14.8        -  
   C        273,887    12,849        0    9,167         0    -52,436    40%     15.1        -  5 kWh
-  B+C      352,603    13,094    6,216    6,395         0    -88,570    30%     16.2        -  10 kWh
+  B+C      297,264    13,114    3,061    7,751         0    -57,158    40%     14.9        -  10 kWh
   EUR; own use, guests, grid and lost cap are year 1. *ROI over the life, NOT discounted.
-  Least bad (no option pays back): sell the surplus to the grid. Payback 15.1 years, NPV EUR -45,634, ROI 45% over 25 years. A battery pays only below EUR 188/kWh installed. Wires pay only if the guests are within 226 m of cable in total.
-  Moves the answer most: battery_installed_eur_per_kwh (margin swings EUR 4,395), discount_rate (margin swings EUR 2,504), price_escalation_per_yr (margin swings EUR 1,194)
+  Least bad (no option pays back): share with 5 neighbouring buildings (30 guests) with a cable to each. Payback 14.8 years, NPV EUR -43,105, ROI 48% over 25 years. A battery pays only below EUR 188/kWh installed. Wires pay only if the guests are within 89 m of cable in total.
+  Moves the answer most: discount_rate (FLIPS it), price_escalation_per_yr (FLIPS it), trench_and_repave_eur_per_m (FLIPS it)
   NOTE: Prices are PVPC for every building; supplies over 15 kW really pay the 3.0TD tariff (step 06).
 -> data/roi/esc_bogatell__420_max_high_wired
 
 
 
 $ py -m step09_publish_report.export_owner_data --id esc_bogatell --name "Escola Bogatell" --address "Carrer de Ramon Turró 74, Barcelona" --kind "School · surplus host candidate" --lat 41.3934008 --lon 2.1944483 --yield data/pv/esc_bogatell_blocks_yield.json --footprints step01_select_host\cases\esc_bogatell_map.geojson --usable data/roof/esc_bogatell_usable.geojson --terraces-m2 0.0 --treated-empty --note "Screening estimate: synthetic demand, hypothetical panels, not measured. Neighbours searched within 100 m only (both routes)." --main-option neat
-C:\Users\breno\rooftops_repowered_v2\UI\data\buildings.json: ['cep9', 'a160', 'sa65', 'atrium_22', 'smart22', 'one_parc', 'incubadora_165', 'p180', 'mediatic', 'esc_pereiv', 'esc_marbella', 'cem_marbella', 'cem_bogatell', 'esc_bogatell']; layouts ['420_max', '420_neat', '540_max', '540_neat']; real plant no
+C:\Users\breno\rooftops_repowered_v2\UI\data\buildings.json: ['cep9', 'a160', 'sa65', 'atrium_22', 'smart22', 'one_parc', 'incubadora_165', 'p180', 'mediatic', 'esc_pereiv', 'esc_marbella', 'cem_bogatell', 'cem_marbella', 'esc_bogatell']; layouts ['420_max', '420_neat', '540_max', '540_neat']; real plant no
 
 
 

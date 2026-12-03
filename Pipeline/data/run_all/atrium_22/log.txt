@@ -1,625 +1,72 @@
 
-$ py -m step02_pv_capacity.read_roof --lat 41.4059269 --lon 2.2069985 --footprint data/roof/atrium_22_3843802_9f_1_footprint.geojson --name atrium_22_3843802_9f_1 --out data/roof/atrium_22_3843802_9f_1 --panel-wp 540 --roof-state empty --no-existing-check
-note: lidar-territorial-v3r1-full1km433584-2021-2023.laz has no building class; using its unclassified points as building
-{
-  "building": {
-    "refcat": "3843802DF3834D",
-    "address": "CL BAC DE RODA 54 N2-62 BARCELONA (BARCELONA)",
-    "query": "41.4059269,2.2069985",
-    "year_built": 2006,
-    "dwellings": 0
-  },
-  "roof": {
-    "method": "lidar only",
-    "usable_area_m2": 973.8,
-    "free_area_m2": 975.0,
-    "obstacle_area_m2": 154.5,
-    "existing_panels_m2": null,
-    "confidence": "medium",
-    "lower_roof_m2": 0.0,
-    "excluded": null,
-    "roof_source": "lidar",
-    "existing_pv_checked": false,
-    "roof_state": "empty",
-    "existing_pv_note": "not checked: study assumption, the roof is treated as empty (ASSUMPTION)",
-    "edge_setback_m": 0.0,
-    "obstacle_clearance_m": 0.0
-  },
-  "photo_error": null
-}
-
-
-
-$ py -m step03_simulate_generation.shade_yield --lat 41.4059269 --lon 2.2069985 --footprint data/roof/atrium_22_3843802_9f_1_footprint.geojson --usable data/roof/atrium_22_3843802_9f_1_usable.geojson --panel cep9_540 --compare-wp 420,540 --layout neat --orient eastwest --name atrium_22_3843802_9f_1 --out data/pv/atrium_22_3843802_9f_1_blocks
-note: lidar-territorial-v3r1-full1km433584-2021-2023.laz has no building class; using its unclassified points as building
-{
-  "building": {
-    "refcat": "3843802DF3834D",
-    "address": "CL BAC DE RODA 54 N2-62 BARCELONA (BARCELONA)",
-    "query": "41.4059269,2.2069985"
-  },
-  "roof_source": "lidar",
-  "yield": {
-    "panels": 204,
-    "kwp": 110.16,
-    "tilt_deg": 10.0,
-    "azimuth_deg": 136.4,
-    "layout_kind": "ew",
-    "azimuths_deg": [
-      136.4,
-      316.4
-    ],
-    "yearly_kwh": 143506,
-    "kwh_per_kwp": 1303,
-    "mean_shade_loss": 0.051,
-    "monthly_kwh": [
-      5951,
-      7706,
-      12271,
-      15395,
-      17795,
-      18336,
-      18710,
-      17265,
-      11488,
-      6453,
-      6361,
-      5776
-    ],
-    "peak_hour_kw": 84.84,
-    "panels_left_out": 0,
-    "max_shade_loss": 0.4,
-    "panel_wp": 540,
-    "layout": "neat"
-  },
-  "usable_area_m2": 973.8
-}
-
-Layout options (choose with --panel-wp and --layout):
-  420 W  max   Fill the roof   380 panels  159.60 kWp  201,473 kWh/yr   1262 kWh/kWp
-  420 W  neat  Neat blocks     270 panels  113.40 kWp  147,388 kWh/yr   1300 kWh/kWp
-  540 W  max   Fill the roof   262 panels  141.48 kWp  181,514 kWh/yr   1283 kWh/kWp
-  540 W  neat  Neat blocks     204 panels  110.16 kWp  143,506 kWh/yr   1303 kWh/kWp
-Pictures: data/pv/atrium_22_3843802_9f_1_blocks_options.png
-
-
-
-$ py -m step02_pv_capacity.read_roof --lat 41.4054264 --lon 2.2074255 --footprint data/roof/atrium_22_3843802_12f_2_footprint.geojson --name atrium_22_3843802_12f_2 --out data/roof/atrium_22_3843802_12f_2 --panel-wp 540 --roof-state empty --no-existing-check
-note: lidar-territorial-v3r1-full1km433584-2021-2023.laz has no building class; using its unclassified points as building
-{
-  "building": {
-    "refcat": "3843802DF3834D",
-    "address": "CL BAC DE RODA 54 N2-62 BARCELONA (BARCELONA)",
-    "query": "41.4054264,2.2074255",
-    "year_built": 2006,
-    "dwellings": 0
-  },
-  "roof": {
-    "method": "lidar only",
-    "usable_area_m2": 785.5,
-    "free_area_m2": 791.5,
-    "obstacle_area_m2": 137.0,
-    "existing_panels_m2": null,
-    "confidence": "medium",
-    "lower_roof_m2": 0.0,
-    "excluded": null,
-    "roof_source": "lidar",
-    "existing_pv_checked": false,
-    "roof_state": "empty",
-    "existing_pv_note": "not checked: study assumption, the roof is treated as empty (ASSUMPTION)",
-    "edge_setback_m": 0.0,
-    "obstacle_clearance_m": 0.0
-  },
-  "photo_error": null
-}
-
-
-
-$ py -m step03_simulate_generation.shade_yield --lat 41.4054264 --lon 2.2074255 --footprint data/roof/atrium_22_3843802_12f_2_footprint.geojson --usable data/roof/atrium_22_3843802_12f_2_usable.geojson --panel cep9_540 --compare-wp 420,540 --layout neat --orient eastwest --name atrium_22_3843802_12f_2 --out data/pv/atrium_22_3843802_12f_2_blocks
-note: lidar-territorial-v3r1-full1km433584-2021-2023.laz has no building class; using its unclassified points as building
-{
-  "building": {
-    "refcat": "3843802DF3834D",
-    "address": "CL BAC DE RODA 54 N2-62 BARCELONA (BARCELONA)",
-    "query": "41.4054264,2.2074255"
-  },
-  "roof_source": "lidar",
-  "yield": {
-    "panels": 116,
-    "kwp": 62.64,
-    "tilt_deg": 10.0,
-    "azimuth_deg": 135.6,
-    "layout_kind": "ew",
-    "azimuths_deg": [
-      135.6,
-      315.6
-    ],
-    "yearly_kwh": 78327,
-    "kwh_per_kwp": 1250,
-    "mean_shade_loss": 0.087,
-    "monthly_kwh": [
-      2914,
-      3942,
-      6606,
-      8520,
-      10011,
-      10382,
-      10559,
-      9623,
-      6312,
-      3449,
-      3216,
-      2793
-    ],
-    "peak_hour_kw": 48.25,
-    "panels_left_out": 0,
-    "max_shade_loss": 0.4,
-    "panel_wp": 540,
-    "layout": "neat"
-  },
-  "usable_area_m2": 785.5
-}
-
-Layout options (choose with --panel-wp and --layout):
-  420 W  max   Fill the roof   276 panels  115.92 kWp  143,744 kWh/yr   1240 kWh/kWp
-  420 W  neat  Neat blocks     160 panels   67.20 kWp   84,333 kWh/yr   1255 kWh/kWp
-  540 W  max   Fill the roof   202 panels  109.08 kWp  136,028 kWh/yr   1247 kWh/kWp
-  540 W  neat  Neat blocks     116 panels   62.64 kWp   78,327 kWh/yr   1250 kWh/kWp
-Pictures: data/pv/atrium_22_3843802_12f_2_blocks_options.png
-
-
-
-$ py -m step02_pv_capacity.read_roof --lat 41.4056321 --lon 2.2071547 --footprint data/roof/atrium_22_3843802_5f_3_footprint.geojson --name atrium_22_3843802_5f_3 --out data/roof/atrium_22_3843802_5f_3 --panel-wp 540 --roof-state empty --no-existing-check
-note: lidar-territorial-v3r1-full1km433584-2021-2023.laz has no building class; using its unclassified points as building
-{
-  "building": {
-    "refcat": "3843802DF3834D",
-    "address": "CL BAC DE RODA 54 N2-62 BARCELONA (BARCELONA)",
-    "query": "41.4056321,2.2071547",
-    "year_built": 2006,
-    "dwellings": 0
-  },
-  "roof": {
-    "method": "lidar only",
-    "usable_area_m2": 776.5,
-    "free_area_m2": 778.2,
-    "obstacle_area_m2": 63.8,
-    "existing_panels_m2": null,
-    "confidence": "medium",
-    "lower_roof_m2": 0.0,
-    "excluded": null,
-    "roof_source": "lidar",
-    "existing_pv_checked": false,
-    "roof_state": "empty",
-    "existing_pv_note": "not checked: study assumption, the roof is treated as empty (ASSUMPTION)",
-    "edge_setback_m": 0.0,
-    "obstacle_clearance_m": 0.0
-  },
-  "photo_error": null
-}
-
-
-
-$ py -m step03_simulate_generation.shade_yield --lat 41.4056321 --lon 2.2071547 --footprint data/roof/atrium_22_3843802_5f_3_footprint.geojson --usable data/roof/atrium_22_3843802_5f_3_usable.geojson --panel cep9_540 --compare-wp 420,540 --layout neat --orient eastwest --name atrium_22_3843802_5f_3 --out data/pv/atrium_22_3843802_5f_3_blocks
-note: lidar-territorial-v3r1-full1km433584-2021-2023.laz has no building class; using its unclassified points as building
-{
-  "building": {
-    "refcat": "3843802DF3834D",
-    "address": "CL BAC DE RODA 54 N2-62 BARCELONA (BARCELONA)",
-    "query": "41.4056321,2.2071547"
-  },
-  "roof_source": "lidar",
-  "yield": {
-    "panels": 144,
-    "kwp": 77.76,
-    "tilt_deg": 10.0,
-    "azimuth_deg": 136.4,
-    "layout_kind": "ew",
-    "azimuths_deg": [
-      136.4,
-      316.4
-    ],
-    "yearly_kwh": 80147,
-    "kwh_per_kwp": 1031,
-    "mean_shade_loss": 0.247,
-    "monthly_kwh": [
-      2590,
-      3696,
-      5926,
-      8674,
-      10766,
-      11615,
-      11685,
-      10139,
-      6224,
-      3369,
-      3011,
-      2452
-    ],
-    "peak_hour_kw": 58.79,
-    "panels_left_out": 0,
-    "max_shade_loss": 0.4,
-    "panel_wp": 540,
-    "layout": "neat"
-  },
-  "usable_area_m2": 776.5
-}
-
-Layout options (choose with --panel-wp and --layout):
-  420 W  max   Fill the roof   282 panels  118.44 kWp  120,313 kWh/yr   1016 kWh/kWp
-  420 W  neat  Neat blocks     172 panels   72.24 kWp   75,738 kWh/yr   1048 kWh/kWp
-  540 W  max   Fill the roof   216 panels  116.64 kWp  119,193 kWh/yr   1022 kWh/kWp
-  540 W  neat  Neat blocks     144 panels   77.76 kWp   80,147 kWh/yr   1031 kWh/kWp
-Pictures: data/pv/atrium_22_3843802_5f_3_blocks_options.png
-
-
-
-$ py -m step02_pv_capacity.read_roof --lat 41.4059897 --lon 2.2076438 --footprint data/roof/atrium_22_3843802_7f_4_footprint.geojson --name atrium_22_3843802_7f_4 --out data/roof/atrium_22_3843802_7f_4 --panel-wp 540 --roof-state empty --no-existing-check
-note: lidar-territorial-v3r1-full1km433584-2021-2023.laz has no building class; using its unclassified points as building
-{
-  "building": {
-    "refcat": "3843802DF3834D",
-    "address": "CL BAC DE RODA 54 N2-62 BARCELONA (BARCELONA)",
-    "query": "41.4059897,2.2076438",
-    "year_built": 2006,
-    "dwellings": 0
-  },
-  "roof": {
-    "method": "lidar only",
-    "usable_area_m2": 717.5,
-    "free_area_m2": 722.8,
-    "obstacle_area_m2": 59.2,
-    "existing_panels_m2": null,
-    "confidence": "medium",
-    "lower_roof_m2": 0.0,
-    "excluded": null,
-    "roof_source": "lidar",
-    "existing_pv_checked": false,
-    "roof_state": "empty",
-    "existing_pv_note": "not checked: study assumption, the roof is treated as empty (ASSUMPTION)",
-    "edge_setback_m": 0.0,
-    "obstacle_clearance_m": 0.0
-  },
-  "photo_error": null
-}
-
-
-
-$ py -m step03_simulate_generation.shade_yield --lat 41.4059897 --lon 2.2076438 --footprint data/roof/atrium_22_3843802_7f_4_footprint.geojson --usable data/roof/atrium_22_3843802_7f_4_usable.geojson --panel cep9_540 --compare-wp 420,540 --layout neat --orient eastwest --name atrium_22_3843802_7f_4 --out data/pv/atrium_22_3843802_7f_4_blocks
-note: lidar-territorial-v3r1-full1km433584-2021-2023.laz has no building class; using its unclassified points as building
-{
-  "building": {
-    "refcat": "3843802DF3834D",
-    "address": "CL BAC DE RODA 54 N2-62 BARCELONA (BARCELONA)",
-    "query": "41.4059897,2.2076438"
-  },
-  "roof_source": "lidar",
-  "yield": {
-    "panels": 130,
-    "kwp": 70.2,
-    "tilt_deg": 10.0,
-    "azimuth_deg": 136.4,
-    "layout_kind": "ew",
-    "azimuths_deg": [
-      136.4,
-      316.4
-    ],
-    "yearly_kwh": 91453,
-    "kwh_per_kwp": 1303,
-    "mean_shade_loss": 0.05,
-    "monthly_kwh": [
-      3551,
-      4932,
-      7892,
-      9890,
-      11435,
-      11850,
-      12088,
-      11068,
-      7400,
-      4152,
-      3971,
-      3225
-    ],
-    "peak_hour_kw": 54.23,
-    "panels_left_out": 0,
-    "max_shade_loss": 0.4,
-    "panel_wp": 540,
-    "layout": "neat"
-  },
-  "usable_area_m2": 717.5
-}
-
-Layout options (choose with --panel-wp and --layout):
-  420 W  max   Fill the roof   258 panels  108.36 kWp  138,098 kWh/yr   1274 kWh/kWp
-  420 W  neat  Neat blocks     170 panels   71.40 kWp   93,324 kWh/yr   1307 kWh/kWp
-  540 W  max   Fill the roof   198 panels  106.92 kWp  136,449 kWh/yr   1276 kWh/kWp
-  540 W  neat  Neat blocks     130 panels   70.20 kWp   91,453 kWh/yr   1303 kWh/kWp
-Pictures: data/pv/atrium_22_3843802_7f_4_blocks_options.png
-
-
-
-$ py -m step03_simulate_generation.combine_roofs --roof 3843802_9f_1=data/pv/atrium_22_3843802_9f_1_blocks_yield.json --roof 3843802_12f_2=data/pv/atrium_22_3843802_12f_2_blocks_yield.json --roof 3843802_5f_3=data/pv/atrium_22_3843802_5f_3_blocks_yield.json --roof 3843802_7f_4=data/pv/atrium_22_3843802_7f_4_blocks_yield.json --out data/pv/atrium_22_blocks
-594 panels, 320.76 kWp, 393,433 kWh a year on 4 roofs
-
-
-
-$ py -m step05_forecast_demand.office_demand
-9 building-scenarios, 78840 rows -> ..\Datasets\synthetic\offices_pseudo_demand_bcn_2025\offices_hourly_demand_scenarios.csv
-scenario           low       base       high
-building_id                                 
-ATRIUM_22    2454451.0  3013693.0  3572935.0
-P180          738729.0   907047.0  1075365.0
-SA65          483638.0   593834.0   704030.0
-
-
-
-$ py -m step04_read_host_demand.research_solar_replay --solar data/pv/atrium_22_blocks_hourly_540_neat.csv --dataset ../Datasets/synthetic/offices_pseudo_demand_bcn_2025/offices_hourly_demand_scenarios.csv --building-id ATRIUM_22 --dest data/research/atrium_22_2025_replay --case "ATRIUM 22@ Business Park screening office; synthetic demand, hypothetical panels"
-Research-only replay: 8760 hours, 393,433.3 kWh -> data\research\atrium_22_2025_replay\hypothetical_solar_2025_replay.csv
-
-
-
-$ py -m step04_read_host_demand.host_table --solar data/research/atrium_22_2025_replay/hypothetical_solar_2025_replay.csv --host-kind office --building-id ATRIUM_22 --dataset ../Datasets/synthetic/offices_pseudo_demand_bcn_2025/offices_hourly_demand_scenarios.csv --dataset-id ATRIUM_22 --dataset-scenario low --allow-ineligible-demand --out data/host/atrium_22_low
-{
-  "building_id": "ATRIUM_22",
-  "solar_file": "data/research/atrium_22_2025_replay/hypothetical_solar_2025_replay.csv",
-  "demand_source": "dataset:SYNTHETIC_GOIENER_BCN2025_FIT:low",
-  "dataset_file": "../Datasets/synthetic/offices_pseudo_demand_bcn_2025/offices_hourly_demand_scenarios.csv",
-  "metered_file": null,
-  "roof_source": "lidar",
-  "generation_kwh": 393433,
-  "host_demand_kwh": 2454452,
-  "self_consumed_kwh": 391983,
-  "self_consumption_ratio": 0.996,
-  "surplus_kwh": 1451,
-  "surplus_share": 0.004,
-  "hours_with_surplus": 50,
-  "surplus_weekday_kwh": 249,
-  "surplus_weekend_kwh": 1202,
-  "surplus_by_month_kwh": {
-    "Jan": 0,
-    "Feb": 0,
-    "Mar": 0,
-    "Apr": 722,
-    "May": 586,
-    "Jun": 77,
-    "Jul": 56,
-    "Aug": 10,
-    "Sep": 0,
-    "Oct": 0,
-    "Nov": 0,
-    "Dec": 0
-  }
-}
--> data/host/atrium_22_low
-
-
-
-$ py -m step04_read_host_demand.host_table --solar data/research/atrium_22_2025_replay/hypothetical_solar_2025_replay.csv --host-kind office --building-id ATRIUM_22 --dataset ../Datasets/synthetic/offices_pseudo_demand_bcn_2025/offices_hourly_demand_scenarios.csv --dataset-id ATRIUM_22 --dataset-scenario base --allow-ineligible-demand --out data/host/atrium_22_base
-{
-  "building_id": "ATRIUM_22",
-  "solar_file": "data/research/atrium_22_2025_replay/hypothetical_solar_2025_replay.csv",
-  "demand_source": "dataset:SYNTHETIC_GOIENER_BCN2025_FIT:base",
-  "dataset_file": "../Datasets/synthetic/offices_pseudo_demand_bcn_2025/offices_hourly_demand_scenarios.csv",
-  "metered_file": null,
-  "roof_source": "lidar",
-  "generation_kwh": 393433,
-  "host_demand_kwh": 3013694,
-  "self_consumed_kwh": 393112,
-  "self_consumption_ratio": 0.999,
-  "surplus_kwh": 321,
-  "surplus_share": 0.001,
-  "hours_with_surplus": 18,
-  "surplus_weekday_kwh": 95,
-  "surplus_weekend_kwh": 227,
-  "surplus_by_month_kwh": {
-    "Jan": 0,
-    "Feb": 0,
-    "Mar": 0,
-    "Apr": 187,
-    "May": 134,
-    "Jun": 0,
-    "Jul": 0,
-    "Aug": 0,
-    "Sep": 0,
-    "Oct": 0,
-    "Nov": 0,
-    "Dec": 0
-  }
-}
--> data/host/atrium_22_base
-
-
-
-$ py -m step04_read_host_demand.host_table --solar data/research/atrium_22_2025_replay/hypothetical_solar_2025_replay.csv --host-kind office --building-id ATRIUM_22 --dataset ../Datasets/synthetic/offices_pseudo_demand_bcn_2025/offices_hourly_demand_scenarios.csv --dataset-id ATRIUM_22 --dataset-scenario high --allow-ineligible-demand --out data/host/atrium_22_high
-{
-  "building_id": "ATRIUM_22",
-  "solar_file": "data/research/atrium_22_2025_replay/hypothetical_solar_2025_replay.csv",
-  "demand_source": "dataset:SYNTHETIC_GOIENER_BCN2025_FIT:high",
-  "dataset_file": "../Datasets/synthetic/offices_pseudo_demand_bcn_2025/offices_hourly_demand_scenarios.csv",
-  "metered_file": null,
-  "roof_source": "lidar",
-  "generation_kwh": 393433,
-  "host_demand_kwh": 3572936,
-  "self_consumed_kwh": 393405,
-  "self_consumption_ratio": 1.0,
-  "surplus_kwh": 28,
-  "surplus_share": 0.0,
-  "hours_with_surplus": 1,
-  "surplus_weekday_kwh": 28,
-  "surplus_weekend_kwh": 0,
-  "surplus_by_month_kwh": {
-    "Jan": 0,
-    "Feb": 0,
-    "Mar": 0,
-    "Apr": 28,
-    "May": 0,
-    "Jun": 0,
-    "Jul": 0,
-    "Aug": 0,
-    "Sep": 0,
-    "Oct": 0,
-    "Nov": 0,
-    "Dec": 0
-  }
-}
--> data/host/atrium_22_high
-
-
-
-$ py -m step06_prices_and_battery.replay_prices --host-dir data/host/atrium_22_base --out data/prices/atrium_22_2025
-8760 hours from 2024-12-31T23:30 UTC, ree_rebuild_whole_week_shift:
-      2023: PVPC mean 0.146 EUR/kWh, spot mean 0.087
-      2024: PVPC mean 0.128 EUR/kWh, spot mean 0.063
-      2025: PVPC mean 0.136 EUR/kWh, spot mean 0.065
-   typical: PVPC mean 0.137 EUR/kWh, spot mean 0.072
--> data/prices/atrium_22_2025
-
-
-
-$ py -m step07_share_energy.candidates --host-dir data/host/atrium_22_low --lat 41.4054328 --lon 2.2074415 --host-refcat 3843802DF3834D --catastro-cache data/neighbours/catastro_cache.json --dataset ../Datasets/synthetic/offices_pseudo_demand_bcn_2025/offices_hourly_demand_scenarios.csv --dataset-scenario low --allow-ineligible-demand --out data/neighbours/atrium_22_low
-skip 3843804DF3834D: No building with a footprint found on plot 3843804DF3834D
+$ py -m step07_share_energy.candidates --host-dir data/host/atrium_22_low --lat 41.4054328 --lon 2.2074415 --host-refcat 3843802DF3834D --host-footprint data/neighbours/atrium_22_host_outline.geojson --catastro-cache data/neighbours/catastro_cache.json --dataset ../Datasets/synthetic/offices_pseudo_demand_bcn_2025/offices_hourly_demand_scenarios.csv --dataset-scenario low --allow-ineligible-demand --out data/neighbours/atrium_22_low
+skip 3841803DF3834B: No building with a footprint found on plot 3841803DF3834B
+skip 3744821DF3834D: No building with a footprint found on plot 3744821DF3834D
 skip 3843806DF3834D: No building with a footprint found on plot 3843806DF3834D
-9 candidates, 5 shortlisted -> data/neighbours/atrium_22_low
-  3742823DF3834B: home, 71 m, could take 532 kWh of surplus a year
-  3942801DF3834B: home, 79 m, could take 1,159 kWh of surplus a year
-  3742810DF3834B: home, 79 m, could take 296 kWh of surplus a year
-  3742228DF3834B: home, 81 m, could take 268 kWh of surplus a year
-  3742813DF3834B: home, 90 m, could take 127 kWh of surplus a year
-
-
-
-$ py -m step07_share_energy.candidates --host-dir data/host/atrium_22_base --lat 41.4054328 --lon 2.2074415 --host-refcat 3843802DF3834D --catastro-cache data/neighbours/catastro_cache.json --dataset ../Datasets/synthetic/offices_pseudo_demand_bcn_2025/offices_hourly_demand_scenarios.csv --dataset-scenario base --allow-ineligible-demand --out data/neighbours/atrium_22_base
+skip 3942802DF3834B: No building with a footprint found on plot 3942802DF3834B
 skip 3843804DF3834D: No building with a footprint found on plot 3843804DF3834D
+skip 3944823DF3834D: No building with a footprint found on plot 3944823DF3834D
+55 candidates, 5 shortlisted -> data/neighbours/atrium_22_low
+  3944819DF3834D: office, 20 m, could take 1,446 kWh of surplus a year
+  3742211DF3834B: shop, 25 m, could take 46 kWh of surplus a year
+  3742210DF3834B: shop, 26 m, could take 71 kWh of surplus a year
+  3742823DF3834B: home, 30 m, could take 532 kWh of surplus a year
+  3742810DF3834B: home, 30 m, could take 296 kWh of surplus a year
+
+
+
+$ py -m step07_share_energy.candidates --host-dir data/host/atrium_22_base --lat 41.4054328 --lon 2.2074415 --host-refcat 3843802DF3834D --host-footprint data/neighbours/atrium_22_host_outline.geojson --catastro-cache data/neighbours/catastro_cache.json --dataset ../Datasets/synthetic/offices_pseudo_demand_bcn_2025/offices_hourly_demand_scenarios.csv --dataset-scenario base --allow-ineligible-demand --out data/neighbours/atrium_22_base
+skip 3841803DF3834B: No building with a footprint found on plot 3841803DF3834B
+skip 3744821DF3834D: No building with a footprint found on plot 3744821DF3834D
 skip 3843806DF3834D: No building with a footprint found on plot 3843806DF3834D
-9 candidates, 5 shortlisted -> data/neighbours/atrium_22_base
-  3742823DF3834B: home, 71 m, could take 190 kWh of surplus a year
-  3942801DF3834B: home, 79 m, could take 300 kWh of surplus a year
-  3742810DF3834B: home, 79 m, could take 111 kWh of surplus a year
-  3742228DF3834B: home, 81 m, could take 99 kWh of surplus a year
-  3742813DF3834B: home, 90 m, could take 46 kWh of surplus a year
-
-
-
-$ py -m step07_share_energy.candidates --host-dir data/host/atrium_22_high --lat 41.4054328 --lon 2.2074415 --host-refcat 3843802DF3834D --catastro-cache data/neighbours/catastro_cache.json --dataset ../Datasets/synthetic/offices_pseudo_demand_bcn_2025/offices_hourly_demand_scenarios.csv --dataset-scenario high --allow-ineligible-demand --out data/neighbours/atrium_22_high
+skip 3942802DF3834B: No building with a footprint found on plot 3942802DF3834B
 skip 3843804DF3834D: No building with a footprint found on plot 3843804DF3834D
+skip 3944823DF3834D: No building with a footprint found on plot 3944823DF3834D
+55 candidates, 5 shortlisted -> data/neighbours/atrium_22_base
+  3944819DF3834D: office, 20 m, could take 321 kWh of surplus a year
+  3742211DF3834B: shop, 25 m, could take 17 kWh of surplus a year
+  3742210DF3834B: shop, 26 m, could take 27 kWh of surplus a year
+  3742823DF3834B: home, 30 m, could take 190 kWh of surplus a year
+  3742810DF3834B: home, 30 m, could take 111 kWh of surplus a year
+
+
+
+$ py -m step07_share_energy.candidates --host-dir data/host/atrium_22_high --lat 41.4054328 --lon 2.2074415 --host-refcat 3843802DF3834D --host-footprint data/neighbours/atrium_22_host_outline.geojson --catastro-cache data/neighbours/catastro_cache.json --dataset ../Datasets/synthetic/offices_pseudo_demand_bcn_2025/offices_hourly_demand_scenarios.csv --dataset-scenario high --allow-ineligible-demand --out data/neighbours/atrium_22_high
+skip 3841803DF3834B: No building with a footprint found on plot 3841803DF3834B
+skip 3744821DF3834D: No building with a footprint found on plot 3744821DF3834D
 skip 3843806DF3834D: No building with a footprint found on plot 3843806DF3834D
-9 candidates, 5 shortlisted -> data/neighbours/atrium_22_high
-  3742823DF3834B: home, 71 m, could take 12 kWh of surplus a year
-  3942801DF3834B: home, 79 m, could take 28 kWh of surplus a year
-  3742810DF3834B: home, 79 m, could take 6 kWh of surplus a year
-  3742228DF3834B: home, 81 m, could take 6 kWh of surplus a year
-  3742813DF3834B: home, 90 m, could take 2 kWh of surplus a year
-
-
-
-$ py -m step06_prices_and_battery.battery_size --host-dir data/host/atrium_22_low --prices-dir data/prices/atrium_22_2025 --compare-types --out data/battery/atrium_22_low
-Screen: 1,451 kWh surplus a year; at most 1,451 kWh could be moved to the host's own later use (21 days with more than 1 kWh).
-  type             kWh  used  wasted kWh  cycles/yr  gain EUR/yr  cost EUR/yr  net EUR/yr  payback  break-even EUR/kWh
-  lfp                0  100%       1,451        0.0            0            0           0        -  -
-  lfp                5  100%       1,380       22.0           12          270        -258        -  26
-  lfp               10  100%       1,312       21.7           24          541        -517        -  26
-  lfp               20  100%       1,187       20.5           46        1,082      -1,036        -  25
-  lfp               30  100%       1,078       19.3           66        1,622      -1,556        -  24
-  lfp               50  100%         893       17.1           99        2,704      -2,605        -  22
-  lfp               75  100%         695       15.4          135        4,056      -3,921        -  20
-  lfp              100  100%         535       14.1          163        5,408      -5,245        -  18
-  lfp              150  100%         303       11.0          205        8,112      -7,908        -  15
-  lfp              200  100%         218        7.7          226       10,817     -10,591        -  12
-  nmc                0  100%       1,451        0.0            0            0           0        -  -
-  nmc                5  100%       1,380       22.0           12          340        -328        -  24
-  nmc               10  100%       1,312       21.7           24          679        -655        -  24
-  nmc               20  100%       1,187       20.5           46        1,359      -1,313        -  23
-  nmc               30  100%       1,078       19.3           66        2,038      -1,972        -  22
-  nmc               50  100%         893       17.1           99        3,397      -3,298        -  19
-  nmc               75  100%         695       15.4          135        5,096      -4,961        -  18
-  nmc              100  100%         535       14.1          163        6,794      -6,631        -  16
-  nmc              150  100%         303       11.0          205       10,192      -9,987        -  13
-  nmc              200  100%         218        7.7          226       13,589     -13,363        -  11
-lfp: no size pays for itself for the host alone (check again with guests in step 07)
-nmc: no size pays for itself for the host alone (check again with guests in step 07)
--> data\battery\atrium_22_low
-
-
-
-$ py -m step06_prices_and_battery.battery_size --host-dir data/host/atrium_22_base --prices-dir data/prices/atrium_22_2025 --compare-types --out data/battery/atrium_22_base
-Screen: 321 kWh surplus a year; at most 321 kWh could be moved to the host's own later use (10 days with more than 1 kWh).
-  type             kWh  used  wasted kWh  cycles/yr  gain EUR/yr  cost EUR/yr  net EUR/yr  payback  break-even EUR/kWh
-  lfp                0  100%         321        0.0            0            0           0        -  -
-  lfp                5  100%         291        9.3            6          270        -264        -  13
-  lfp               10  100%         260        9.3           11          541        -530        -  12
-  lfp               20  100%         200        9.2           22        1,082      -1,060        -  12
-  lfp               30  100%         149        7.9           30        1,622      -1,592        -  11
-  lfp               50  100%          88        5.8           43        2,704      -2,661        -  9
-  lfp               75  100%          66        4.3           48        4,056      -4,008        -  7
-  lfp              100  100%          56        3.3           51        5,408      -5,357        -  6
-  lfp              150  100%          48        2.3           52        8,112      -8,060        -  4
-  lfp              200  100%          48        1.7           52       10,817     -10,765        -  3
-  nmc                0  100%         321        0.0            0            0           0        -  -
-  nmc                5  100%         291        9.3            6          340        -334        -  12
-  nmc               10  100%         260        9.3           11          679        -668        -  11
-  nmc               20  100%         200        9.2           22        1,359      -1,337        -  11
-  nmc               30  100%         149        7.9           30        2,038      -2,008        -  10
-  nmc               50  100%          88        5.8           43        3,397      -3,354        -  8
-  nmc               75  100%          66        4.3           48        5,096      -5,048        -  6
-  nmc              100  100%          56        3.3           51        6,794      -6,743        -  5
-  nmc              150  100%          48        2.3           52       10,192     -10,140        -  3
-  nmc              200  100%          48        1.7           52       13,589     -13,537        -  3
-lfp: no size pays for itself for the host alone (check again with guests in step 07)
-nmc: no size pays for itself for the host alone (check again with guests in step 07)
--> data\battery\atrium_22_base
-
-
-
-$ py -m step06_prices_and_battery.battery_size --host-dir data/host/atrium_22_high --prices-dir data/prices/atrium_22_2025 --compare-types --out data/battery/atrium_22_high
-Screen: 28 kWh surplus a year; at most 28 kWh could be moved to the host's own later use (1 days with more than 1 kWh).
-  type             kWh  used  wasted kWh  cycles/yr  gain EUR/yr  cost EUR/yr  net EUR/yr  payback  break-even EUR/kWh
-  lfp                0  100%          28        0.0            0            0           0        -  -
-  lfp                5  100%          26        0.5           -1          270        -271        -  -2
-  lfp               10  100%          24        0.5            0          541        -541        -  -
-  lfp               20  100%          20        0.5            1        1,082      -1,081        -  1
-  lfp               30  100%          16        0.5            2        1,622      -1,620        -  1
-  lfp               50  100%           7        0.5            3        2,704      -2,701        -  1
-  lfp               75  100%           4        0.4            4        4,056      -4,052        -  1
-  lfp              100  100%           4        0.3            4        5,408      -5,404        -  -
-  lfp              150  100%           4        0.2            4        8,112      -8,108        -  -
-  lfp              200  100%           4        0.2            4       10,817     -10,813        -  -
-  nmc                0  100%          28        0.0            0            0           0        -  -
-  nmc                5  100%          26        0.5           -1          340        -341        -  -2
-  nmc               10  100%          24        0.5            0          679        -679        -  -
-  nmc               20  100%          20        0.5            1        1,359      -1,358        -  -
-  nmc               30  100%          16        0.5            2        2,038      -2,036        -  1
-  nmc               50  100%           7        0.5            3        3,397      -3,394        -  1
-  nmc               75  100%           4        0.4            4        5,096      -5,092        -  1
-  nmc              100  100%           4        0.3            4        6,794      -6,790        -  -
-  nmc              150  100%           4        0.2            4       10,192     -10,188        -  -
-  nmc              200  100%           4        0.2            4       13,589     -13,585        -  -
-lfp: no size pays for itself for the host alone (check again with guests in step 07)
-nmc: no size pays for itself for the host alone (check again with guests in step 07)
--> data\battery\atrium_22_high
+skip 3942802DF3834B: No building with a footprint found on plot 3942802DF3834B
+skip 3843804DF3834D: No building with a footprint found on plot 3843804DF3834D
+skip 3944823DF3834D: No building with a footprint found on plot 3944823DF3834D
+55 candidates, 5 shortlisted -> data/neighbours/atrium_22_high
+  3944819DF3834D: office, 20 m, could take 28 kWh of surplus a year
+  3742211DF3834B: shop, 25 m, could take 2 kWh of surplus a year
+  3742210DF3834B: shop, 26 m, could take 2 kWh of surplus a year
+  3742823DF3834B: home, 30 m, could take 12 kWh of surplus a year
+  3742228DF3834B: home, 30 m, could take 6 kWh of surplus a year
 
 
 
 $ py -m step07_share_energy.fixed_shares --host-dir data/host/atrium_22_base --neighbours-dir data/neighbours/atrium_22_base --prices-dir data/prices/atrium_22_2025 --rule host_first --out data/sharing/atrium_22_base_fixed
-Shares: host 0.9992, 3742823DF3834B 0.0002, 3942801DF3834B 0.0005, 3742810DF3834B 0.0001, 3742228DF3834B 0.0001, 3742813DF3834B 0.0000
-Fixed shares (assumed_fixed_coefficients): 100% of the solar used; host excess 318 kWh, guests' excess 12 kWh
-  owner, typical-year prices: own use EUR 45,886, guest sales EUR 32
+Shares: host 0.9992, 3944819DF3834D 0.0006, 3742211DF3834B 0.0000, 3742210DF3834B 0.0000, 3742823DF3834B 0.0001, 3742810DF3834B 0.0000
+Fixed shares (assumed_fixed_coefficients): 100% of the solar used; host excess 318 kWh, guests' excess 2 kWh
+  owner, typical-year prices: own use EUR 45,886, guest sales EUR 33
 -> data\sharing\atrium_22_base_fixed
 
 
 
-$ py -m step07_share_energy.fixed_shares --host-dir data/host/atrium_22_low --neighbours-dir data/neighbours/atrium_22_low --prices-dir data/prices/atrium_22_2025 --shares-from data/sharing/atrium_22_base_fixed/fixed_share_summary.json --out data/sharing/atrium_22_low_fixed
-Shares: host 0.9992, 3742823DF3834B 0.0002, 3942801DF3834B 0.0005, 3742810DF3834B 0.0001, 3742228DF3834B 0.0001, 3742813DF3834B 0.0000
-Fixed shares (assumed_fixed_coefficients): 100% of the solar used; host excess 1,442 kWh, guests' excess 12 kWh
-  owner, typical-year prices: own use EUR 45,816, guest sales EUR 32
+$ py -m step07_share_energy.fixed_shares --host-dir data/host/atrium_22_low --neighbours-dir data/neighbours/atrium_22_base --prices-dir data/prices/atrium_22_2025 --shares-from data/sharing/atrium_22_base_fixed/fixed_share_summary.json --out data/sharing/atrium_22_low_fixed
+Shares: host 0.9992, 3944819DF3834D 0.0006, 3742211DF3834B 0.0000, 3742210DF3834B 0.0000, 3742823DF3834B 0.0001, 3742810DF3834B 0.0000
+Fixed shares (assumed_fixed_coefficients): 100% of the solar used; host excess 1,442 kWh, guests' excess 2 kWh
+  owner, typical-year prices: own use EUR 45,816, guest sales EUR 33
 -> data\sharing\atrium_22_low_fixed
 
 
 
-$ py -m step07_share_energy.fixed_shares --host-dir data/host/atrium_22_high --neighbours-dir data/neighbours/atrium_22_high --prices-dir data/prices/atrium_22_2025 --shares-from data/sharing/atrium_22_base_fixed/fixed_share_summary.json --out data/sharing/atrium_22_high_fixed
-Shares: host 0.9992, 3742823DF3834B 0.0002, 3942801DF3834B 0.0005, 3742810DF3834B 0.0001, 3742228DF3834B 0.0001, 3742813DF3834B 0.0000
-Fixed shares (assumed_fixed_coefficients): 100% of the solar used; host excess 28 kWh, guests' excess 12 kWh
-  owner, typical-year prices: own use EUR 45,906, guest sales EUR 32
+$ py -m step07_share_energy.fixed_shares --host-dir data/host/atrium_22_high --neighbours-dir data/neighbours/atrium_22_base --prices-dir data/prices/atrium_22_2025 --shares-from data/sharing/atrium_22_base_fixed/fixed_share_summary.json --out data/sharing/atrium_22_high_fixed
+Shares: host 0.9992, 3944819DF3834D 0.0006, 3742211DF3834B 0.0000, 3742210DF3834B 0.0000, 3742823DF3834B 0.0001, 3742810DF3834B 0.0000
+Fixed shares (assumed_fixed_coefficients): 100% of the solar used; host excess 28 kWh, guests' excess 2 kWh
+  owner, typical-year prices: own use EUR 45,906, guest sales EUR 33
 -> data\sharing\atrium_22_high_fixed
 
 
@@ -627,8 +74,8 @@ Fixed shares (assumed_fixed_coefficients): 100% of the solar used; host excess 2
 $ py -m step07_share_energy.battery_agent --host-dir data/host/atrium_22_low --neighbours-dir data/neighbours/atrium_22_low --prices-dir data/prices/atrium_22_2025 --out data/sharing/atrium_22_low
 Re-checking the battery size with 5 guests ...
 Battery: 0 kWh lfp. Typical-year prices:
-  without battery: 100% of solar used, 32 kWh wasted, owner 45,936 EUR/yr, guests save 9 EUR/yr
-  with battery   : 100% of solar used, 32 kWh wasted, owner 45,936 EUR/yr, guests save 9 EUR/yr
+  without battery: 100% of solar used, 0 kWh wasted, owner 45,939 EUR/yr, guests save 9 EUR/yr
+  with battery   : 100% of solar used, 0 kWh wasted, owner 45,939 EUR/yr, guests save 9 EUR/yr
   battery gain per price year: typical +0 EUR, 2023 +0 EUR, 2024 +0 EUR, 2025 +0 EUR
   with a 10 kWh battery, a perfect price forecast would add at most 0 EUR in 2025 over the typical-year forecast
 -> data\sharing\atrium_22_low
@@ -638,8 +85,8 @@ Battery: 0 kWh lfp. Typical-year prices:
 $ py -m step07_share_energy.battery_agent --host-dir data/host/atrium_22_base --neighbours-dir data/neighbours/atrium_22_base --prices-dir data/prices/atrium_22_2025 --out data/sharing/atrium_22_base
 Re-checking the battery size with 5 guests ...
 Battery: 0 kWh lfp. Typical-year prices:
-  without battery: 100% of solar used, 0 kWh wasted, owner 45,945 EUR/yr, guests save 2 EUR/yr
-  with battery   : 100% of solar used, 0 kWh wasted, owner 45,945 EUR/yr, guests save 2 EUR/yr
+  without battery: 100% of solar used, 0 kWh wasted, owner 45,945 EUR/yr, guests save 1 EUR/yr
+  with battery   : 100% of solar used, 0 kWh wasted, owner 45,945 EUR/yr, guests save 1 EUR/yr
   battery gain per price year: typical +0 EUR, 2023 +0 EUR, 2024 +0 EUR, 2025 +0 EUR
   with a 10 kWh battery, a perfect price forecast would add at most 0 EUR in 2025 over the typical-year forecast
 -> data\sharing\atrium_22_base
@@ -657,41 +104,41 @@ Battery: 0 kWh lfp. Typical-year prices:
 
 
 
-$ py -m step08_compare_investment.roi --host-dir data/host/atrium_22_low --battery-dir data/battery/atrium_22_low --match-dir data/neighbours/atrium_22_low --prices-dir data/prices/atrium_22_2025 --kwp 320.76 --sharing-dir data/sharing/atrium_22_low_fixed --connection legal --out data/roi/atrium_22_low_legal
-Connection: legal, 320.76 kWp, prices: typical year, cable 520 m
+$ py -m step08_compare_investment.roi --host-dir data/host/atrium_22_low --battery-dir data/battery/atrium_22_low --prices-dir data/prices/atrium_22_2025 --kwp 320.76 --match-dir data/neighbours/atrium_22_base --sharing-dir data/sharing/atrium_22_low_fixed --connection legal --out data/roi/atrium_22_low_legal
+Connection: legal, 320.76 kWp, prices: typical year, cable 170 m
   option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
   A        340,326    45,853        0       11         0    191,493   173%      8.3       12  
-  B        340,826    45,816       32       11         0     94,032   122%     10.0       17  
+  B        340,826    45,816       33       11         0    152,186   152%      8.9       14  
   C        343,276    45,866        0       12         0    186,268   169%      8.4       12  5 kWh
   EUR; own use, guests, grid and lost cap are year 1. *ROI over the life, NOT discounted.
   Recommended: sell the surplus to the grid. Payback 8.3 years, NPV EUR 191,493, ROI 173% over 25 years. A battery pays only below EUR 20/kWh installed.
-  Moves the answer most: legal_manager_eur_per_member_yr (margin swings EUR 4,659), battery_installed_eur_per_kwh (margin swings EUR 2,384), discount_rate (margin swings EUR 1,374)
+  Moves the answer most: legal_manager_eur_per_member_yr (margin swings EUR 4,675), battery_installed_eur_per_kwh (margin swings EUR 2,384), discount_rate (margin swings EUR 1,374)
   NOTE: Prices are PVPC for every building; supplies over 15 kW really pay the 3.0TD tariff (step 06).
 -> data/roi/atrium_22_low_legal
 
 
 
-$ py -m step08_compare_investment.roi --host-dir data/host/atrium_22_low --battery-dir data/battery/atrium_22_low --match-dir data/neighbours/atrium_22_low --prices-dir data/prices/atrium_22_2025 --kwp 320.76 --sharing-dir data/sharing/atrium_22_low_fixed --connection legal --manager-fee-eur-per-member 0 --out data/roi/atrium_22_low_legal_fee0
-Connection: legal, 320.76 kWp, prices: typical year, cable 520 m
+$ py -m step08_compare_investment.roi --host-dir data/host/atrium_22_low --battery-dir data/battery/atrium_22_low --prices-dir data/prices/atrium_22_2025 --kwp 320.76 --match-dir data/neighbours/atrium_22_base --sharing-dir data/sharing/atrium_22_low_fixed --connection legal --manager-fee-eur-per-member 0 --out data/roi/atrium_22_low_legal_fee0
+Connection: legal, 320.76 kWp, prices: typical year, cable 170 m
   option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
   A        340,326    45,853        0       11         0    191,493   173%      8.3       12  
-  B        340,826    45,816       32       11         0    190,928   172%      8.3       12  
+  B        340,826    45,816       33       11         0    190,944   172%      8.3       12  
   C        343,276    45,866        0       12         0    186,268   169%      8.4       12  5 kWh
   EUR; own use, guests, grid and lost cap are year 1. *ROI over the life, NOT discounted.
   Recommended: sell the surplus to the grid. Payback 8.3 years, NPV EUR 191,493, ROI 173% over 25 years. A battery pays only below EUR 20/kWh installed.
-  Moves the answer most: legal_manager_eur_per_member_yr (margin swings EUR 4,659), discount_rate (margin swings EUR 30), price_escalation_per_yr (margin swings EUR 24)
+  Moves the answer most: legal_manager_eur_per_member_yr (margin swings EUR 4,675), discount_rate (margin swings EUR 23), price_escalation_per_yr (margin swings EUR 18)
   NOTE: Prices are PVPC for every building; supplies over 15 kW really pay the 3.0TD tariff (step 06).
 -> data/roi/atrium_22_low_legal_fee0
 
 
 
-$ py -m step08_compare_investment.roi --host-dir data/host/atrium_22_low --battery-dir data/battery/atrium_22_low --match-dir data/neighbours/atrium_22_low --prices-dir data/prices/atrium_22_2025 --kwp 320.76 --sharing-dir data/sharing/atrium_22_low --connection wired --out data/roi/atrium_22_low_wired
-Connection: wired, 320.76 kWp, prices: typical year, cable 520 m
+$ py -m step08_compare_investment.roi --host-dir data/host/atrium_22_low --battery-dir data/battery/atrium_22_low --prices-dir data/prices/atrium_22_2025 --kwp 320.76 --match-dir data/neighbours/atrium_22_low --sharing-dir data/sharing/atrium_22_low --connection wired --out data/roi/atrium_22_low_wired
+Connection: wired, 320.76 kWp, prices: typical year, cable 170 m
   option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
   A        340,326    45,853        0       11         0    191,493   173%      8.3       12  
-  B        438,546    45,853       82        0         0     94,237   112%     10.7       18  
+  B        377,537    45,853       86        0         0    155,293   146%      9.2       15  
   C        343,276    45,866        0       12         0    186,268   169%      8.4       12  5 kWh
-  B+C      444,446    45,855       82        0         0     83,446   107%     10.8       19  10 kWh
+  B+C      383,437    45,853       86        0         0    144,476   140%      9.4       15  10 kWh
   EUR; own use, guests, grid and lost cap are year 1. *ROI over the life, NOT discounted.
   Recommended: sell the surplus to the grid. Payback 8.3 years, NPV EUR 191,493, ROI 173% over 25 years. A battery pays only below EUR 20/kWh installed. Wires never beat selling to the grid.
   Moves the answer most: battery_installed_eur_per_kwh (margin swings EUR 2,384), discount_rate (margin swings EUR 1,374), price_escalation_per_yr (margin swings EUR 69)
@@ -700,41 +147,41 @@ Connection: wired, 320.76 kWp, prices: typical year, cable 520 m
 
 
 
-$ py -m step08_compare_investment.roi --host-dir data/host/atrium_22_base --battery-dir data/battery/atrium_22_base --match-dir data/neighbours/atrium_22_base --prices-dir data/prices/atrium_22_2025 --kwp 320.76 --sharing-dir data/sharing/atrium_22_base_fixed --connection legal --out data/roi/atrium_22_base_legal
-Connection: legal, 320.76 kWp, prices: typical year, cable 520 m
+$ py -m step08_compare_investment.roi --host-dir data/host/atrium_22_base --battery-dir data/battery/atrium_22_base --prices-dir data/prices/atrium_22_2025 --kwp 320.76 --match-dir data/neighbours/atrium_22_base --sharing-dir data/sharing/atrium_22_base_fixed --connection legal --out data/roi/atrium_22_base_legal
+Connection: legal, 320.76 kWp, prices: typical year, cable 170 m
   option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
   A        340,326    45,923        0        2         0    192,324   173%      8.3       12  
-  B        340,826    45,886       32        2         0     94,860   122%     10.0       17  
+  B        340,826    45,886       33        2         0    153,014   153%      8.9       14  
   C        343,276    45,929        0        3         0    186,994   169%      8.4       12  5 kWh
   EUR; own use, guests, grid and lost cap are year 1. *ROI over the life, NOT discounted.
   Recommended: sell the surplus to the grid. Payback 8.3 years, NPV EUR 192,324, ROI 173% over 25 years. A battery pays only below EUR 9/kWh installed.
-  Moves the answer most: legal_manager_eur_per_member_yr (margin swings EUR 4,762), battery_installed_eur_per_kwh (margin swings EUR 2,383), discount_rate (margin swings EUR 1,424)
+  Moves the answer most: legal_manager_eur_per_member_yr (margin swings EUR 4,778), battery_installed_eur_per_kwh (margin swings EUR 2,383), discount_rate (margin swings EUR 1,424)
   NOTE: Prices are PVPC for every building; supplies over 15 kW really pay the 3.0TD tariff (step 06).
 -> data/roi/atrium_22_base_legal
 
 
 
-$ py -m step08_compare_investment.roi --host-dir data/host/atrium_22_base --battery-dir data/battery/atrium_22_base --match-dir data/neighbours/atrium_22_base --prices-dir data/prices/atrium_22_2025 --kwp 320.76 --sharing-dir data/sharing/atrium_22_base_fixed --connection legal --manager-fee-eur-per-member 0 --out data/roi/atrium_22_base_legal_fee0
-Connection: legal, 320.76 kWp, prices: typical year, cable 520 m
+$ py -m step08_compare_investment.roi --host-dir data/host/atrium_22_base --battery-dir data/battery/atrium_22_base --prices-dir data/prices/atrium_22_2025 --kwp 320.76 --match-dir data/neighbours/atrium_22_base --sharing-dir data/sharing/atrium_22_base_fixed --connection legal --manager-fee-eur-per-member 0 --out data/roi/atrium_22_base_legal_fee0
+Connection: legal, 320.76 kWp, prices: typical year, cable 170 m
   option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
   A        340,326    45,923        0        2         0    192,324   173%      8.3       12  
-  B        340,826    45,886       32        2         0    191,756   173%      8.3       12  
+  B        340,826    45,886       33        2         0    191,772   173%      8.3       12  
   C        343,276    45,929        0        3         0    186,994   169%      8.4       12  5 kWh
   EUR; own use, guests, grid and lost cap are year 1. *ROI over the life, NOT discounted.
   Recommended: sell the surplus to the grid. Payback 8.3 years, NPV EUR 192,324, ROI 173% over 25 years. A battery pays only below EUR 9/kWh installed.
-  Moves the answer most: legal_manager_eur_per_member_yr (margin swings EUR 4,762), discount_rate (margin swings EUR 32), price_escalation_per_yr (margin swings EUR 26)
+  Moves the answer most: legal_manager_eur_per_member_yr (margin swings EUR 4,778), discount_rate (margin swings EUR 24), price_escalation_per_yr (margin swings EUR 19)
   NOTE: Prices are PVPC for every building; supplies over 15 kW really pay the 3.0TD tariff (step 06).
 -> data/roi/atrium_22_base_legal_fee0
 
 
 
-$ py -m step08_compare_investment.roi --host-dir data/host/atrium_22_base --battery-dir data/battery/atrium_22_base --match-dir data/neighbours/atrium_22_base --prices-dir data/prices/atrium_22_2025 --kwp 320.76 --sharing-dir data/sharing/atrium_22_base --connection wired --out data/roi/atrium_22_base_wired
-Connection: wired, 320.76 kWp, prices: typical year, cable 520 m
+$ py -m step08_compare_investment.roi --host-dir data/host/atrium_22_base --battery-dir data/battery/atrium_22_base --prices-dir data/prices/atrium_22_2025 --kwp 320.76 --match-dir data/neighbours/atrium_22_base --sharing-dir data/sharing/atrium_22_base --connection wired --out data/roi/atrium_22_base_wired
+Connection: wired, 320.76 kWp, prices: typical year, cable 170 m
   option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
   A        340,326    45,923        0        2         0    192,324   173%      8.3       12  
-  B        438,546    45,923       22        0         0     94,365   112%     10.7       18  
+  B        377,537    45,923       22        0         0    155,374   146%      9.2       15  
   C        343,276    45,929        0        3         0    186,994   169%      8.4       12  5 kWh
-  B+C      444,446    45,923       22        0         0     83,548   107%     10.8       19  10 kWh
+  B+C      383,437    45,923       22        0         0    144,557   140%      9.4       15  10 kWh
   EUR; own use, guests, grid and lost cap are year 1. *ROI over the life, NOT discounted.
   Recommended: sell the surplus to the grid. Payback 8.3 years, NPV EUR 192,324, ROI 173% over 25 years. A battery pays only below EUR 9/kWh installed. Wires never beat selling to the grid.
   Moves the answer most: battery_installed_eur_per_kwh (margin swings EUR 2,383), discount_rate (margin swings EUR 1,424), price_escalation_per_yr (margin swings EUR 29)
@@ -743,41 +190,41 @@ Connection: wired, 320.76 kWp, prices: typical year, cable 520 m
 
 
 
-$ py -m step08_compare_investment.roi --host-dir data/host/atrium_22_high --battery-dir data/battery/atrium_22_high --match-dir data/neighbours/atrium_22_high --prices-dir data/prices/atrium_22_2025 --kwp 320.76 --sharing-dir data/sharing/atrium_22_high_fixed --connection legal --out data/roi/atrium_22_high_legal
-Connection: legal, 320.76 kWp, prices: typical year, cable 520 m
+$ py -m step08_compare_investment.roi --host-dir data/host/atrium_22_high --battery-dir data/battery/atrium_22_high --prices-dir data/prices/atrium_22_2025 --kwp 320.76 --match-dir data/neighbours/atrium_22_base --sharing-dir data/sharing/atrium_22_high_fixed --connection legal --out data/roi/atrium_22_high_legal
+Connection: legal, 320.76 kWp, prices: typical year, cable 170 m
   option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
   A        340,326    45,944        0        1         0    192,578   173%      8.3       12  
-  B        340,826    45,906       32        1         0     95,112   122%     10.0       17  
+  B        340,826    45,906       33        1         0    153,265   153%      8.9       14  
   C        343,276    45,944        0        0         0    187,169   169%      8.4       12  5 kWh
   EUR; own use, guests, grid and lost cap are year 1. *ROI over the life, NOT discounted.
   Recommended: sell the surplus to the grid. Payback 8.3 years, NPV EUR 192,578, ROI 173% over 25 years. A battery pays only below EUR 1/kWh installed.
-  Moves the answer most: legal_manager_eur_per_member_yr (margin swings EUR 4,839), battery_installed_eur_per_kwh (margin swings EUR 2,383), discount_rate (margin swings EUR 1,461)
+  Moves the answer most: legal_manager_eur_per_member_yr (margin swings EUR 4,855), battery_installed_eur_per_kwh (margin swings EUR 2,383), discount_rate (margin swings EUR 1,461)
   NOTE: Prices are PVPC for every building; supplies over 15 kW really pay the 3.0TD tariff (step 06).
 -> data/roi/atrium_22_high_legal
 
 
 
-$ py -m step08_compare_investment.roi --host-dir data/host/atrium_22_high --battery-dir data/battery/atrium_22_high --match-dir data/neighbours/atrium_22_high --prices-dir data/prices/atrium_22_2025 --kwp 320.76 --sharing-dir data/sharing/atrium_22_high_fixed --connection legal --manager-fee-eur-per-member 0 --out data/roi/atrium_22_high_legal_fee0
-Connection: legal, 320.76 kWp, prices: typical year, cable 520 m
+$ py -m step08_compare_investment.roi --host-dir data/host/atrium_22_high --battery-dir data/battery/atrium_22_high --prices-dir data/prices/atrium_22_2025 --kwp 320.76 --match-dir data/neighbours/atrium_22_base --sharing-dir data/sharing/atrium_22_high_fixed --connection legal --manager-fee-eur-per-member 0 --out data/roi/atrium_22_high_legal_fee0
+Connection: legal, 320.76 kWp, prices: typical year, cable 170 m
   option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
   A        340,326    45,944        0        1         0    192,578   173%      8.3       12  
-  B        340,826    45,906       32        1         0    192,008   173%      8.3       12  
+  B        340,826    45,906       33        1         0    192,024   173%      8.3       12  
   C        343,276    45,944        0        0         0    187,169   169%      8.4       12  5 kWh
   EUR; own use, guests, grid and lost cap are year 1. *ROI over the life, NOT discounted.
   Recommended: sell the surplus to the grid. Payback 8.3 years, NPV EUR 192,578, ROI 173% over 25 years. A battery pays only below EUR 1/kWh installed.
-  Moves the answer most: legal_manager_eur_per_member_yr (margin swings EUR 4,839), discount_rate (margin swings EUR 33), price_escalation_per_yr (margin swings EUR 26)
+  Moves the answer most: legal_manager_eur_per_member_yr (margin swings EUR 4,855), discount_rate (margin swings EUR 25), price_escalation_per_yr (margin swings EUR 20)
   NOTE: Prices are PVPC for every building; supplies over 15 kW really pay the 3.0TD tariff (step 06).
 -> data/roi/atrium_22_high_legal_fee0
 
 
 
-$ py -m step08_compare_investment.roi --host-dir data/host/atrium_22_high --battery-dir data/battery/atrium_22_high --match-dir data/neighbours/atrium_22_high --prices-dir data/prices/atrium_22_2025 --kwp 320.76 --sharing-dir data/sharing/atrium_22_high --connection wired --out data/roi/atrium_22_high_wired
-Connection: wired, 320.76 kWp, prices: typical year, cable 520 m
+$ py -m step08_compare_investment.roi --host-dir data/host/atrium_22_high --battery-dir data/battery/atrium_22_high --prices-dir data/prices/atrium_22_2025 --kwp 320.76 --match-dir data/neighbours/atrium_22_high --sharing-dir data/sharing/atrium_22_high --connection wired --out data/roi/atrium_22_high_wired
+Connection: wired, 320.76 kWp, prices: typical year, cable 170 m
   option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
   A        340,326    45,944        0        1         0    192,578   173%      8.3       12  
-  B        438,546    45,944        4        0         0     94,406   112%     10.7       18  
+  B        377,537    45,944        4        0         0    155,414   146%      9.2       15  
   C        343,276    45,944        0        0         0    187,169   169%      8.4       12  5 kWh
-  B+C      444,446    45,944        4        0         0     83,589   107%     10.8       19  10 kWh
+  B+C      383,437    45,944        4        0         0    144,597   140%      9.4       15  10 kWh
   EUR; own use, guests, grid and lost cap are year 1. *ROI over the life, NOT discounted.
   Recommended: sell the surplus to the grid. Payback 8.3 years, NPV EUR 192,578, ROI 173% over 25 years. A battery pays only below EUR 1/kWh installed. Wires never beat selling to the grid.
   Moves the answer most: battery_installed_eur_per_kwh (margin swings EUR 2,383), discount_rate (margin swings EUR 1,461), panel_capex_eur_per_kwp (margin swings EUR 0)
@@ -787,7 +234,7 @@ Connection: wired, 320.76 kWp, prices: typical year, cable 520 m
 
 
 $ py -m step09_publish_report.export_owner_data --id atrium_22 --name "ATRIUM 22@ Business Park" --address "Carrer de Bac de Roda 52–64, Barcelona" --kind "Office · screening candidate" --lat 41.4054328 --lon 2.2074415 --yield data/pv/atrium_22_blocks_yield.json --footprints step01_select_host\cases\atrium_22_map.geojson --usable data/roof/atrium_22_3843802_9f_1_usable.geojson --usable data/roof/atrium_22_3843802_12f_2_usable.geojson --usable data/roof/atrium_22_3843802_5f_3_usable.geojson --usable data/roof/atrium_22_3843802_7f_4_usable.geojson --terraces-m2 1268.9 --treated-empty --note "Screening estimate: synthetic demand, hypothetical panels, not measured. Neighbours searched within 100 m only (both routes)." --main-option neat
-C:\Users\breno\rooftops_repowered_v2\UI\data\buildings.json: ['cep9', 'a160', 'sa65', 'p180', 'atrium_22']; layouts ['420_max', '420_neat', '540_max', '540_neat']; real plant no
+C:\Users\breno\rooftops_repowered_v2\UI\data\buildings.json: ['cep9', 'a160', 'smart22', 'one_parc', 'incubadora_165', 'mediatic', 'cem_bogatell', 'cem_marbella', 'esc_bogatell', 'esc_pereiv', 'esc_marbella', 'p180', 'sa65', 'atrium_22']; layouts ['420_max', '420_neat', '540_max', '540_neat']; real plant no
 
 
 

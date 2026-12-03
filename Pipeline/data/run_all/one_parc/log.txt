@@ -1,323 +1,28 @@
 
-$ py -m step02_pv_capacity.read_roof --lat 41.4076721 --lon 2.1991586 --footprint data/roof/one_parc_footprint.geojson --name one_parc --out data/roof/one_parc --panel-wp 540 --roof-state empty --no-existing-check
-note: lidar-territorial-v3r1-full1km433584-2021-2023.laz has no building class; using its unclassified points as building
-{
-  "building": {
-    "refcat": "31458B5DF3834E",
-    "address": "CL MARROC 33 BARCELONA (BARCELONA)",
-    "query": "41.4076721,2.1991586",
-    "year_built": 2022,
-    "dwellings": 0
-  },
-  "roof": {
-    "method": "lidar only",
-    "usable_area_m2": 1190.8,
-    "free_area_m2": 1372.0,
-    "obstacle_area_m2": 423.8,
-    "existing_panels_m2": null,
-    "confidence": "medium",
-    "lower_roof_m2": 109.8,
-    "excluded": null,
-    "roof_source": "lidar",
-    "existing_pv_checked": false,
-    "roof_state": "empty",
-    "existing_pv_note": "not checked: study assumption, the roof is treated as empty (ASSUMPTION)",
-    "edge_setback_m": 0.0,
-    "obstacle_clearance_m": 0.0
-  },
-  "photo_error": null
-}
+$ py -m step07_share_energy.candidates --host-dir data/host/one_parc_low --lat 41.407562 --lon 2.1993166 --host-refcat 31458B5DF3834E --host-footprint data/neighbours/one_parc_host_outline.geojson --catastro-cache data/neighbours/catastro_cache.json --dataset ../Datasets/synthetic/offices_pseudo_demand_bcn_2025/offices_hourly_demand_scenarios.csv --dataset-scenario low --allow-ineligible-demand --out data/neighbours/one_parc_low
+skip 31458D8DF3834E: No building with a footprint found on plot 31458D8DF3834E
+skip 31458E1DF3834E: No building with a footprint found on plot 31458E1DF3834E
+skip 31458F4DF3834E: No building with a footprint found on plot 31458F4DF3834E
+skip 31458G1DF3834E: No building with a footprint found on plot 31458G1DF3834E
+14 candidates, 0 shortlisted -> data/neighbours/one_parc_low
 
 
 
-$ py -m step03_simulate_generation.shade_yield --lat 41.4076721 --lon 2.1991586 --footprint data/roof/one_parc_footprint.geojson --usable data/roof/one_parc_usable.geojson --panel cep9_540 --compare-wp 420,540 --layout neat --orient eastwest --name one_parc --out data/pv/one_parc_blocks
-note: lidar-territorial-v3r1-full1km433584-2021-2023.laz has no building class; using its unclassified points as building
-{
-  "building": {
-    "refcat": "31458B5DF3834E",
-    "address": "CL MARROC 33 BARCELONA (BARCELONA)",
-    "query": "41.4076721,2.1991586"
-  },
-  "roof_source": "lidar",
-  "yield": {
-    "panels": 64,
-    "kwp": 34.56,
-    "tilt_deg": 10.0,
-    "azimuth_deg": 221.4,
-    "layout_kind": "ew",
-    "azimuths_deg": [
-      41.4,
-      221.4
-    ],
-    "yearly_kwh": 40710,
-    "kwh_per_kwp": 1178,
-    "mean_shade_loss": 0.142,
-    "monthly_kwh": [
-      1808,
-      2264,
-      3505,
-      4308,
-      5016,
-      5111,
-      5204,
-      4824,
-      3203,
-      1821,
-      1873,
-      1773
-    ],
-    "peak_hour_kw": 26.31,
-    "panels_left_out": 0,
-    "max_shade_loss": 0.4,
-    "panel_wp": 540,
-    "layout": "neat"
-  },
-  "usable_area_m2": 1190.8
-}
-
-Layout options (choose with --panel-wp and --layout):
-  420 W  max   Fill the roof   376 panels  157.92 kWp  172,857 kWh/yr   1095 kWh/kWp
-  420 W  neat  Neat blocks      96 panels   40.32 kWp   47,883 kWh/yr   1188 kWh/kWp
-  540 W  max   Fill the roof   264 panels  142.56 kWp  154,676 kWh/yr   1085 kWh/kWp
-  540 W  neat  Neat blocks      64 panels   34.56 kWp   40,710 kWh/yr   1178 kWh/kWp
-Pictures: data/pv/one_parc_blocks_options.png
+$ py -m step07_share_energy.candidates --host-dir data/host/one_parc_base --lat 41.407562 --lon 2.1993166 --host-refcat 31458B5DF3834E --host-footprint data/neighbours/one_parc_host_outline.geojson --catastro-cache data/neighbours/catastro_cache.json --dataset ../Datasets/synthetic/offices_pseudo_demand_bcn_2025/offices_hourly_demand_scenarios.csv --dataset-scenario base --allow-ineligible-demand --out data/neighbours/one_parc_base
+skip 31458D8DF3834E: No building with a footprint found on plot 31458D8DF3834E
+skip 31458E1DF3834E: No building with a footprint found on plot 31458E1DF3834E
+skip 31458F4DF3834E: No building with a footprint found on plot 31458F4DF3834E
+skip 31458G1DF3834E: No building with a footprint found on plot 31458G1DF3834E
+14 candidates, 0 shortlisted -> data/neighbours/one_parc_base
 
 
 
-$ py -m step05_forecast_demand.office_demand
-15 building-scenarios, 131400 rows -> ..\Datasets\synthetic\offices_pseudo_demand_bcn_2025\offices_hourly_demand_scenarios.csv
-scenario           low       base       high
-building_id                                 
-ATRIUM_22    2454451.0  3013693.0  3572935.0
-ONE_PARC     2196358.0  2696794.0  3197230.0
-P180          738729.0   907047.0  1075365.0
-SA65          483638.0   593834.0   704030.0
-SMART22      1408412.0  1729316.0  2050220.0
-
-
-
-$ py -m step04_read_host_demand.research_solar_replay --solar data/pv/one_parc_blocks_hourly_540_neat.csv --dataset ../Datasets/synthetic/offices_pseudo_demand_bcn_2025/offices_hourly_demand_scenarios.csv --building-id ONE_PARC --dest data/research/one_parc_2025_replay --case "One Parc Central screening office; synthetic demand, hypothetical panels"
-Research-only replay: 8760 hours, 40,710.1 kWh -> data\research\one_parc_2025_replay\hypothetical_solar_2025_replay.csv
-
-
-
-$ py -m step04_read_host_demand.host_table --solar data/research/one_parc_2025_replay/hypothetical_solar_2025_replay.csv --host-kind office --building-id ONE_PARC --dataset ../Datasets/synthetic/offices_pseudo_demand_bcn_2025/offices_hourly_demand_scenarios.csv --dataset-id ONE_PARC --dataset-scenario low --allow-ineligible-demand --out data/host/one_parc_low
-{
-  "building_id": "ONE_PARC",
-  "solar_file": "data/research/one_parc_2025_replay/hypothetical_solar_2025_replay.csv",
-  "demand_source": "dataset:SYNTHETIC_GOIENER_BCN2025_FIT:low",
-  "dataset_file": "../Datasets/synthetic/offices_pseudo_demand_bcn_2025/offices_hourly_demand_scenarios.csv",
-  "metered_file": null,
-  "roof_source": "lidar",
-  "generation_kwh": 40710,
-  "host_demand_kwh": 2196359,
-  "self_consumed_kwh": 40710,
-  "self_consumption_ratio": 1.0,
-  "surplus_kwh": 0,
-  "surplus_share": 0.0,
-  "hours_with_surplus": 0,
-  "surplus_weekday_kwh": 0,
-  "surplus_weekend_kwh": 0,
-  "surplus_by_month_kwh": {
-    "Jan": 0,
-    "Feb": 0,
-    "Mar": 0,
-    "Apr": 0,
-    "May": 0,
-    "Jun": 0,
-    "Jul": 0,
-    "Aug": 0,
-    "Sep": 0,
-    "Oct": 0,
-    "Nov": 0,
-    "Dec": 0
-  }
-}
--> data/host/one_parc_low
-
-
-
-$ py -m step04_read_host_demand.host_table --solar data/research/one_parc_2025_replay/hypothetical_solar_2025_replay.csv --host-kind office --building-id ONE_PARC --dataset ../Datasets/synthetic/offices_pseudo_demand_bcn_2025/offices_hourly_demand_scenarios.csv --dataset-id ONE_PARC --dataset-scenario base --allow-ineligible-demand --out data/host/one_parc_base
-{
-  "building_id": "ONE_PARC",
-  "solar_file": "data/research/one_parc_2025_replay/hypothetical_solar_2025_replay.csv",
-  "demand_source": "dataset:SYNTHETIC_GOIENER_BCN2025_FIT:base",
-  "dataset_file": "../Datasets/synthetic/offices_pseudo_demand_bcn_2025/offices_hourly_demand_scenarios.csv",
-  "metered_file": null,
-  "roof_source": "lidar",
-  "generation_kwh": 40710,
-  "host_demand_kwh": 2696795,
-  "self_consumed_kwh": 40710,
-  "self_consumption_ratio": 1.0,
-  "surplus_kwh": 0,
-  "surplus_share": 0.0,
-  "hours_with_surplus": 0,
-  "surplus_weekday_kwh": 0,
-  "surplus_weekend_kwh": 0,
-  "surplus_by_month_kwh": {
-    "Jan": 0,
-    "Feb": 0,
-    "Mar": 0,
-    "Apr": 0,
-    "May": 0,
-    "Jun": 0,
-    "Jul": 0,
-    "Aug": 0,
-    "Sep": 0,
-    "Oct": 0,
-    "Nov": 0,
-    "Dec": 0
-  }
-}
--> data/host/one_parc_base
-
-
-
-$ py -m step04_read_host_demand.host_table --solar data/research/one_parc_2025_replay/hypothetical_solar_2025_replay.csv --host-kind office --building-id ONE_PARC --dataset ../Datasets/synthetic/offices_pseudo_demand_bcn_2025/offices_hourly_demand_scenarios.csv --dataset-id ONE_PARC --dataset-scenario high --allow-ineligible-demand --out data/host/one_parc_high
-{
-  "building_id": "ONE_PARC",
-  "solar_file": "data/research/one_parc_2025_replay/hypothetical_solar_2025_replay.csv",
-  "demand_source": "dataset:SYNTHETIC_GOIENER_BCN2025_FIT:high",
-  "dataset_file": "../Datasets/synthetic/offices_pseudo_demand_bcn_2025/offices_hourly_demand_scenarios.csv",
-  "metered_file": null,
-  "roof_source": "lidar",
-  "generation_kwh": 40710,
-  "host_demand_kwh": 3197231,
-  "self_consumed_kwh": 40710,
-  "self_consumption_ratio": 1.0,
-  "surplus_kwh": 0,
-  "surplus_share": 0.0,
-  "hours_with_surplus": 0,
-  "surplus_weekday_kwh": 0,
-  "surplus_weekend_kwh": 0,
-  "surplus_by_month_kwh": {
-    "Jan": 0,
-    "Feb": 0,
-    "Mar": 0,
-    "Apr": 0,
-    "May": 0,
-    "Jun": 0,
-    "Jul": 0,
-    "Aug": 0,
-    "Sep": 0,
-    "Oct": 0,
-    "Nov": 0,
-    "Dec": 0
-  }
-}
--> data/host/one_parc_high
-
-
-
-$ py -m step06_prices_and_battery.replay_prices --host-dir data/host/one_parc_base --out data/prices/one_parc_2025
-8760 hours from 2024-12-31T23:30 UTC, ree_rebuild_whole_week_shift:
-      2023: PVPC mean 0.146 EUR/kWh, spot mean 0.087
-      2024: PVPC mean 0.128 EUR/kWh, spot mean 0.063
-      2025: PVPC mean 0.136 EUR/kWh, spot mean 0.065
-   typical: PVPC mean 0.137 EUR/kWh, spot mean 0.072
--> data/prices/one_parc_2025
-
-
-
-$ py -m step07_share_energy.candidates --host-dir data/host/one_parc_low --lat 41.407562 --lon 2.1993166 --host-refcat 31458B5DF3834E --catastro-cache data/neighbours/catastro_cache.json --dataset ../Datasets/synthetic/offices_pseudo_demand_bcn_2025/offices_hourly_demand_scenarios.csv --dataset-scenario low --allow-ineligible-demand --out data/neighbours/one_parc_low
-5 candidates, 0 shortlisted -> data/neighbours/one_parc_low
-
-
-
-$ py -m step07_share_energy.candidates --host-dir data/host/one_parc_base --lat 41.407562 --lon 2.1993166 --host-refcat 31458B5DF3834E --catastro-cache data/neighbours/catastro_cache.json --dataset ../Datasets/synthetic/offices_pseudo_demand_bcn_2025/offices_hourly_demand_scenarios.csv --dataset-scenario base --allow-ineligible-demand --out data/neighbours/one_parc_base
-5 candidates, 0 shortlisted -> data/neighbours/one_parc_base
-
-
-
-$ py -m step07_share_energy.candidates --host-dir data/host/one_parc_high --lat 41.407562 --lon 2.1993166 --host-refcat 31458B5DF3834E --catastro-cache data/neighbours/catastro_cache.json --dataset ../Datasets/synthetic/offices_pseudo_demand_bcn_2025/offices_hourly_demand_scenarios.csv --dataset-scenario high --allow-ineligible-demand --out data/neighbours/one_parc_high
-5 candidates, 0 shortlisted -> data/neighbours/one_parc_high
-
-
-
-$ py -m step06_prices_and_battery.battery_size --host-dir data/host/one_parc_low --prices-dir data/prices/one_parc_2025 --compare-types --out data/battery/one_parc_low
-Screen: 0 kWh surplus a year; at most 0 kWh could be moved to the host's own later use (0 days with more than 1 kWh).
-  type             kWh  used  wasted kWh  cycles/yr  gain EUR/yr  cost EUR/yr  net EUR/yr  payback  break-even EUR/kWh
-  lfp                0  100%           0        0.0            0            0           0        -  -
-  lfp                5  100%           0        0.0            0          270        -270        -  -
-  lfp               10  100%           0        0.0            0          541        -541        -  -
-  lfp               20  100%           0        0.0            0        1,082      -1,082        -  -
-  lfp               30  100%           0        0.0            0        1,622      -1,622        -  -
-  lfp               50  100%           0        0.0            0        2,704      -2,704        -  -
-  lfp               75  100%           0        0.0            0        4,056      -4,056        -  -
-  lfp              100  100%           0        0.0            0        5,408      -5,408        -  -
-  lfp              150  100%           0        0.0            0        8,112      -8,112        -  -
-  lfp              200  100%           0        0.0            0       10,817     -10,817        -  -
-  nmc                0  100%           0        0.0            0            0           0        -  -
-  nmc                5  100%           0        0.0            0          340        -340        -  -
-  nmc               10  100%           0        0.0            0          679        -679        -  -
-  nmc               20  100%           0        0.0            0        1,359      -1,359        -  -
-  nmc               30  100%           0        0.0            0        2,038      -2,038        -  -
-  nmc               50  100%           0        0.0            0        3,397      -3,397        -  -
-  nmc               75  100%           0        0.0            0        5,096      -5,096        -  -
-  nmc              100  100%           0        0.0            0        6,794      -6,794        -  -
-  nmc              150  100%           0        0.0            0       10,192     -10,192        -  -
-  nmc              200  100%           0        0.0            0       13,589     -13,589        -  -
-lfp: no size pays for itself for the host alone (check again with guests in step 07)
-nmc: no size pays for itself for the host alone (check again with guests in step 07)
--> data\battery\one_parc_low
-
-
-
-$ py -m step06_prices_and_battery.battery_size --host-dir data/host/one_parc_base --prices-dir data/prices/one_parc_2025 --compare-types --out data/battery/one_parc_base
-Screen: 0 kWh surplus a year; at most 0 kWh could be moved to the host's own later use (0 days with more than 1 kWh).
-  type             kWh  used  wasted kWh  cycles/yr  gain EUR/yr  cost EUR/yr  net EUR/yr  payback  break-even EUR/kWh
-  lfp                0  100%           0        0.0            0            0           0        -  -
-  lfp                5  100%           0        0.0            0          270        -270        -  -
-  lfp               10  100%           0        0.0            0          541        -541        -  -
-  lfp               20  100%           0        0.0            0        1,082      -1,082        -  -
-  lfp               30  100%           0        0.0            0        1,622      -1,622        -  -
-  lfp               50  100%           0        0.0            0        2,704      -2,704        -  -
-  lfp               75  100%           0        0.0            0        4,056      -4,056        -  -
-  lfp              100  100%           0        0.0            0        5,408      -5,408        -  -
-  lfp              150  100%           0        0.0            0        8,112      -8,112        -  -
-  lfp              200  100%           0        0.0            0       10,817     -10,817        -  -
-  nmc                0  100%           0        0.0            0            0           0        -  -
-  nmc                5  100%           0        0.0            0          340        -340        -  -
-  nmc               10  100%           0        0.0            0          679        -679        -  -
-  nmc               20  100%           0        0.0            0        1,359      -1,359        -  -
-  nmc               30  100%           0        0.0            0        2,038      -2,038        -  -
-  nmc               50  100%           0        0.0            0        3,397      -3,397        -  -
-  nmc               75  100%           0        0.0            0        5,096      -5,096        -  -
-  nmc              100  100%           0        0.0            0        6,794      -6,794        -  -
-  nmc              150  100%           0        0.0            0       10,192     -10,192        -  -
-  nmc              200  100%           0        0.0            0       13,589     -13,589        -  -
-lfp: no size pays for itself for the host alone (check again with guests in step 07)
-nmc: no size pays for itself for the host alone (check again with guests in step 07)
--> data\battery\one_parc_base
-
-
-
-$ py -m step06_prices_and_battery.battery_size --host-dir data/host/one_parc_high --prices-dir data/prices/one_parc_2025 --compare-types --out data/battery/one_parc_high
-Screen: 0 kWh surplus a year; at most 0 kWh could be moved to the host's own later use (0 days with more than 1 kWh).
-  type             kWh  used  wasted kWh  cycles/yr  gain EUR/yr  cost EUR/yr  net EUR/yr  payback  break-even EUR/kWh
-  lfp                0  100%           0        0.0            0            0           0        -  -
-  lfp                5  100%           0        0.0            0          270        -270        -  -
-  lfp               10  100%           0        0.0            0          541        -541        -  -
-  lfp               20  100%           0        0.0            0        1,082      -1,082        -  -
-  lfp               30  100%           0        0.0            0        1,622      -1,622        -  -
-  lfp               50  100%           0        0.0            0        2,704      -2,704        -  -
-  lfp               75  100%           0        0.0            0        4,056      -4,056        -  -
-  lfp              100  100%           0        0.0            0        5,408      -5,408        -  -
-  lfp              150  100%           0        0.0            0        8,112      -8,112        -  -
-  lfp              200  100%           0        0.0            0       10,817     -10,817        -  -
-  nmc                0  100%           0        0.0            0            0           0        -  -
-  nmc                5  100%           0        0.0            0          340        -340        -  -
-  nmc               10  100%           0        0.0            0          679        -679        -  -
-  nmc               20  100%           0        0.0            0        1,359      -1,359        -  -
-  nmc               30  100%           0        0.0            0        2,038      -2,038        -  -
-  nmc               50  100%           0        0.0            0        3,397      -3,397        -  -
-  nmc               75  100%           0        0.0            0        5,096      -5,096        -  -
-  nmc              100  100%           0        0.0            0        6,794      -6,794        -  -
-  nmc              150  100%           0        0.0            0       10,192     -10,192        -  -
-  nmc              200  100%           0        0.0            0       13,589     -13,589        -  -
-lfp: no size pays for itself for the host alone (check again with guests in step 07)
-nmc: no size pays for itself for the host alone (check again with guests in step 07)
--> data\battery\one_parc_high
+$ py -m step07_share_energy.candidates --host-dir data/host/one_parc_high --lat 41.407562 --lon 2.1993166 --host-refcat 31458B5DF3834E --host-footprint data/neighbours/one_parc_host_outline.geojson --catastro-cache data/neighbours/catastro_cache.json --dataset ../Datasets/synthetic/offices_pseudo_demand_bcn_2025/offices_hourly_demand_scenarios.csv --dataset-scenario high --allow-ineligible-demand --out data/neighbours/one_parc_high
+skip 31458D8DF3834E: No building with a footprint found on plot 31458D8DF3834E
+skip 31458E1DF3834E: No building with a footprint found on plot 31458E1DF3834E
+skip 31458F4DF3834E: No building with a footprint found on plot 31458F4DF3834E
+skip 31458G1DF3834E: No building with a footprint found on plot 31458G1DF3834E
+14 candidates, 0 shortlisted -> data/neighbours/one_parc_high
 
 
 
@@ -329,7 +34,7 @@ Fixed shares (assumed_fixed_coefficients): 100% of the solar used; host excess 0
 
 
 
-$ py -m step07_share_energy.fixed_shares --host-dir data/host/one_parc_low --neighbours-dir data/neighbours/one_parc_low --prices-dir data/prices/one_parc_2025 --shares-from data/sharing/one_parc_base_fixed/fixed_share_summary.json --out data/sharing/one_parc_low_fixed
+$ py -m step07_share_energy.fixed_shares --host-dir data/host/one_parc_low --neighbours-dir data/neighbours/one_parc_base --prices-dir data/prices/one_parc_2025 --shares-from data/sharing/one_parc_base_fixed/fixed_share_summary.json --out data/sharing/one_parc_low_fixed
 Shares: host 1.0000
 Fixed shares (assumed_fixed_coefficients): 100% of the solar used; host excess 0 kWh, guests' excess 0 kWh
   owner, typical-year prices: own use EUR 4,787, guest sales EUR 0
@@ -337,7 +42,7 @@ Fixed shares (assumed_fixed_coefficients): 100% of the solar used; host excess 0
 
 
 
-$ py -m step07_share_energy.fixed_shares --host-dir data/host/one_parc_high --neighbours-dir data/neighbours/one_parc_high --prices-dir data/prices/one_parc_2025 --shares-from data/sharing/one_parc_base_fixed/fixed_share_summary.json --out data/sharing/one_parc_high_fixed
+$ py -m step07_share_energy.fixed_shares --host-dir data/host/one_parc_high --neighbours-dir data/neighbours/one_parc_base --prices-dir data/prices/one_parc_2025 --shares-from data/sharing/one_parc_base_fixed/fixed_share_summary.json --out data/sharing/one_parc_high_fixed
 Shares: host 1.0000
 Fixed shares (assumed_fixed_coefficients): 100% of the solar used; host excess 0 kWh, guests' excess 0 kWh
   owner, typical-year prices: own use EUR 4,787, guest sales EUR 0
@@ -378,126 +83,117 @@ Battery: 0 kWh lfp. Typical-year prices:
 
 
 
-$ py -m step08_compare_investment.roi --host-dir data/host/one_parc_low --battery-dir data/battery/one_parc_low --match-dir data/neighbours/one_parc_low --prices-dir data/prices/one_parc_2025 --kwp 34.56 --sharing-dir data/sharing/one_parc_low_fixed --connection legal --out data/roi/one_parc_low_legal
+$ py -m step08_compare_investment.roi --host-dir data/host/one_parc_low --battery-dir data/battery/one_parc_low --prices-dir data/prices/one_parc_2025 --kwp 34.56 --match-dir data/neighbours/one_parc_base --sharing-dir data/sharing/one_parc_low_fixed --connection legal --out data/roi/one_parc_low_legal
 Connection: legal, 34.56 kWp, prices: typical year, cable 0 m
   option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
   A         36,668     4,787        0        0         0     18,554   163%      8.6       12  
-  C         39,618     4,787        0        0         0     13,146   131%      9.4       16  5 kWh
   EUR; own use, guests, grid and lost cap are year 1. *ROI over the life, NOT discounted.
-  Recommended: sell the surplus to the grid. Payback 8.6 years, NPV EUR 18,554, ROI 163% over 25 years. A battery pays only below EUR 0/kWh installed.
-  Moves the answer most: battery_installed_eur_per_kwh (margin swings EUR 2,384), discount_rate (margin swings EUR 1,460), panel_capex_eur_per_kwp (margin swings EUR 0)
+  Recommended: sell the surplus to the grid. Payback 8.6 years, NPV EUR 18,554, ROI 163% over 25 years. A battery is not useful: there is no surplus to store.
+  Moves the answer most: panel_capex_eur_per_kwp (margin swings EUR 0), panel_degradation_per_yr (margin swings EUR 0), grid_compensation_eur_per_kwh (margin swings EUR 0)
   NOTE: 34.56 kWp is at most 100 kW: exports earn compensation, capped each month at the host's grid energy bill.
   NOTE: Prices are PVPC for every building; supplies over 15 kW really pay the 3.0TD tariff (step 06).
 -> data/roi/one_parc_low_legal
 
 
 
-$ py -m step08_compare_investment.roi --host-dir data/host/one_parc_low --battery-dir data/battery/one_parc_low --match-dir data/neighbours/one_parc_low --prices-dir data/prices/one_parc_2025 --kwp 34.56 --sharing-dir data/sharing/one_parc_low_fixed --connection legal --manager-fee-eur-per-member 0 --out data/roi/one_parc_low_legal_fee0
+$ py -m step08_compare_investment.roi --host-dir data/host/one_parc_low --battery-dir data/battery/one_parc_low --prices-dir data/prices/one_parc_2025 --kwp 34.56 --match-dir data/neighbours/one_parc_base --sharing-dir data/sharing/one_parc_low_fixed --connection legal --manager-fee-eur-per-member 0 --out data/roi/one_parc_low_legal_fee0
 Connection: legal, 34.56 kWp, prices: typical year, cable 0 m
   option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
   A         36,668     4,787        0        0         0     18,554   163%      8.6       12  
-  C         39,618     4,787        0        0         0     13,146   131%      9.4       16  5 kWh
   EUR; own use, guests, grid and lost cap are year 1. *ROI over the life, NOT discounted.
-  Recommended: sell the surplus to the grid. Payback 8.6 years, NPV EUR 18,554, ROI 163% over 25 years. A battery pays only below EUR 0/kWh installed.
-  Moves the answer most: battery_installed_eur_per_kwh (margin swings EUR 2,384), discount_rate (margin swings EUR 1,460), panel_capex_eur_per_kwp (margin swings EUR 0)
+  Recommended: sell the surplus to the grid. Payback 8.6 years, NPV EUR 18,554, ROI 163% over 25 years. A battery is not useful: there is no surplus to store.
+  Moves the answer most: panel_capex_eur_per_kwp (margin swings EUR 0), panel_degradation_per_yr (margin swings EUR 0), grid_compensation_eur_per_kwh (margin swings EUR 0)
   NOTE: 34.56 kWp is at most 100 kW: exports earn compensation, capped each month at the host's grid energy bill.
   NOTE: Prices are PVPC for every building; supplies over 15 kW really pay the 3.0TD tariff (step 06).
 -> data/roi/one_parc_low_legal_fee0
 
 
 
-$ py -m step08_compare_investment.roi --host-dir data/host/one_parc_low --battery-dir data/battery/one_parc_low --match-dir data/neighbours/one_parc_low --prices-dir data/prices/one_parc_2025 --kwp 34.56 --sharing-dir data/sharing/one_parc_low --connection wired --out data/roi/one_parc_low_wired
+$ py -m step08_compare_investment.roi --host-dir data/host/one_parc_low --battery-dir data/battery/one_parc_low --prices-dir data/prices/one_parc_2025 --kwp 34.56 --match-dir data/neighbours/one_parc_low --sharing-dir data/sharing/one_parc_low --connection wired --out data/roi/one_parc_low_wired
 Connection: wired, 34.56 kWp, prices: typical year, cable 0 m
   option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
   A         36,668     4,787        0        0         0     18,554   163%      8.6       12  
-  C         39,618     4,787        0        0         0     13,146   131%      9.4       16  5 kWh
   EUR; own use, guests, grid and lost cap are year 1. *ROI over the life, NOT discounted.
-  Recommended: sell the surplus to the grid. Payback 8.6 years, NPV EUR 18,554, ROI 163% over 25 years. A battery pays only below EUR 0/kWh installed.
-  Moves the answer most: battery_installed_eur_per_kwh (margin swings EUR 2,384), discount_rate (margin swings EUR 1,460), panel_capex_eur_per_kwp (margin swings EUR 0)
+  Recommended: sell the surplus to the grid. Payback 8.6 years, NPV EUR 18,554, ROI 163% over 25 years. A battery is not useful: there is no surplus to store.
+  Moves the answer most: panel_capex_eur_per_kwp (margin swings EUR 0), panel_degradation_per_yr (margin swings EUR 0), grid_compensation_eur_per_kwh (margin swings EUR 0)
   NOTE: 34.56 kWp is at most 100 kW: exports earn compensation, capped each month at the host's grid energy bill.
   NOTE: Prices are PVPC for every building; supplies over 15 kW really pay the 3.0TD tariff (step 06).
 -> data/roi/one_parc_low_wired
 
 
 
-$ py -m step08_compare_investment.roi --host-dir data/host/one_parc_base --battery-dir data/battery/one_parc_base --match-dir data/neighbours/one_parc_base --prices-dir data/prices/one_parc_2025 --kwp 34.56 --sharing-dir data/sharing/one_parc_base_fixed --connection legal --out data/roi/one_parc_base_legal
+$ py -m step08_compare_investment.roi --host-dir data/host/one_parc_base --battery-dir data/battery/one_parc_base --prices-dir data/prices/one_parc_2025 --kwp 34.56 --match-dir data/neighbours/one_parc_base --sharing-dir data/sharing/one_parc_base_fixed --connection legal --out data/roi/one_parc_base_legal
 Connection: legal, 34.56 kWp, prices: typical year, cable 0 m
   option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
   A         36,668     4,787        0        0         0     18,554   163%      8.6       12  
-  C         39,618     4,787        0        0         0     13,146   131%      9.4       16  5 kWh
   EUR; own use, guests, grid and lost cap are year 1. *ROI over the life, NOT discounted.
-  Recommended: sell the surplus to the grid. Payback 8.6 years, NPV EUR 18,554, ROI 163% over 25 years. A battery pays only below EUR 0/kWh installed.
-  Moves the answer most: battery_installed_eur_per_kwh (margin swings EUR 2,384), discount_rate (margin swings EUR 1,460), panel_capex_eur_per_kwp (margin swings EUR 0)
+  Recommended: sell the surplus to the grid. Payback 8.6 years, NPV EUR 18,554, ROI 163% over 25 years. A battery is not useful: there is no surplus to store.
+  Moves the answer most: panel_capex_eur_per_kwp (margin swings EUR 0), panel_degradation_per_yr (margin swings EUR 0), grid_compensation_eur_per_kwh (margin swings EUR 0)
   NOTE: 34.56 kWp is at most 100 kW: exports earn compensation, capped each month at the host's grid energy bill.
   NOTE: Prices are PVPC for every building; supplies over 15 kW really pay the 3.0TD tariff (step 06).
 -> data/roi/one_parc_base_legal
 
 
 
-$ py -m step08_compare_investment.roi --host-dir data/host/one_parc_base --battery-dir data/battery/one_parc_base --match-dir data/neighbours/one_parc_base --prices-dir data/prices/one_parc_2025 --kwp 34.56 --sharing-dir data/sharing/one_parc_base_fixed --connection legal --manager-fee-eur-per-member 0 --out data/roi/one_parc_base_legal_fee0
+$ py -m step08_compare_investment.roi --host-dir data/host/one_parc_base --battery-dir data/battery/one_parc_base --prices-dir data/prices/one_parc_2025 --kwp 34.56 --match-dir data/neighbours/one_parc_base --sharing-dir data/sharing/one_parc_base_fixed --connection legal --manager-fee-eur-per-member 0 --out data/roi/one_parc_base_legal_fee0
 Connection: legal, 34.56 kWp, prices: typical year, cable 0 m
   option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
   A         36,668     4,787        0        0         0     18,554   163%      8.6       12  
-  C         39,618     4,787        0        0         0     13,146   131%      9.4       16  5 kWh
   EUR; own use, guests, grid and lost cap are year 1. *ROI over the life, NOT discounted.
-  Recommended: sell the surplus to the grid. Payback 8.6 years, NPV EUR 18,554, ROI 163% over 25 years. A battery pays only below EUR 0/kWh installed.
-  Moves the answer most: battery_installed_eur_per_kwh (margin swings EUR 2,384), discount_rate (margin swings EUR 1,460), panel_capex_eur_per_kwp (margin swings EUR 0)
+  Recommended: sell the surplus to the grid. Payback 8.6 years, NPV EUR 18,554, ROI 163% over 25 years. A battery is not useful: there is no surplus to store.
+  Moves the answer most: panel_capex_eur_per_kwp (margin swings EUR 0), panel_degradation_per_yr (margin swings EUR 0), grid_compensation_eur_per_kwh (margin swings EUR 0)
   NOTE: 34.56 kWp is at most 100 kW: exports earn compensation, capped each month at the host's grid energy bill.
   NOTE: Prices are PVPC for every building; supplies over 15 kW really pay the 3.0TD tariff (step 06).
 -> data/roi/one_parc_base_legal_fee0
 
 
 
-$ py -m step08_compare_investment.roi --host-dir data/host/one_parc_base --battery-dir data/battery/one_parc_base --match-dir data/neighbours/one_parc_base --prices-dir data/prices/one_parc_2025 --kwp 34.56 --sharing-dir data/sharing/one_parc_base --connection wired --out data/roi/one_parc_base_wired
+$ py -m step08_compare_investment.roi --host-dir data/host/one_parc_base --battery-dir data/battery/one_parc_base --prices-dir data/prices/one_parc_2025 --kwp 34.56 --match-dir data/neighbours/one_parc_base --sharing-dir data/sharing/one_parc_base --connection wired --out data/roi/one_parc_base_wired
 Connection: wired, 34.56 kWp, prices: typical year, cable 0 m
   option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
   A         36,668     4,787        0        0         0     18,554   163%      8.6       12  
-  C         39,618     4,787        0        0         0     13,146   131%      9.4       16  5 kWh
   EUR; own use, guests, grid and lost cap are year 1. *ROI over the life, NOT discounted.
-  Recommended: sell the surplus to the grid. Payback 8.6 years, NPV EUR 18,554, ROI 163% over 25 years. A battery pays only below EUR 0/kWh installed.
-  Moves the answer most: battery_installed_eur_per_kwh (margin swings EUR 2,384), discount_rate (margin swings EUR 1,460), panel_capex_eur_per_kwp (margin swings EUR 0)
+  Recommended: sell the surplus to the grid. Payback 8.6 years, NPV EUR 18,554, ROI 163% over 25 years. A battery is not useful: there is no surplus to store.
+  Moves the answer most: panel_capex_eur_per_kwp (margin swings EUR 0), panel_degradation_per_yr (margin swings EUR 0), grid_compensation_eur_per_kwh (margin swings EUR 0)
   NOTE: 34.56 kWp is at most 100 kW: exports earn compensation, capped each month at the host's grid energy bill.
   NOTE: Prices are PVPC for every building; supplies over 15 kW really pay the 3.0TD tariff (step 06).
 -> data/roi/one_parc_base_wired
 
 
 
-$ py -m step08_compare_investment.roi --host-dir data/host/one_parc_high --battery-dir data/battery/one_parc_high --match-dir data/neighbours/one_parc_high --prices-dir data/prices/one_parc_2025 --kwp 34.56 --sharing-dir data/sharing/one_parc_high_fixed --connection legal --out data/roi/one_parc_high_legal
+$ py -m step08_compare_investment.roi --host-dir data/host/one_parc_high --battery-dir data/battery/one_parc_high --prices-dir data/prices/one_parc_2025 --kwp 34.56 --match-dir data/neighbours/one_parc_base --sharing-dir data/sharing/one_parc_high_fixed --connection legal --out data/roi/one_parc_high_legal
 Connection: legal, 34.56 kWp, prices: typical year, cable 0 m
   option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
   A         36,668     4,787        0        0         0     18,554   163%      8.6       12  
-  C         39,618     4,787        0        0         0     13,146   131%      9.4       16  5 kWh
   EUR; own use, guests, grid and lost cap are year 1. *ROI over the life, NOT discounted.
-  Recommended: sell the surplus to the grid. Payback 8.6 years, NPV EUR 18,554, ROI 163% over 25 years. A battery pays only below EUR 0/kWh installed.
-  Moves the answer most: battery_installed_eur_per_kwh (margin swings EUR 2,384), discount_rate (margin swings EUR 1,460), panel_capex_eur_per_kwp (margin swings EUR 0)
+  Recommended: sell the surplus to the grid. Payback 8.6 years, NPV EUR 18,554, ROI 163% over 25 years. A battery is not useful: there is no surplus to store.
+  Moves the answer most: panel_capex_eur_per_kwp (margin swings EUR 0), panel_degradation_per_yr (margin swings EUR 0), grid_compensation_eur_per_kwh (margin swings EUR 0)
   NOTE: 34.56 kWp is at most 100 kW: exports earn compensation, capped each month at the host's grid energy bill.
   NOTE: Prices are PVPC for every building; supplies over 15 kW really pay the 3.0TD tariff (step 06).
 -> data/roi/one_parc_high_legal
 
 
 
-$ py -m step08_compare_investment.roi --host-dir data/host/one_parc_high --battery-dir data/battery/one_parc_high --match-dir data/neighbours/one_parc_high --prices-dir data/prices/one_parc_2025 --kwp 34.56 --sharing-dir data/sharing/one_parc_high_fixed --connection legal --manager-fee-eur-per-member 0 --out data/roi/one_parc_high_legal_fee0
+$ py -m step08_compare_investment.roi --host-dir data/host/one_parc_high --battery-dir data/battery/one_parc_high --prices-dir data/prices/one_parc_2025 --kwp 34.56 --match-dir data/neighbours/one_parc_base --sharing-dir data/sharing/one_parc_high_fixed --connection legal --manager-fee-eur-per-member 0 --out data/roi/one_parc_high_legal_fee0
 Connection: legal, 34.56 kWp, prices: typical year, cable 0 m
   option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
   A         36,668     4,787        0        0         0     18,554   163%      8.6       12  
-  C         39,618     4,787        0        0         0     13,146   131%      9.4       16  5 kWh
   EUR; own use, guests, grid and lost cap are year 1. *ROI over the life, NOT discounted.
-  Recommended: sell the surplus to the grid. Payback 8.6 years, NPV EUR 18,554, ROI 163% over 25 years. A battery pays only below EUR 0/kWh installed.
-  Moves the answer most: battery_installed_eur_per_kwh (margin swings EUR 2,384), discount_rate (margin swings EUR 1,460), panel_capex_eur_per_kwp (margin swings EUR 0)
+  Recommended: sell the surplus to the grid. Payback 8.6 years, NPV EUR 18,554, ROI 163% over 25 years. A battery is not useful: there is no surplus to store.
+  Moves the answer most: panel_capex_eur_per_kwp (margin swings EUR 0), panel_degradation_per_yr (margin swings EUR 0), grid_compensation_eur_per_kwh (margin swings EUR 0)
   NOTE: 34.56 kWp is at most 100 kW: exports earn compensation, capped each month at the host's grid energy bill.
   NOTE: Prices are PVPC for every building; supplies over 15 kW really pay the 3.0TD tariff (step 06).
 -> data/roi/one_parc_high_legal_fee0
 
 
 
-$ py -m step08_compare_investment.roi --host-dir data/host/one_parc_high --battery-dir data/battery/one_parc_high --match-dir data/neighbours/one_parc_high --prices-dir data/prices/one_parc_2025 --kwp 34.56 --sharing-dir data/sharing/one_parc_high --connection wired --out data/roi/one_parc_high_wired
+$ py -m step08_compare_investment.roi --host-dir data/host/one_parc_high --battery-dir data/battery/one_parc_high --prices-dir data/prices/one_parc_2025 --kwp 34.56 --match-dir data/neighbours/one_parc_high --sharing-dir data/sharing/one_parc_high --connection wired --out data/roi/one_parc_high_wired
 Connection: wired, 34.56 kWp, prices: typical year, cable 0 m
   option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
   A         36,668     4,787        0        0         0     18,554   163%      8.6       12  
-  C         39,618     4,787        0        0         0     13,146   131%      9.4       16  5 kWh
   EUR; own use, guests, grid and lost cap are year 1. *ROI over the life, NOT discounted.
-  Recommended: sell the surplus to the grid. Payback 8.6 years, NPV EUR 18,554, ROI 163% over 25 years. A battery pays only below EUR 0/kWh installed.
-  Moves the answer most: battery_installed_eur_per_kwh (margin swings EUR 2,384), discount_rate (margin swings EUR 1,460), panel_capex_eur_per_kwp (margin swings EUR 0)
+  Recommended: sell the surplus to the grid. Payback 8.6 years, NPV EUR 18,554, ROI 163% over 25 years. A battery is not useful: there is no surplus to store.
+  Moves the answer most: panel_capex_eur_per_kwp (margin swings EUR 0), panel_degradation_per_yr (margin swings EUR 0), grid_compensation_eur_per_kwh (margin swings EUR 0)
   NOTE: 34.56 kWp is at most 100 kW: exports earn compensation, capped each month at the host's grid energy bill.
   NOTE: Prices are PVPC for every building; supplies over 15 kW really pay the 3.0TD tariff (step 06).
 -> data/roi/one_parc_high_wired
@@ -505,7 +201,7 @@ Connection: wired, 34.56 kWp, prices: typical year, cable 0 m
 
 
 $ py -m step09_publish_report.export_owner_data --id one_parc --name "One Parc Central" --address "Carrer del Marroc 33, Barcelona" --kind "Office · screening candidate" --lat 41.407562 --lon 2.1993166 --yield data/pv/one_parc_blocks_yield.json --footprints step01_select_host\cases\one_parc_map.geojson --usable data/roof/one_parc_usable.geojson --terraces-m2 109.8 --treated-empty --note "Screening estimate: synthetic demand, hypothetical panels, not measured. Neighbours searched within 100 m only (both routes)." --main-option neat
-C:\Users\breno\rooftops_repowered_v2\UI\data\buildings.json: ['cep9', 'a160', 'sa65', 'p180', 'atrium_22', 'smart22', 'one_parc']; layouts ['420_max', '420_neat', '540_max', '540_neat']; real plant no
+C:\Users\breno\rooftops_repowered_v2\UI\data\buildings.json: ['cep9', 'a160', 'incubadora_165', 'mediatic', 'cem_bogatell', 'cem_marbella', 'esc_bogatell', 'esc_pereiv', 'esc_marbella', 'p180', 'sa65', 'atrium_22', 'smart22', 'one_parc']; layouts ['420_max', '420_neat', '540_max', '540_neat']; real plant no
 
 
 
