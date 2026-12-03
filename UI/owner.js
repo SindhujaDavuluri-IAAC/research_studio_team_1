@@ -312,7 +312,7 @@
     $('s-members-note').textContent = fill(T.members_note, vars);
     const list = $('member-list');
     list.replaceChildren();
-    const icons = {school: '▤', office: '▥', hotel: '▥', home: '⌂', shop: '▧'};
+    const icons = {school: '▤', sports: '▤', office: '▥', hotel: '▥', home: '⌂', shop: '▧'};
     const sharePct = s => s > 0 && s < 0.01 ? `${(s * 100).toFixed(1)}%` : pct(s);   // 0.4%, not 0%
     const maxShare = Math.max(...Object.values(A.per_building).map(m => m.share));
     const rows = Object.entries(A.per_building).sort((a, b) => (b[0] === 'host') - (a[0] === 'host') || b[1].share - a[1].share);

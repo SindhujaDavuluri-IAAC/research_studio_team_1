@@ -1,11 +1,11 @@
-"""Run every screening office through steps 01-09 and put it on the owner website (3 Dec 2026).
+"""Run every screening office, school and sports centre through steps 01-09 and put it on the owner website (3 Dec 2026).
 
     py run_all_properties.py                    # every building in examples/properties.json
     py run_all_properties.py --only sa65 a100   # some of them
     py run_all_properties.py --from-step 4      # reuse the roofs (steps 01-03) already on disk
 
-To add a building: put it in UI/data/candidate_offices.json (name, address, pin) and in examples/properties.json
-(its Catastro plots), then run with --only <id>.
+To add a building: put it in UI/data/candidate_offices.json (name, address, pin, kind) and in examples/properties.json
+(its Catastro plots; 'kind': 'school' or 'sports' for non-offices), then run with --only <id>.
 
 Per building (team rules, 3 Dec 2026; Project Notes/references/SOURCES.md):
   01  Catastro footprints of the site's plots; one roof per Catastro building, or per building part with 2+ floors
@@ -15,7 +15,10 @@ Per building (team rules, 3 Dec 2026; Project Notes/references/SOURCES.md):
       terraces: left out and reported.
   03  block-first layouts, 540 W neat as the main one (420 W and "fill" as alternatives); several roofs are added
       with combine_roofs.
-  05  yearly kWh = Catastro office floor (Consulta_DNPRC, units OFICINA) x 79 / 97 / 115 kWh/m2 (office_demand.py).
+  05  yearly kWh = Catastro floor area of the building's use (Consulta_DNPRC) x low / base / high kWh/m2:
+      offices OFICINA x 79 / 97 / 115 (office_demand.py); 'kind': 'school' or 'sports' in properties.json ->
+      use_demand.py (schools: teaching + sports + common floor x ICAEN 19.54 / 40.69 / 50.84, 'education' shape;
+      sports: sports + common floor x 40 / 50 / 60 ASSUMPTION, GoiEner 'other' shape, flagged).
   04  2025 replay of the solar, host table for low / base / high (synthetic: --allow-ineligible-demand).
   06  prices, battery sizing (option C is always worked out, even with no guest).
   07  guests within 100 m (Catastro), used for both routes; legal = fixed shares, host-first rule (ASSUMPTION).
@@ -44,6 +47,13 @@ CONFIG = HERE / "examples" / "properties.json"
 CANDIDATES = WEB / "candidate_offices.json"
 DEMAND_INPUTS = HERE / "examples" / "offices_demand_inputs.csv"
 DATASET = "../Datasets/synthetic/offices_pseudo_demand_bcn_2025/offices_hourly_demand_scenarios.csv"
+HOST_INPUTS = HERE / "examples" / "hosts_demand_inputs.csv"
+HOST_DATASET = "../Datasets/synthetic/hosts_pseudo_demand_bcn_2025/hosts_hourly_demand_scenarios.csv"
+# Catastro use labels (Consulta_DNPRC, accents removed) counted as each kind's floor area
+USE_LABELS = {"office": {"OFICINA", "OFICINAS"},
+              "school": {"ENSENANZA", "DEPORTIVO", "ELEMENTOS COMUNES"},
+              "sports": {"DEPORTIVO", "ELEMENTOS COMUNES"}}
+KIND_WORD = {"office": "office", "school": "school", "sports": "sports centre"}
 RUN_DIR = HERE / "data" / "run_all"
 CACHE = "data/neighbours/catastro_cache.json"    # one Catastro cache for every building
 SCENARIOS = ("low", "base", "high")
@@ -72,8 +82,17 @@ def run(cmd, log):
     return p.stdout
 
 
+def _plain(label):
+    import unicodedata
+    return unicodedata.normalize("NFKD", label.replace("\ufffd", "N")).encode("ascii", "ignore").decode().upper().strip()
+
+
 def office_floor(refcats):
-    """Office floor area (m2) and the uses Catastro lists, from Consulta_DNPRC (both reply shapes: one property with
+    return use_floor(refcats, "office")
+
+
+def use_floor(refcats, kind="office"):
+    """Floor area (m2) of the kind's Catastro uses (USE_LABELS) and every use Catastro lists, from Consulta_DNPRC (both reply shapes: one property with
     its units 'lcons', or a list of properties 'lrcdnp' with 'luso' and 'sfc')."""
     total, uses = 0.0, {}
     for ref in refcats:
@@ -94,9 +113,21 @@ def office_floor(refcats):
         walk(d)
         for use, m2 in units or props:
             uses[use] = uses.get(use, 0.0) + m2
-            if use.upper() in ("OFICINA", "OFICINAS"):
+            if _plain(use) in USE_LABELS[kind]:
                 total += m2
     return round(total), {k: round(v) for k, v in uses.items()}
+
+
+def covered_floor(refcats):
+    """Covered floor area (m2) = sum of Catastro building parts' footprint x floors above ground (INSPIRE WFS).
+    Used for sports centres, because Consulta_DNPRC's DEPORTIVO also counts open-air pitches and tracks
+    (La Mar Bella: 29,430 m2 on a one-floor 5,803 m2 building). ASSUMPTION: the hall's kWh/m2 applies to covered floor."""
+    from step01_select_host import catastro
+    total = 0.0
+    for ref in refcats:
+        _, parts = catastro.buildings_for_refcat(ref)
+        total += sum(p["footprint"].area * (p["floors_above_ground"] or 0) for p in parts if p["footprint"] is not None)
+    return round(total)
 
 
 def roofs_of(prop):
@@ -143,6 +174,18 @@ def latlon_inside(geom):
     return round(lat, 7), round(lon, 7)
 
 
+def upsert_host_row(did, kind, m2, source, refs):
+    """A school or sports centre's row in examples/hosts_demand_inputs.csv (read by use_demand.py)."""
+    rows = list(csv.DictReader(HOST_INPUTS.open(encoding="utf-8"))) if HOST_INPUTS.exists() else []
+    fields = ["building_id", "use_kind", "floor_m2", "floor_source", "refcat"]
+    rows = [r for r in rows if r["building_id"] != did] + [
+        {"building_id": did, "use_kind": kind, "floor_m2": m2, "floor_source": source, "refcat": "+".join(refs)}]
+    with HOST_INPUTS.open("w", encoding="utf-8", newline="") as f:
+        w = csv.DictWriter(f, fieldnames=fields)
+        w.writeheader()
+        w.writerows(rows)
+
+
 def upsert_demand_row(did, m2, source, refs):
     rows = list(csv.DictReader(DEMAND_INPUTS.open(encoding="utf-8"))) if DEMAND_INPUTS.exists() else []
     fields = ["building_id", "office_floor_m2", "floor_source", "refcat", "owner_site_scale", "note"]
@@ -155,23 +198,32 @@ def upsert_demand_row(did, m2, source, refs):
         w.writerows({k: r.get(k, "") for k in fields} for r in rows)
 
 
-def site_text(name, m2):
+def site_text(name, m2, kind="office"):
+    word = KIND_WORD[kind]
+    if kind == "office":
+        basis = f"Catastro office floor area ({m2:,.0f} m²) x 79 / 97 / 115 kWh/m² from another organisation's EMAS offices, not meters."
+    elif kind == "school":
+        basis = (f"Catastro teaching, sports and common floor area ({m2:,.0f} m²) x 19.54 / 40.69 / 50.84 kWh/m² "
+                 "(ICAEN audited school), not meters.")
+    else:
+        basis = (f"Catastro covered floor area ({m2:,.0f} m²) x 40 / 50 / 60 kWh/m² (ASSUMPTION: sports hall "
+                 "range, electricity share not confirmed), on a general non-home profile (no sports profile exists), not meters.")
     return {
-        "host_label": f"{name} (host)", "host_kind": "office",
+        "host_label": f"{name} (host)", "host_kind": kind,
         "case_heading": f"THE {name.upper()} SCREENING STUDY",
         "shares_label": "assumed shares (host-first rule)",
         "sharing_copy": "Screening estimate: fixed shares from the host-first rule (an ASSUMPTION, not an agreement) applied "
-                        "to modelled solar and synthetic office demand for {members} participant group(s). {guest_terms}",
+                        f"to modelled solar and synthetic {word} demand for "
+                        " {members} participant group(s). {guest_terms}",
         "members_note": "Neighbours were searched within 100 m only, for both routes (the legal route's 500 m is not "
                         "searched yet). Host-first rule (ASSUMPTION): the host keeps the part of the solar it can use "
                         "itself; guests split the rest in proportion to their use in sunny hours. Distance is the only "
                         "rule checked for guests.",
-        "small_print": "Demand is the {scenario} scenario of a synthetic 2025 office profile: Catastro office floor area "
-                       f"({m2:,.0f} m²) x 79 / 97 / 115 kWh/m² from another organisation's EMAS offices, not meters.",
+        "small_print": f"Demand is the {{scenario}} scenario of a synthetic 2025 {word} profile: {basis}",
         "kwp_label": "Screening estimate: synthetic demand, hypothetical panels, not measured. {kwp} kWp on the roof "
                      "treated as empty.",
         "invest_note": "Based on {kwp} kWp of hypothetical panels and the {scenario} synthetic demand scenario.",
-        "scenario_note": "Demand scenario (synthetic office profile, 2025): low, base or high yearly use.",
+        "scenario_note": f"Demand scenario (synthetic {word} profile, 2025): low, base or high yearly use.",
     }
 
 
@@ -201,6 +253,8 @@ def clear_pending(pid):
 
 def run_building(prop, cand, from_step, log):
     pid, did = prop["id"], prop["dataset_id"]
+    kind = prop.get("kind", "office")
+    dataset = DATASET if kind == "office" else HOST_DATASET
     info = {"id": pid, "name": cand["name"], "plots": prop["plots"], "steps": []}
     pv = prop.get("pv") or f"data/pv/{pid}_blocks"
     usable, roof_jsons = list(prop.get("usable", [])), list(prop.get("roof_json", []))
@@ -259,13 +313,24 @@ def run_building(prop, cand, from_step, log):
             raise Pending("no panel block fits on the roof (step 03)")
 
         # ----- 05: demand -----
-        m2, uses = office_floor(prop["plots"])
-        info.update({"office_floor_m2": m2, "catastro_uses_m2": uses})
+        m2, uses = use_floor(prop["plots"], kind)
+        floor_source = f"Catastro Consulta_DNPRC {'+'.join(prop['plots'])}, uses {' + '.join(sorted(USE_LABELS[kind]))} (3 Dec 2026)"
+        if kind == "sports":
+            info["dnprc_sports_m2"] = m2
+            m2 = covered_floor(prop["plots"]) if m2 > 0 else 0
+            floor_source = (f"Catastro INSPIRE building parts {'+'.join(prop['plots'])}: covered floor = footprint x floors "
+                            "(DNPRC DEPORTIVO also counts open-air pitches) (3 Dec 2026)")
+        info.update({"kind": kind, "floor_m2": m2, "catastro_uses_m2": uses})
+        if kind == "office":
+            info["office_floor_m2"] = m2
         if m2 <= 0:
             listed = ", ".join(f"{k.lower()} {v:,} m²" for k, v in uses.items()) or "no units"
-            raise Pending(f"Catastro lists no office floor area on plot {' + '.join(prop['plots'])} ({listed}), "
+            raise Pending(f"Catastro lists no {KIND_WORD[kind]} floor area on plot {' + '.join(prop['plots'])} ({listed}), "
                           "so there is no demand estimate yet (step 05)")
-        if did != "P180":
+        if kind != "office":
+            upsert_host_row(did, kind, m2, floor_source, prop["plots"])
+            run(["-m", "step05_forecast_demand.use_demand"], log)
+        elif did != "P180":
             upsert_demand_row(did, m2, f"Catastro Consulta_DNPRC {'+'.join(prop['plots'])}, units OFICINA (3 Dec 2026)",
                               prop["plots"])
             run(["-m", "step05_forecast_demand.office_demand"], log)
@@ -274,13 +339,15 @@ def run_building(prop, cand, from_step, log):
         # ----- 04 + 06: replay, host tables, prices -----
         lat, lon = cand["lat"], cand["lon"]
         solar = f"{pv}_hourly_{main_key}.csv"
-        run(["-m", "step04_read_host_demand.research_solar_replay", "--solar", solar, "--dataset", DATASET,
+        run(["-m", "step04_read_host_demand.research_solar_replay", "--solar", solar, "--dataset", dataset,
              "--building-id", did, "--dest", f"data/research/{pid}_2025_replay",
-             "--case", f"{cand['name']} screening office; synthetic demand, hypothetical panels"], log)
+             "--case", f"{cand['name']} screening {KIND_WORD[kind]}; synthetic demand, hypothetical panels"], log)
         for s in SCENARIOS:
             run(["-m", "step04_read_host_demand.host_table", "--solar",
-                 f"data/research/{pid}_2025_replay/hypothetical_solar_2025_replay.csv", "--host-kind", "office",
-                 "--building-id", did, "--dataset", DATASET, "--dataset-id", did, "--dataset-scenario", s,
+                 f"data/research/{pid}_2025_replay/hypothetical_solar_2025_replay.csv",
+                 # --host-kind only picks the proxy shape when the dataset lacks the building; sports has no proxy
+                 "--host-kind", "school" if kind == "school" else "office",
+                 "--building-id", did, "--dataset", dataset, "--dataset-id", did, "--dataset-scenario", s,
                  "--allow-ineligible-demand", "--out", f"data/host/{pid}_{s}"], log)
         run(["-m", "step06_prices_and_battery.replay_prices", "--host-dir", f"data/host/{pid}_base",
              "--out", f"data/prices/{pid}_2025"], log)
@@ -291,7 +358,7 @@ def run_building(prop, cand, from_step, log):
         for s in SCENARIOS:
             out = run(["-m", "step07_share_energy.candidates", "--host-dir", f"data/host/{pid}_{s}", "--lat", str(lat),
                        "--lon", str(lon), "--host-refcat", prop["plots"][0], *excl, "--catastro-cache", CACHE,
-                       "--dataset", DATASET, "--dataset-scenario", s, "--allow-ineligible-demand",
+                       "--dataset", dataset, "--dataset-scenario", s, "--allow-ineligible-demand",
                        "--out", f"data/neighbours/{pid}_{s}"], log)
             if s == "base":
                 line = [x for x in out.splitlines() if "candidates," in x]
@@ -328,7 +395,7 @@ def run_building(prop, cand, from_step, log):
 
         # ----- 09: website -----
         text_path = RUN_DIR / pid / "site_text.json"
-        text_path.write_text(json.dumps(site_text(cand["name"], m2), ensure_ascii=False, indent=1), encoding="utf-8")
+        text_path.write_text(json.dumps(site_text(cand["name"], m2, kind), ensure_ascii=False, indent=1), encoding="utf-8")
         run(["-m", "step09_publish_report.export_owner_data", *owner_args(pid, cand, pv, map_path, usable, terraces),
              "--main-option", main_key.split("_")[1]], log)
         run(["-m", "step09_publish_report.update_roi", "--case", pid, "--scenarios", *SCENARIOS, "--default-scenario",

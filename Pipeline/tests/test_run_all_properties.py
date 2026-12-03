@@ -64,3 +64,34 @@ def test_every_configured_building_is_a_candidate_with_plots():
     props = json.loads(rap.CONFIG.read_text(encoding="utf-8"))["properties"]
     assert {p["id"] for p in props} <= cands
     assert all(p["plots"] and all(len(r) == 14 for r in p["plots"]) for p in props)
+
+
+SCHOOL_PLOT = {"consulta_dnprcResult": {"bico": {"lcons": [
+    {"lcd": "ENSEÑANZA", "dfcons": {"stl": "2890"}}, {"lcd": "ELEMENTOS COMUNES", "dfcons": {"stl": "626"}},
+    {"lcd": "ALMACEN", "dfcons": {"stl": "380"}}, {"lcd": "ENSE�ANZA", "dfcons": {"stl": "10"}}]}}}
+
+
+def test_school_and_sports_floor_count_their_own_uses(monkeypatch):
+    monkeypatch.setattr(rap.requests, "get", lambda url, params, timeout: _Reply(SCHOOL_PLOT))
+    assert rap.use_floor(["S"], "school")[0] == 2890 + 626 + 10     # accents and a broken character both count
+    assert rap.use_floor(["S"], "sports")[0] == 626
+    assert rap.office_floor(["S"])[0] == 0
+
+
+def test_site_text_names_the_kind_and_its_benchmark():
+    s = rap.site_text("Escola X", 3424, "school")
+    assert "synthetic 2025 school profile" in s["small_print"] and "40.69" in s["small_print"] and s["host_kind"] == "school"
+    assert "{scenario}" in s["small_print"] and "synthetic school demand" in s["sharing_copy"]
+    p = rap.site_text("CEM Y", 5803, "sports")
+    assert "ASSUMPTION" in p["small_print"] and "no sports profile" in p["small_print"]
+
+
+def test_use_demand_cases_use_the_kind_benchmarks():
+    import pandas as pd
+    from step05_forecast_demand import use_demand
+    t = use_demand.cases(pd.DataFrame([{"building_id": "S", "use_kind": "school", "floor_m2": 1000, "floor_source": "x"},
+                                       {"building_id": "P", "use_kind": "sports", "floor_m2": 1000, "floor_source": "y"}]))
+    got = {(r.building_id, r.scenario): (r.yearly_kwh, r.profile_type) for r in t.itertuples()}
+    assert got[("S", "base")] == (40690.0, "education") and got[("S", "low")][0] == 19540.0
+    assert got[("P", "high")] == (60000.0, "other")
+    assert all("ASSUMPTION" in n for n in t[t.building_id == "P"].derivation_note)

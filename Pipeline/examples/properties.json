@@ -1,5 +1,5 @@
 {
-  "_comment": "Buildings for run_all_properties.py (3 Dec 2026). Name, address, map pin and kind come from UI/data/candidate_offices.json by id. 'plots' = Catastro plot references (14 characters) that make up the site. 'roofs': 'buildings' = each Catastro building on the plots is one roof (default); 'parts' = each Catastro building part with 2 or more floors is one roof (one Catastro building with several towers, e.g. ATRIUM); 1-floor parts are terraces. 'pv' = reuse an existing step 03 result instead of reading the roof again. 'note' explains a choice. To add a building: add it to candidate_offices.json and here, then run the runner with --only <id>.",
+  "_comment": "Buildings for run_all_properties.py (3 Dec 2026). Name, address, map pin and kind come from UI/data/candidate_offices.json by id. 'plots' = Catastro plot references (14 characters) that make up the site. 'roofs': 'buildings' = each Catastro building on the plots is one roof (default); 'parts' = each Catastro building part with 2 or more floors is one roof (one Catastro building with several towers, e.g. ATRIUM); 1-floor parts are terraces. 'pv' = reuse an existing step 03 result instead of reading the roof again. 'note' explains a choice. To add a building: add it to candidate_offices.json and here, then run the runner with --only <id>. 'kind': 'school' or 'sports' (default office) picks the demand (run_all_properties.py docstring); schools and sports centres added 3 Dec 2026 from Project Notes/references/POBLENOU_SURPLUS_HOSTS_3DEC.md.",
   "properties": [
     {"id": "p180", "dataset_id": "P180", "plots": ["2936566DF3823F"],
      "pv": "data/pv/p180_empty_blocks", "roof_json": ["data/roof/p180_empty.json"], "usable": ["data/roof/p180_empty_usable.geojson"],
@@ -13,6 +13,16 @@
     {"id": "mediatic", "dataset_id": "MEDIATIC", "plots": ["2739621DF3823H"],
      "note": "The map point is 1 m outside the plot; plot 2739621DF3823H (offices, 2009, 10 floors) is MediaTIC."},
     {"id": "a100", "dataset_id": "A100", "plots": ["2332512DF3823C"]},
-    {"id": "incubadora_165", "dataset_id": "INCUBADORA_165", "plots": ["2636210DF3823F"]}
+    {"id": "incubadora_165", "dataset_id": "INCUBADORA_165", "plots": ["2636210DF3823F"]},
+    {"id": "cem_marbella", "dataset_id": "CEM_MARBELLA", "kind": "sports", "plots": ["4134401DF3843C"],
+     "note": "Screening rank 1 (base ratio 1.55, no pool; POBLENOU_SURPLUS_HOSTS_3DEC.md). Catastro DNPRC DEPORTIVO 29,430 m2 includes the track and pitches; demand uses the covered floor."},
+    {"id": "cem_bogatell", "dataset_id": "CEM_BOGATELL", "kind": "sports", "plots": ["3531803DF3833B"],
+     "note": "Screening rank 2 (base ratio 1.55, no pool). The address point's own plot has no building: this is the only public-service building within 30 m (flagged)."},
+    {"id": "esc_bogatell", "dataset_id": "ESC_BOGATELL", "kind": "school", "plots": ["2729701DF3822H"],
+     "note": "Screening rank 3 (base ratio 1.05). Plot confirmed by ICGC's named point."},
+    {"id": "esc_pereiv", "dataset_id": "ESC_PEREIV", "kind": "school", "plots": ["3241427DF3834A"],
+     "note": "Screening rank 4 (base ratio 0.86: below 1, taken because only 3 reach 1). The aerial photo shows its own panels; treated as empty (team rule)."},
+    {"id": "esc_marbella", "dataset_id": "ESC_MARBELLA", "kind": "school", "plots": ["3536421DF3833F"],
+     "note": "Screening rank 5 (base ratio 0.77: below 1, taken because only 3 reach 1). Plot confirmed by ICGC's named point."}
   ]
 }

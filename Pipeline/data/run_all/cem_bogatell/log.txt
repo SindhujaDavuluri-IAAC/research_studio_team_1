@@ -1,0 +1,523 @@
+
+$ py -m step02_pv_capacity.read_roof --lat 41.3944707 --lon 2.2031044 --footprint data/roof/cem_bogatell_footprint.geojson --name cem_bogatell --out data/roof/cem_bogatell --panel-wp 540 --roof-state empty --no-existing-check
+No LiDAR tile covers cem_bogatell (needs full1km433582): using PVGIS only
+{
+  "building": {
+    "refcat": "3531803DF3833B",
+    "address": "CL CARMEN AMAYA 4 N2-6 BARCELONA (BARCELONA)",
+    "query": "41.3944707,2.2031044",
+    "year_built": 2008,
+    "dwellings": 0
+  },
+  "roof": {
+    "method": "lidar only",
+    "usable_area_m2": 384.0,
+    "free_area_m2": 474.0,
+    "obstacle_area_m2": null,
+    "existing_panels_m2": null,
+    "confidence": "low",
+    "lower_roof_m2": null,
+    "excluded": null,
+    "roof_source": "pvgis_only",
+    "existing_pv_checked": false,
+    "roof_state": "empty",
+    "existing_pv_note": "existing panels not checked",
+    "lidar_missing_tiles": [
+      "lidar-territorial-v3r1-full1km433582-2021-2023.laz"
+    ],
+    "obstacles_known": false,
+    "note": "*Uses only PVGIS data: no LiDAR roof scan yet, so roof obstacles and shade from nearby buildings are not included. Panel count and kWh may be too high.",
+    "edge_setback_m": 0.5,
+    "obstacle_clearance_m": 0.0
+  },
+  "photo_error": null
+}
+
+
+
+$ py -m step03_simulate_generation.shade_yield --lat 41.3944707 --lon 2.2031044 --footprint data/roof/cem_bogatell_footprint.geojson --usable data/roof/cem_bogatell_usable.geojson --panel cep9_540 --compare-wp 420,540 --layout neat --orient eastwest --name cem_bogatell --out data/pv/cem_bogatell_blocks
+No LiDAR tile covers cem_bogatell (needs full1km433582): using PVGIS only
+{
+  "building": {
+    "refcat": "3531803DF3833B",
+    "address": "CL CARMEN AMAYA 4 N2-6 BARCELONA (BARCELONA)",
+    "query": "41.3944707,2.2031044"
+  },
+  "roof_source": "pvgis_only",
+  "yield": {
+    "panels": 80,
+    "kwp": 43.2,
+    "tilt_deg": 10.0,
+    "azimuth_deg": 223.4,
+    "layout_kind": "ew",
+    "azimuths_deg": [
+      43.4,
+      223.4
+    ],
+    "yearly_kwh": 59221,
+    "kwh_per_kwp": 1371,
+    "mean_shade_loss": 0.001,
+    "monthly_kwh": [
+      2529,
+      3201,
+      5046,
+      6300,
+      7297,
+      7534,
+      7683,
+      7050,
+      4733,
+      2700,
+      2671,
+      2477
+    ],
+    "peak_hour_kw": 33.64,
+    "panels_left_out": 0,
+    "max_shade_loss": 0.4,
+    "panel_wp": 540,
+    "layout": "neat"
+  },
+  "usable_area_m2": 384.0
+}
+
+Layout options (choose with --panel-wp and --layout):
+  420 W  max   Fill the roof   148 panels   62.16 kWp   85,213 kWh/yr   1371 kWh/kWp
+  420 W  neat  Neat blocks     148 panels   62.16 kWp   85,213 kWh/yr   1371 kWh/kWp
+  540 W  max   Fill the roof   110 panels   59.40 kWp   81,429 kWh/yr   1371 kWh/kWp
+  540 W  neat  Neat blocks      80 panels   43.20 kWp   59,221 kWh/yr   1371 kWh/kWp
+Pictures: data/pv/cem_bogatell_blocks_options.png
+
+
+
+$ py -m step05_forecast_demand.use_demand
+6 building-scenarios, 52560 rows -> ..\Datasets\synthetic\hosts_pseudo_demand_bcn_2025\hosts_hourly_demand_scenarios.csv
+scenario           low      base      high
+building_id                               
+CEM_BOGATELL   19000.0   23750.0   28500.0
+CEM_MARBELLA  232080.0  290100.0  348120.0
+
+
+
+$ py -m step04_read_host_demand.research_solar_replay --solar data/pv/cem_bogatell_blocks_hourly_540_neat.csv --dataset ../Datasets/synthetic/hosts_pseudo_demand_bcn_2025/hosts_hourly_demand_scenarios.csv --building-id CEM_BOGATELL --dest data/research/cem_bogatell_2025_replay --case "Complex Esportiu Municipal Bogatell screening sports centre; synthetic demand, hypothetical panels"
+Research-only replay: 8760 hours, 59,221.1 kWh -> data\research\cem_bogatell_2025_replay\hypothetical_solar_2025_replay.csv
+
+
+
+$ py -m step04_read_host_demand.host_table --solar data/research/cem_bogatell_2025_replay/hypothetical_solar_2025_replay.csv --host-kind office --building-id CEM_BOGATELL --dataset ../Datasets/synthetic/hosts_pseudo_demand_bcn_2025/hosts_hourly_demand_scenarios.csv --dataset-id CEM_BOGATELL --dataset-scenario low --allow-ineligible-demand --out data/host/cem_bogatell_low
+{
+  "building_id": "CEM_BOGATELL",
+  "solar_file": "data/research/cem_bogatell_2025_replay/hypothetical_solar_2025_replay.csv",
+  "demand_source": "dataset:SYNTHETIC_GOIENER_BCN2025_FIT:low",
+  "dataset_file": "../Datasets/synthetic/hosts_pseudo_demand_bcn_2025/hosts_hourly_demand_scenarios.csv",
+  "metered_file": null,
+  "roof_source": "pvgis_only",
+  "generation_kwh": 59221,
+  "host_demand_kwh": 19000,
+  "self_consumed_kwh": 10179,
+  "self_consumption_ratio": 0.172,
+  "surplus_kwh": 49042,
+  "surplus_share": 0.828,
+  "hours_with_surplus": 3828,
+  "surplus_weekday_kwh": 34722,
+  "surplus_weekend_kwh": 14320,
+  "surplus_by_month_kwh": {
+    "Jan": 1901,
+    "Feb": 2555,
+    "Mar": 4253,
+    "Apr": 5514,
+    "May": 6420,
+    "Jun": 6348,
+    "Jul": 6331,
+    "Aug": 5958,
+    "Sep": 3875,
+    "Oct": 2073,
+    "Nov": 2022,
+    "Dec": 1791
+  }
+}
+-> data/host/cem_bogatell_low
+
+
+
+$ py -m step04_read_host_demand.host_table --solar data/research/cem_bogatell_2025_replay/hypothetical_solar_2025_replay.csv --host-kind office --building-id CEM_BOGATELL --dataset ../Datasets/synthetic/hosts_pseudo_demand_bcn_2025/hosts_hourly_demand_scenarios.csv --dataset-id CEM_BOGATELL --dataset-scenario base --allow-ineligible-demand --out data/host/cem_bogatell_base
+{
+  "building_id": "CEM_BOGATELL",
+  "solar_file": "data/research/cem_bogatell_2025_replay/hypothetical_solar_2025_replay.csv",
+  "demand_source": "dataset:SYNTHETIC_GOIENER_BCN2025_FIT:base",
+  "dataset_file": "../Datasets/synthetic/hosts_pseudo_demand_bcn_2025/hosts_hourly_demand_scenarios.csv",
+  "metered_file": null,
+  "roof_source": "pvgis_only",
+  "generation_kwh": 59221,
+  "host_demand_kwh": 23750,
+  "self_consumed_kwh": 12561,
+  "self_consumption_ratio": 0.212,
+  "surplus_kwh": 46660,
+  "surplus_share": 0.788,
+  "hours_with_surplus": 3695,
+  "surplus_weekday_kwh": 33010,
+  "surplus_weekend_kwh": 13650,
+  "surplus_by_month_kwh": {
+    "Jan": 1754,
+    "Feb": 2405,
+    "Mar": 4069,
+    "Apr": 5326,
+    "May": 6215,
+    "Jun": 6063,
+    "Jul": 6014,
+    "Aug": 5700,
+    "Sep": 3682,
+    "Oct": 1936,
+    "Nov": 1870,
+    "Dec": 1626
+  }
+}
+-> data/host/cem_bogatell_base
+
+
+
+$ py -m step04_read_host_demand.host_table --solar data/research/cem_bogatell_2025_replay/hypothetical_solar_2025_replay.csv --host-kind office --building-id CEM_BOGATELL --dataset ../Datasets/synthetic/hosts_pseudo_demand_bcn_2025/hosts_hourly_demand_scenarios.csv --dataset-id CEM_BOGATELL --dataset-scenario high --allow-ineligible-demand --out data/host/cem_bogatell_high
+{
+  "building_id": "CEM_BOGATELL",
+  "solar_file": "data/research/cem_bogatell_2025_replay/hypothetical_solar_2025_replay.csv",
+  "demand_source": "dataset:SYNTHETIC_GOIENER_BCN2025_FIT:high",
+  "dataset_file": "../Datasets/synthetic/hosts_pseudo_demand_bcn_2025/hosts_hourly_demand_scenarios.csv",
+  "metered_file": null,
+  "roof_source": "pvgis_only",
+  "generation_kwh": 59221,
+  "host_demand_kwh": 28500,
+  "self_consumed_kwh": 14860,
+  "self_consumption_ratio": 0.251,
+  "surplus_kwh": 44362,
+  "surplus_share": 0.749,
+  "hours_with_surplus": 3567,
+  "surplus_weekday_kwh": 31361,
+  "surplus_weekend_kwh": 13001,
+  "surplus_by_month_kwh": {
+    "Jan": 1617,
+    "Feb": 2261,
+    "Mar": 3891,
+    "Apr": 5141,
+    "May": 6016,
+    "Jun": 5790,
+    "Jul": 5706,
+    "Aug": 5447,
+    "Sep": 3496,
+    "Oct": 1810,
+    "Nov": 1720,
+    "Dec": 1468
+  }
+}
+-> data/host/cem_bogatell_high
+
+
+
+$ py -m step06_prices_and_battery.replay_prices --host-dir data/host/cem_bogatell_base --out data/prices/cem_bogatell_2025
+8760 hours from 2024-12-31T23:30 UTC, ree_rebuild_whole_week_shift:
+      2023: PVPC mean 0.146 EUR/kWh, spot mean 0.087
+      2024: PVPC mean 0.128 EUR/kWh, spot mean 0.063
+      2025: PVPC mean 0.136 EUR/kWh, spot mean 0.065
+   typical: PVPC mean 0.137 EUR/kWh, spot mean 0.072
+-> data/prices/cem_bogatell_2025
+
+
+
+$ py -m step07_share_energy.candidates --host-dir data/host/cem_bogatell_low --lat 41.3945693 --lon 2.2030744 --host-refcat 3531803DF3833B --catastro-cache data/neighbours/catastro_cache.json --dataset ../Datasets/synthetic/hosts_pseudo_demand_bcn_2025/hosts_hourly_demand_scenarios.csv --dataset-scenario low --allow-ineligible-demand --out data/neighbours/cem_bogatell_low
+skip 3531802DF3833B: No building with a footprint found on plot 3531802DF3833B
+0 candidates, 0 shortlisted -> data/neighbours/cem_bogatell_low
+
+
+
+$ py -m step07_share_energy.candidates --host-dir data/host/cem_bogatell_base --lat 41.3945693 --lon 2.2030744 --host-refcat 3531803DF3833B --catastro-cache data/neighbours/catastro_cache.json --dataset ../Datasets/synthetic/hosts_pseudo_demand_bcn_2025/hosts_hourly_demand_scenarios.csv --dataset-scenario base --allow-ineligible-demand --out data/neighbours/cem_bogatell_base
+skip 3531802DF3833B: No building with a footprint found on plot 3531802DF3833B
+0 candidates, 0 shortlisted -> data/neighbours/cem_bogatell_base
+
+
+
+$ py -m step07_share_energy.candidates --host-dir data/host/cem_bogatell_high --lat 41.3945693 --lon 2.2030744 --host-refcat 3531803DF3833B --catastro-cache data/neighbours/catastro_cache.json --dataset ../Datasets/synthetic/hosts_pseudo_demand_bcn_2025/hosts_hourly_demand_scenarios.csv --dataset-scenario high --allow-ineligible-demand --out data/neighbours/cem_bogatell_high
+skip 3531802DF3833B: No building with a footprint found on plot 3531802DF3833B
+0 candidates, 0 shortlisted -> data/neighbours/cem_bogatell_high
+
+
+
+$ py -m step06_prices_and_battery.battery_size --host-dir data/host/cem_bogatell_low --prices-dir data/prices/cem_bogatell_2025 --compare-types --out data/battery/cem_bogatell_low
+Screen: 49,042 kWh surplus a year; at most 8,505 kWh could be moved to the host's own later use (363 days with more than 1 kWh).
+  type             kWh  used  wasted kWh  cycles/yr  gain EUR/yr  cost EUR/yr  net EUR/yr  payback  break-even EUR/kWh
+  lfp                0  17%      49,042        0.0            0            0           0        -  -
+  lfp                5  20%      47,674      369.8          216          528        -312     20.7  241
+  lfp               10  22%      46,340      357.0          402        1,025        -623     23.2  231
+  lfp               20  26%      43,703      344.9          679        1,991      -1,312     30.7  201
+  lfp               30  30%      41,564      338.3          862        2,937      -2,075     42.2  173
+  lfp               50  32%      40,512      296.7        1,012        4,384      -3,372    107.5  136
+  lfp               75  32%      40,404      207.6        1,068        4,934      -3,866        -  128
+  lfp              100  32%      40,385      158.5        1,094        5,408      -4,314        -  119
+  lfp              150  32%      40,385      106.4        1,099        8,112      -7,014        -  80
+  lfp              200  32%      40,385       79.8        1,099       10,817      -9,718        -  60
+  nmc                0  17%      49,042        0.0            0            0           0        -  -
+  nmc                5  20%      47,674      369.8          216          894        -678     25.1  161
+  nmc               10  22%      46,340      357.0          402        1,732      -1,330     28.3  155
+  nmc               20  26%      43,703      344.9          679        3,359      -2,680     38.6  135
+  nmc               30  30%      41,564      338.3          862        4,951      -4,089     55.2  116
+  nmc               50  32%      40,512      296.7        1,012        7,339      -6,327    186.5  92
+  nmc               75  32%      40,404      207.6        1,068        8,078      -7,010        -  88
+  nmc              100  32%      40,385      158.5        1,094        8,618      -7,524        -  85
+  nmc              150  32%      40,385      106.4        1,099       10,192      -9,093        -  72
+  nmc              200  32%      40,385       79.8        1,099       13,589     -12,490        -  54
+lfp: no size pays for itself for the host alone (check again with guests in step 07)
+nmc: no size pays for itself for the host alone (check again with guests in step 07)
+-> data\battery\cem_bogatell_low
+
+
+
+$ py -m step06_prices_and_battery.battery_size --host-dir data/host/cem_bogatell_base --prices-dir data/prices/cem_bogatell_2025 --compare-types --out data/battery/cem_bogatell_base
+Screen: 46,660 kWh surplus a year; at most 10,543 kWh could be moved to the host's own later use (363 days with more than 1 kWh).
+  type             kWh  used  wasted kWh  cycles/yr  gain EUR/yr  cost EUR/yr  net EUR/yr  payback  break-even EUR/kWh
+  lfp                0  21%      46,660        0.0            0            0           0        -  -
+  lfp                5  24%      45,288      371.1          218          530        -312     20.5  243
+  lfp               10  26%      43,955      360.5          414        1,034        -620     22.1  236
+  lfp               20  30%      41,327      346.2          726        1,997      -1,271     27.4  214
+  lfp               30  34%      38,849      338.4          949        2,938      -1,989     34.9  191
+  lfp               50  39%      36,363      319.7        1,198        4,667      -3,469     64.1  151
+  lfp               75  39%      36,023      246.5        1,281        5,651      -4,370    253.2  134
+  lfp              100  39%      35,968      188.2        1,319        6,102      -4,783        -  128
+  lfp              150  39%      35,962      126.9        1,341        8,112      -6,772        -  98
+  lfp              200  39%      35,962       95.2        1,341       10,817      -9,476        -  73
+  nmc                0  21%      46,660        0.0            0            0           0        -  -
+  nmc                5  24%      45,288      371.1          218          897        -679     24.7  162
+  nmc               10  26%      43,955      360.5          414        1,748      -1,334     27.0  158
+  nmc               20  30%      41,327      346.2          726        3,370      -2,644     34.0  144
+  nmc               30  34%      38,849      338.4          949        4,952      -4,003     44.5  128
+  nmc               50  39%      36,363      319.7        1,198        7,844      -6,646     91.4  102
+  nmc               75  39%      36,023      246.5        1,281        9,358      -8,077   1608.6  91
+  nmc              100  39%      35,968      188.2        1,319        9,920      -8,601        -  89
+  nmc              150  39%      35,962      126.9        1,341       10,848      -9,507        -  82
+  nmc              200  39%      35,962       95.2        1,341       13,589     -12,248        -  66
+lfp: no size pays for itself for the host alone (check again with guests in step 07)
+nmc: no size pays for itself for the host alone (check again with guests in step 07)
+-> data\battery\cem_bogatell_base
+
+
+
+$ py -m step06_prices_and_battery.battery_size --host-dir data/host/cem_bogatell_high --prices-dir data/prices/cem_bogatell_2025 --compare-types --out data/battery/cem_bogatell_high
+Screen: 44,362 kWh surplus a year; at most 12,392 kWh could be moved to the host's own later use (362 days with more than 1 kWh).
+  type             kWh  used  wasted kWh  cycles/yr  gain EUR/yr  cost EUR/yr  net EUR/yr  payback  break-even EUR/kWh
+  lfp                0  25%      44,362        0.0            0            0           0        -  -
+  lfp                5  27%      42,985      372.3          218          531        -313     20.5  242
+  lfp               10  30%      41,654      363.4          424        1,041        -617     21.3  240
+  lfp               20  34%      39,047      347.1          757        2,002      -1,245     25.5  223
+  lfp               30  38%      36,513      338.0        1,012        2,935      -1,923     31.1  203
+  lfp               50  45%      32,801      323.4        1,337        4,713      -3,376     49.2  167
+  lfp               75  46%      32,015      274.8        1,476        6,173      -4,697    119.7  141
+  lfp              100  46%      31,927      213.4        1,519        6,721      -5,202   1340.9  133
+  lfp              150  46%      31,919      144.3        1,559        8,112      -6,554        -  113
+  lfp              200  46%      31,919      108.7        1,564       10,817      -9,253        -  85
+  nmc                0  25%      44,362        0.0            0            0           0        -  -
+  nmc                5  27%      42,985      372.3          218          900        -682     24.7  162
+  nmc               10  30%      41,654      363.4          424        1,760      -1,336     25.9  161
+  nmc               20  34%      39,047      347.1          757        3,378      -2,621     31.5  149
+  nmc               30  38%      36,513      338.0        1,012        4,947      -3,935     39.1  136
+  nmc               50  45%      32,801      323.4        1,337        7,925      -6,588     66.2  112
+  nmc               75  46%      32,015      274.8        1,476       10,289      -8,813    221.1  96
+  nmc              100  46%      31,927      213.4        1,519       11,026      -9,507        -  92
+  nmc              150  46%      31,919      144.3        1,559       11,993     -10,434        -  87
+  nmc              200  46%      31,919      108.7        1,564       13,589     -12,025        -  77
+lfp: no size pays for itself for the host alone (check again with guests in step 07)
+nmc: no size pays for itself for the host alone (check again with guests in step 07)
+-> data\battery\cem_bogatell_high
+
+
+
+$ py -m step07_share_energy.fixed_shares --host-dir data/host/cem_bogatell_base --neighbours-dir data/neighbours/cem_bogatell_base --prices-dir data/prices/cem_bogatell_2025 --rule host_first --out data/sharing/cem_bogatell_base_fixed
+Shares: host 1.0000
+Fixed shares (assumed_fixed_coefficients): 21% of the solar used; host excess 46,660 kWh, guests' excess 0 kWh
+  owner, typical-year prices: own use EUR 1,643, guest sales EUR 0
+-> data\sharing\cem_bogatell_base_fixed
+
+
+
+$ py -m step07_share_energy.fixed_shares --host-dir data/host/cem_bogatell_low --neighbours-dir data/neighbours/cem_bogatell_base --prices-dir data/prices/cem_bogatell_2025 --shares-from data/sharing/cem_bogatell_base_fixed/fixed_share_summary.json --out data/sharing/cem_bogatell_low_fixed
+Shares: host 1.0000
+Fixed shares (assumed_fixed_coefficients): 17% of the solar used; host excess 49,042 kWh, guests' excess 0 kWh
+  owner, typical-year prices: own use EUR 1,336, guest sales EUR 0
+-> data\sharing\cem_bogatell_low_fixed
+
+
+
+$ py -m step07_share_energy.fixed_shares --host-dir data/host/cem_bogatell_high --neighbours-dir data/neighbours/cem_bogatell_base --prices-dir data/prices/cem_bogatell_2025 --shares-from data/sharing/cem_bogatell_base_fixed/fixed_share_summary.json --out data/sharing/cem_bogatell_high_fixed
+Shares: host 1.0000
+Fixed shares (assumed_fixed_coefficients): 25% of the solar used; host excess 44,362 kWh, guests' excess 0 kWh
+  owner, typical-year prices: own use EUR 1,936, guest sales EUR 0
+-> data\sharing\cem_bogatell_high_fixed
+
+
+
+$ py -m step07_share_energy.battery_agent --host-dir data/host/cem_bogatell_low --neighbours-dir data/neighbours/cem_bogatell_low --prices-dir data/prices/cem_bogatell_2025 --out data/sharing/cem_bogatell_low
+Re-checking the battery size with 0 guests ...
+Battery: 0 kWh lfp. Typical-year prices:
+  without battery: 17% of solar used, 49,042 kWh wasted, owner 3,456 EUR/yr, guests save 0 EUR/yr
+  with battery   : 17% of solar used, 49,042 kWh wasted, owner 3,456 EUR/yr, guests save 0 EUR/yr
+  battery gain per price year: typical +0 EUR, 2023 +0 EUR, 2024 +0 EUR, 2025 +0 EUR
+  with a 10 kWh battery, a perfect price forecast would add at most 2 EUR in 2025 over the typical-year forecast
+-> data\sharing\cem_bogatell_low
+
+
+
+$ py -m step07_share_energy.battery_agent --host-dir data/host/cem_bogatell_base --neighbours-dir data/neighbours/cem_bogatell_base --prices-dir data/prices/cem_bogatell_2025 --out data/sharing/cem_bogatell_base
+Re-checking the battery size with 0 guests ...
+Battery: 0 kWh lfp. Typical-year prices:
+  without battery: 21% of solar used, 46,660 kWh wasted, owner 3,634 EUR/yr, guests save 0 EUR/yr
+  with battery   : 21% of solar used, 46,660 kWh wasted, owner 3,634 EUR/yr, guests save 0 EUR/yr
+  battery gain per price year: typical +0 EUR, 2023 +0 EUR, 2024 +0 EUR, 2025 +0 EUR
+  with a 10 kWh battery, a perfect price forecast would add at most 2 EUR in 2025 over the typical-year forecast
+-> data\sharing\cem_bogatell_base
+
+
+
+$ py -m step07_share_energy.battery_agent --host-dir data/host/cem_bogatell_high --neighbours-dir data/neighbours/cem_bogatell_high --prices-dir data/prices/cem_bogatell_2025 --out data/sharing/cem_bogatell_high
+Re-checking the battery size with 0 guests ...
+Battery: 0 kWh lfp. Typical-year prices:
+  without battery: 25% of solar used, 44,362 kWh wasted, owner 3,805 EUR/yr, guests save 0 EUR/yr
+  with battery   : 25% of solar used, 44,362 kWh wasted, owner 3,805 EUR/yr, guests save 0 EUR/yr
+  battery gain per price year: typical +0 EUR, 2023 +0 EUR, 2024 +0 EUR, 2025 +0 EUR
+  with a 10 kWh battery, a perfect price forecast would add at most 2 EUR in 2025 over the typical-year forecast
+-> data\sharing\cem_bogatell_high
+
+
+
+$ py -m step08_compare_investment.roi --host-dir data/host/cem_bogatell_low --battery-dir data/battery/cem_bogatell_low --prices-dir data/prices/cem_bogatell_2025 --kwp 43.2 --match-dir data/neighbours/cem_bogatell_base --sharing-dir data/sharing/cem_bogatell_low_fixed --connection legal --out data/roi/cem_bogatell_low_legal
+Connection: legal, 43.2 kWp, prices: typical year, cable 0 m
+  option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
+  A         45,835     1,336        0    1,246     1,697    -22,543   -12%     23.7        -  
+  C         48,785     1,619        0    1,019     1,746    -31,762   -43%     25.5        -  5 kWh
+  EUR; own use, guests, grid and lost cap are year 1. *ROI over the life, NOT discounted.
+  Least bad (no option pays back): sell the surplus to the grid. Payback 23.7 years, NPV EUR -22,543, ROI -12% over 25 years. A battery pays only below EUR 45/kWh installed.
+  Moves the answer most: battery_installed_eur_per_kwh (margin swings EUR 4,395), discount_rate (margin swings EUR 3,634), grid_compensation_eur_per_kwh (margin swings EUR 1,298)
+  NOTE: 43.2 kWp is at most 100 kW: exports earn compensation, capped each month at the host's grid energy bill.
+  NOTE: Prices are PVPC for every building; supplies over 15 kW really pay the 3.0TD tariff (step 06).
+-> data/roi/cem_bogatell_low_legal
+
+
+
+$ py -m step08_compare_investment.roi --host-dir data/host/cem_bogatell_low --battery-dir data/battery/cem_bogatell_low --prices-dir data/prices/cem_bogatell_2025 --kwp 43.2 --match-dir data/neighbours/cem_bogatell_base --sharing-dir data/sharing/cem_bogatell_low_fixed --connection legal --manager-fee-eur-per-member 0 --out data/roi/cem_bogatell_low_legal_fee0
+Connection: legal, 43.2 kWp, prices: typical year, cable 0 m
+  option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
+  A         45,835     1,336        0    1,246     1,697    -22,543   -12%     23.7        -  
+  C         48,785     1,619        0    1,019     1,746    -31,762   -43%     25.5        -  5 kWh
+  EUR; own use, guests, grid and lost cap are year 1. *ROI over the life, NOT discounted.
+  Least bad (no option pays back): sell the surplus to the grid. Payback 23.7 years, NPV EUR -22,543, ROI -12% over 25 years. A battery pays only below EUR 45/kWh installed.
+  Moves the answer most: battery_installed_eur_per_kwh (margin swings EUR 4,395), discount_rate (margin swings EUR 3,634), grid_compensation_eur_per_kwh (margin swings EUR 1,298)
+  NOTE: 43.2 kWp is at most 100 kW: exports earn compensation, capped each month at the host's grid energy bill.
+  NOTE: Prices are PVPC for every building; supplies over 15 kW really pay the 3.0TD tariff (step 06).
+-> data/roi/cem_bogatell_low_legal_fee0
+
+
+
+$ py -m step08_compare_investment.roi --host-dir data/host/cem_bogatell_low --battery-dir data/battery/cem_bogatell_low --prices-dir data/prices/cem_bogatell_2025 --kwp 43.2 --match-dir data/neighbours/cem_bogatell_low --sharing-dir data/sharing/cem_bogatell_low --connection wired --out data/roi/cem_bogatell_low_wired
+Connection: wired, 43.2 kWp, prices: typical year, cable 0 m
+  option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
+  A         45,835     1,336        0    1,246     1,697    -22,543   -12%     23.7        -  
+  C         48,785     1,619        0    1,019     1,746    -31,762   -43%     25.5        -  5 kWh
+  EUR; own use, guests, grid and lost cap are year 1. *ROI over the life, NOT discounted.
+  Least bad (no option pays back): sell the surplus to the grid. Payback 23.7 years, NPV EUR -22,543, ROI -12% over 25 years. A battery pays only below EUR 45/kWh installed.
+  Moves the answer most: battery_installed_eur_per_kwh (margin swings EUR 4,395), discount_rate (margin swings EUR 3,634), grid_compensation_eur_per_kwh (margin swings EUR 1,298)
+  NOTE: 43.2 kWp is at most 100 kW: exports earn compensation, capped each month at the host's grid energy bill.
+  NOTE: Prices are PVPC for every building; supplies over 15 kW really pay the 3.0TD tariff (step 06).
+-> data/roi/cem_bogatell_low_wired
+
+
+
+$ py -m step08_compare_investment.roi --host-dir data/host/cem_bogatell_base --battery-dir data/battery/cem_bogatell_base --prices-dir data/prices/cem_bogatell_2025 --kwp 43.2 --match-dir data/neighbours/cem_bogatell_base --sharing-dir data/sharing/cem_bogatell_base_fixed --connection legal --out data/roi/cem_bogatell_base_legal
+Connection: legal, 43.2 kWp, prices: typical year, cable 0 m
+  option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
+  A         45,835     1,643        0    1,412     1,388    -16,192    12%     19.0        -  
+  C         48,785     1,928        0    1,207     1,417    -25,087   -19%     20.2        -  5 kWh
+  EUR; own use, guests, grid and lost cap are year 1. *ROI over the life, NOT discounted.
+  Least bad (no option pays back): sell the surplus to the grid. Payback 19.0 years, NPV EUR -16,192, ROI 12% over 25 years. A battery pays only below EUR 64/kWh installed.
+  Moves the answer most: battery_installed_eur_per_kwh (margin swings EUR 4,395), discount_rate (margin swings EUR 3,482), grid_compensation_eur_per_kwh (margin swings EUR 1,006)
+  NOTE: 43.2 kWp is at most 100 kW: exports earn compensation, capped each month at the host's grid energy bill.
+  NOTE: Prices are PVPC for every building; supplies over 15 kW really pay the 3.0TD tariff (step 06).
+-> data/roi/cem_bogatell_base_legal
+
+
+
+$ py -m step08_compare_investment.roi --host-dir data/host/cem_bogatell_base --battery-dir data/battery/cem_bogatell_base --prices-dir data/prices/cem_bogatell_2025 --kwp 43.2 --match-dir data/neighbours/cem_bogatell_base --sharing-dir data/sharing/cem_bogatell_base_fixed --connection legal --manager-fee-eur-per-member 0 --out data/roi/cem_bogatell_base_legal_fee0
+Connection: legal, 43.2 kWp, prices: typical year, cable 0 m
+  option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
+  A         45,835     1,643        0    1,412     1,388    -16,192    12%     19.0        -  
+  C         48,785     1,928        0    1,207     1,417    -25,087   -19%     20.2        -  5 kWh
+  EUR; own use, guests, grid and lost cap are year 1. *ROI over the life, NOT discounted.
+  Least bad (no option pays back): sell the surplus to the grid. Payback 19.0 years, NPV EUR -16,192, ROI 12% over 25 years. A battery pays only below EUR 64/kWh installed.
+  Moves the answer most: battery_installed_eur_per_kwh (margin swings EUR 4,395), discount_rate (margin swings EUR 3,482), grid_compensation_eur_per_kwh (margin swings EUR 1,006)
+  NOTE: 43.2 kWp is at most 100 kW: exports earn compensation, capped each month at the host's grid energy bill.
+  NOTE: Prices are PVPC for every building; supplies over 15 kW really pay the 3.0TD tariff (step 06).
+-> data/roi/cem_bogatell_base_legal_fee0
+
+
+
+$ py -m step08_compare_investment.roi --host-dir data/host/cem_bogatell_base --battery-dir data/battery/cem_bogatell_base --prices-dir data/prices/cem_bogatell_2025 --kwp 43.2 --match-dir data/neighbours/cem_bogatell_base --sharing-dir data/sharing/cem_bogatell_base --connection wired --out data/roi/cem_bogatell_base_wired
+Connection: wired, 43.2 kWp, prices: typical year, cable 0 m
+  option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
+  A         45,835     1,643        0    1,412     1,388    -16,192    12%     19.0        -  
+  C         48,785     1,928        0    1,207     1,417    -25,087   -19%     20.2        -  5 kWh
+  EUR; own use, guests, grid and lost cap are year 1. *ROI over the life, NOT discounted.
+  Least bad (no option pays back): sell the surplus to the grid. Payback 19.0 years, NPV EUR -16,192, ROI 12% over 25 years. A battery pays only below EUR 64/kWh installed.
+  Moves the answer most: battery_installed_eur_per_kwh (margin swings EUR 4,395), discount_rate (margin swings EUR 3,482), grid_compensation_eur_per_kwh (margin swings EUR 1,006)
+  NOTE: 43.2 kWp is at most 100 kW: exports earn compensation, capped each month at the host's grid energy bill.
+  NOTE: Prices are PVPC for every building; supplies over 15 kW really pay the 3.0TD tariff (step 06).
+-> data/roi/cem_bogatell_base_wired
+
+
+
+$ py -m step08_compare_investment.roi --host-dir data/host/cem_bogatell_high --battery-dir data/battery/cem_bogatell_high --prices-dir data/prices/cem_bogatell_2025 --kwp 43.2 --match-dir data/neighbours/cem_bogatell_base --sharing-dir data/sharing/cem_bogatell_high_fixed --connection legal --out data/roi/cem_bogatell_high_legal
+Connection: legal, 43.2 kWp, prices: typical year, cable 0 m
+  option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
+  A         45,835     1,936        0    1,558     1,103    -10,279    35%     16.1        -  
+  C         48,785     2,222        0    1,356     1,132    -19,128     3%     17.1        -  5 kWh
+  EUR; own use, guests, grid and lost cap are year 1. *ROI over the life, NOT discounted.
+  Least bad (no option pays back): sell the surplus to the grid. Payback 16.1 years, NPV EUR -10,279, ROI 35% over 25 years. A battery pays only below EUR 67/kWh installed.
+  Moves the answer most: battery_installed_eur_per_kwh (margin swings EUR 4,395), discount_rate (margin swings EUR 3,460), grid_compensation_eur_per_kwh (margin swings EUR 975)
+  NOTE: 43.2 kWp is at most 100 kW: exports earn compensation, capped each month at the host's grid energy bill.
+  NOTE: Prices are PVPC for every building; supplies over 15 kW really pay the 3.0TD tariff (step 06).
+-> data/roi/cem_bogatell_high_legal
+
+
+
+$ py -m step08_compare_investment.roi --host-dir data/host/cem_bogatell_high --battery-dir data/battery/cem_bogatell_high --prices-dir data/prices/cem_bogatell_2025 --kwp 43.2 --match-dir data/neighbours/cem_bogatell_base --sharing-dir data/sharing/cem_bogatell_high_fixed --connection legal --manager-fee-eur-per-member 0 --out data/roi/cem_bogatell_high_legal_fee0
+Connection: legal, 43.2 kWp, prices: typical year, cable 0 m
+  option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
+  A         45,835     1,936        0    1,558     1,103    -10,279    35%     16.1        -  
+  C         48,785     2,222        0    1,356     1,132    -19,128     3%     17.1        -  5 kWh
+  EUR; own use, guests, grid and lost cap are year 1. *ROI over the life, NOT discounted.
+  Least bad (no option pays back): sell the surplus to the grid. Payback 16.1 years, NPV EUR -10,279, ROI 35% over 25 years. A battery pays only below EUR 67/kWh installed.
+  Moves the answer most: battery_installed_eur_per_kwh (margin swings EUR 4,395), discount_rate (margin swings EUR 3,460), grid_compensation_eur_per_kwh (margin swings EUR 975)
+  NOTE: 43.2 kWp is at most 100 kW: exports earn compensation, capped each month at the host's grid energy bill.
+  NOTE: Prices are PVPC for every building; supplies over 15 kW really pay the 3.0TD tariff (step 06).
+-> data/roi/cem_bogatell_high_legal_fee0
+
+
+
+$ py -m step08_compare_investment.roi --host-dir data/host/cem_bogatell_high --battery-dir data/battery/cem_bogatell_high --prices-dir data/prices/cem_bogatell_2025 --kwp 43.2 --match-dir data/neighbours/cem_bogatell_high --sharing-dir data/sharing/cem_bogatell_high --connection wired --out data/roi/cem_bogatell_high_wired
+Connection: wired, 43.2 kWp, prices: typical year, cable 0 m
+  option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
+  A         45,835     1,936        0    1,558     1,103    -10,279    35%     16.1        -  
+  C         48,785     2,222        0    1,356     1,132    -19,128     3%     17.1        -  5 kWh
+  EUR; own use, guests, grid and lost cap are year 1. *ROI over the life, NOT discounted.
+  Least bad (no option pays back): sell the surplus to the grid. Payback 16.1 years, NPV EUR -10,279, ROI 35% over 25 years. A battery pays only below EUR 67/kWh installed.
+  Moves the answer most: battery_installed_eur_per_kwh (margin swings EUR 4,395), discount_rate (margin swings EUR 3,460), grid_compensation_eur_per_kwh (margin swings EUR 975)
+  NOTE: 43.2 kWp is at most 100 kW: exports earn compensation, capped each month at the host's grid energy bill.
+  NOTE: Prices are PVPC for every building; supplies over 15 kW really pay the 3.0TD tariff (step 06).
+-> data/roi/cem_bogatell_high_wired
+
+
+
+$ py -m step09_publish_report.export_owner_data --id cem_bogatell --name "Complex Esportiu Municipal Bogatell" --address "Carrer de Carmen Amaya 4, Barcelona" --kind "Sports centre · screening candidate" --lat 41.3945693 --lon 2.2030744 --yield data/pv/cem_bogatell_blocks_yield.json --footprints step01_select_host\cases\cem_bogatell_map.geojson --usable data/roof/cem_bogatell_usable.geojson --terraces-m2 0.0 --treated-empty --note "Screening estimate: synthetic demand, hypothetical panels, not measured. Neighbours searched within 100 m only (both routes)." --main-option neat
+C:\Users\breno\rooftops_repowered_v2\UI\data\buildings.json: ['cep9', 'a160', 'sa65', 'atrium_22', 'smart22', 'one_parc', 'incubadora_165', 'p180', 'mediatic', 'cem_marbella', 'cem_bogatell']; layouts ['420_max', '420_neat', '540_max', '540_neat']; real plant no
+
+
+
+$ py -m step09_publish_report.update_roi --case cem_bogatell --scenarios low base high --default-scenario base --building cem_bogatell --text data\run_all\cem_bogatell\site_text.json
+cem_bogatell: scenarios low, base, high (default base) -> C:\Users\breno\rooftops_repowered_v2\UI\data\cem_bogatell_case.json
+Investment tab low: shown (each route's sharing method checked)
+Investment tab base: shown (each route's sharing method checked)
+Investment tab high: shown (each route's sharing method checked)
+
+

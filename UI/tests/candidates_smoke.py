@@ -21,7 +21,12 @@ def main():
                 page.on('pageerror', lambda error: errors.append(str(error)))
                 page.route('https://**/*', lambda route: route.abort())
                 page.goto(f'http://127.0.0.1:{server.server_port}/', wait_until='domcontentloaded')
-                expect(page.locator('#building-list button')).to_have_count(10)
+                # 2 development cases + 8 offices + 5 schools and sports centres (3 Dec 2026)
+                expect(page.locator('#building-list button')).to_have_count(15)
+                page.get_by_label('START WITH A BUILDING').fill('Pere IV')
+                page.locator('[data-id="esc_pereiv"]').click()
+                expect(page.locator('#kwp-foot')).to_contain_text('panels')
+                page.get_by_role('button', name='Change building').click()
                 # A100: stopped at step 02 (no roof in the LiDAR): candidate pin with its reason
                 page.get_by_label('START WITH A BUILDING').fill('Almog')
                 page.locator('[data-id="a100"]').click()
