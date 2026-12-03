@@ -1,6 +1,5 @@
 
 $ py -m step02_pv_capacity.read_roof --lat 41.39992 --lon 2.2041126 --footprint data/roof/esc_marbella_footprint.geojson --name esc_marbella --out data/roof/esc_marbella --panel-wp 540 --roof-state empty --no-existing-check
-No LiDAR tile covers esc_marbella (needs full1km433583): using PVGIS only
 {
   "building": {
     "refcat": "3536421DF3833F",
@@ -11,23 +10,18 @@ No LiDAR tile covers esc_marbella (needs full1km433583): using PVGIS only
   },
   "roof": {
     "method": "lidar only",
-    "usable_area_m2": 1189.0,
-    "free_area_m2": 1429.2,
-    "obstacle_area_m2": null,
+    "usable_area_m2": 212.5,
+    "free_area_m2": 222.2,
+    "obstacle_area_m2": 785.8,
     "existing_panels_m2": null,
     "confidence": "low",
-    "lower_roof_m2": null,
+    "lower_roof_m2": 0.0,
     "excluded": null,
-    "roof_source": "pvgis_only",
+    "roof_source": "lidar",
     "existing_pv_checked": false,
     "roof_state": "empty",
-    "existing_pv_note": "existing panels not checked",
-    "lidar_missing_tiles": [
-      "lidar-territorial-v3r1-full1km433583-2021-2023.laz"
-    ],
-    "obstacles_known": false,
-    "note": "*Uses only PVGIS data: no LiDAR roof scan yet, so roof obstacles and shade from nearby buildings are not included. Panel count and kWh may be too high.",
-    "edge_setback_m": 0.5,
+    "existing_pv_note": "not checked: study assumption, the roof is treated as empty (ASSUMPTION)",
+    "edge_setback_m": 0.0,
     "obstacle_clearance_m": 0.0
   },
   "photo_error": null
@@ -36,55 +30,51 @@ No LiDAR tile covers esc_marbella (needs full1km433583): using PVGIS only
 
 
 $ py -m step03_simulate_generation.shade_yield --lat 41.39992 --lon 2.2041126 --footprint data/roof/esc_marbella_footprint.geojson --usable data/roof/esc_marbella_usable.geojson --panel cep9_540 --compare-wp 420,540 --layout neat --orient eastwest --name esc_marbella --out data/pv/esc_marbella_blocks
-No LiDAR tile covers esc_marbella (needs full1km433583): using PVGIS only
 {
   "building": {
     "refcat": "3536421DF3833F",
     "address": "PZ SANT BERNAT CALVO 2 BARCELONA (BARCELONA)",
     "query": "41.39992,2.2041126"
   },
-  "roof_source": "pvgis_only",
+  "roof_source": "lidar",
   "yield": {
-    "panels": 272,
-    "kwp": 146.88,
+    "panels": 0,
+    "kwp": 0.0,
     "tilt_deg": 10.0,
     "azimuth_deg": 220.9,
     "layout_kind": "ew",
-    "azimuths_deg": [
-      40.9,
-      220.9
-    ],
-    "yearly_kwh": 201335,
-    "kwh_per_kwp": 1371,
-    "mean_shade_loss": 0.001,
+    "azimuths_deg": [],
+    "yearly_kwh": 0,
+    "kwh_per_kwp": null,
+    "mean_shade_loss": null,
     "monthly_kwh": [
-      8596,
-      10880,
-      17152,
-      21421,
-      24811,
-      25616,
-      26121,
-      23969,
-      16091,
-      9177,
-      9080,
-      8421
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
     ],
-    "peak_hour_kw": 114.36,
+    "peak_hour_kw": 0.0,
     "panels_left_out": 0,
     "max_shade_loss": 0.4,
     "panel_wp": 540,
     "layout": "neat"
   },
-  "usable_area_m2": 1189.0
+  "usable_area_m2": 212.5
 }
 
 Layout options (choose with --panel-wp and --layout):
-  420 W  max   Fill the roof   450 panels  189.00 kWp  259,071 kWh/yr   1371 kWh/kWp
-  420 W  neat  Neat blocks     392 panels  164.64 kWp  225,680 kWh/yr   1371 kWh/kWp
-  540 W  max   Fill the roof   318 panels  171.72 kWp  235,385 kWh/yr   1371 kWh/kWp
-  540 W  neat  Neat blocks     272 panels  146.88 kWp  201,335 kWh/yr   1371 kWh/kWp
+  420 W  max   Fill the roof    54 panels   22.68 kWp   27,654 kWh/yr   1219 kWh/kWp
+  420 W  neat  Neat blocks       0 panels    0.00 kWp        0 kWh/yr      0 kWh/kWp
+  540 W  max   Fill the roof    40 panels   21.60 kWp   26,417 kWh/yr   1223 kWh/kWp
+  540 W  neat  Neat blocks       0 panels    0.00 kWp        0 kWh/yr      0 kWh/kWp
 Pictures: data/pv/esc_marbella_blocks_options.png
 
 
@@ -101,8 +91,8 @@ ESC_PEREIV     61883.2  128865.2  161010.3
 
 
 
-$ py -m step04_read_host_demand.research_solar_replay --solar data/pv/esc_marbella_blocks_hourly_540_neat.csv --dataset ../Datasets/synthetic/hosts_pseudo_demand_bcn_2025/hosts_hourly_demand_scenarios.csv --building-id ESC_MARBELLA --dest data/research/esc_marbella_2025_replay --case "Escola La Mar Bella screening school; synthetic demand, hypothetical panels"
-Research-only replay: 8760 hours, 201,335.2 kWh -> data\research\esc_marbella_2025_replay\hypothetical_solar_2025_replay.csv
+$ py -m step04_read_host_demand.research_solar_replay --solar data/pv/esc_marbella_blocks_hourly_540_max.csv --dataset ../Datasets/synthetic/hosts_pseudo_demand_bcn_2025/hosts_hourly_demand_scenarios.csv --building-id ESC_MARBELLA --dest data/research/esc_marbella_2025_replay --case "Escola La Mar Bella screening school; synthetic demand, hypothetical panels"
+Research-only replay: 8760 hours, 26,417.3 kWh -> data\research\esc_marbella_2025_replay\hypothetical_solar_2025_replay.csv
 
 
 
@@ -113,29 +103,29 @@ $ py -m step04_read_host_demand.host_table --solar data/research/esc_marbella_20
   "demand_source": "dataset:SYNTHETIC_GOIENER_BCN2025_FIT:low",
   "dataset_file": "../Datasets/synthetic/hosts_pseudo_demand_bcn_2025/hosts_hourly_demand_scenarios.csv",
   "metered_file": null,
-  "roof_source": "pvgis_only",
-  "generation_kwh": 201335,
+  "roof_source": "lidar",
+  "generation_kwh": 26417,
   "host_demand_kwh": 68703,
-  "self_consumed_kwh": 38051,
-  "self_consumption_ratio": 0.189,
-  "surplus_kwh": 163284,
-  "surplus_share": 0.811,
-  "hours_with_surplus": 3763,
-  "surplus_weekday_kwh": 110978,
-  "surplus_weekend_kwh": 52306,
+  "self_consumed_kwh": 20473,
+  "self_consumption_ratio": 0.775,
+  "surplus_kwh": 5945,
+  "surplus_share": 0.225,
+  "hours_with_surplus": 1323,
+  "surplus_weekday_kwh": 2888,
+  "surplus_weekend_kwh": 3057,
   "surplus_by_month_kwh": {
-    "Jan": 5734,
-    "Feb": 7470,
-    "Mar": 13364,
-    "Apr": 18592,
-    "May": 21114,
-    "Jun": 21426,
-    "Jul": 22995,
-    "Aug": 22026,
-    "Sep": 12945,
-    "Oct": 6128,
-    "Nov": 5894,
-    "Dec": 5596
+    "Jan": 58,
+    "Feb": 83,
+    "Mar": 301,
+    "Apr": 988,
+    "May": 716,
+    "Jun": 684,
+    "Jul": 1067,
+    "Aug": 1551,
+    "Sep": 360,
+    "Oct": 48,
+    "Nov": 57,
+    "Dec": 32
   }
 }
 -> data/host/esc_marbella_low
@@ -149,29 +139,29 @@ $ py -m step04_read_host_demand.host_table --solar data/research/esc_marbella_20
   "demand_source": "dataset:SYNTHETIC_GOIENER_BCN2025_FIT:base",
   "dataset_file": "../Datasets/synthetic/hosts_pseudo_demand_bcn_2025/hosts_hourly_demand_scenarios.csv",
   "metered_file": null,
-  "roof_source": "pvgis_only",
-  "generation_kwh": 201335,
+  "roof_source": "lidar",
+  "generation_kwh": 26417,
   "host_demand_kwh": 143066,
-  "self_consumed_kwh": 72264,
-  "self_consumption_ratio": 0.359,
-  "surplus_kwh": 129071,
-  "surplus_share": 0.641,
-  "hours_with_surplus": 3201,
-  "surplus_weekday_kwh": 82893,
-  "surplus_weekend_kwh": 46178,
+  "self_consumed_kwh": 25098,
+  "self_consumption_ratio": 0.95,
+  "surplus_kwh": 1319,
+  "surplus_share": 0.05,
+  "hours_with_surplus": 456,
+  "surplus_weekday_kwh": 489,
+  "surplus_weekend_kwh": 831,
   "surplus_by_month_kwh": {
-    "Jan": 3545,
-    "Feb": 4736,
-    "Mar": 9811,
-    "Apr": 15881,
-    "May": 17494,
-    "Jun": 17260,
-    "Jul": 19798,
-    "Aug": 20021,
-    "Sep": 9996,
-    "Oct": 3860,
-    "Nov": 3314,
-    "Dec": 3357
+    "Jan": 0,
+    "Feb": 2,
+    "Mar": 75,
+    "Apr": 334,
+    "May": 152,
+    "Jun": 100,
+    "Jul": 178,
+    "Aug": 418,
+    "Sep": 61,
+    "Oct": 1,
+    "Nov": 0,
+    "Dec": 0
   }
 }
 -> data/host/esc_marbella_base
@@ -185,29 +175,29 @@ $ py -m step04_read_host_demand.host_table --solar data/research/esc_marbella_20
   "demand_source": "dataset:SYNTHETIC_GOIENER_BCN2025_FIT:high",
   "dataset_file": "../Datasets/synthetic/hosts_pseudo_demand_bcn_2025/hosts_hourly_demand_scenarios.csv",
   "metered_file": null,
-  "roof_source": "pvgis_only",
-  "generation_kwh": 201335,
+  "roof_source": "lidar",
+  "generation_kwh": 26417,
   "host_demand_kwh": 178753,
-  "self_consumed_kwh": 86052,
-  "self_consumption_ratio": 0.427,
-  "surplus_kwh": 115283,
-  "surplus_share": 0.573,
-  "hours_with_surplus": 2940,
-  "surplus_weekday_kwh": 71887,
-  "surplus_weekend_kwh": 43396,
+  "self_consumed_kwh": 25906,
+  "self_consumption_ratio": 0.981,
+  "surplus_kwh": 511,
+  "surplus_share": 0.019,
+  "hours_with_surplus": 249,
+  "surplus_weekday_kwh": 163,
+  "surplus_weekend_kwh": 348,
   "surplus_by_month_kwh": {
-    "Jan": 2833,
-    "Feb": 3703,
-    "Mar": 8325,
-    "Apr": 14689,
-    "May": 15877,
-    "Jun": 15433,
-    "Jul": 18359,
-    "Aug": 19096,
-    "Sep": 8772,
-    "Oct": 3019,
-    "Nov": 2500,
-    "Dec": 2674
+    "Jan": 0,
+    "Feb": 0,
+    "Mar": 35,
+    "Apr": 179,
+    "May": 70,
+    "Jun": 22,
+    "Jul": 59,
+    "Aug": 133,
+    "Sep": 12,
+    "Oct": 0,
+    "Nov": 0,
+    "Dec": 0
   }
 }
 -> data/host/esc_marbella_high
@@ -229,11 +219,11 @@ skip 3636101DF3833F: No building with a footprint found on plot 3636101DF3833F
 skip 3536422DF3833F: No building with a footprint found on plot 3536422DF3833F
 skip 3536436DF3833F: No building with a footprint found on plot 3536436DF3833F
 90 candidates, 5 shortlisted -> data/neighbours/esc_marbella_low
-  3536706DF3833F: home, 21 m, could take 1,738 kWh of surplus a year
-  3536707DF3833F: shop, 26 m, could take 5,802 kWh of surplus a year
-  3536705DF3833F: shop, 33 m, could take 6,707 kWh of surplus a year
-  3536708DF3833F: shop, 34 m, could take 8,718 kWh of surplus a year
-  3536419DF3833F: home, 35 m, could take 4,063 kWh of surplus a year
+  3536706DF3833F: home, 21 m, could take 605 kWh of surplus a year
+  3536707DF3833F: shop, 26 m, could take 1,749 kWh of surplus a year
+  3536705DF3833F: shop, 33 m, could take 1,969 kWh of surplus a year
+  3536708DF3833F: shop, 34 m, could take 2,422 kWh of surplus a year
+  3536419DF3833F: home, 35 m, could take 1,353 kWh of surplus a year
 
 
 
@@ -242,11 +232,11 @@ skip 3636101DF3833F: No building with a footprint found on plot 3636101DF3833F
 skip 3536422DF3833F: No building with a footprint found on plot 3536422DF3833F
 skip 3536436DF3833F: No building with a footprint found on plot 3536436DF3833F
 90 candidates, 5 shortlisted -> data/neighbours/esc_marbella_base
-  3536706DF3833F: home, 21 m, could take 1,495 kWh of surplus a year
-  3536707DF3833F: shop, 26 m, could take 5,042 kWh of surplus a year
-  3536705DF3833F: shop, 33 m, could take 5,827 kWh of surplus a year
-  3536708DF3833F: shop, 34 m, could take 7,568 kWh of surplus a year
-  3536419DF3833F: home, 35 m, could take 3,486 kWh of surplus a year
+  3536706DF3833F: home, 21 m, could take 196 kWh of surplus a year
+  3536707DF3833F: shop, 26 m, could take 497 kWh of surplus a year
+  3536705DF3833F: shop, 33 m, could take 557 kWh of surplus a year
+  3536708DF3833F: shop, 34 m, could take 676 kWh of surplus a year
+  3536419DF3833F: home, 35 m, could take 426 kWh of surplus a year
 
 
 
@@ -255,37 +245,37 @@ skip 3636101DF3833F: No building with a footprint found on plot 3636101DF3833F
 skip 3536422DF3833F: No building with a footprint found on plot 3536422DF3833F
 skip 3536436DF3833F: No building with a footprint found on plot 3536436DF3833F
 90 candidates, 5 shortlisted -> data/neighbours/esc_marbella_high
-  3536706DF3833F: home, 21 m, could take 1,376 kWh of surplus a year
-  3536707DF3833F: shop, 26 m, could take 4,661 kWh of surplus a year
-  3536705DF3833F: shop, 33 m, could take 5,385 kWh of surplus a year
-  3536708DF3833F: shop, 34 m, could take 6,993 kWh of surplus a year
-  3536419DF3833F: home, 35 m, could take 3,205 kWh of surplus a year
+  3536706DF3833F: home, 21 m, could take 102 kWh of surplus a year
+  3536707DF3833F: shop, 26 m, could take 223 kWh of surplus a year
+  3536705DF3833F: shop, 33 m, could take 245 kWh of surplus a year
+  3536708DF3833F: shop, 34 m, could take 283 kWh of surplus a year
+  3536419DF3833F: home, 35 m, could take 213 kWh of surplus a year
 
 
 
 $ py -m step06_prices_and_battery.battery_size --host-dir data/host/esc_marbella_low --prices-dir data/prices/esc_marbella_2025 --compare-types --out data/battery/esc_marbella_low
-Screen: 163,284 kWh surplus a year; at most 26,450 kWh could be moved to the host's own later use (362 days with more than 1 kWh).
+Screen: 5,945 kWh surplus a year; at most 5,543 kWh could be moved to the host's own later use (211 days with more than 1 kWh).
   type             kWh  used  wasted kWh  cycles/yr  gain EUR/yr  cost EUR/yr  net EUR/yr  payback  break-even EUR/kWh
-  lfp                0  19%     163,284        0.0            0            0           0        -  -
-  lfp                5  20%     161,880      379.2          220          540        -320     20.2  240
-  lfp               10  20%     160,505      375.2          435        1,070        -635     20.5  240
-  lfp               20  22%     157,801      362.2          825        2,076      -1,251     22.3  234
-  lfp               30  23%     155,143      353.6        1,168        3,050      -1,882     24.4  226
-  lfp               50  26%     149,942      342.9        1,753        4,952      -3,199     29.0  209
-  lfp               75  28%     144,719      335.2        2,328        7,286      -4,958     36.2  189
-  lfp              100  30%     141,548      325.6        2,715        9,479      -6,764     47.6  169
-  lfp              150  31%     138,115      283.8        3,128       12,678      -9,550     96.7  146
-  lfp              200  32%     136,761      237.4        3,331       14,622     -11,291    309.7  134
-  nmc                0  19%     163,284        0.0            0            0           0        -  -
-  nmc                5  20%     161,880      379.2          220          915        -695     24.4  160
-  nmc               10  20%     160,505      375.2          435        1,812      -1,377     24.8  160
-  nmc               20  22%     157,801      362.2          825        3,510      -2,685     27.1  157
-  nmc               30  23%     155,143      353.6        1,168        5,152      -3,984     29.9  151
-  nmc               50  26%     149,942      342.9        1,753        8,353      -6,600     36.2  140
-  nmc               75  28%     144,719      335.2        2,328       12,276      -9,948     46.4  126
-  nmc              100  30%     141,548      325.6        2,715       15,946     -13,231     63.6  113
-  nmc              150  31%     138,115      283.8        3,128       21,170     -18,042    159.2  98
-  nmc              200  32%     136,761      237.4        3,331       24,156     -20,825        -  92
+  lfp                0  78%       5,945        0.0            0            0           0        -  -
+  lfp                5  80%       5,175      217.7          130          341        -211     52.4  225
+  lfp               10  83%       4,553      198.3          238          635        -397     65.2  221
+  lfp               20  86%       3,553      164.9          394        1,106        -712    119.2  210
+  lfp               30  90%       2,754      140.7          501        1,622      -1,122    302.6  182
+  lfp               50  94%       1,614      111.3          639        2,704      -2,065        -  139
+  lfp               75  96%       1,016       83.7          714        4,056      -3,342        -  104
+  lfp              100  96%         978       62.8          726        5,408      -4,682        -  79
+  lfp              150  96%         978       41.9          726        8,112      -7,386        -  53
+  lfp              200  96%         978       31.4          726       10,817     -10,091        -  40
+  nmc                0  78%       5,945        0.0            0            0           0        -  -
+  nmc                5  80%       5,175      217.7          130          561        -431     71.4  155
+  nmc               10  83%       4,553      198.3          238        1,036        -798     93.4  153
+  nmc               20  86%       3,553      164.9          394        1,780      -1,386    219.7  148
+  nmc               30  90%       2,754      140.7          501        2,351      -1,850  19369.8  142
+  nmc               50  94%       1,614      111.3          639        3,397      -2,758        -  125
+  nmc               75  96%       1,016       83.7          714        5,096      -4,382        -  93
+  nmc              100  96%         978       62.8          726        6,794      -6,068        -  71
+  nmc              150  96%         978       41.9          726       10,192      -9,466        -  47
+  nmc              200  96%         978       31.4          726       13,589     -12,863        -  36
 lfp: no size pays for itself for the host alone (check again with guests in step 07)
 nmc: no size pays for itself for the host alone (check again with guests in step 07)
 -> data\battery\esc_marbella_low
@@ -293,28 +283,28 @@ nmc: no size pays for itself for the host alone (check again with guests in step
 
 
 $ py -m step06_prices_and_battery.battery_size --host-dir data/host/esc_marbella_base --prices-dir data/prices/esc_marbella_2025 --compare-types --out data/battery/esc_marbella_base
-Screen: 129,071 kWh surplus a year; at most 41,906 kWh could be moved to the host's own later use (354 days with more than 1 kWh).
+Screen: 1,319 kWh surplus a year; at most 1,319 kWh could be moved to the host's own later use (89 days with more than 1 kWh).
   type             kWh  used  wasted kWh  cycles/yr  gain EUR/yr  cost EUR/yr  net EUR/yr  payback  break-even EUR/kWh
-  lfp                0  36%     129,071        0.0            0            0           0        -  -
-  lfp                5  37%     127,683      375.0          219          535        -316     20.3  242
-  lfp               10  37%     126,340      369.5          433        1,056        -623     20.7  242
-  lfp               20  39%     123,714      362.6          853        2,078      -1,225     21.1  242
-  lfp               30  40%     121,176      353.2        1,239        3,047      -1,808     22.2  240
-  lfp               50  42%     116,324      335.5        1,925        4,861      -2,936     24.8  234
-  lfp               75  45%     110,554      320.8        2,653        7,021      -4,368     28.6  223
-  lfp              100  48%     105,004      310.4        3,275        9,106      -5,831     32.8  212
-  lfp              150  52%      95,847      294.4        4,251       13,068      -8,818     43.4  192
-  lfp              200  55%      91,246      277.3        4,842       16,584     -11,742     62.4  172
-  nmc                0  36%     129,071        0.0            0            0           0        -  -
-  nmc                5  37%     127,683      375.0          219          906        -687     24.6  161
-  nmc               10  37%     126,340      369.5          433        1,787      -1,354     25.0  162
-  nmc               20  39%     123,714      362.6          853        3,514      -2,661     25.7  162
-  nmc               30  40%     121,176      353.2        1,239        5,147      -3,908     27.1  160
-  nmc               50  42%     116,324      335.5        1,925        8,190      -6,265     30.5  157
-  nmc               75  45%     110,554      320.8        2,653       11,802      -9,149     35.6  150
-  nmc              100  48%     105,004      310.4        3,275       15,280     -12,005     41.4  143
-  nmc              150  52%      95,847      294.4        4,251       21,867     -17,616     57.1  130
-  nmc              200  55%      91,246      277.3        4,842       27,656     -22,814     88.4  117
+  lfp                0  95%       1,319        0.0            0            0           0        -  -
+  lfp                5  96%       1,008       94.5           55          270        -215        -  120
+  lfp               10  97%         755       85.1          100          541        -441        -  109
+  lfp               20  98%         429       66.1          159        1,082        -923        -  87
+  lfp               30  99%         270       47.1          189        1,622      -1,434        -  69
+  lfp               50  99%         198       28.0          205        2,704      -2,499        -  45
+  lfp               75  99%         198       18.7          207        4,056      -3,849        -  30
+  lfp              100  99%         198       14.0          208        5,408      -5,200        -  23
+  lfp              150  99%         198        9.3          208        8,112      -7,904        -  15
+  lfp              200  99%         198        7.0          208       10,817     -10,609        -  11
+  nmc                0  95%       1,319        0.0            0            0           0        -  -
+  nmc                5  96%       1,008       94.5           55          340        -285        -  108
+  nmc               10  97%         755       85.1          100          679        -579        -  98
+  nmc               20  98%         429       66.1          159        1,359      -1,200        -  78
+  nmc               30  99%         270       47.1          189        2,038      -1,849        -  62
+  nmc               50  99%         198       28.0          205        3,397      -3,192        -  40
+  nmc               75  99%         198       18.7          207        5,096      -4,889        -  27
+  nmc              100  99%         198       14.0          208        6,794      -6,586        -  20
+  nmc              150  99%         198        9.3          208       10,192      -9,984        -  14
+  nmc              200  99%         198        7.0          208       13,589     -13,381        -  10
 lfp: no size pays for itself for the host alone (check again with guests in step 07)
 nmc: no size pays for itself for the host alone (check again with guests in step 07)
 -> data\battery\esc_marbella_base
@@ -322,28 +312,28 @@ nmc: no size pays for itself for the host alone (check again with guests in step
 
 
 $ py -m step06_prices_and_battery.battery_size --host-dir data/host/esc_marbella_high --prices-dir data/prices/esc_marbella_2025 --compare-types --out data/battery/esc_marbella_high
-Screen: 115,283 kWh surplus a year; at most 45,423 kWh could be moved to the host's own later use (342 days with more than 1 kWh).
+Screen: 511 kWh surplus a year; at most 511 kWh could be moved to the host's own later use (62 days with more than 1 kWh).
   type             kWh  used  wasted kWh  cycles/yr  gain EUR/yr  cost EUR/yr  net EUR/yr  payback  break-even EUR/kWh
-  lfp                0  43%     115,283        0.0            0            0           0        -  -
-  lfp                5  43%     113,946      362.4          213          519        -306     21.2  242
-  lfp               10  44%     112,651      357.1          421        1,025        -604     21.6  242
-  lfp               20  45%     110,166      347.8          825        2,005      -1,180     22.3  243
-  lfp               30  46%     107,766      339.7        1,205        2,948      -1,743     23.2  241
-  lfp               50  49%     103,188      322.2        1,889        4,698      -2,809     25.6  237
-  lfp               75  52%      97,699      307.5        2,633        6,776      -4,143     29.0  229
-  lfp              100  54%      92,505      296.2        3,261        8,757      -5,496     33.0  220
-  lfp              150  59%      82,750      279.5        4,289       12,519      -8,230     42.6  202
-  lfp              200  62%      76,069      264.8        5,035       15,969     -10,934     56.6  186
-  nmc                0  43%     115,283        0.0            0            0           0        -  -
-  nmc                5  43%     113,946      362.4          213          878        -665     25.7  162
-  nmc               10  44%     112,651      357.1          421        1,733      -1,312     26.2  162
-  nmc               20  45%     110,166      347.8          825        3,384      -2,559     27.1  163
-  nmc               30  46%     107,766      339.7        1,205        4,969      -3,764     28.4  162
-  nmc               50  49%     103,188      322.2        1,889        7,899      -6,010     31.6  159
-  nmc               75  52%      97,699      307.5        2,633       11,364      -8,731     36.1  154
-  nmc              100  54%      92,505      296.2        3,261       14,657     -11,396     41.8  148
-  nmc              150  59%      82,750      279.5        4,289       20,887     -16,598     55.9  137
-  nmc              200  62%      76,069      264.8        5,035       26,560     -21,525     78.3  126
+  lfp                0  98%         511        0.0            0            0           0        -  -
+  lfp                5  99%         323       56.4           34          270        -236        -  74
+  lfp               10  99%         218       44.0           54          541        -487        -  59
+  lfp               20  100%         105       29.2           76        1,082      -1,006        -  41
+  lfp               30  100%          77       18.1           83        1,622      -1,540        -  30
+  lfp               50  100%          77       10.9           86        2,704      -2,618        -  19
+  lfp               75  100%          77        7.2           87        4,056      -3,969        -  13
+  lfp              100  100%          77        5.4           87        5,408      -5,321        -  9
+  lfp              150  100%          77        3.6           87        8,112      -8,026        -  6
+  lfp              200  100%          77        2.7           87       10,817     -10,730        -  5
+  nmc                0  98%         511        0.0            0            0           0        -  -
+  nmc                5  99%         323       56.4           34          340        -306        -  67
+  nmc               10  99%         218       44.0           54          679        -625        -  53
+  nmc               20  100%         105       29.2           76        1,359      -1,283        -  37
+  nmc               30  100%          77       18.1           83        2,038      -1,955        -  27
+  nmc               50  100%          77       10.9           86        3,397      -3,311        -  17
+  nmc               75  100%          77        7.2           87        5,096      -5,009        -  11
+  nmc              100  100%          77        5.4           87        6,794      -6,707        -  9
+  nmc              150  100%          77        3.6           87       10,192     -10,105        -  6
+  nmc              200  100%          77        2.7           87       13,589     -13,502        -  4
 lfp: no size pays for itself for the host alone (check again with guests in step 07)
 nmc: no size pays for itself for the host alone (check again with guests in step 07)
 -> data\battery\esc_marbella_high
@@ -351,25 +341,25 @@ nmc: no size pays for itself for the host alone (check again with guests in step
 
 
 $ py -m step07_share_energy.fixed_shares --host-dir data/host/esc_marbella_base --neighbours-dir data/neighbours/esc_marbella_base --prices-dir data/prices/esc_marbella_2025 --rule host_first --out data/sharing/esc_marbella_base_fixed
-Shares: host 0.3589, 3536706DF3833F 0.0418, 3536707DF3833F 0.1371, 3536705DF3833F 0.1585, 3536708DF3833F 0.2063, 3536419DF3833F 0.0974
-Fixed shares (assumed_fixed_coefficients): 40% of the solar used; host excess 21,198 kWh, guests' excess 100,618 kWh
-  owner, typical-year prices: own use EUR 6,614, guest sales EUR 3,386
+Shares: host 0.9501, 3536706DF3833F 0.0034, 3536707DF3833F 0.0108, 3536705DF3833F 0.0124, 3536708DF3833F 0.0156, 3536419DF3833F 0.0077
+Fixed shares (assumed_fixed_coefficients): 96% of the solar used; host excess 1,046 kWh, guests' excess 51 kWh
+  owner, typical-year prices: own use EUR 2,870, guest sales EUR 133
 -> data\sharing\esc_marbella_base_fixed
 
 
 
 $ py -m step07_share_energy.fixed_shares --host-dir data/host/esc_marbella_low --neighbours-dir data/neighbours/esc_marbella_base --prices-dir data/prices/esc_marbella_2025 --shares-from data/sharing/esc_marbella_base_fixed/fixed_share_summary.json --out data/sharing/esc_marbella_low_fixed
-Shares: host 0.3589, 3536706DF3833F 0.0418, 3536707DF3833F 0.1371, 3536705DF3833F 0.1585, 3536708DF3833F 0.2063, 3536419DF3833F 0.0974
-Fixed shares (assumed_fixed_coefficients): 30% of the solar used; host excess 39,769 kWh, guests' excess 100,618 kWh
-  owner, typical-year prices: own use EUR 4,433, guest sales EUR 3,386
+Shares: host 0.9501, 3536706DF3833F 0.0034, 3536707DF3833F 0.0108, 3536705DF3833F 0.0124, 3536708DF3833F 0.0156, 3536419DF3833F 0.0077
+Fixed shares (assumed_fixed_coefficients): 80% of the solar used; host excess 5,253 kWh, guests' excess 51 kWh
+  owner, typical-year prices: own use EUR 2,492, guest sales EUR 133
 -> data\sharing\esc_marbella_low_fixed
 
 
 
 $ py -m step07_share_energy.fixed_shares --host-dir data/host/esc_marbella_high --neighbours-dir data/neighbours/esc_marbella_base --prices-dir data/prices/esc_marbella_2025 --shares-from data/sharing/esc_marbella_base_fixed/fixed_share_summary.json --out data/sharing/esc_marbella_high_fixed
-Shares: host 0.3589, 3536706DF3833F 0.0418, 3536707DF3833F 0.1371, 3536705DF3833F 0.1585, 3536708DF3833F 0.2063, 3536419DF3833F 0.0974
-Fixed shares (assumed_fixed_coefficients): 42% of the solar used; host excess 15,923 kWh, guests' excess 100,618 kWh
-  owner, typical-year prices: own use EUR 7,165, guest sales EUR 3,386
+Shares: host 0.9501, 3536706DF3833F 0.0034, 3536707DF3833F 0.0108, 3536705DF3833F 0.0124, 3536708DF3833F 0.0156, 3536419DF3833F 0.0077
+Fixed shares (assumed_fixed_coefficients): 98% of the solar used; host excess 363 kWh, guests' excess 51 kWh
+  owner, typical-year prices: own use EUR 2,924, guest sales EUR 133
 -> data\sharing\esc_marbella_high_fixed
 
 
@@ -377,8 +367,8 @@ Fixed shares (assumed_fixed_coefficients): 42% of the solar used; host excess 15
 $ py -m step07_share_energy.battery_agent --host-dir data/host/esc_marbella_low --neighbours-dir data/neighbours/esc_marbella_low --prices-dir data/prices/esc_marbella_2025 --out data/sharing/esc_marbella_low
 Re-checking the battery size with 5 guests ...
 Battery: 0 kWh lfp. Typical-year prices:
-  without battery: 32% of solar used, 137,236 kWh wasted, owner 13,967 EUR/yr, guests save 336 EUR/yr
-  with battery   : 32% of solar used, 137,236 kWh wasted, owner 13,967 EUR/yr, guests save 336 EUR/yr
+  without battery: 96% of solar used, 1,059 kWh wasted, owner 3,009 EUR/yr, guests save 45 EUR/yr
+  with battery   : 96% of solar used, 1,059 kWh wasted, owner 3,009 EUR/yr, guests save 45 EUR/yr
   battery gain per price year: typical +0 EUR, 2023 +0 EUR, 2024 +0 EUR, 2025 +0 EUR
   with a 10 kWh battery, a perfect price forecast would add at most 2 EUR in 2025 over the typical-year forecast
 -> data\sharing\esc_marbella_low
@@ -388,10 +378,10 @@ Battery: 0 kWh lfp. Typical-year prices:
 $ py -m step07_share_energy.battery_agent --host-dir data/host/esc_marbella_base --neighbours-dir data/neighbours/esc_marbella_base --prices-dir data/prices/esc_marbella_2025 --out data/sharing/esc_marbella_base
 Re-checking the battery size with 5 guests ...
 Battery: 0 kWh lfp. Typical-year prices:
-  without battery: 47% of solar used, 106,704 kWh wasted, owner 16,497 EUR/yr, guests save 278 EUR/yr
-  with battery   : 47% of solar used, 106,704 kWh wasted, owner 16,497 EUR/yr, guests save 278 EUR/yr
+  without battery: 99% of solar used, 150 kWh wasted, owner 3,088 EUR/yr, guests save 8 EUR/yr
+  with battery   : 99% of solar used, 150 kWh wasted, owner 3,088 EUR/yr, guests save 8 EUR/yr
   battery gain per price year: typical +0 EUR, 2023 +0 EUR, 2024 +0 EUR, 2025 +0 EUR
-  with a 10 kWh battery, a perfect price forecast would add at most 3 EUR in 2025 over the typical-year forecast
+  with a 10 kWh battery, a perfect price forecast would add at most 1 EUR in 2025 over the typical-year forecast
 -> data\sharing\esc_marbella_base
 
 
@@ -399,144 +389,153 @@ Battery: 0 kWh lfp. Typical-year prices:
 $ py -m step07_share_energy.battery_agent --host-dir data/host/esc_marbella_high --neighbours-dir data/neighbours/esc_marbella_high --prices-dir data/prices/esc_marbella_2025 --out data/sharing/esc_marbella_high
 Re-checking the battery size with 5 guests ...
 Battery: 0 kWh lfp. Typical-year prices:
-  without battery: 53% of solar used, 94,565 kWh wasted, owner 17,476 EUR/yr, guests save 251 EUR/yr
-  with battery   : 53% of solar used, 94,565 kWh wasted, owner 17,476 EUR/yr, guests save 251 EUR/yr
+  without battery: 100% of solar used, 44 kWh wasted, owner 3,098 EUR/yr, guests save 3 EUR/yr
+  with battery   : 100% of solar used, 44 kWh wasted, owner 3,098 EUR/yr, guests save 3 EUR/yr
   battery gain per price year: typical +0 EUR, 2023 +0 EUR, 2024 +0 EUR, 2025 +0 EUR
-  with a 10 kWh battery, a perfect price forecast would add at most 3 EUR in 2025 over the typical-year forecast
+  with a 10 kWh battery, a perfect price forecast would add at most 0 EUR in 2025 over the typical-year forecast
 -> data\sharing\esc_marbella_high
 
 
 
-$ py -m step08_compare_investment.roi --host-dir data/host/esc_marbella_low --battery-dir data/battery/esc_marbella_low --prices-dir data/prices/esc_marbella_2025 --kwp 146.88 --match-dir data/neighbours/esc_marbella_base --sharing-dir data/sharing/esc_marbella_low_fixed --connection legal --out data/roi/esc_marbella_low_legal
-Connection: legal, 146.88 kWp, prices: typical year, cable 194 m
+$ py -m step08_compare_investment.roi --host-dir data/host/esc_marbella_low --battery-dir data/battery/esc_marbella_low --prices-dir data/prices/esc_marbella_2025 --kwp 21.6 --match-dir data/neighbours/esc_marbella_base --sharing-dir data/sharing/esc_marbella_low_fixed --connection legal --out data/roi/esc_marbella_low_legal
+Connection: legal, 21.6 kWp, prices: typical year, cable 194 m
   option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
-  A        155,840     5,367        0    6,935         0    -29,286    41%     15.4        -  
-  B        156,340     4,433    3,386    1,506         0    -75,448   -11%     23.3        -  
-  C        158,790     5,657        0    6,873         0    -36,189    33%     15.5        -  5 kWh
+  A         22,918     2,582        0      357         0     10,878   157%      8.8       14  
+  B         23,418     2,492      133      315         0      4,763   109%     10.6       18  
+  C         25,868     2,741        0      278         0      5,245   105%      9.9       18  5 kWh
   EUR; own use, guests, grid and lost cap are year 1. *ROI over the life, NOT discounted.
-  Least bad (no option pays back): sell the surplus to the grid. Payback 15.4 years, NPV EUR -29,286, ROI 41% over 25 years. A battery pays only below EUR 182/kWh installed.
-  Moves the answer most: battery_installed_eur_per_kwh (margin swings EUR 4,396), discount_rate (margin swings EUR 2,552), price_escalation_per_yr (margin swings EUR 1,156)
+  Recommended: sell the surplus to the grid. Payback 8.8 years, NPV EUR 10,878, ROI 157% over 25 years. A battery pays only below EUR 107/kWh installed.
+  Moves the answer most: legal_manager_eur_per_member_yr (margin swings EUR 5,155), battery_installed_eur_per_kwh (margin swings EUR 1,963), discount_rate (margin swings EUR 1,851)
+  NOTE: 21.6 kWp is at most 100 kW: exports earn compensation, capped each month at the host's grid energy bill.
   NOTE: Prices are PVPC for every building; supplies over 15 kW really pay the 3.0TD tariff (step 06).
 -> data/roi/esc_marbella_low_legal
 
 
 
-$ py -m step08_compare_investment.roi --host-dir data/host/esc_marbella_low --battery-dir data/battery/esc_marbella_low --prices-dir data/prices/esc_marbella_2025 --kwp 146.88 --match-dir data/neighbours/esc_marbella_base --sharing-dir data/sharing/esc_marbella_low_fixed --connection legal --manager-fee-eur-per-member 0 --out data/roi/esc_marbella_low_legal_fee0
-Connection: legal, 146.88 kWp, prices: typical year, cable 194 m
+$ py -m step08_compare_investment.roi --host-dir data/host/esc_marbella_low --battery-dir data/battery/esc_marbella_low --prices-dir data/prices/esc_marbella_2025 --kwp 21.6 --match-dir data/neighbours/esc_marbella_base --sharing-dir data/sharing/esc_marbella_low_fixed --connection legal --manager-fee-eur-per-member 0 --out data/roi/esc_marbella_low_legal_fee0
+Connection: legal, 21.6 kWp, prices: typical year, cable 194 m
   option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
-  A        155,840     5,367        0    6,935         0    -29,286    41%     15.4        -  
-  B        156,340     4,433    3,386    1,506         0    -69,811    -4%     22.0        -  
-  C        158,790     5,657        0    6,873         0    -36,189    33%     15.5        -  5 kWh
+  A         22,918     2,582        0      357         0     10,878   157%      8.8       14  
+  B         23,418     2,492      133      315         0     10,400   152%      9.0       14  
+  C         25,868     2,741        0      278         0      5,245   105%      9.9       18  5 kWh
   EUR; own use, guests, grid and lost cap are year 1. *ROI over the life, NOT discounted.
-  Least bad (no option pays back): sell the surplus to the grid. Payback 15.4 years, NPV EUR -29,286, ROI 41% over 25 years. A battery pays only below EUR 182/kWh installed.
-  Moves the answer most: battery_installed_eur_per_kwh (margin swings EUR 4,396), discount_rate (margin swings EUR 2,552), price_escalation_per_yr (margin swings EUR 1,156)
+  Recommended: sell the surplus to the grid. Payback 8.8 years, NPV EUR 10,878, ROI 157% over 25 years. A battery pays only below EUR 107/kWh installed.
+  Moves the answer most: legal_manager_eur_per_member_yr (margin swings EUR 5,155), grid_compensation_eur_per_kwh (margin swings EUR 558), discount_rate (margin swings EUR 10)
+  NOTE: 21.6 kWp is at most 100 kW: exports earn compensation, capped each month at the host's grid energy bill.
   NOTE: Prices are PVPC for every building; supplies over 15 kW really pay the 3.0TD tariff (step 06).
 -> data/roi/esc_marbella_low_legal_fee0
 
 
 
-$ py -m step08_compare_investment.roi --host-dir data/host/esc_marbella_low --battery-dir data/battery/esc_marbella_low --prices-dir data/prices/esc_marbella_2025 --kwp 146.88 --match-dir data/neighbours/esc_marbella_low --sharing-dir data/sharing/esc_marbella_low --connection wired --out data/roi/esc_marbella_low_wired
-Connection: wired, 146.88 kWp, prices: typical year, cable 194 m
+$ py -m step08_compare_investment.roi --host-dir data/host/esc_marbella_low --battery-dir data/battery/esc_marbella_low --prices-dir data/prices/esc_marbella_2025 --kwp 21.6 --match-dir data/neighbours/esc_marbella_low --sharing-dir data/sharing/esc_marbella_low --connection wired --out data/roi/esc_marbella_low_wired
+Connection: wired, 21.6 kWp, prices: typical year, cable 194 m
   option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
-  A        155,840     5,367        0    6,935         0    -29,286    41%     15.4        -  
-  B        197,133     5,367    3,023    5,577         0    -48,186    32%     16.8        -  
-  C        158,790     5,657        0    6,873         0    -36,189    33%     15.5        -  5 kWh
-  B+C      203,033     5,904    3,059    5,439         0    -62,282    19%     16.8        -  10 kWh
+  A         22,918     2,582        0      357         0     10,878   157%      8.8       14  
+  B         64,211     2,582      412       49         0    -29,009    -4%     23.6        -  
+  C         25,868     2,741        0      278         0      5,245   105%      9.9       18  5 kWh
+  B+C       70,111     2,675      414       25         0    -38,870   -24%     26.5        -  10 kWh
   EUR; own use, guests, grid and lost cap are year 1. *ROI over the life, NOT discounted.
-  Least bad (no option pays back): sell the surplus to the grid. Payback 15.4 years, NPV EUR -29,286, ROI 41% over 25 years. A battery pays only below EUR 182/kWh installed. Wires pay only if the guests are within 85 m of cable in total.
-  Moves the answer most: battery_installed_eur_per_kwh (margin swings EUR 4,396), discount_rate (margin swings EUR 2,552), price_escalation_per_yr (margin swings EUR 1,156)
+  Recommended: sell the surplus to the grid. Payback 8.8 years, NPV EUR 10,878, ROI 157% over 25 years. A battery pays only below EUR 107/kWh installed. Wires never beat selling to the grid.
+  Moves the answer most: battery_installed_eur_per_kwh (margin swings EUR 2,962), discount_rate (margin swings EUR 1,851), grid_compensation_eur_per_kwh (margin swings EUR 1,051)
+  NOTE: 21.6 kWp is at most 100 kW: exports earn compensation, capped each month at the host's grid energy bill.
   NOTE: Prices are PVPC for every building; supplies over 15 kW really pay the 3.0TD tariff (step 06).
 -> data/roi/esc_marbella_low_wired
 
 
 
-$ py -m step08_compare_investment.roi --host-dir data/host/esc_marbella_base --battery-dir data/battery/esc_marbella_base --prices-dir data/prices/esc_marbella_2025 --kwp 146.88 --match-dir data/neighbours/esc_marbella_base --sharing-dir data/sharing/esc_marbella_base_fixed --connection legal --out data/roi/esc_marbella_base_legal
-Connection: legal, 146.88 kWp, prices: typical year, cable 194 m
+$ py -m step08_compare_investment.roi --host-dir data/host/esc_marbella_base --battery-dir data/battery/esc_marbella_base --prices-dir data/prices/esc_marbella_2025 --kwp 21.6 --match-dir data/neighbours/esc_marbella_base --sharing-dir data/sharing/esc_marbella_base_fixed --connection legal --out data/roi/esc_marbella_base_legal
+Connection: legal, 21.6 kWp, prices: typical year, cable 194 m
   option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
-  A        155,840     9,993        0    5,099         0      8,222    83%     12.1       23  
-  B        156,340     6,614    3,386      695         0    -57,024    10%     19.3        -  
-  C        158,790    10,279        0    5,039         0      1,294    75%     12.2       25  5 kWh
+  A         22,918     3,003        0       79         0     12,804   172%      8.3       12  
+  B         23,418     2,870      133       63         0      6,444   122%     10.0       17  
+  C         25,868     3,068        0       48         0      7,858   126%      9.5       17  5 kWh
   EUR; own use, guests, grid and lost cap are year 1. *ROI over the life, NOT discounted.
-  Recommended: sell the surplus to the grid. Payback 12.1 years, NPV EUR 8,222, ROI 83% over 25 years. A battery pays only below EUR 180/kWh installed.
-  Moves the answer most: battery_installed_eur_per_kwh (margin swings EUR 4,396), discount_rate (margin swings EUR 2,564), price_escalation_per_yr (margin swings EUR 1,147)
+  Recommended: sell the surplus to the grid. Payback 8.3 years, NPV EUR 12,804, ROI 172% over 25 years. A battery pays only below EUR 53/kWh installed.
+  Moves the answer most: legal_manager_eur_per_member_yr (margin swings EUR 4,224), battery_installed_eur_per_kwh (margin swings EUR 2,383), discount_rate (margin swings EUR 1,245)
+  NOTE: 21.6 kWp is at most 100 kW: exports earn compensation, capped each month at the host's grid energy bill.
   NOTE: Prices are PVPC for every building; supplies over 15 kW really pay the 3.0TD tariff (step 06).
 -> data/roi/esc_marbella_base_legal
 
 
 
-$ py -m step08_compare_investment.roi --host-dir data/host/esc_marbella_base --battery-dir data/battery/esc_marbella_base --prices-dir data/prices/esc_marbella_2025 --kwp 146.88 --match-dir data/neighbours/esc_marbella_base --sharing-dir data/sharing/esc_marbella_base_fixed --connection legal --manager-fee-eur-per-member 0 --out data/roi/esc_marbella_base_legal_fee0
-Connection: legal, 146.88 kWp, prices: typical year, cable 194 m
+$ py -m step08_compare_investment.roi --host-dir data/host/esc_marbella_base --battery-dir data/battery/esc_marbella_base --prices-dir data/prices/esc_marbella_2025 --kwp 21.6 --match-dir data/neighbours/esc_marbella_base --sharing-dir data/sharing/esc_marbella_base_fixed --connection legal --manager-fee-eur-per-member 0 --out data/roi/esc_marbella_base_legal_fee0
+Connection: legal, 21.6 kWp, prices: typical year, cable 194 m
   option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
-  A        155,840     9,993        0    5,099         0      8,222    83%     12.1       23  
-  B        156,340     6,614    3,386      695         0    -51,386    17%     18.4        -  
-  C        158,790    10,279        0    5,039         0      1,294    75%     12.2       25  5 kWh
+  A         22,918     3,003        0       79         0     12,804   172%      8.3       12  
+  B         23,418     2,870      133       63         0     12,081   165%      8.5       12  
+  C         25,868     3,068        0       48         0      7,858   126%      9.5       17  5 kWh
   EUR; own use, guests, grid and lost cap are year 1. *ROI over the life, NOT discounted.
-  Recommended: sell the surplus to the grid. Payback 12.1 years, NPV EUR 8,222, ROI 83% over 25 years. A battery pays only below EUR 180/kWh installed.
-  Moves the answer most: battery_installed_eur_per_kwh (margin swings EUR 4,396), discount_rate (margin swings EUR 2,564), price_escalation_per_yr (margin swings EUR 1,147)
+  Recommended: sell the surplus to the grid. Payback 8.3 years, NPV EUR 12,804, ROI 172% over 25 years. A battery pays only below EUR 53/kWh installed.
+  Moves the answer most: legal_manager_eur_per_member_yr (margin swings EUR 4,224), grid_compensation_eur_per_kwh (margin swings EUR 220), discount_rate (margin swings EUR 104)
+  NOTE: 21.6 kWp is at most 100 kW: exports earn compensation, capped each month at the host's grid energy bill.
   NOTE: Prices are PVPC for every building; supplies over 15 kW really pay the 3.0TD tariff (step 06).
 -> data/roi/esc_marbella_base_legal_fee0
 
 
 
-$ py -m step08_compare_investment.roi --host-dir data/host/esc_marbella_base --battery-dir data/battery/esc_marbella_base --prices-dir data/prices/esc_marbella_2025 --kwp 146.88 --match-dir data/neighbours/esc_marbella_base --sharing-dir data/sharing/esc_marbella_base --connection wired --out data/roi/esc_marbella_base_wired
-Connection: wired, 146.88 kWp, prices: typical year, cable 194 m
+$ py -m step08_compare_investment.roi --host-dir data/host/esc_marbella_base --battery-dir data/battery/esc_marbella_base --prices-dir data/prices/esc_marbella_2025 --kwp 21.6 --match-dir data/neighbours/esc_marbella_base --sharing-dir data/sharing/esc_marbella_base --connection wired --out data/roi/esc_marbella_base_wired
+Connection: wired, 21.6 kWp, prices: typical year, cable 194 m
   option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
-  A        155,840     9,993        0    5,099         0      8,222    83%     12.1       23  
-  B        197,133     9,993    2,497    4,007         0    -14,176    62%     13.8        -  
-  C        158,790    10,279        0    5,039         0      1,294    75%     12.2       25  5 kWh
-  B+C      203,033    10,525    2,518    3,878         0    -28,413    49%     13.9        -  10 kWh
+  A         22,918     3,003        0       79         0     12,804   172%      8.3       12  
+  B         64,211     3,003       85        5         0    -28,338    -3%     23.2        -  
+  C         25,868     3,068        0       48         0      7,858   126%      9.5       17  5 kWh
+  B+C       70,111     3,026       85        1         0    -38,897   -24%     26.6        -  10 kWh
   EUR; own use, guests, grid and lost cap are year 1. *ROI over the life, NOT discounted.
-  Recommended: sell the surplus to the grid. Payback 12.1 years, NPV EUR 8,222, ROI 83% over 25 years. A battery pays only below EUR 180/kWh installed. Wires pay only if the guests are within 65 m of cable in total.
-  Moves the answer most: battery_installed_eur_per_kwh (margin swings EUR 4,396), discount_rate (margin swings EUR 2,564), price_escalation_per_yr (margin swings EUR 1,147)
+  Recommended: sell the surplus to the grid. Payback 8.3 years, NPV EUR 12,804, ROI 172% over 25 years. A battery pays only below EUR 53/kWh installed. Wires never beat selling to the grid.
+  Moves the answer most: battery_installed_eur_per_kwh (margin swings EUR 2,383), discount_rate (margin swings EUR 1,245), grid_compensation_eur_per_kwh (margin swings EUR 418)
+  NOTE: 21.6 kWp is at most 100 kW: exports earn compensation, capped each month at the host's grid energy bill.
   NOTE: Prices are PVPC for every building; supplies over 15 kW really pay the 3.0TD tariff (step 06).
 -> data/roi/esc_marbella_base_wired
 
 
 
-$ py -m step08_compare_investment.roi --host-dir data/host/esc_marbella_high --battery-dir data/battery/esc_marbella_high --prices-dir data/prices/esc_marbella_2025 --kwp 146.88 --match-dir data/neighbours/esc_marbella_base --sharing-dir data/sharing/esc_marbella_high_fixed --connection legal --out data/roi/esc_marbella_high_legal
-Connection: legal, 146.88 kWp, prices: typical year, cable 194 m
+$ py -m step08_compare_investment.roi --host-dir data/host/esc_marbella_high --battery-dir data/battery/esc_marbella_high --prices-dir data/prices/esc_marbella_2025 --kwp 21.6 --match-dir data/neighbours/esc_marbella_base --sharing-dir data/sharing/esc_marbella_high_fixed --connection legal --out data/roi/esc_marbella_high_legal
+Connection: legal, 21.6 kWp, prices: typical year, cable 194 m
   option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
-  A        155,840    11,781        0    4,410         0     23,018   100%     11.1       20  
-  B        156,340     7,165    3,386      493         0    -52,333    15%     18.5        -  
-  C        158,790    12,057        0    4,355         0     16,003    91%     11.2       21  5 kWh
+  A         22,918     3,068        0       31         0     13,028   174%      8.3       12  
+  B         23,418     2,924      133       22         0      6,621   123%      9.9       17  
+  C         25,868     3,107        0       13         0      7,910   126%      9.5       17  5 kWh
   EUR; own use, guests, grid and lost cap are year 1. *ROI over the life, NOT discounted.
-  Recommended: sell the surplus to the grid. Payback 11.1 years, NPV EUR 23,018, ROI 100% over 25 years. A battery pays only below EUR 186/kWh installed.
-  Moves the answer most: battery_installed_eur_per_kwh (margin swings EUR 4,395), discount_rate (margin swings EUR 2,604), price_escalation_per_yr (margin swings EUR 1,114)
+  Recommended: sell the surplus to the grid. Payback 8.3 years, NPV EUR 13,028, ROI 174% over 25 years. A battery pays only below EUR 32/kWh installed.
+  Moves the answer most: legal_manager_eur_per_member_yr (margin swings EUR 4,349), battery_installed_eur_per_kwh (margin swings EUR 2,383), discount_rate (margin swings EUR 1,324)
+  NOTE: 21.6 kWp is at most 100 kW: exports earn compensation, capped each month at the host's grid energy bill.
   NOTE: Prices are PVPC for every building; supplies over 15 kW really pay the 3.0TD tariff (step 06).
 -> data/roi/esc_marbella_high_legal
 
 
 
-$ py -m step08_compare_investment.roi --host-dir data/host/esc_marbella_high --battery-dir data/battery/esc_marbella_high --prices-dir data/prices/esc_marbella_2025 --kwp 146.88 --match-dir data/neighbours/esc_marbella_base --sharing-dir data/sharing/esc_marbella_high_fixed --connection legal --manager-fee-eur-per-member 0 --out data/roi/esc_marbella_high_legal_fee0
-Connection: legal, 146.88 kWp, prices: typical year, cable 194 m
+$ py -m step08_compare_investment.roi --host-dir data/host/esc_marbella_high --battery-dir data/battery/esc_marbella_high --prices-dir data/prices/esc_marbella_2025 --kwp 21.6 --match-dir data/neighbours/esc_marbella_base --sharing-dir data/sharing/esc_marbella_high_fixed --connection legal --manager-fee-eur-per-member 0 --out data/roi/esc_marbella_high_legal_fee0
+Connection: legal, 21.6 kWp, prices: typical year, cable 194 m
   option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
-  A        155,840    11,781        0    4,410         0     23,018   100%     11.1       20  
-  B        156,340     7,165    3,386      493         0    -46,695    22%     17.7        -  
-  C        158,790    12,057        0    4,355         0     16,003    91%     11.2       21  5 kWh
+  A         22,918     3,068        0       31         0     13,028   174%      8.3       12  
+  B         23,418     2,924      133       22         0     12,259   166%      8.5       12  
+  C         25,868     3,107        0       13         0      7,910   126%      9.5       17  5 kWh
   EUR; own use, guests, grid and lost cap are year 1. *ROI over the life, NOT discounted.
-  Recommended: sell the surplus to the grid. Payback 11.1 years, NPV EUR 23,018, ROI 100% over 25 years. A battery pays only below EUR 186/kWh installed.
-  Moves the answer most: battery_installed_eur_per_kwh (margin swings EUR 4,395), discount_rate (margin swings EUR 2,604), price_escalation_per_yr (margin swings EUR 1,114)
+  Recommended: sell the surplus to the grid. Payback 8.3 years, NPV EUR 13,028, ROI 174% over 25 years. A battery pays only below EUR 32/kWh installed.
+  Moves the answer most: legal_manager_eur_per_member_yr (margin swings EUR 4,349), discount_rate (margin swings EUR 125), grid_compensation_eur_per_kwh (margin swings EUR 119)
+  NOTE: 21.6 kWp is at most 100 kW: exports earn compensation, capped each month at the host's grid energy bill.
   NOTE: Prices are PVPC for every building; supplies over 15 kW really pay the 3.0TD tariff (step 06).
 -> data/roi/esc_marbella_high_legal_fee0
 
 
 
-$ py -m step08_compare_investment.roi --host-dir data/host/esc_marbella_high --battery-dir data/battery/esc_marbella_high --prices-dir data/prices/esc_marbella_2025 --kwp 146.88 --match-dir data/neighbours/esc_marbella_high --sharing-dir data/sharing/esc_marbella_high --connection wired --out data/roi/esc_marbella_high_wired
-Connection: wired, 146.88 kWp, prices: typical year, cable 194 m
+$ py -m step08_compare_investment.roi --host-dir data/host/esc_marbella_high --battery-dir data/battery/esc_marbella_high --prices-dir data/prices/esc_marbella_2025 --kwp 21.6 --match-dir data/neighbours/esc_marbella_high --sharing-dir data/sharing/esc_marbella_high --connection wired --out data/roi/esc_marbella_high_wired
+Connection: wired, 21.6 kWp, prices: typical year, cable 194 m
   option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
-  A        155,840    11,781        0    4,410         0     23,018   100%     11.1       20  
-  B        197,133    11,781    2,265    3,430         0     -1,009    73%     12.9        -  
-  C        158,790    12,057        0    4,355         0     16,003    91%     11.2       21  5 kWh
-  B+C      203,033    12,290    2,278    3,313         0    -12,836    63%     13.1        -  10 kWh
+  A         22,918     3,068        0       31         0     13,028   174%      8.3       12  
+  B         64,211     3,068       30        1         0    -28,256    -2%     23.1        -  
+  C         25,868     3,107        0       13         0      7,910   126%      9.5       17  5 kWh
+  B+C       70,111     3,076       30        0         0    -38,978   -24%     26.6        -  10 kWh
   EUR; own use, guests, grid and lost cap are year 1. *ROI over the life, NOT discounted.
-  Recommended: sell the surplus to the grid. Payback 11.1 years, NPV EUR 23,018, ROI 100% over 25 years. A battery pays only below EUR 186/kWh installed. Wires pay only if the guests are within 56 m of cable in total.
-  Moves the answer most: battery_installed_eur_per_kwh (margin swings EUR 4,395), discount_rate (margin swings EUR 2,604), price_escalation_per_yr (margin swings EUR 1,114)
+  Recommended: sell the surplus to the grid. Payback 8.3 years, NPV EUR 13,028, ROI 174% over 25 years. A battery pays only below EUR 32/kWh installed. Wires never beat selling to the grid.
+  Moves the answer most: battery_installed_eur_per_kwh (margin swings EUR 2,383), discount_rate (margin swings EUR 1,324), grid_compensation_eur_per_kwh (margin swings EUR 238)
+  NOTE: 21.6 kWp is at most 100 kW: exports earn compensation, capped each month at the host's grid energy bill.
   NOTE: Prices are PVPC for every building; supplies over 15 kW really pay the 3.0TD tariff (step 06).
 -> data/roi/esc_marbella_high_wired
 
 
 
-$ py -m step09_publish_report.export_owner_data --id esc_marbella --name "Escola La Mar Bella" --address "Plaça de Sant Bernat Calvó 2, Barcelona" --kind "School · screening candidate" --lat 41.3997064 --lon 2.2046606 --yield data/pv/esc_marbella_blocks_yield.json --footprints step01_select_host\cases\esc_marbella_map.geojson --usable data/roof/esc_marbella_usable.geojson --terraces-m2 0.0 --treated-empty --note "Screening estimate: synthetic demand, hypothetical panels, not measured. Neighbours searched within 100 m only (both routes)." --main-option neat
+$ py -m step09_publish_report.export_owner_data --id esc_marbella --name "Escola La Mar Bella" --address "Plaça de Sant Bernat Calvó 2, Barcelona" --kind "School · screening candidate" --lat 41.3997064 --lon 2.2046606 --yield data/pv/esc_marbella_blocks_yield.json --footprints step01_select_host\cases\esc_marbella_map.geojson --usable data/roof/esc_marbella_usable.geojson --terraces-m2 0.0 --treated-empty --note "Screening estimate: synthetic demand, hypothetical panels, not measured. Neighbours searched within 100 m only (both routes)." --main-option max
 C:\Users\breno\rooftops_repowered_v2\UI\data\buildings.json: ['cep9', 'a160', 'sa65', 'atrium_22', 'smart22', 'one_parc', 'incubadora_165', 'p180', 'mediatic', 'cem_marbella', 'cem_bogatell', 'esc_bogatell', 'esc_pereiv', 'esc_marbella']; layouts ['420_max', '420_neat', '540_max', '540_neat']; real plant no
 
 

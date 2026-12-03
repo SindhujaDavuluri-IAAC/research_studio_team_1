@@ -152,6 +152,7 @@ def roi_block(summary):
                                                                      "grid_rule": o["grid"]["rule"]}
                         for k, o in summary["options"].items()},
             "recommended": summary["recommended"], "recommendation": summary["recommendation"],
+            "not_useful": summary.get("not_useful") or {},
             "break_even": summary["break_even"], "most_sensitive": summary["most_sensitive"],
             "sensitivity": summary["sensitivity"], "costs": summary["costs_used"], "warnings": summary["warnings"],
             "roi_note": summary["roi_note"]}

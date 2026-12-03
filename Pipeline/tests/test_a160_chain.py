@@ -299,3 +299,36 @@ def test_roof_only_rerun_keeps_the_case_file(tmp_path):
                  encoding="utf-8")
     out = eod.upsert_building({"id": "a160", "map": "a160_owner.json", "full": None}, p)
     assert out["buildings"][0]["full"] == "a160_case.json"
+
+
+def test_case_file_has_each_layouts_own_money_and_polygon_guests_get_a_position(tmp_path):
+    """run_all_properties --layouts (3 Dec 2026): one block per layout; a layout that does not fit says so;
+    a Catastro polygon guest (EPSG:25831) is listed with lon/lat (before: only Point guests were listed)."""
+    import shutil
+    d, web = _site_case(tmp_path)
+    for s in ("low", "base"):
+        gj = d / "neighbours" / f"x_{s}" / "candidate_buildings.geojson"
+        g = json.loads(gj.read_text(encoding="utf-8"))
+        g["features"][0]["geometry"] = {"type": "Polygon", "coordinates": [[[433180, 4584060], [433200, 4584060],
+                                        [433200, 4584080], [433180, 4584080], [433180, 4584060]]]}
+        gj.write_text(json.dumps(g), encoding="utf-8")
+        (d / "neighbours" / f"x_{s}" / "shortlist.csv").write_text("building_id\ng1\nnot_a_member\n", encoding="utf-8")
+        for sub in ("host", "neighbours", "sharing"):
+            shutil.copytree(d / sub / f"x_{s}", d / sub / f"x__540_max_{s}")
+        shutil.copytree(d / "sharing" / f"x_{s}_fixed", d / "sharing" / f"x__540_max_{s}_fixed")
+        for run in ("legal", "legal_fee0", "wired"):
+            (d / "roi" / f"x__540_max_{s}_{run}").mkdir(parents=True)
+            r = json.loads((d / "roi" / f"x_{s}_{run}" / "roi_summary.json").read_text(encoding="utf-8"))
+            (d / "roi" / f"x__540_max_{s}_{run}" / "roi_summary.json").write_text(json.dumps({**r, "kwp": 250.0}), encoding="utf-8")
+    path, _ = ur.write_case("x", ["low", "base"], "base", {}, d, web, layouts={"540_neat": "x", "540_max": "x__540_max",
+                                                                             "420_neat": ""}, default_conn="legal_fee0")
+    case = json.loads(path.read_text(encoding="utf-8"))
+    assert case["layout_order"] == ["540_neat", "540_max", "420_neat"] and case["default_conn"] == "legal_fee0"
+    assert case["layouts"]["540_neat"] == {"fits": True, "case": "x", "kwp": 200.88, "main": True}
+    assert case["layouts"]["420_neat"] == {"fits": False}
+    lay = case["layouts"]["540_max"]
+    assert lay["kwp"] == 250.0 and set(lay["scenarios"]) == {"low", "base"}
+    g1 = case["buildings"][1]
+    assert g1["id"] == "g1" and 2.19 < g1["lon"] < 2.21 and 41.40 < g1["lat"] < 41.41
+    gs = case["scenarios"]["base"]["guests"]
+    assert gs == {"found_100m": 2, "sharing": 1, "taken_kwh": 10, "surplus_kwh": 30, "left_kwh": 20, "taken_share": 0.333}

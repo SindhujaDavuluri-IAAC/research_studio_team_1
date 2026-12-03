@@ -36,7 +36,16 @@
   }
   const SCEN = {low: 'Low', base: 'Base', high: 'High'};
   // the case data for the chosen demand scenario (a case without scenarios is used as it is)
-  const view = () => siteData && siteData.scenarios ? {...siteData, ...siteData.scenarios[state.scenario]} : siteData;
+  // a case run for several layouts (run_all_properties --layouts, 3 Dec 2026): the Roof tab's layout picks the
+  // Sharing and Investment numbers; the case's own (main) layout is the top-level block
+  const layoutKey = () => `${state.wp}_${state.option}`;
+  const layoutEntry = () => siteData && siteData.layouts ? siteData.layouts[layoutKey()] : null;
+  const layoutFits = () => !(layoutEntry() && layoutEntry().fits === false);
+  function layoutCase() {
+    const L = layoutEntry();
+    return L && L.fits && !L.main && L.scenarios ? {...siteData, buildings: L.buildings, scenarios: L.scenarios} : siteData;
+  }
+  const view = () => { const C = layoutCase(); return C && C.scenarios ? {...C, ...C.scenarios[state.scenario]} : C; };
   const text = () => (siteData && siteData.text) || {};
   // fill {members}, {kwp}, ... in a sentence from the case's text block
   const fill = (s, vars) => (s || '').replace(/\{(\w+)\}/g, (m, k) => vars[k] != null ? vars[k] : m);
@@ -178,6 +187,8 @@
       state.conn = (details && details.default_conn) || 'legal';   // CEP9 pays no manager fee: legal_fee0
       state.roof = 'free';
       state.option = owner.main_option || 'neat';   // 'max' where no neat block fits (run_all_properties.py)
+      state.wp = 540;                                // every building opens on 540 W (the main layout)
+      $('seg-wp').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(Number(x.dataset.wp) === 540)));
       $('seg-option').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(x.dataset.option === state.option)));
       $('seg-roof').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(x.dataset.roof === 'free')));
       $('seg-conn').replaceChildren();     // each case lists its own routes
@@ -212,8 +223,14 @@
       onPick(btn.dataset[key]);
     }));
   }
-  segment('seg-option', 'option', v => { state.option = v; renderRoof(); drawMap(); });
-  segment('seg-wp', 'wp', v => { state.wp = Number(v); renderRoof(); drawMap(); });
+  function layoutChanged() {
+    renderRoof(); drawMap();
+    if (!current || !current.owner) return;
+    if (current.b.id !== 'a160') neighbourGeoJSON = caseNeighbours(layoutCase());
+    renderSharing(); renderInvestment();
+  }
+  segment('seg-option', 'option', v => { state.option = v; layoutChanged(); });
+  segment('seg-wp', 'wp', v => { state.wp = Number(v); layoutChanged(); });
   segment('seg-roof', 'roof', v => { state.roof = v; renderRoof(); drawMap(); });
   $('show-real').addEventListener('change', e => { state.showReal = e.target.checked; drawMap(); });
 
@@ -226,10 +243,18 @@
     const v = layout();
     const o = current.owner;
     if (!v) { $('kwp-foot').textContent = 'This layout has not been run for this building'; return; }
+    if (!v.panels) {
+      $('metric-label').textContent = `PEAK POWER · ${v.name.toUpperCase()} · ${v.panel_wp} W`;
+      $('kwp').textContent = '—';
+      $('kwp-foot').textContent = 'Does not fit: no block of this layout fits on this roof';
+      $('f-kwh').textContent = '—'; $('f-kwhkwp').textContent = '—'; $('f-blocks').textContent = '0';
+      $('months').replaceChildren();
+      return;
+    }
     $('metric-label').textContent = `PEAK POWER · ${v.name.toUpperCase()} · ${v.panel_wp} W`;
     const S = star();
     $('kwp').textContent = fmt(v.kwp, 1) + S;
-    $('kwp-foot').textContent = `${fmt(v.panels)}${S} panels in ${v.blocks} ${v.blocks === 1 ? 'block' : 'blocks'} · modelled, step 03`;
+    if (v.panels) $('kwp-foot').textContent = `${fmt(v.panels)}${S} panels in ${v.blocks} ${v.blocks === 1 ? 'block' : 'blocks'} · modelled, step 03`;
     $('f-kwh').textContent = `${fmt(v.yearly_kwh)}${S} kWh`;
     $('f-kwhkwp').textContent = `${fmt(v.kwh_per_kwp)}${S} kWh/kWp`;
     $('f-blocks').textContent = String(v.blocks);
@@ -283,15 +308,17 @@
   }
 
   // ---------- sharing tab ----------
+  const NOFIT = 'Does not fit: no block of this layout fits on this roof, so there is nothing to share or invest in. Pick another layout on the Roof tab.';
   function renderSharing() {
     const V = view();
-    const full = !!(current.b.full && V && V.agreed);
+    const full = !!(current.b.full && V && V.agreed) && layoutFits();
     // no surplus: one line saying why, instead of an empty sharing study (team rule, 3 Dec 2026)
     const none = full && V.facts && V.facts.surplus_kwh && V.facts.surplus_kwh.v === 0;
     $('sharing-full').hidden = !full || none;
     $('sharing-none').hidden = !none;
     $('sharing-pending').hidden = full;
     pendingReason('sharing-reason');
+    if (current.b.full && !layoutFits()) { $('sharing-reason').hidden = false; $('sharing-reason').textContent = NOFIT; }
     if (none) {
       const cover = V.agreed.generated_kwh / V.facts.host_use_kwh.v;
       $('sharing-none-text').textContent = `The panels cover ${cover < 0.01 ? (cover * 100).toFixed(1) : Math.round(cover * 100)}%${star()} of this building's use, so nothing is left to share: the building uses every kWh itself.`;
@@ -310,6 +337,12 @@
     $('s-weekend').textContent = `${fmt(F.surplus_weekend_kwh.v)}${S} kWh`;
     $('s-case').textContent = T.case_heading || `THE ${current.b.name.toUpperCase()} COMMUNITY`;
     $('s-members-note').textContent = fill(T.members_note, vars);
+    const G = V.guests;
+    $('s-guests').hidden = !G;
+    if (G) $('s-guests').textContent = G.found_100m === 0
+      ? `No buildings within 100 m to share with: all ${fmt(G.surplus_kwh)}${S} kWh of surplus goes to the grid.`
+      : `${fmt(G.found_100m)} buildings found within 100 m; ${fmt(G.sharing)} share the solar and take ${fmt(G.taken_kwh)}${S} kWh` +
+        ` (${pct(G.taken_share)}) of the ${fmt(G.surplus_kwh)}${S} kWh surplus; ${fmt(G.left_kwh)}${S} kWh is left over and goes to the grid.`;
     const list = $('member-list');
     list.replaceChildren();
     const icons = {school: '▤', sports: '▤', office: '▥', hotel: '▥', home: '⌂', shop: '▧'};
@@ -396,10 +429,11 @@
     // dispatch. Do not show their recommendation until the energy-flow
     // compatibility has been independently reviewed and explicitly marked.
     const V = view();
-    const full = !!(current.b.full && V && V.roi && V.roi_allocation_verified === true);
+    const full = !!(current.b.full && V && V.roi && V.roi_allocation_verified === true) && layoutFits();
     $('invest-full').hidden = !full;
     $('invest-pending').hidden = full;
     pendingReason('invest-reason');
+    if (current.b.full && !layoutFits()) { $('invest-reason').hidden = false; $('invest-reason').textContent = NOFIT; }
     if (!full) return;
     setHypo('i-hypo');
     setPvgis('i-pvgis');
@@ -407,7 +441,9 @@
     const seg = $('seg-conn');
     if (!seg.childElementCount) {
       for (const k of Object.keys(CONN).filter(k => V.roi[k])) {
-        const b = el('button', {type: 'button', 'data-conn': k, 'aria-pressed': String(k === state.conn), text: CONN[k]}, seg);
+        // municipal buildings open on "legal, no fee" (CEP9 precedent): the EUR 25 fee is then the ASSUMPTION
+        const label = k === 'legal' && siteData.default_conn === 'legal_fee0' ? `${CONN[k]} (ASSUMPTION)` : CONN[k];
+        const b = el('button', {type: 'button', 'data-conn': k, 'aria-pressed': String(k === state.conn), text: label}, seg);
         b.addEventListener('click', () => {
           seg.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
           state.conn = k; renderInvestment();
@@ -444,6 +480,15 @@
       const v = el('b', {class: 'value', text: eur(o.npv_eur) + S}, row);
       el('small', {text: o.simple_payback_y && o.simple_payback_y < 25 ? `payback ${fmt(o.simple_payback_y, 1)} y` : 'no payback in 25 y'}, v);
     });
+    if (R.not_useful && R.not_useful.C && !R.options.C) {
+      const row = el('div', {}, box);
+      el('span', {text: String(optionEntries.length + 1).padStart(2, '0')}, row);
+      const c = el('div', {}, row);
+      el('strong', {text: NAMES.C[0]}, c);
+      el('small', {text: NAMES.C[1]}, c);
+      el('b', {class: 'value', text: 'not useful'}, row).append(el('small', {text: 'no surplus to store'}));
+    }
+    renderLayoutCompare();
     $('i-why').textContent = R.recommendation;
     $('i-capex').textContent = `Panels cost ${eur(R.costs.panel_capex_eur_per_kwp.value)} per kWp (${R.costs.panel_capex_eur_per_kwp.status === 'ASSUMPTION' ? 'assumption' : 'sourced'}); ${R.roi_note}`;
     const T = text(), unused = 'a neighbour\'s unused share goes to the grid on its own bill. ';
@@ -453,6 +498,40 @@
         ? `Legal route: neighbours get fixed shares every hour, the ${T.shares_label || 'assumed shares'}: an ASSUMPTION, not an agreement; ${unused}`
         : 'Own cables: the split between host and neighbours can change every hour. ';
     $('i-small').textContent = `${split}${R.warnings.join(' ')} ${fill(T.invest_note, textVars())}`.trim();
+  }
+
+  // one row per layout: what it makes, how much the building uses itself, and A / B / C money on the chosen route
+  // and scenario. Nothing here is marked recommended: the owner picks the layout (3 Dec 2026).
+  function renderLayoutCompare() {
+    const box = $('layout-compare');
+    const o = current.owner;
+    box.hidden = !(siteData && siteData.layouts && o && o.layouts);
+    if (box.hidden) return;
+    $('lc-note').textContent = `${SCEN[state.scenario] || state.scenario} scenario · ${CONN[state.conn] || state.conn}`;
+    const body = $('lc-body');
+    body.replaceChildren();
+    const S = star();
+    for (const key of siteData.layout_order || Object.keys(siteData.layouts)) {
+      const L = siteData.layouts[key], R = o.layouts[key];
+      const tr = el('tr', {class: key === layoutKey() ? 'shown' : ''}, body);
+      el('td', {text: R ? `${R.name}, ${R.panel_wp} W` : key}, tr);
+      if (!L || !L.fits || !R || !R.panels) { el('td', {class: 'nofit', colspan: '7', text: 'does not fit on this roof'}, tr); continue; }
+      const blk = (L.main ? siteData.scenarios : L.scenarios)[state.scenario];
+      const roi = blk.roi[state.conn] || blk.roi[Object.keys(blk.roi)[0]];
+      el('td', {text: `${fmt(R.panels)}${S} / ${fmt(R.kwp, 1)}${S}`}, tr);
+      el('td', {text: fmt(R.yearly_kwh) + S}, tr);
+      el('td', {text: pct(blk.facts.host_self_share.v) + S}, tr);
+      el('td', {text: fmt(blk.facts.surplus_kwh.v) + S}, tr);
+      for (const k of ['A', 'B', 'C']) {
+        const x = roi.options[k];
+        if (!x) {
+          el('td', {class: 'nofit', text: k === 'C' && roi.not_useful && roi.not_useful.C ? 'not useful: no surplus to store' : k === 'B' ? 'no guests' : '—'}, tr);
+          continue;
+        }
+        const td = el('td', {class: x.npv_eur < 0 ? 'neg' : '', text: eur(x.npv_eur) + S}, tr);
+        el('small', {text: x.simple_payback_y && x.simple_payback_y < 25 ? `${fmt(x.simple_payback_y, 1)} y` : 'no payback'}, td);
+      }
+    }
   }
 
   // ---------- map ----------

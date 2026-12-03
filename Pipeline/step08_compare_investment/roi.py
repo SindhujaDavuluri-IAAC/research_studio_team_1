@@ -348,7 +348,7 @@ def evaluate(inputs, c, connection="legal", cable_m=0.0):
     """All options for one set of cost values c ({key: value}). -> {option: result} (B, C, B+C may be missing)."""
     kwp, price, bt_type = inputs["kwp"], c["battery_installed_eur_per_kwh"], inputs["battery_type"]
     out = {"A": build_option("A", inputs["A"], kwp, c)}
-    if inputs["C_rows"]:
+    if inputs["C_rows"] and not no_surplus(inputs):    # nothing to store: C is "not useful", not a loss
         out["C"] = best_battery("C", inputs["C_rows"], kwp, c, price, bt_type)
     if inputs["B"] is not None and inputs["guests"]:
         conn = connection_terms(connection, inputs["guests"], c, cable_m)
@@ -366,6 +366,14 @@ def evaluate(inputs, c, connection="legal", cable_m=0.0):
     return {k: out[k] for k in OPTIONS if out.get(k) is not None}
 
 
+NO_SURPLUS_NOTE = "not useful: no surplus to store"
+
+
+def no_surplus(inputs):
+    """The host uses every kWh it makes (step 04): a battery has nothing to store (3 Dec 2026)."""
+    return inputs.get("host_surplus_kwh") is not None and inputs["host_surplus_kwh"] <= 0
+
+
 def recommended(options):
     """The option with the highest NPV; reference rows (REF) are never recommended."""
     return max((k for k in options if k not in REFERENCE), key=lambda k: options[k]["npv_eur"])
@@ -373,7 +381,7 @@ def recommended(options):
 
 def battery_break_even(inputs, c):
     """Installed EUR/kWh at which the best battery (C) has the same NPV as A. None: never (even free)."""
-    if not inputs["C_rows"]:
+    if not inputs["C_rows"] or no_surplus(inputs):
         return None
     npv_a = build_option("A", inputs["A"], inputs["kwp"], c)["npv_eur"]
 
@@ -421,7 +429,9 @@ def sentence(options, rec, inputs, c, break_even, cable):
     head = "Recommended" if o["npv_eur"] >= 0 else "Least bad (no option pays back)"
     s = (f"{head}: {describe(rec, o, inputs)}. {pay[0].upper() + pay[1:]}, NPV EUR {o['npv_eur']:,.0f}, "
          f"ROI {o['roi_lifetime']:.0%} over {n} years.")
-    if inputs["C_rows"]:
+    if inputs["C_rows"] and no_surplus(inputs):
+        s += " A battery is not useful: there is no surplus to store."
+    elif inputs["C_rows"]:
         s += (" A battery doesn't pay even if it were free." if break_even is None else
               f" A battery pays only below EUR {break_even:,.0f}/kWh installed.")
     if cable is not None:
@@ -488,6 +498,7 @@ def run(inputs, costs, connection="legal", cable_m=None):
                  "surplus_kwh": inputs["host_surplus_kwh"]},
         "options": {k: {kk: vv for kk, vv in v.items() if kk != "rows"} for k, v in options.items()},
         "recommended": rec, "recommendation": sentence(options, rec, inputs, c, be, cable),
+        "not_useful": {"C": NO_SURPLUS_NOTE} if inputs["C_rows"] and no_surplus(inputs) else {},
         "break_even": {"battery_eur_per_kwh": be, "battery_note": "installed price at which NPV(C) = NPV(A); "
                        "None = never, even free", "max_cable_m": cable,
                        "cable_note": "(NPV(B, wired, 0 m of cable) - NPV(A)) / (cable + trench EUR per m); "

@@ -76,22 +76,52 @@ def update_roi(name, data_dir="data", site_data=SITE_DATA, roi_dirs=None, text=N
     return sorted(roi), data["roi_allocation_verified"]
 
 
+def _lonlat(geom):
+    """(lon, lat) of a candidate: a Point is already lon/lat (A160's list); a Catastro polygon is EPSG:25831
+    (step 07 candidates) and gives a point inside it. None when there is no geometry."""
+    if not geom or not geom.get("coordinates"):
+        return None
+    if geom["type"] == "Point":
+        return geom["coordinates"][:2]
+    from pyproj import Transformer
+    from shapely.geometry import shape
+    p = shape(geom).representative_point()
+    return Transformer.from_crs("EPSG:25831", "EPSG:4326", always_xy=True).transform(p.x, p.y)
+
+
 def members(geojson, host_label, host_kind, keep):
-    """The members as the owner view lists them: host first, then the guests that share the solar (keep)."""
+    """The members as the owner view lists them: host first, then the guests that share the solar (keep).
+    Until 3 Dec 2026 only Point features were read, so Catastro polygons (every run_all_properties case) gave
+    the host alone."""
     out = [{"id": "host", "label": host_label, "kind": host_kind, "distance_m": 0, "distance_label": "host"}]
     for f in _read(geojson)["features"]:
         p = f["properties"]
-        if f["geometry"]["type"] != "Point" or p["building_id"] not in keep:
+        if p["building_id"] not in keep:
             continue
+        ll = _lonlat(f["geometry"])
         private = str(p.get("location_private") or "").lower() in ("yes", "true", "1")
         out.append({"id": p["building_id"], "label": p.get("name") or p["building_id"].replace("_", " "),
                     "kind": p["use_type"], "distance_m": None if private else p["distance_m"],
                     "distance_label": "location private" if private else f"{p['distance_m']:,} m",
                     "dwellings": int(p["dwellings"]) if str(p.get("dwellings") or "").strip() else None, "source": p.get("demand_source"),
                     # plot position for the owner view's sharing map (left out when the location is private)
-                    **({} if private or not f["geometry"].get("coordinates") else
-                       {"lon": round(f["geometry"]["coordinates"][0], 6), "lat": round(f["geometry"]["coordinates"][1], 6)})})
+                    **({} if private or ll is None else {"lon": round(ll[0], 6), "lat": round(ll[1], 6)})})
     return out
+
+
+def guests_summary(case, s, data_dir, agreed):
+    """The Sharing tab's line: buildings found within 100 m, how many share, how much of the surplus they take
+    and what is left (legal route, fixed shares)."""
+    import csv
+    short = Path(data_dir) / "neighbours" / f"{case}_{s}" / "shortlist.csv"
+    found = sum(1 for _ in csv.DictReader(short.open(encoding="utf-8"))) if short.exists() else None
+    per = agreed["per_building"]
+    taken = sum(m.get("used_kwh") or 0 for k, m in per.items() if k != "host")
+    host_used = (per.get("host") or {}).get("used_kwh") or 0
+    surplus = agreed["generated_kwh"] - host_used
+    return {"found_100m": found, "sharing": len([k for k in per if k != "host"]), "taken_kwh": round(taken),
+            "surplus_kwh": round(surplus), "left_kwh": round(agreed["to_grid_kwh"]),
+            "taken_share": round(taken / surplus, 3) if surplus > 0 else None}
 
 
 def scenario_block(case, s, data_dir, kwp):
@@ -118,14 +148,12 @@ def scenario_block(case, s, data_dir, kwp):
     if not roi:
         raise SystemExit(f"no roi_summary.json in {d}/roi/{case}_{s}_<run> for runs {ROI_RUNS}")
     return {"agreed": agreed, "facts": facts, "roi": roi, "roi_allocation_verified": roi_allocation_verified(roi),
+            "guests": guests_summary(case, s, data_dir, agreed),
             "demand_source": hs["demand_source"], "roof_source": hs.get("roof_source") or "lidar"}
 
 
-def write_case(case, scenarios, default, text, data_dir="data", web_data=WEB_DATA, building=None):
-    """Write <web_data>/<case>_case.json and point the building's "full" at it. -> (path, {scenario: verified})."""
-    if default not in scenarios:
-        raise SystemExit(f"--default-scenario {default} is not one of {scenarios}")
-    web_data = Path(web_data)
+def case_blocks(case, scenarios, default, text, data_dir):
+    """-> (scenario blocks, members, kWp) of one set of step 04-08 folders (one layout)."""
     blocks = {}
     kwp = None
     for s in scenarios:
@@ -135,14 +163,42 @@ def write_case(case, scenarios, default, text, data_dir="data", web_data=WEB_DAT
             raise SystemExit(f"the ROI runs of {case} must share one kWp; found {sorted(roi_kwp)} in {s}")
         kwp = roi_kwp.pop()
         blocks[s] = scenario_block(case, s, data_dir, kwp)
+    buildings = members(Path(data_dir) / "neighbours" / f"{case}_{default}" / "candidate_buildings.geojson",
+                        (text or {}).get("host_label", "Host"), (text or {}).get("host_kind", "office"),
+                        blocks[default]["agreed"]["per_building"])
+    return blocks, buildings, kwp
+
+
+def write_case(case, scenarios, default, text, data_dir="data", web_data=WEB_DATA, building=None, layouts=None,
+               default_conn=None):
+    """Write <web_data>/<case>_case.json and point the building's "full" at it. -> (path, {scenario: verified}).
+    layouts: {key: folder name, or '' when the layout does not fit}: each layout's own sharing and investment
+    (the Roof tab's layout switch picks one); the top-level blocks stay the case's own (main) layout.
+    default_conn: the route the Investment tab opens on (legal_fee0 for municipal buildings, 3 Dec 2026)."""
+    if default not in scenarios:
+        raise SystemExit(f"--default-scenario {default} is not one of {scenarios}")
+    web_data = Path(web_data)
+    blocks, buildings, kwp = case_blocks(case, scenarios, default, text, data_dir)
     shares = {s: {k: v["share"] for k, v in b["agreed"]["per_building"].items()} for s, b in blocks.items()}
     out = {"case": case, "text": text or {}, "default_scenario": default, "scenario_order": list(scenarios),
-           "buildings": members(Path(data_dir) / "neighbours" / f"{case}_{default}" / "candidate_buildings.geojson",
-                                (text or {}).get("host_label", "Host"), (text or {}).get("host_kind", "office"),
-                                blocks[default]["agreed"]["per_building"]),
+           "buildings": buildings,
            "shares_same_in_every_scenario": all(v == shares[default] for v in shares.values()),
            "scenarios": blocks}
     # lidar / pvgis_only: one PVGIS-only scenario makes the case PVGIS-only (the website's asterisk and note)
+    if default_conn:
+        out["default_conn"] = default_conn
+    if layouts:
+        out["layout_order"] = list(layouts)
+        out["layouts"] = {}
+        for key, tag in layouts.items():
+            if not tag:
+                out["layouts"][key] = {"fits": False}
+                continue
+            if tag == case:      # the case's own layout: its blocks are the top-level ones (not stored twice)
+                out["layouts"][key] = {"fits": True, "case": tag, "kwp": kwp, "main": True}
+                continue
+            b2, m2, k2 = case_blocks(tag, scenarios, default, text, data_dir)
+            out["layouts"][key] = {"fits": True, "case": tag, "kwp": k2, "buildings": m2, "scenarios": b2}
     out["roof_source"] = "pvgis_only" if any(b["roof_source"] == "pvgis_only" for b in blocks.values()) else "lidar"
     if out["roof_source"] == "pvgis_only":
         out["roof_source_note"] = f"{ROOF_NOTE} {NOTE_CHECK}"
@@ -168,6 +224,11 @@ def main():
     ap.add_argument("--default-scenario", default="base")
     ap.add_argument("--building", help="the id in UI/data/buildings.json whose 'full' becomes the case file")
     ap.add_argument("--text", help="the case's page wording, e.g. examples\\a160_site_text.json")
+    ap.add_argument("--layout", action="append", default=[],
+                    help="(--case) KEY=FOLDER of one layout's step 04-08 runs, e.g. 540_max=esc_pereiv__540_max; "
+                         "KEY= (empty) = the layout does not fit. Repeat it")
+    ap.add_argument("--default-conn", choices=["legal", "legal_fee0", "wired"],
+                    help="(--case) the route the Investment tab opens on")
     ap.add_argument("--data-dir", default="data")
     ap.add_argument("--site-data", default=str(SITE_DATA))
     ap.add_argument("--web-data", default=str(WEB_DATA))
@@ -179,8 +240,9 @@ def main():
         print(f"ROI runs {', '.join(runs)} -> {args.site_data}")
         oks = {"": ok}
     else:
+        layouts = dict(x.split("=", 1) for x in args.layout) or None
         path, oks = write_case(args.case, args.scenarios, args.default_scenario, text, args.data_dir,
-                               args.web_data, args.building)
+                               args.web_data, args.building, layouts, args.default_conn)
         print(f"{args.case}: scenarios {', '.join(args.scenarios)} (default {args.default_scenario}) -> {path}")
     for s, ok in oks.items():
         print(f"Investment tab{' ' + s if s else ''}: " + ("shown (each route's sharing method checked)" if ok else

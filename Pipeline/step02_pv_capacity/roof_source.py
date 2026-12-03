@@ -67,7 +67,8 @@ def lidar_status(footprint, laz_dir):
     """(tiles, missing sheets). The roof uses LiDAR only when the tiles together cover the WHOLE footprint;
     missing = the sheets of the part not covered ([] when covered)."""
     tiles = step1_lidar.find_tiles(footprint, laz_dir) if laz_dir and Path(laz_dir).exists() else []
-    covered = unary_union([step1_lidar.tile_bounds(t) for t in tiles]) if tiles else None
+    # a tile's header ends at ...999.999 m: grow each by 5 cm so neighbouring tiles leave no 1 mm gap (3 Dec 2026)
+    covered = unary_union([step1_lidar.tile_bounds(t).buffer(0.05, join_style=2) for t in tiles]) if tiles else None
     rest = footprint if covered is None else footprint.difference(covered)
     if rest.is_empty or rest.area < 0.01:
         return tiles, []

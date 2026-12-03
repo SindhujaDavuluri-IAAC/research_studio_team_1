@@ -58,6 +58,7 @@ RUN_DIR = HERE / "data" / "run_all"
 CACHE = "data/neighbours/catastro_cache.json"    # one Catastro cache for every building
 SCENARIOS = ("low", "base", "high")
 MAIN = "540_neat"
+LAYOUTS = ["540_neat", "540_max", "420_neat", "420_max"]   # what the owner can pick (Roof tab)
 DNPRC = "https://ovc.catastro.meh.es/OVCServWeb/OVCWcfCallejero/COVCCallejero.svc/json/Consulta_DNPRC"
 NOTE = ("Screening estimate: synthetic demand, hypothetical panels, not measured. "
         "Neighbours searched within 100 m only (both routes).")
@@ -220,8 +221,11 @@ def site_text(name, m2, kind="office"):
                         "itself; guests split the rest in proportion to their use in sunny hours. Distance is the only "
                         "rule checked for guests.",
         "small_print": f"Demand is the {{scenario}} scenario of a synthetic 2025 {word} profile: {basis}",
-        "kwp_label": "Screening estimate: synthetic demand, hypothetical panels, not measured. {kwp} kWp on the roof "
-                     "treated as empty.",
+        "kwp_label": ("Screening estimate: synthetic demand, hypothetical panels, not measured. {kwp} kWp on the roof "
+                      "treated as empty." if kind == "office" else
+                      "Screening estimate: synthetic demand, roof treated as empty, not measured. {kwp} kWp of "
+                      "hypothetical panels." + (" Sports electricity use per m² unconfirmed (ASSUMPTION)."
+                                                if kind == "sports" else "")),
         "invest_note": "Based on {kwp} kWp of hypothetical panels and the {scenario} synthetic demand scenario.",
         "scenario_note": f"Demand scenario (synthetic {word} profile, 2025): low, base or high yearly use.",
     }
@@ -249,9 +253,65 @@ def clear_pending(pid):
     CANDIDATES.write_text(json.dumps(data, ensure_ascii=False, indent=1), encoding="utf-8")
 
 
+def layout_tag(pid, key, main_key):
+    """Data folder name of a layout's steps 04-08: the main layout keeps the building id (as before 3 Dec 2026)."""
+    return pid if key == main_key else f"{pid}__{key}"
+
+
+def money_steps(pid, did, tag, solar, kwp, kind, dataset, cand, prop, lat, lon, log, info):
+    """Steps 04-08 of one layout (folders named after tag): replay, host tables, prices, guests within 100 m
+    (Catastro search cached in CACHE, so another layout only rescores), battery, sharing, 25-year return."""
+    run(["-m", "step04_read_host_demand.research_solar_replay", "--solar", solar, "--dataset", dataset,
+         "--building-id", did, "--dest", f"data/research/{tag}_2025_replay",
+         "--case", f"{cand['name']} screening {KIND_WORD[kind]}; synthetic demand, hypothetical panels"], log)
+    for s in SCENARIOS:
+        run(["-m", "step04_read_host_demand.host_table", "--solar",
+             f"data/research/{tag}_2025_replay/hypothetical_solar_2025_replay.csv",
+             # --host-kind only picks the proxy shape when the dataset lacks the building; sports has no proxy
+             "--host-kind", "school" if kind == "school" else "office",
+             "--building-id", did, "--dataset", dataset, "--dataset-id", did, "--dataset-scenario", s,
+             "--allow-ineligible-demand", "--out", f"data/host/{tag}_{s}"], log)
+    run(["-m", "step06_prices_and_battery.replay_prices", "--host-dir", f"data/host/{tag}_base",
+         "--out", f"data/prices/{tag}_2025"], log)
+    excl = [a for r in prop["plots"][1:] for a in ("--exclude-refcat", r)]
+    for s in SCENARIOS:
+        out = run(["-m", "step07_share_energy.candidates", "--host-dir", f"data/host/{tag}_{s}", "--lat", str(lat),
+                   "--lon", str(lon), "--host-refcat", prop["plots"][0], *excl, "--catastro-cache", CACHE,
+                   "--dataset", dataset, "--dataset-scenario", s, "--allow-ineligible-demand",
+                   "--out", f"data/neighbours/{tag}_{s}"], log)
+        if s == "base":
+            line = [x for x in out.splitlines() if "candidates," in x]
+            info["guests_100m"] = line[-1].split(" ->")[0] if line else None
+    for s in SCENARIOS:
+        run(["-m", "step06_prices_and_battery.battery_size", "--host-dir", f"data/host/{tag}_{s}",
+             "--prices-dir", f"data/prices/{tag}_2025", "--compare-types", "--out", f"data/battery/{tag}_{s}"], log)
+    run(["-m", "step07_share_energy.fixed_shares", "--host-dir", f"data/host/{tag}_base", "--neighbours-dir",
+         f"data/neighbours/{tag}_base", "--prices-dir", f"data/prices/{tag}_2025", "--rule", "host_first",
+         "--out", f"data/sharing/{tag}_base_fixed"], log)
+    for s in ("low", "high"):
+        # frozen shares: the legal route keeps the base scenario's members in low and high too
+        run(["-m", "step07_share_energy.fixed_shares", "--host-dir", f"data/host/{tag}_{s}", "--neighbours-dir",
+             f"data/neighbours/{tag}_base", "--prices-dir", f"data/prices/{tag}_2025", "--shares-from",
+             f"data/sharing/{tag}_base_fixed/fixed_share_summary.json", "--out", f"data/sharing/{tag}_{s}_fixed"], log)
+    for s in SCENARIOS:
+        run(["-m", "step07_share_energy.battery_agent", "--host-dir", f"data/host/{tag}_{s}", "--neighbours-dir",
+             f"data/neighbours/{tag}_{s}", "--prices-dir", f"data/prices/{tag}_2025", "--out", f"data/sharing/{tag}_{s}"], log)
+    for s in SCENARIOS:
+        c = ["-m", "step08_compare_investment.roi", "--host-dir", f"data/host/{tag}_{s}", "--battery-dir",
+             f"data/battery/{tag}_{s}", "--prices-dir", f"data/prices/{tag}_2025", "--kwp", str(kwp)]
+        legal = c + ["--match-dir", f"data/neighbours/{tag}_base"]     # the frozen members
+        c = c + ["--match-dir", f"data/neighbours/{tag}_{s}"]
+        run(legal + ["--sharing-dir", f"data/sharing/{tag}_{s}_fixed", "--connection", "legal",
+                     "--out", f"data/roi/{tag}_{s}_legal"], log)
+        run(legal + ["--sharing-dir", f"data/sharing/{tag}_{s}_fixed", "--connection", "legal",
+                     "--manager-fee-eur-per-member", "0", "--out", f"data/roi/{tag}_{s}_legal_fee0"], log)
+        run(c + ["--sharing-dir", f"data/sharing/{tag}_{s}", "--connection", "wired",
+                 "--out", f"data/roi/{tag}_{s}_wired"], log)
+
+
 # ---------- one building ----------
 
-def run_building(prop, cand, from_step, log):
+def run_building(prop, cand, from_step, log, layouts=()):
     pid, did = prop["id"], prop["dataset_id"]
     kind = prop.get("kind", "office")
     dataset = DATASET if kind == "office" else HOST_DATASET
@@ -336,70 +396,35 @@ def run_building(prop, cand, from_step, log):
             run(["-m", "step05_forecast_demand.office_demand"], log)
         info["steps"].append("05 demand")
 
-        # ----- 04 + 06: replay, host tables, prices -----
+        # ----- 04-08 for each layout the owner can pick (main first; the others with --layouts) -----
         lat, lon = cand["lat"], cand["lon"]
-        solar = f"{pv}_hourly_{main_key}.csv"
-        run(["-m", "step04_read_host_demand.research_solar_replay", "--solar", solar, "--dataset", dataset,
-             "--building-id", did, "--dest", f"data/research/{pid}_2025_replay",
-             "--case", f"{cand['name']} screening {KIND_WORD[kind]}; synthetic demand, hypothetical panels"], log)
-        for s in SCENARIOS:
-            run(["-m", "step04_read_host_demand.host_table", "--solar",
-                 f"data/research/{pid}_2025_replay/hypothetical_solar_2025_replay.csv",
-                 # --host-kind only picks the proxy shape when the dataset lacks the building; sports has no proxy
-                 "--host-kind", "school" if kind == "school" else "office",
-                 "--building-id", did, "--dataset", dataset, "--dataset-id", did, "--dataset-scenario", s,
-                 "--allow-ineligible-demand", "--out", f"data/host/{pid}_{s}"], log)
-        run(["-m", "step06_prices_and_battery.replay_prices", "--host-dir", f"data/host/{pid}_base",
-             "--out", f"data/prices/{pid}_2025"], log)
-        info["steps"].append("04 host tables")
-
-        # ----- 07: guests within 100 m (both routes), battery, sharing -----
-        excl = [a for r in prop["plots"][1:] for a in ("--exclude-refcat", r)]
-        for s in SCENARIOS:
-            out = run(["-m", "step07_share_energy.candidates", "--host-dir", f"data/host/{pid}_{s}", "--lat", str(lat),
-                       "--lon", str(lon), "--host-refcat", prop["plots"][0], *excl, "--catastro-cache", CACHE,
-                       "--dataset", dataset, "--dataset-scenario", s, "--allow-ineligible-demand",
-                       "--out", f"data/neighbours/{pid}_{s}"], log)
-            if s == "base":
-                line = [x for x in out.splitlines() if "candidates," in x]
-                info["guests_100m"] = line[-1].split(" ->")[0] if line else None
-        for s in SCENARIOS:
-            run(["-m", "step06_prices_and_battery.battery_size", "--host-dir", f"data/host/{pid}_{s}",
-                 "--prices-dir", f"data/prices/{pid}_2025", "--compare-types", "--out", f"data/battery/{pid}_{s}"], log)
-        run(["-m", "step07_share_energy.fixed_shares", "--host-dir", f"data/host/{pid}_base", "--neighbours-dir",
-             f"data/neighbours/{pid}_base", "--prices-dir", f"data/prices/{pid}_2025", "--rule", "host_first",
-             "--out", f"data/sharing/{pid}_base_fixed"], log)
-        for s in ("low", "high"):
-            # frozen shares: the legal route keeps the base scenario's members in low and high too
-            run(["-m", "step07_share_energy.fixed_shares", "--host-dir", f"data/host/{pid}_{s}", "--neighbours-dir",
-                 f"data/neighbours/{pid}_base", "--prices-dir", f"data/prices/{pid}_2025", "--shares-from",
-                 f"data/sharing/{pid}_base_fixed/fixed_share_summary.json", "--out", f"data/sharing/{pid}_{s}_fixed"], log)
-        for s in SCENARIOS:
-            run(["-m", "step07_share_energy.battery_agent", "--host-dir", f"data/host/{pid}_{s}", "--neighbours-dir",
-                 f"data/neighbours/{pid}_{s}", "--prices-dir", f"data/prices/{pid}_2025", "--out", f"data/sharing/{pid}_{s}"], log)
-        info["steps"].append("06-07 battery and sharing")
-
-        # ----- 08: 25-year return -----
-        for s in SCENARIOS:
-            c = ["-m", "step08_compare_investment.roi", "--host-dir", f"data/host/{pid}_{s}", "--battery-dir",
-                 f"data/battery/{pid}_{s}", "--prices-dir", f"data/prices/{pid}_2025", "--kwp", str(main["kwp"])]
-            legal = c + ["--match-dir", f"data/neighbours/{pid}_base"]     # the frozen members
-            c = c + ["--match-dir", f"data/neighbours/{pid}_{s}"]
-            run(legal + ["--sharing-dir", f"data/sharing/{pid}_{s}_fixed", "--connection", "legal",
-                         "--out", f"data/roi/{pid}_{s}_legal"], log)
-            run(legal + ["--sharing-dir", f"data/sharing/{pid}_{s}_fixed", "--connection", "legal",
-                     "--manager-fee-eur-per-member", "0", "--out", f"data/roi/{pid}_{s}_legal_fee0"], log)
-            run(c + ["--sharing-dir", f"data/sharing/{pid}_{s}", "--connection", "wired",
-                     "--out", f"data/roi/{pid}_{s}_wired"], log)
-        info["steps"].append("08 roi")
+        info["layouts"] = {}
+        for key in [main_key] + [k for k in layouts if k != main_key]:
+            v = variants.get(key)
+            if not v or not v.get("panels"):
+                info["layouts"][key] = {"fits": False}
+                continue
+            tag = layout_tag(pid, key, main_key)
+            if key == main_key and layouts and main_key not in layouts and (HERE / "data" / "roi" / f"{tag}_base_wired").exists():
+                pass       # --layouts without the main one: its money steps are on disk, reuse them
+            else:
+                money_steps(pid, did, tag, f"{pv}_hourly_{key}.csv", v["kwp"], kind, dataset, cand, prop, lat, lon,
+                            log, info if key == main_key else {})
+            info["layouts"][key] = {"fits": True, "tag": tag, "panels": v["panels"], "kwp": v["kwp"],
+                                    "yearly_kwh": v["yearly_kwh"], **summarise(tag)}
+        info["steps"].append("04-08 layouts " + ", ".join(k for k, x in info["layouts"].items() if x["fits"]))
 
         # ----- 09: website -----
         text_path = RUN_DIR / pid / "site_text.json"
         text_path.write_text(json.dumps(site_text(cand["name"], m2, kind), ensure_ascii=False, indent=1), encoding="utf-8")
         run(["-m", "step09_publish_report.export_owner_data", *owner_args(pid, cand, pv, map_path, usable, terraces),
              "--main-option", main_key.split("_")[1]], log)
+        lay_args = [a for k, x in info["layouts"].items() for a in ("--layout", f"{k}={x['tag'] if x['fits'] else ''}")]
+        # municipal schools and sports centres open on "legal, no fee" (CEP9 precedent); offices keep the EUR 25 fee
+        conn = [] if kind == "office" else ["--default-conn", "legal_fee0"]
         run(["-m", "step09_publish_report.update_roi", "--case", pid, "--scenarios", *SCENARIOS, "--default-scenario",
-             "base", "--building", pid, "--text", str(text_path.relative_to(HERE))], log)
+             "base", "--building", pid, "--text", str(text_path.relative_to(HERE)), *conn,
+             *(lay_args if len(info["layouts"]) > 1 else [])], log)
         clear_pending(pid)
         info["steps"].append("09 website")
         info["status"] = "done"
@@ -453,6 +478,9 @@ def main():
     ap.add_argument("--config", default=str(CONFIG))
     ap.add_argument("--only", nargs="+", help="building ids (default: all in the config)")
     ap.add_argument("--from-step", type=int, default=1, help="4 = reuse the roofs already read (steps 01-03)")
+    ap.add_argument("--layouts", nargs="+", default=[], choices=["all", *LAYOUTS],
+                    help="also run steps 04-08 for these layouts (all = the 4: 540/420 W neat and fill); "
+                         "default: the main layout only")
     a = ap.parse_args()
     props = json.loads(Path(a.config).read_text(encoding="utf-8"))["properties"]
     cands = {b["id"]: b for b in json.loads(CANDIDATES.read_text(encoding="utf-8"))["buildings"]}
@@ -466,7 +494,8 @@ def main():
         (RUN_DIR / prop["id"]).mkdir(parents=True, exist_ok=True)
         log = {"file": RUN_DIR / prop["id"] / "log.txt", "commands": []}
         log["file"].write_text("", encoding="utf-8")
-        info = run_building(prop, cands[prop["id"]], a.from_step, log)
+        info = run_building(prop, cands[prop["id"]], a.from_step, log,
+                            LAYOUTS if "all" in a.layouts else a.layouts)
         info["minutes"] = round((time.time() - t0) / 60, 1)
         (RUN_DIR / prop["id"] / "commands.txt").write_text("\n".join(log["commands"]) + "\n", encoding="utf-8")
         status[prop["id"]] = info

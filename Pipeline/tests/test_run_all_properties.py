@@ -95,3 +95,16 @@ def test_use_demand_cases_use_the_kind_benchmarks():
     assert got[("S", "base")] == (40690.0, "education") and got[("S", "low")][0] == 19540.0
     assert got[("P", "high")] == (60000.0, "other")
     assert all("ASSUMPTION" in n for n in t[t.building_id == "P"].derivation_note)
+
+
+def test_municipal_hosts_carry_the_agreed_labels():
+    s = rap.site_text("Escola X", 3424, "school")["kwp_label"]
+    assert s.startswith("Screening estimate: synthetic demand, roof treated as empty, not measured.") and "{kwp}" in s
+    assert "unconfirmed (ASSUMPTION)" not in s
+    assert "Sports electricity use per m² unconfirmed (ASSUMPTION)" in rap.site_text("CEM", 5803, "sports")["kwp_label"]
+
+
+def test_layout_folders_keep_the_main_layout_under_the_building_id():
+    assert rap.layout_tag("esc_x", "540_neat", "540_neat") == "esc_x"
+    assert rap.layout_tag("esc_x", "420_max", "540_neat") == "esc_x__420_max"
+    assert rap.LAYOUTS == ["540_neat", "540_max", "420_neat", "420_max"]

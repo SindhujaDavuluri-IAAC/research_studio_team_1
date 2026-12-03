@@ -125,3 +125,11 @@ def test_website_shows_the_asterisk_note():
     for section in ("roof-pvgis", "s-pvgis", "i-pvgis"):   # roof, sharing and investment
         assert f'id="{section}"' in html and f"setPvgis('{section}')" in js
     assert "pvgis_only" in js and "star()" in js
+
+
+def test_two_neighbouring_tiles_leave_no_gap(tmp_path):
+    """ICGC headers end at ...999.999 m: a building across two tiles must still count as covered (3 Dec 2026)."""
+    write_tile(tmp_path / "a.las", 433000, 4583000, size=999.999)
+    write_tile(tmp_path / "b.las", 434000, 4583000, size=999.999)
+    tiles, missing = rs.lidar_status(box(433950, 4583400, 434050, 4583500), tmp_path)
+    assert len(tiles) == 2 and missing == []
