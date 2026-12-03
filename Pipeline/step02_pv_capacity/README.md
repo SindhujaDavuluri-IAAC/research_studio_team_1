@@ -12,6 +12,16 @@
 
 Usable area = the LiDAR "good zone": the free main-level surface, keeping pieces where at least one panel fits. It is built from the 0.5 m cells' edges (`grid.cells_to_polygon`), with no extra erosion. **Since 30 Nov 2026 (block-first placement) the rectangles of panels already installed are NOT added** (`--merge-existing-panels` adds them, opt-in): layouts and their scores use the LiDAR good zone alone. In step 03 a panel edge may cross this boundary by 0.25 m, half a LiDAR cell (`--edge-tolerance`, ASSUMPTION). **Since 30 Nov 2026 no extra setback is taken off by default** (until then: 1 m along the edge and 0.5 m around obstacles, for which no source was found). Panels can go anywhere inside the good zone, up to its edge. **A real project may need a setback** for fire access or maintenance (CTE DB-SI, local fire rules, the owner's rules). Switch it on with `--edge-setback 1 --obstacle-clearance 0.5` (any values) in `read_roof` (and in step 03 when it reads the roof itself, without `--usable`). See "General packing rules (30 Nov 2026)" below.
 
+## No LiDAR tile yet: "PVGIS only" (`roof_source.py`, 3 Dec 2026)
+
+ICGC serves LiDAR tiles only through its download viewer (scripts get HTTP 401). When no tile in `data\lidar` (the default `--laz-dir`) covers the **whole** Catastro footprint, `read_roof` and step 03 `shade_yield` do not stop. They print one line, e.g. `No LiDAR tile covers p180 (needs full1km432583): using PVGIS only`, add the tile name to `data\lidar\missing_tiles.txt`, and fall back:
+
+- usable roof = the Catastro footprint minus 0.5 m (ASSUMPTION), one flat roof, **no obstacles** (unknown, not zero);
+- the same block-first layouts and hourly model, with **PVGIS's terrain horizon** (`printhorizon`, what `usehorizon=1` applies) instead of the LiDAR shade: no shade from nearby buildings;
+- existing panels: still found on the orthophoto, but without the LiDAR "rough" check.
+
+Every output carries `roof_source`: `"lidar"` or `"pvgis_only"` (step 02 and 03 JSON, step 04 `host_summary.json`, step 07 summaries, step 08 `roi_summary.json`, step 09 owner and case files). The website puts an asterisk on each `pvgis_only` number. Add the tile and rerun the building: the LiDAR result overwrites the same files.
+
 ## Existing panels vs room for new ones (`existing_panels.py`, 21 and 26 Nov 2026)
 
 Step 02 now reads every roof from the step 01 footprint, the LiDAR **and** the orthophoto. Panels already on the roof are found on the photo as neutral grey or blue, textured areas (the bare roof here is warm-coloured and smooth). Then they are checked against the LiDAR: a panel block must sit on a roof surface, not on a wall. The LiDAR also gives each block's "ripple", meaning the stripes that tilted panel rows make. All limits are ASSUMPTIONS, tuned by eye on the two CEP9 roofs.
@@ -192,7 +202,7 @@ python -m step02_pv_capacity.read_roof --lat 41.39920581 --lon 2.19309956 --laz-
 python -m step03_simulate_generation.shade_yield --lat 41.39920581 --lon 2.19309956 --laz-dir data\lidar --usable data\roof\a160_good_usable.geojson --panel cep9_540 --compare-wp 540 --layout neat --orient eastwest --out data\pv\blind_check\a160_new
 ```
 
-**Institut.** Real: photo count 130 panels (Breno, `research/cep9/cep9-panels-counted-on-aerial.png`, project files): pink 7 Ã— 10 = 70, green 7 Ã— 4 = 28, blue 5 Ã— 2 = 10, yellow 2 Ã— 10 + 1 pair = 22. Official: 108 panels, 58.32 kWp, 73,750 kWh a year [CEP9 presentation; CEP9 tender]. We asked CEP9 whether the yellow strip (exactly 22 panels) is a separate system: 130 âˆ’ 22 = 108. IoU is measured against our four real rectangles (1, 2, 3, 5 = 280.1 mÂ², the step 02 reading after Breno's checks).
+**Institut.** Real: photo count 130 panels (Breno, `Project Notes/references/cep9/cep9-panels-counted-on-aerial.png`, project files): pink 7 Ã— 10 = 70, green 7 Ã— 4 = 28, blue 5 Ã— 2 = 10, yellow 2 Ã— 10 + 1 pair = 22. Official: 108 panels, 58.32 kWp, 73,750 kWh a year [CEP9 presentation; CEP9 tender]. We asked CEP9 whether the yellow strip (exactly 22 panels) is a separate system: 130 âˆ’ 22 = 108. IoU is measured against our four real rectangles (1, 2, 3, 5 = 280.1 mÂ², the step 02 reading after Breno's checks).
 
 | Rule set | Panels | Without the yellow strip | kWp | kWh a year | kWh per kWp | IoU with the real rectangles |
 |---|---|---|---|---|---|---|
@@ -278,7 +288,7 @@ The website can show a second tool's panel plan next to ours (`export_site_data 
 
 Panel placement is now block-first for every option and panel size (`blocks.py`; step 03 README, "Block-first placement"). Briefly: one shared grid of whole East-West pairs (or whole south rows) in the roof's own frame, the largest valid rectangles first, block rules in metres and mÂ², and sunlight judged per block.
 
-The real CEP9 panel blocks were redrawn from Breno's count on the Google Maps photo (`research/cep9/cep9-panels-counted-on-aerial.png`): D 7 Ã— 5 pairs = 70, C 7 Ã— 2 = 28, B 5 Ã— 1 = 10, A 2 Ã— 5 + 1 extra pair = 22; total 130. They are in `data\roof\cep9_real_blocks_reference.geojson` (picture `cep9_real_blocks_reference.png`). The file is an **answer key only**: the layout code never reads it (a test checks this), and `step03_simulate_generation/calibrate_blocks.py` and step 09's "Actual" tab use it to compare.
+The real CEP9 panel blocks were redrawn from Breno's count on the Google Maps photo (`Project Notes/references/cep9/cep9-panels-counted-on-aerial.png`): D 7 Ã— 5 pairs = 70, C 7 Ã— 2 = 28, B 5 Ã— 1 = 10, A 2 Ã— 5 + 1 extra pair = 22; total 130. They are in `data\roof\cep9_real_blocks_reference.geojson` (picture `cep9_real_blocks_reference.png`). The file is an **answer key only**: the layout code never reads it (a test checks this), and `step03_simulate_generation/calibrate_blocks.py` and step 09's "Actual" tab use it to compare.
 
 Each block covers its old trace (95-100%) and grows where the photo shows panels, staying inside the LiDAR good zone minus the skylights (99-100%). The old step 02 traces are kept in `data\roof\cep9_old_traces_step02.geojson`.
 

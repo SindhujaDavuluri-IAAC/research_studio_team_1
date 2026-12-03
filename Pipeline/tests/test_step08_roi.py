@@ -200,3 +200,14 @@ def test_dispatch_monthly_figures_add_up():
     host_bought = a["per_building"]["host"]["use_kwh"] - a["per_building"]["host"]["from_roof_kwh"]
     assert sum(m["host_grid_kwh"]) == pytest.approx(host_bought, abs=1)
     assert m["export_kwh"][0] == 0 and m["host_grid_eur"][5] > 0
+
+
+def test_battery_with_no_surplus_is_not_useful_not_a_loss(costs):
+    """A host that uses every kWh: option C is left out and marked 'not useful: no surplus to store' (3 Dec 2026)."""
+    case = {**_case(), "host_surplus_kwh": 0, "B": None, "guests": []}
+    s = roi.run(case, costs, "legal")
+    assert "C" not in s["options"] and s["not_useful"] == {"C": "not useful: no surplus to store"}
+    assert s["break_even"]["battery_eur_per_kwh"] is None and "no surplus to store" in s["recommendation"]
+    from step09_publish_report.export_site_data import roi_block
+    assert roi_block(s)["not_useful"]["C"].startswith("not useful")
+    assert roi.run(_case(), costs, "legal")["not_useful"] == {}      # with surplus, C is still worked out

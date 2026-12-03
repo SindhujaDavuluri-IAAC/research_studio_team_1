@@ -1,0 +1,25 @@
+
+$ py -m step05_forecast_demand.use_demand
+15 building-scenarios, 131400 rows -> ..\Datasets\synthetic\hosts_pseudo_demand_bcn_2025\hosts_hourly_demand_scenarios.csv
+scenario           low      base      high
+building_id                               
+CEM_BOGATELL   19000.0   23750.0   28500.0
+CEM_MARBELLA  232080.0  290100.0  348120.0
+ESC_BOGATELL   66905.0  139322.6  174076.2
+ESC_MARBELLA   68702.6  143066.0  178753.4
+ESC_PEREIV     61883.2  128865.2  161010.3
+
+
+
+$ py -m step09_publish_report.export_owner_data --id esc_marbella --name "Escola La Mar Bella" --address "Plaça de Sant Bernat Calvó 2, Barcelona" --kind "School · surplus host candidate" --lat 41.3997064 --lon 2.2046606 --yield data/pv/esc_marbella_blocks_yield.json --footprints step01_select_host\cases\esc_marbella_map.geojson --usable data/roof/esc_marbella_usable.geojson --terraces-m2 0.0 --treated-empty --note "Screening estimate: synthetic demand, hypothetical panels, not measured. Neighbours searched within 100 m only (both routes)." --main-option max
+C:\Users\breno\rooftops_repowered_v2\UI\data\buildings.json: ['cep9', 'a160', 'sa65', 'atrium_22', 'smart22', 'one_parc', 'incubadora_165', 'p180', 'mediatic', 'cem_marbella', 'cem_bogatell', 'esc_bogatell', 'esc_pereiv', 'esc_marbella']; layouts ['420_max', '420_neat', '540_max', '540_neat']; real plant no
+
+
+
+$ py -m step09_publish_report.update_roi --case esc_marbella --scenarios low base high --default-scenario base --building esc_marbella --text data\run_all\esc_marbella\site_text.json --default-conn legal_fee0 --layout 540_neat= --layout 540_max=esc_marbella --layout 420_neat= --layout 420_max=esc_marbella__420_max
+esc_marbella: scenarios low, base, high (default base) -> C:\Users\breno\rooftops_repowered_v2\UI\data\esc_marbella_case.json
+Investment tab low: shown (each route's sharing method checked)
+Investment tab base: shown (each route's sharing method checked)
+Investment tab high: shown (each route's sharing method checked)
+
+

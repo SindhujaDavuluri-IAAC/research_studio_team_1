@@ -8,4 +8,4 @@ clock with a minute-offset approximation. Demand and PV profiles are synthetic.
 
 An incompatible placeholder ROI output was removed: it combined fixed-share
 neighbour selection with flexible wired dispatch and did not support a legal-sharing
-recommendation. Read `breno_pipeline/docs/A160_INTEGRATION_2DEC.md` before using figures.
+recommendation. Read `Project Notes/references/A160_INTEGRATION_2DEC.md` before using figures.

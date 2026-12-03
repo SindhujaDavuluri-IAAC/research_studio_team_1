@@ -1,0 +1,63 @@
+{
+  "case": "p180",
+  "role": "screening office (catalogue candidate)",
+  "name": "Pallars 180 (P180), Poblenou",
+  "site_file": null,
+  "checked": "2026-12-03, ICGC address point + Catastro Consulta_RCCOOR + Consulta_DNPRC + INSPIRE Buildings WFS + ICGC LiDAR sheet 432583",
+  "host": {
+    "name": "Pallars 180 (P180)",
+    "kind": "office",
+    "note": "The roof already has a large PV array (about 180 panels, 535 m2 on the orthophoto). The main result places new panels only on the free roof; 'roof treated as empty' is a HYPOTHETICAL second variant. The existing array's output is never added.",
+    "roofs": [
+      {
+        "roof": "main",
+        "addresses": ["Carrer de Pallars 180, Barcelona"],
+        "catastro_address": "CL PALLARS 178 BARCELONA (BARCELONA)",
+        "refcat": "2936566DF3823F",
+        "lat": 41.40027897,
+        "lon": 2.19680451,
+        "coordinate_source": "ICGC geocoder address point (UI/data/candidate_offices.json); footprint checked by eye on data/host/p180_footprint_check.png",
+        "current_use": "4_1_office",
+        "year_built": 2022,
+        "floors_above_ground": 8,
+        "footprint_m2": 1581.8,
+        "office_floor_m2": 9351,
+        "office_floor_source": "Catastro Consulta_DNPRC: units OFICINA, floors 0-7 (1,301 + 51 + 1,529 + 1,319 + 1,319 + 1,192 + 1,217 + 705 + 718 m2); total built 14,917 m2 including 5,566 m2 parking and storage",
+        "owner_site_scale": "Approximately 9,700 m2 of offices (https://www.conrentramway.com/portfolio/p180/): 4% more than Catastro; Catastro used",
+        "lidar_sheets": ["432583"],
+        "step01_output": "data/host/p180",
+        "layout": {"orient": "eastwest"}
+      }
+    ]
+  },
+  "participants": [
+    {
+      "id": "p180_office",
+      "name": "P180 office tenants (host, uses its own power)",
+      "role": "host self-use",
+      "address": "Carrer de Pallars 180, Barcelona",
+      "refcat": "2936566DF3823F",
+      "distance_m": 0,
+      "source": "Catastro",
+      "building_use": "Office",
+      "current_use": "4_1_office",
+      "dataset_id": "P180"
+    }
+  ],
+  "available_data": [
+    {"item": "Catastro plot + building data, LiDAR flat-roof check", "file": "data/host/p180", "status": "have"},
+    {"item": "Footprint check picture", "file": "data/host/p180_footprint_check.png", "status": "have"},
+    {"item": "ICGC LiDAR sheet 432583 (2021-2023)", "file": "data/lidar/lidar-territorial-v3r1-full1km432583-2021-2023.laz", "status": "have (not in git)"},
+    {"item": "Roof reading, existing panels kept (main)", "file": "data/roof/p180.json", "status": "have"},
+    {"item": "Roof reading, roof treated as empty (HYPOTHETICAL)", "file": "data/roof/p180_empty.json", "status": "have"},
+    {"item": "Layouts and hourly yield (steps 02-03)", "file": "data/pv/p180_blocks_yield.json", "status": "have"},
+    {"item": "Synthetic office demand low/base/high (EMAS 79/97/115 kWh/m2 x 9,351 m2)", "file": "../Datasets/synthetic/offices_pseudo_demand_bcn_2025/offices_hourly_demand_scenarios.csv", "status": "have (synthetic)"},
+    {"item": "Metered hourly demand of the offices", "file": null, "status": "missing"}
+  ],
+  "unknowns": [
+    {"item": "Size and output of the PV already on the roof", "why": "Counted on the photo only (about 180 panels); its real kWp and output are unknown and never added to ours.", "next": "Ask the owner (Conren Tramway) for the installed kWp and monitoring data."},
+    {"item": "Lower terraces", "why": "507 m2 of roof sits more than 7 m below the main roof (furnished terrace and green roof); the pipeline leaves lower roofs out by default, so only 182 m2 is free for new panels.", "next": "Check with the owner whether the terraces could take panels."},
+    {"item": "Office demand", "why": "No meter: EMAS benchmark of another organisation's offices x Catastro floor area.", "next": "Ask the owner for Datadis hourly data."},
+    {"item": "Heritage protection", "why": "heritage_protected is null.", "next": "Download the Open Data BCN heritage catalogue (see known_gaps.json)."}
+  ]
+}

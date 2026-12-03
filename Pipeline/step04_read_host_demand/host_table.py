@@ -5,7 +5,7 @@ This is the roadmap's Week 1 gate: host PV + host load in one 8,760-hour table.
     surplus[h] = max(0, G[h] - D[host,h])
 
 Host demand comes from one of three places (the source is written in every row):
-- dataset (since 2 Dec 2026): the team's demand dataset (docs/DEMAND_DATA_CONTRACT.md), with --dataset,
+- dataset (since 2 Dec 2026): the team's demand dataset (Project Notes/references/DEMAND_DATA_CONTRACT.md), with --dataset,
   --dataset-id and --dataset-scenario; checked and lined up by step05 demand_dataset.py.
 - metered (best): a CSV with a time column and a kWh column, any interval (15 min from
   UPC SIRENA, hourly from Datadis), times in UTC. It is added up per hour and matched to
@@ -35,6 +35,7 @@ import numpy as np
 from PIL import Image, ImageDraw
 
 from step05_forecast_demand import baseline_profiles as dm
+from step02_pv_capacity.roof_source import roof_source_of_solar
 
 MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
 
@@ -195,6 +196,7 @@ def run(solar_csv, out_dir, metered=None, host_kind="office", host_floor_m2=None
     summary = {"building_id": building_id, "solar_file": str(solar_csv), "demand_source": source,
                "dataset_file": str(dataset) if dataset and from_dataset is not None else None,
                "metered_file": str(metered) if metered else None,
+               "roof_source": roof_source_of_solar(solar_csv),   # lidar / pvgis_only (step02 roof_source.py)
                **summarise(times, solar, host_use, self_used, surplus)}
     (out_dir / "host_summary.json").write_text(json.dumps(summary, indent=2), encoding="utf-8")
     draw_map(times, surplus, out_dir / "surplus_map.png")
@@ -226,7 +228,7 @@ def main():
     ap = argparse.ArgumentParser(description="Step 04: host demand + solar in one 8,760-hour table")
     ap.add_argument("--solar", required=True, help="step 03's <name>_hourly.csv for the host roof")
     ap.add_argument("--metered", help="the host's meter export (CSV with a time column and a kWh column, UTC)")
-    ap.add_argument("--dataset", help="team demand dataset (docs/DEMAND_DATA_CONTRACT.md); used when it has the host")
+    ap.add_argument("--dataset", help="team demand dataset (Project Notes/references/DEMAND_DATA_CONTRACT.md); used when it has the host")
     ap.add_argument("--dataset-id", help="the host's building_id in the dataset (default: --building-id)")
     ap.add_argument("--dataset-scenario", default="base", help="scenario in the dataset (default base)")
     ap.add_argument("--allow-ineligible-demand", action="store_true",

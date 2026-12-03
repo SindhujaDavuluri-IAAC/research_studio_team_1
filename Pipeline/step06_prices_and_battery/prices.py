@@ -6,7 +6,7 @@ WHY: in Spain the grid price changes every hour (every 15 minutes on the wholesa
 since 1 Oct 2025). A battery earns money by storing midday solar and using it in the
 expensive evening hours, so we need real hourly prices, not one flat price.
 
-THE FILE (made by download_prices.py from REE's free REData API, see docs/SOURCES.md):
+THE FILE (made by download_prices.py from REE's free REData API, see Project Notes/references/SOURCES.md):
     datetime,series,eur_mwh
     2023-01-01T00:00:00.000+01:00,PVPC,41.45
 Two series are used:
@@ -109,7 +109,7 @@ def local_hour(times_utc):
 
 
 # --- Tariff periods (what the hours are called on a bill) -----------------------------------
-# 2.0TD (supplies up to 15 kW, includes PVPC homes). Source: Selectra PVPC page (docs/SOURCES.md).
+# 2.0TD (supplies up to 15 kW, includes PVPC homes). Source: Selectra PVPC page (Project Notes/references/SOURCES.md).
 # Weekends are always off-peak. National holidays are also off-peak; not modelled here.
 def period_2_0td(hour, weekday):
     """'P1' peak, 'P2' mid, 'P3' off-peak."""
@@ -121,7 +121,7 @@ def period_2_0td(hour, weekday):
 
 
 # 3.0TD (over 15 kW: most offices, schools, hotels). Six periods by season and hour, Peninsula.
-# Source: Endesa periods page (docs/SOURCES.md). Seasons (weekdays): high = Jan, Feb, Jul, Dec;
+# Source: Endesa periods page (Project Notes/references/SOURCES.md). Seasons (weekdays): high = Jan, Feb, Jul, Dec;
 # mid-high = Mar, Nov; mid = Jun, Aug, Sep; low = Apr, May, Oct. Weekends and national holidays = P6.
 # For mid and low seasons the page gives peak hours 9-14 and 18-22 and mid hours 8-9, 14-18 and
 # 22-24. Its high and mid-high tables do not add up (high lists P1 16-22 and P2 14-18, which

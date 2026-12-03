@@ -55,7 +55,7 @@ python -m step09_publish_report.update_roi --case a160 --scenarios low base high
   (fixed-share result, facts, ROI per route, the allocation check) and the member list, and sets the building's
   `full` in `UI/data/buildings.json`. It reads `data/host/<case>_<s>`, `data/neighbours/<case>_<s>`,
   `data/sharing/<case>_<s>_fixed`, `data/sharing/<case>_<s>` and `data/roi/<case>_<s>_<run>`; the commands that make
-  them are in [`docs/A160_INTEGRATION_2DEC.md`](../../docs/A160_INTEGRATION_2DEC.md).
+  them are in [`Project Notes/references/A160_INTEGRATION_2DEC.md`](../../Project Notes/references/A160_INTEGRATION_2DEC.md).
 - Every scenario's investment tab is shown only if each route uses the sharing it allows (legal: fixed shares,
   sourced or the labelled host-first ASSUMPTION; wired: the battery agent).
 - `export_owner_data.py` keeps a building's `full` file when it reruns the roof only.

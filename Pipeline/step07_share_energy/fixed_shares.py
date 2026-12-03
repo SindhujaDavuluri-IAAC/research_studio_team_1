@@ -66,6 +66,7 @@ from step07_share_energy.agreed_shares import TAX_FACTOR, parse_shares
 from step07_share_energy.allocation import account, check
 from step07_share_energy.battery_agent import GUEST_DISCOUNT, PRICE_YEARS
 from step07_share_energy.candidates import read_demand
+from step02_pv_capacity.roof_source import roof_source_of_host
 
 VERIFIED = "verified_fixed_coefficients"
 ASSUMED = "assumed_fixed_coefficients"
@@ -222,6 +223,7 @@ def main():
     print("Shares: " + ", ".join(f"{i} {s:.4f}" for i, s in res["shares"].items()))
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
+    res["roof_source"] = roof_source_of_host(args.host_dir)
     (out / "fixed_share_summary.json").write_text(json.dumps(res, indent=2), encoding="utf-8")
     t = res["price_years"]["typical"]["without_battery"]
     print(f"Fixed shares ({res['allocation_method']}): {t['used_share']:.0%} of the solar used; "

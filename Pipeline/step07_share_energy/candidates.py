@@ -117,6 +117,8 @@ def from_catastro(host_lat, host_lon, max_distance, cache_path):
         d = distance_m((host_lat, host_lon), (lat, lon))
         if d > max_distance:
             continue
+        if len(rows) % 25 == 24:
+            dm.save_cache(cache, cache_path)   # keep the work if the run is stopped (500 m = hundreds of plots)
         try:
             info = dm.building_from_catastro(p["refcat"], cache)
         except Exception as e:     # one bad plot should not stop the search
@@ -207,6 +209,11 @@ def main():
     ap.add_argument("--host", help="host address (for its position and to leave it out)")
     ap.add_argument("--lat", type=float)
     ap.add_argument("--lon", type=float)
+    ap.add_argument("--host-refcat", help="the host's cadastral reference, to leave its own plot out (with --lat/--lon)")
+    ap.add_argument("--exclude-refcat", action="append", default=[],
+                    help="another plot of the same host to leave out (a site on several plots, e.g. Smart 22@); repeat it")
+    ap.add_argument("--catastro-cache", help="Catastro answers file shared by runs around the same host "
+                                             "(default <out>/catastro_cache.json)")
     ap.add_argument("--candidates-csv", help="your own candidate list instead of Catastro")
     ap.add_argument("--max-distance", type=float, help="metres (default 100, or 500 with --legal-mode)")
     ap.add_argument("--legal-mode", action="store_true",
@@ -215,7 +222,7 @@ def main():
     ap.add_argument("--join-rate", type=float, default=JOIN_RATE)
     ap.add_argument("--all-members", action="store_true",
                     help="a fixed member list: keep every candidate within reach, even with no fit (A160)")
-    ap.add_argument("--dataset", help="team demand dataset (docs/DEMAND_DATA_CONTRACT.md): candidates found in it "
+    ap.add_argument("--dataset", help="team demand dataset (Project Notes/references/DEMAND_DATA_CONTRACT.md): candidates found in it "
                                       "(column dataset_id, or building_id) use it; the others keep the step 05 estimate")
     ap.add_argument("--dataset-scenario", default="base")
     ap.add_argument("--allow-ineligible-demand", action="store_true",
@@ -226,7 +233,7 @@ def main():
     if args.dataset:
         from step05_forecast_demand import demand_dataset as dd
         dataset = dd.load(args.dataset)
-    host_id = None
+    host_id = args.host_refcat
     if args.host:
         from step01_select_host.find_building import find_building
         record, _ = find_building(args.host)
@@ -242,9 +249,11 @@ def main():
             candidates = list(csv.DictReader(f))
     else:
         Path(args.out).mkdir(parents=True, exist_ok=True)
-        candidates = from_catastro(args.lat, args.lon, args.max_distance, Path(args.out) / "catastro_cache.json")
+        cache_path = Path(args.catastro_cache) if args.catastro_cache else Path(args.out) / "catastro_cache.json"
+        cache_path.parent.mkdir(parents=True, exist_ok=True)
+        candidates = from_catastro(args.lat, args.lon, args.max_distance, cache_path)
     scored, best, demand = shortlist(host, candidates, (args.lat, args.lon), args.max_distance, args.shortlist,
-                                     args.join_rate, exclude={host_id} if host_id else (), margin=margin, rank=rank,
+                                     args.join_rate, exclude={x for x in [host_id, *args.exclude_refcat] if x}, margin=margin, rank=rank,
                                      dataset=dataset, scenario=args.dataset_scenario,
                                      allow_ineligible=args.allow_ineligible_demand, all_members=args.all_members)
     write_outputs(args.out, host["times"], scored, best, demand)

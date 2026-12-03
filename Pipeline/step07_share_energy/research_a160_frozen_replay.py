@@ -18,7 +18,7 @@ from step07_share_energy.frozen_replay import replay
 from step07_share_energy import allocation
 
 ROOT = Path('data/research/a160_2025_replay')
-PROFILES = Path('examples/pseudo_demand_bcn_2025/a160_hourly_demand_scenarios.csv')
+PROFILES = Path('../Datasets/synthetic/a160_pseudo_demand_bcn_2025/a160_hourly_demand_scenarios.csv')
 PARTICIPANTS = ('A160', 'NH_POBLENOU', 'ITAEB', 'CDG95_97')
 SPLIT = np.datetime64('2025-10-01T00:00')
 

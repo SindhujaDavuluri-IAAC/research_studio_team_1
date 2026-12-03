@@ -3,7 +3,7 @@
     python -m step06_prices_and_battery.price_model --prices data\\prices\\pvpc_hourly.csv --out data\\prices
 
 WHY: tomorrow's prices are published around 13:00 today (the OMIE day-ahead market closes
-at 12:00 CET; see docs/SOURCES.md), so the battery always knows the next 11-35 hours for
+at 12:00 CET; see Project Notes/references/SOURCES.md), so the battery always knows the next 11-35 hours for
 sure. A forecast only helps with planning further ahead: should the battery keep some charge
 for a dear Monday evening, or is a cheap windy week coming? It also gives the investment step
 a price year that is not just the past.

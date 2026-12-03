@@ -4,7 +4,7 @@ the data we have and what is still unknown. One JSON file per case in cases/.
     python -m step01_select_host.cases            # list the cases
     python -m step01_select_host.cases cep9       # print one case
     python -m step01_select_host.cases --map      # rebuild cases/<case>_map.geojson (needs internet)
-    python -m step01_select_host.cases --site     # copy the cases into ../website/data/site_data.json
+    python -m step01_select_host.cases --site     # copy the cases into ../UI/data/site_data.json
 
 Footprints for the map: the Catastro building first; when Catastro has no
 building on the plot, the LiDAR trace saved by find_building in data/host/<id>.json.
@@ -125,7 +125,7 @@ def site_cases():
     return out
 
 
-def update_site(path=PIPELINE_DIR.parent / "website" / "data" / "site_data.json"):
+def update_site(path=PIPELINE_DIR.parent / "UI" / "data" / "site_data.json"):
     """Put the cases (and the current known gaps) into an existing site_data.json, leaving the rest alone."""
     data = json.loads(Path(path).read_text(encoding="utf-8"))
     data.setdefault("step01", {})["cases"] = site_cases()

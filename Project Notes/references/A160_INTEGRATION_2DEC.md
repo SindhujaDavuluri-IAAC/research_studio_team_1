@@ -111,7 +111,7 @@ The team then decided to show A160 on the website, with every number labelled. D
    added). The website says so on the Roof, Sharing and Investment tabs.
 5. The website opens on the **base** demand scenario, with a low / base / high switch.
 
-Commands (from `Pipeline\`, for `s` in low, base, high; `$ds` = `examples\pseudo_demand_bcn_2025\a160_hourly_demand_scenarios.csv`):
+Commands (from `Pipeline\`, for `s` in low, base, high; `$ds` = `..\Datasets\synthetic\a160_pseudo_demand_bcn_2025\a160_hourly_demand_scenarios.csv`):
 
 ```
 python -m step04_read_host_demand.host_table --solar data\research\a160_2025_replay\hypothetical_solar_2025_replay.csv --host-kind office --building-id A160 --dataset $ds --dataset-id A160 --dataset-scenario $s --allow-ineligible-demand --out data\host\a160_$s

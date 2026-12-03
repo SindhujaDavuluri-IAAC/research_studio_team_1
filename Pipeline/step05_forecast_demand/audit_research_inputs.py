@@ -5,8 +5,8 @@ from pathlib import Path
 
 from step05_forecast_demand.demand_dataset import errors, load, report
 
-ROOT = Path('examples/pseudo_demand_bcn_2025')
-OUTPUT = Path('../docs/DEMAND_INPUT_AUDIT_2DEC.json')
+ROOT = Path('../Datasets/synthetic/a160_pseudo_demand_bcn_2025')
+OUTPUT = Path('../Project Notes/references/DEMAND_INPUT_AUDIT_2DEC.json')
 
 
 def sha(path):

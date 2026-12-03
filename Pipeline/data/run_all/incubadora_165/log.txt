@@ -1,0 +1,88 @@
+
+$ py -m step02_pv_capacity.read_roof --lat 41.399652 --lon 2.1928577 --footprint data/roof/incubadora_165_footprint.geojson --name incubadora_165 --out data/roof/incubadora_165 --panel-wp 540 --roof-state empty --no-existing-check
+{
+  "building": {
+    "refcat": "2636210DF3823F",
+    "address": "CL ALMOGAVERS 165 BARCELONA (BARCELONA)",
+    "query": "41.399652,2.1928577",
+    "year_built": 1993,
+    "dwellings": 0
+  },
+  "roof": {
+    "method": "lidar only",
+    "usable_area_m2": 811.0,
+    "free_area_m2": 817.5,
+    "obstacle_area_m2": 149.5,
+    "existing_panels_m2": null,
+    "confidence": "medium",
+    "lower_roof_m2": 0.0,
+    "excluded": null,
+    "roof_source": "lidar",
+    "existing_pv_checked": false,
+    "roof_state": "empty",
+    "existing_pv_note": "not checked: study assumption, the roof is treated as empty (ASSUMPTION)",
+    "edge_setback_m": 0.0,
+    "obstacle_clearance_m": 0.0
+  },
+  "photo_error": null
+}
+
+
+
+$ py -m step03_simulate_generation.shade_yield --lat 41.399652 --lon 2.1928577 --footprint data/roof/incubadora_165_footprint.geojson --usable data/roof/incubadora_165_usable.geojson --panel cep9_540 --compare-wp 420,540 --layout neat --orient eastwest --name incubadora_165 --out data/pv/incubadora_165_blocks
+{
+  "building": {
+    "refcat": "2636210DF3823F",
+    "address": "CL ALMOGAVERS 165 BARCELONA (BARCELONA)",
+    "query": "41.399652,2.1928577"
+  },
+  "roof_source": "lidar",
+  "yield": {
+    "panels": 176,
+    "kwp": 95.04,
+    "tilt_deg": 10.0,
+    "azimuth_deg": 208.5,
+    "layout_kind": "ew",
+    "azimuths_deg": [
+      28.5,
+      208.5
+    ],
+    "yearly_kwh": 115075,
+    "kwh_per_kwp": 1211,
+    "mean_shade_loss": 0.116,
+    "monthly_kwh": [
+      4283,
+      5771,
+      9621,
+      12533,
+      14682,
+      15284,
+      15557,
+      14191,
+      9222,
+      4989,
+      4760,
+      4182
+    ],
+    "peak_hour_kw": 72.7,
+    "panels_left_out": 0,
+    "max_shade_loss": 0.4,
+    "panel_wp": 540,
+    "layout": "neat"
+  },
+  "usable_area_m2": 811.0
+}
+
+Layout options (choose with --panel-wp and --layout):
+  420 W  max   Fill the roof   302 panels  126.84 kWp  147,575 kWh/yr   1163 kWh/kWp
+  420 W  neat  Neat blocks     218 panels   91.56 kWp  109,918 kWh/yr   1201 kWh/kWp
+  540 W  max   Fill the roof   238 panels  128.52 kWp  150,504 kWh/yr   1171 kWh/kWp
+  540 W  neat  Neat blocks     176 panels   95.04 kWp  115,075 kWh/yr   1211 kWh/kWp
+Pictures: data/pv/incubadora_165_blocks_options.png
+
+
+
+$ py -m step09_publish_report.export_owner_data --id incubadora_165 --name "Incubadora Almogàvers 165" --address "Carrer dels Almogàvers 165, Barcelona" --kind "Incubator · screening candidate" --lat 41.3995038 --lon 2.1931459 --yield data/pv/incubadora_165_blocks_yield.json --footprints step01_select_host\cases\incubadora_165_map.geojson --usable data/roof/incubadora_165_usable.geojson --terraces-m2 0.0 --treated-empty --note "Screening estimate: synthetic demand, hypothetical panels, not measured. Neighbours searched within 100 m only (both routes)." --pending "Catastro lists no office floor area on plot 2636210DF3823F (almacen 3,381 m², aparcamiento 1,080 m²), so there is no demand estimate yet (step 05)" --main-option neat
+C:\Users\breno\rooftops_repowered_v2\UI\data\buildings.json: ['cep9', 'a160', 'sa65', 'p180', 'atrium_22', 'smart22', 'one_parc', 'mediatic', 'incubadora_165']; layouts ['420_max', '420_neat', '540_max', '540_neat']; real plant no
+
+

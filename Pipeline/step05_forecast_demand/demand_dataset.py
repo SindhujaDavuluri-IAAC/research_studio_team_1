@@ -1,6 +1,6 @@
 """Hourly demand from a team dataset (measured or synthetic), checked and lined up with the solar year (2 Dec 2026).
 
-The data contract is in docs/DEMAND_DATA_CONTRACT.md. In short: one long CSV, one row per building, scenario and
+The data contract is in Project Notes/references/DEMAND_DATA_CONTRACT.md. In short: one long CSV, one row per building, scenario and
 hour, with the columns of the integrated repo's synthetic files (rooftops_repowered_v2,
 datasets/synthetic/a160_goiener/hourly_demand_scenarios.csv), so those pass as they are:
 
@@ -61,7 +61,7 @@ def _time_column(cols):
         return found[0]
     if found:
         raise SystemExit("Exactly one time column is required")
-    raise SystemExit(f"No time column: the dataset needs one of {TIME_COLUMNS} (docs/DEMAND_DATA_CONTRACT.md)")
+    raise SystemExit(f"No time column: the dataset needs one of {TIME_COLUMNS} (Project Notes/references/DEMAND_DATA_CONTRACT.md)")
 
 
 def _parse_time(s, utc):
@@ -82,7 +82,7 @@ def load(path):
         cols = reader.fieldnames or []
         missing = [c for c in REQUIRED if c not in cols]
         if missing:
-            raise SystemExit(f"{path}: missing columns {missing} (docs/DEMAND_DATA_CONTRACT.md)")
+            raise SystemExit(f"{path}: missing columns {missing} (Project Notes/references/DEMAND_DATA_CONTRACT.md)")
         tcol = _time_column(cols)
         groups = {}
         for r in reader:
@@ -220,7 +220,7 @@ def report(dataset):
 
 
 def main():
-    ap = argparse.ArgumentParser(description="Check a demand dataset against docs/DEMAND_DATA_CONTRACT.md")
+    ap = argparse.ArgumentParser(description="Check a demand dataset against Project Notes/references/DEMAND_DATA_CONTRACT.md")
     ap.add_argument("command", choices=["check"])
     ap.add_argument("path")
     ap.add_argument("--json", help="also write the report to this JSON file")

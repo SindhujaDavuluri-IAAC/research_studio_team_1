@@ -1,0 +1,175 @@
+{
+  "description": "Barcelona-fitted GoiEner hourly profiles (step05 barcelona_pseudo_demand.py) x sourced yearly kWh; synthetic, not site measurements",
+  "profiles": "..\\Datasets\\synthetic\\a160_pseudo_demand_bcn_2025\\profiles_per_1kwh_year.csv",
+  "data_origin": "SYNTHETIC_GOIENER_BCN2025_FIT",
+  "method": "profiles_per_1kwh_year.csv: 463 GoiEner meters (imp-post, Jun 2021-Jun 2022) moved onto the 2025 calendar and fitted per day and 6-hour band to Open Data BCN 2025 (homes / non-homes). Hourly kWh = profile x yearly kWh. Nominal local clock converted to UTC: the missing spring 02:00 is added to 03:00, the doubled autumn 02:00 is split in half.",
+  "calendar": "2025, timestamp_utc = hour start in UTC; December 2025 filled from December 2024 (Open Data BCN ends 30 Nov)",
+  "energy_sharing_eligible": false,
+  "hypothetical": true,
+  "training_eligible": false,
+  "annual_assumptions": [
+    {
+      "building_id": "P180",
+      "scenario": "low",
+      "annual_electricity_target_kwh": 738729.0,
+      "kwh_in_file": 738729.3,
+      "profile_type": "office",
+      "benchmark_source_urls": "https://www.gencat.cat/mediamb/declaracions_ambientals/ES-CAT-000320.pdf",
+      "derivation_note": "9,351 m2 office floor (Catastro Consulta_DNPRC 2936566DF3823F, units OFICINA floors 0-7 (3 Dec 2026)) x 79 kWh/m2: EMAS VOPI4 offices 2024, 0.079 MWh/m2 (p75); ASSUMPTION: another organisation's offices, not this building's meter"
+    },
+    {
+      "building_id": "P180",
+      "scenario": "base",
+      "annual_electricity_target_kwh": 907047.0,
+      "kwh_in_file": 907047.3,
+      "profile_type": "office",
+      "benchmark_source_urls": "https://www.gencat.cat/mediamb/declaracions_ambientals/ES-CAT-000320.pdf",
+      "derivation_note": "9,351 m2 office floor (Catastro Consulta_DNPRC 2936566DF3823F, units OFICINA floors 0-7 (3 Dec 2026)) x 97 kWh/m2: average of the EMAS VOPI4 offices' 2024 and 2022 values, (79 + 115) / 2 = 97 kWh/m2 (team decision, 3 Dec 2026); ASSUMPTION: another organisation's offices, not this building's meter"
+    },
+    {
+      "building_id": "P180",
+      "scenario": "high",
+      "annual_electricity_target_kwh": 1075365.0,
+      "kwh_in_file": 1075365.4,
+      "profile_type": "office",
+      "benchmark_source_urls": "https://www.gencat.cat/mediamb/declaracions_ambientals/ES-CAT-000320.pdf",
+      "derivation_note": "9,351 m2 office floor (Catastro Consulta_DNPRC 2936566DF3823F, units OFICINA floors 0-7 (3 Dec 2026)) x 115 kWh/m2: EMAS VOPI4 offices 2022, 0.115 MWh/m2 (p75); ASSUMPTION: another organisation's offices, not this building's meter"
+    },
+    {
+      "building_id": "SA65",
+      "scenario": "low",
+      "annual_electricity_target_kwh": 483638.0,
+      "kwh_in_file": 483638.2,
+      "profile_type": "office",
+      "benchmark_source_urls": "https://www.gencat.cat/mediamb/declaracions_ambientals/ES-CAT-000320.pdf",
+      "derivation_note": "6,122 m2 office floor (Catastro Consulta_DNPRC 2436212DF3823E, units OFICINA (3 Dec 2026)) x 79 kWh/m2: EMAS VOPI4 offices 2024, 0.079 MWh/m2 (p75); ASSUMPTION: another organisation's offices, not this building's meter"
+    },
+    {
+      "building_id": "SA65",
+      "scenario": "base",
+      "annual_electricity_target_kwh": 593834.0,
+      "kwh_in_file": 593834.2,
+      "profile_type": "office",
+      "benchmark_source_urls": "https://www.gencat.cat/mediamb/declaracions_ambientals/ES-CAT-000320.pdf",
+      "derivation_note": "6,122 m2 office floor (Catastro Consulta_DNPRC 2436212DF3823E, units OFICINA (3 Dec 2026)) x 97 kWh/m2: average of the EMAS VOPI4 offices' 2024 and 2022 values, (79 + 115) / 2 = 97 kWh/m2 (team decision, 3 Dec 2026); ASSUMPTION: another organisation's offices, not this building's meter"
+    },
+    {
+      "building_id": "SA65",
+      "scenario": "high",
+      "annual_electricity_target_kwh": 704030.0,
+      "kwh_in_file": 704030.2,
+      "profile_type": "office",
+      "benchmark_source_urls": "https://www.gencat.cat/mediamb/declaracions_ambientals/ES-CAT-000320.pdf",
+      "derivation_note": "6,122 m2 office floor (Catastro Consulta_DNPRC 2436212DF3823E, units OFICINA (3 Dec 2026)) x 115 kWh/m2: EMAS VOPI4 offices 2022, 0.115 MWh/m2 (p75); ASSUMPTION: another organisation's offices, not this building's meter"
+    },
+    {
+      "building_id": "ATRIUM_22",
+      "scenario": "low",
+      "annual_electricity_target_kwh": 2454451.0,
+      "kwh_in_file": 2454451.9,
+      "profile_type": "office",
+      "benchmark_source_urls": "https://www.gencat.cat/mediamb/declaracions_ambientals/ES-CAT-000320.pdf",
+      "derivation_note": "31,069 m2 office floor (Catastro Consulta_DNPRC 3843802DF3834D, units OFICINA (3 Dec 2026)) x 79 kWh/m2: EMAS VOPI4 offices 2024, 0.079 MWh/m2 (p75); ASSUMPTION: another organisation's offices, not this building's meter"
+    },
+    {
+      "building_id": "ATRIUM_22",
+      "scenario": "base",
+      "annual_electricity_target_kwh": 3013693.0,
+      "kwh_in_file": 3013694.1,
+      "profile_type": "office",
+      "benchmark_source_urls": "https://www.gencat.cat/mediamb/declaracions_ambientals/ES-CAT-000320.pdf",
+      "derivation_note": "31,069 m2 office floor (Catastro Consulta_DNPRC 3843802DF3834D, units OFICINA (3 Dec 2026)) x 97 kWh/m2: average of the EMAS VOPI4 offices' 2024 and 2022 values, (79 + 115) / 2 = 97 kWh/m2 (team decision, 3 Dec 2026); ASSUMPTION: another organisation's offices, not this building's meter"
+    },
+    {
+      "building_id": "ATRIUM_22",
+      "scenario": "high",
+      "annual_electricity_target_kwh": 3572935.0,
+      "kwh_in_file": 3572936.3,
+      "profile_type": "office",
+      "benchmark_source_urls": "https://www.gencat.cat/mediamb/declaracions_ambientals/ES-CAT-000320.pdf",
+      "derivation_note": "31,069 m2 office floor (Catastro Consulta_DNPRC 3843802DF3834D, units OFICINA (3 Dec 2026)) x 115 kWh/m2: EMAS VOPI4 offices 2022, 0.115 MWh/m2 (p75); ASSUMPTION: another organisation's offices, not this building's meter"
+    },
+    {
+      "building_id": "SMART22",
+      "scenario": "low",
+      "annual_electricity_target_kwh": 1408412.0,
+      "kwh_in_file": 1408412.5,
+      "profile_type": "office",
+      "benchmark_source_urls": "https://www.gencat.cat/mediamb/declaracions_ambientals/ES-CAT-000320.pdf",
+      "derivation_note": "17,828 m2 office floor (Catastro Consulta_DNPRC 3448947DF3834G+3448948DF3834G, units OFICINA (3 Dec 2026)) x 79 kWh/m2: EMAS VOPI4 offices 2024, 0.079 MWh/m2 (p75); ASSUMPTION: another organisation's offices, not this building's meter"
+    },
+    {
+      "building_id": "SMART22",
+      "scenario": "base",
+      "annual_electricity_target_kwh": 1729316.0,
+      "kwh_in_file": 1729316.6,
+      "profile_type": "office",
+      "benchmark_source_urls": "https://www.gencat.cat/mediamb/declaracions_ambientals/ES-CAT-000320.pdf",
+      "derivation_note": "17,828 m2 office floor (Catastro Consulta_DNPRC 3448947DF3834G+3448948DF3834G, units OFICINA (3 Dec 2026)) x 97 kWh/m2: average of the EMAS VOPI4 offices' 2024 and 2022 values, (79 + 115) / 2 = 97 kWh/m2 (team decision, 3 Dec 2026); ASSUMPTION: another organisation's offices, not this building's meter"
+    },
+    {
+      "building_id": "SMART22",
+      "scenario": "high",
+      "annual_electricity_target_kwh": 2050220.0,
+      "kwh_in_file": 2050220.7,
+      "profile_type": "office",
+      "benchmark_source_urls": "https://www.gencat.cat/mediamb/declaracions_ambientals/ES-CAT-000320.pdf",
+      "derivation_note": "17,828 m2 office floor (Catastro Consulta_DNPRC 3448947DF3834G+3448948DF3834G, units OFICINA (3 Dec 2026)) x 115 kWh/m2: EMAS VOPI4 offices 2022, 0.115 MWh/m2 (p75); ASSUMPTION: another organisation's offices, not this building's meter"
+    },
+    {
+      "building_id": "ONE_PARC",
+      "scenario": "low",
+      "annual_electricity_target_kwh": 2196358.0,
+      "kwh_in_file": 2196358.8,
+      "profile_type": "office",
+      "benchmark_source_urls": "https://www.gencat.cat/mediamb/declaracions_ambientals/ES-CAT-000320.pdf",
+      "derivation_note": "27,802 m2 office floor (Catastro Consulta_DNPRC 31458B5DF3834E, units OFICINA (3 Dec 2026)) x 79 kWh/m2: EMAS VOPI4 offices 2024, 0.079 MWh/m2 (p75); ASSUMPTION: another organisation's offices, not this building's meter"
+    },
+    {
+      "building_id": "ONE_PARC",
+      "scenario": "base",
+      "annual_electricity_target_kwh": 2696794.0,
+      "kwh_in_file": 2696794.9,
+      "profile_type": "office",
+      "benchmark_source_urls": "https://www.gencat.cat/mediamb/declaracions_ambientals/ES-CAT-000320.pdf",
+      "derivation_note": "27,802 m2 office floor (Catastro Consulta_DNPRC 31458B5DF3834E, units OFICINA (3 Dec 2026)) x 97 kWh/m2: average of the EMAS VOPI4 offices' 2024 and 2022 values, (79 + 115) / 2 = 97 kWh/m2 (team decision, 3 Dec 2026); ASSUMPTION: another organisation's offices, not this building's meter"
+    },
+    {
+      "building_id": "ONE_PARC",
+      "scenario": "high",
+      "annual_electricity_target_kwh": 3197230.0,
+      "kwh_in_file": 3197231.1,
+      "profile_type": "office",
+      "benchmark_source_urls": "https://www.gencat.cat/mediamb/declaracions_ambientals/ES-CAT-000320.pdf",
+      "derivation_note": "27,802 m2 office floor (Catastro Consulta_DNPRC 31458B5DF3834E, units OFICINA (3 Dec 2026)) x 115 kWh/m2: EMAS VOPI4 offices 2022, 0.115 MWh/m2 (p75); ASSUMPTION: another organisation's offices, not this building's meter"
+    },
+    {
+      "building_id": "MEDIATIC",
+      "scenario": "low",
+      "annual_electricity_target_kwh": 890251.0,
+      "kwh_in_file": 890251.3,
+      "profile_type": "office",
+      "benchmark_source_urls": "https://www.gencat.cat/mediamb/declaracions_ambientals/ES-CAT-000320.pdf",
+      "derivation_note": "11,269 m2 office floor (Catastro Consulta_DNPRC 2739621DF3823H, units OFICINA (3 Dec 2026)) x 79 kWh/m2: EMAS VOPI4 offices 2024, 0.079 MWh/m2 (p75); ASSUMPTION: another organisation's offices, not this building's meter"
+    },
+    {
+      "building_id": "MEDIATIC",
+      "scenario": "base",
+      "annual_electricity_target_kwh": 1093093.0,
+      "kwh_in_file": 1093093.4,
+      "profile_type": "office",
+      "benchmark_source_urls": "https://www.gencat.cat/mediamb/declaracions_ambientals/ES-CAT-000320.pdf",
+      "derivation_note": "11,269 m2 office floor (Catastro Consulta_DNPRC 2739621DF3823H, units OFICINA (3 Dec 2026)) x 97 kWh/m2: average of the EMAS VOPI4 offices' 2024 and 2022 values, (79 + 115) / 2 = 97 kWh/m2 (team decision, 3 Dec 2026); ASSUMPTION: another organisation's offices, not this building's meter"
+    },
+    {
+      "building_id": "MEDIATIC",
+      "scenario": "high",
+      "annual_electricity_target_kwh": 1295935.0,
+      "kwh_in_file": 1295935.5,
+      "profile_type": "office",
+      "benchmark_source_urls": "https://www.gencat.cat/mediamb/declaracions_ambientals/ES-CAT-000320.pdf",
+      "derivation_note": "11,269 m2 office floor (Catastro Consulta_DNPRC 2739621DF3823H, units OFICINA (3 Dec 2026)) x 115 kWh/m2: EMAS VOPI4 offices 2022, 0.115 MWh/m2 (p75); ASSUMPTION: another organisation's offices, not this building's meter"
+    }
+  ],
+  "rows": 157680
+}

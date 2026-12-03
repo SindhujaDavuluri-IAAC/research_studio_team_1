@@ -17,10 +17,11 @@ from pathlib import Path
 import numpy as np
 
 from step04_read_host_demand.host_table import read_hourly
+from step02_pv_capacity.roof_source import roof_source_of_solar
 from step05_forecast_demand import demand_dataset
 
 SOURCE = Path('data/pv/a160_blocks_hourly_540_neat.csv')
-DATASET = Path('examples/pseudo_demand_bcn_2025/a160_hourly_demand_scenarios.csv')
+DATASET = Path('../Datasets/synthetic/a160_pseudo_demand_bcn_2025/a160_hourly_demand_scenarios.csv')
 DEST = Path('data/research/a160_2025_replay')
 
 
@@ -60,6 +61,7 @@ def _build(SOURCE, DATASET, DEST, building_id, scenario, case):
         'energy_sharing_eligible': False, 'source_solar': str(SOURCE), 'source_sha256': sha(SOURCE),
         'demand_dataset': str(DATASET), 'demand_sha256': sha(DATASET), 'output_sha256': sha(out),
         'rows': len(targets), 'generation_kwh': float(values.sum()),
+        'roof_source': roof_source_of_solar(SOURCE),
         'method': 'Replay 2023 solar on the 2025 local-demand UTC clock by matching UTC month, day, hour and minute. First target hour uses the source December 31 hour (cyclic boundary). No averaging, weather prediction or lost energy.',
         'limitations': 'Hypothetical model yield, not measured existing A160 generation. 2023 weather replayed onto 2025: no same-weather demand. The 30-minute PVGIS sample is paired with the containing demand clock hour, not exact interval overlap. Scenario-only, no agreement or billing eligibility.',
     }
