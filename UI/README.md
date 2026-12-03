@@ -4,6 +4,7 @@ Static HTML, CSS and JavaScript; there is no frontend build step.
 
 - `index.html` — owner view: choose a screened building and inspect roof potential, sharing and investment.
 - `research.html` — methods and evidence, including the hourly solar-versus-demand comparison and the AI models section before Sources.
+- `latest-host-runs.js` / `latest-host-runs.css` — interactive comparison of the five Dec 3 public-building LiDAR runs, reading the generated owner and case JSON files.
 - `ai-models.html` — compatibility redirect to `research.html#ai-models`.
 - `data/` — pipeline-generated website inputs. Regenerate through step 09; do not edit the data by hand.
 - `design/stitch-export/` — current screenshots of the owner and research views, ready for manual Stitch import.

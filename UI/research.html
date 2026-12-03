@@ -12,6 +12,7 @@
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
 <link rel="stylesheet" href="styles.css">
 <link rel="stylesheet" href="research-theme.css">
+<link rel="stylesheet" href="latest-host-runs.css">
 </head>
 <body>
 <a class="research-skip" href="#overview">Skip to research</a>
@@ -172,6 +173,23 @@
           <div class="card-head"><h3>All layouts side by side</h3><span class="chip" data-kind="assumption">assumption · block rules</span></div>
           <details class="model-details"><summary>View exact layout metrics</summary><div class="table-wrap"><table id="layout-table"></table></div></details>
           <p class="small" id="layout-used"></p>
+        </div>
+        <div class="card latest-host-card" id="latest-host-runs">
+          <div class="card-head"><div><span class="eyebrow">LATEST MODEL RUN · 3 DEC 2026</span><h3>Five public roofs, compared</h3></div><span class="chip" data-kind="modelled">LiDAR + synthetic demand</span></div>
+          <p class="note">Compare the latest school and sports-centre cases under the same panel layout, demand scenario, investment option and connection assumption.</p>
+          <div class="controls latest-host-controls">
+            <label class="field">Panel layout<select id="host-layout"><option value="540_neat">540 W · neat blocks</option><option value="540_max">540 W · fill roof</option><option value="420_neat">420 W · neat blocks</option><option value="420_max">420 W · fill roof</option></select></label>
+            <label class="field">Demand scenario<select id="host-demand"><option value="low">Low</option><option value="base" selected>Base</option><option value="high">High</option></select></label>
+            <label class="field">Investment option<select id="host-option"><option value="A">Sell surplus to grid</option><option value="B">Share with neighbours</option><option value="C">Add battery</option></select></label>
+            <label class="field">Connection assumption<select id="host-route"><option value="legal_fee0">Legal - no fee</option><option value="legal">Legal - 25 EUR/member fee</option><option value="wired">Own cables</option></select></label>
+          </div>
+          <div class="latest-host-summary" id="host-run-summary" aria-live="polite"></div>
+          <div class="latest-host-charts">
+            <div><h4>Annual solar generation</h4><div id="host-generation-chart" class="latest-host-chart" role="img" aria-label="Annual modelled solar generation for five public buildings"></div></div>
+            <div><h4>25-year net present value</h4><div id="host-npv-chart" class="latest-host-chart" role="img" aria-label="Investment scenario net present value for five public buildings"></div></div>
+          </div>
+          <p class="small latest-host-caveat">Screening estimates, not measured building performance or an investment recommendation. Demand is synthetic; sports-centre annual intensity is an assumption. Roofs are treated as empty, and neighbours are searched within 100 m. Fees, prices and installation costs are scenario inputs.</p>
+          <p class="small"><a href="https://github.com/SindhujaDavuluri-IAAC/rooftops_repowered_v2/blob/main/Project%20Notes/references/POBLENOU_SURPLUS_HOSTS_3DEC.md" target="_blank" rel="noopener noreferrer">Read the full methods and case-by-case results ↗</a></p>
         </div>
       </section>
 
@@ -434,6 +452,7 @@
 <div class="tip" id="tip" hidden></div>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
 <script src="app.js"></script>
+<script src="latest-host-runs.js"></script>
 <script src="research-experiment.js"></script>
 </body>
 </html>
