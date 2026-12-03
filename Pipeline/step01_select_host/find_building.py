@@ -82,6 +82,16 @@ def lidar_building(refcat, point_utm, laz_dir):
             "lidar_plot_coverage": round(covered, 2)}
 
 
+def load_footprint(path):
+    """One roof's outline from a GeoJSON in EPSG:25831 (all its polygons joined). Used when a site has several
+    roofs on one Catastro building (e.g. ATRIUM's four towers): step 02/03 --footprint replaces the plot's footprint."""
+    from shapely.geometry import shape
+    from shapely.ops import unary_union
+    fc = json.loads(Path(path).read_text(encoding="utf-8"))
+    feats = fc["features"] if "features" in fc else [fc]
+    return unary_union([shape(f["geometry"]) for f in feats])
+
+
 def find_building(address=None, lat=None, lon=None, laz_dir=None, heritage_path=None):
     warnings = []
     if lat is None or lon is None:

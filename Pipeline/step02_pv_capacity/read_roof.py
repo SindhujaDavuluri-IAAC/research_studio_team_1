@@ -27,7 +27,7 @@ from PIL import Image
 from scipy import ndimage
 from shapely.geometry import mapping
 
-from step01_select_host.find_building import find_building
+from step01_select_host.find_building import find_building, load_footprint
 
 from . import existing_panels, ortho, roof_source
 from .grid import upsample
@@ -181,8 +181,14 @@ def roof_reading(fp, laz_dir, refcat, edge_setback=None, clearance=None, name="t
 
 
 def read_roof(laz_dir, address=None, lat=None, lon=None, out="roof", roof_state="empty", panel_wp=540,
-              reserved_path=None, edge_setback=None, clearance=None, merge_existing_panels=False, name=None):
+              reserved_path=None, edge_setback=None, clearance=None, merge_existing_panels=False, name=None,
+              footprint=None, check_existing=True):
+    """footprint: GeoJSON (EPSG:25831) replacing the Catastro footprint (one roof of a multi-roof site).
+    check_existing=False: no existing-panel detection on the photo (team rule 3 Dec 2026: every building except
+    CEP9 is treated as empty, so its panels are neither looked for nor shown)."""
     record, fp = find_building(address, lat, lon)
+    if footprint:
+        fp = load_footprint(footprint)
     lroof, source, missing = roof_reading(fp, laz_dir, record.refcat, edge_setback, clearance, name or out)
     if source == roof_source.PVGIS_ONLY and edge_setback is None:
         edge_setback = roof_source.PVGIS_ONLY_SETBACK_M
@@ -198,7 +204,7 @@ def read_roof(laz_dir, address=None, lat=None, lon=None, out="roof", roof_state=
     classes = upsample(lidar_classes(lroof), FACTOR)
 
     panels_fine = None
-    if rgb is not None:
+    if rgb is not None and check_existing:
         not_panels = existing_panels.load_not_panels(record.refcat)
         module = get_module(panel_wp)
         found = existing_panels.detect(rgb, lroof, FACTOR, not_panels,
@@ -226,6 +232,9 @@ def read_roof(laz_dir, address=None, lat=None, lon=None, out="roof", roof_state=
 
     summary["roof_source"] = source
     summary["existing_pv_checked"] = panels_fine is not None
+    if not check_existing:
+        summary["roof_state"] = "empty"
+        summary["existing_pv_note"] = "not checked: study assumption, the roof is treated as empty (ASSUMPTION)"
     if source == roof_source.PVGIS_ONLY:
         summary["lidar_missing_tiles"] = [roof_source.TILE_NAME.format(sheet=s) for s in missing]
         summary["obstacles_known"] = False
@@ -315,12 +324,16 @@ def main():
                          "scores use the LiDAR good zone alone)")
     ap.add_argument("--obstacle-clearance", type=float, default=None,
                     help="metres kept free around LiDAR obstacles (default 0), e.g. 0.5")
+    ap.add_argument("--footprint", help="GeoJSON (EPSG:25831) of one roof, replacing the Catastro footprint "
+                                        "(sites with several roofs on one Catastro building)")
+    ap.add_argument("--no-existing-check", action="store_true",
+                    help="skip the existing-panel detection (the roof is treated as empty; every building but CEP9)")
     args = ap.parse_args()
     if not args.address and (args.lat is None or args.lon is None):
         ap.error("give an address, or both --lat and --lon")
     result = read_roof(args.laz_dir, args.address, args.lat, args.lon, args.out, args.roof_state, args.panel_wp,
                        args.reserved, args.edge_setback, args.obstacle_clearance, args.merge_existing_panels,
-                       args.name)
+                       args.name, args.footprint, not args.no_existing_check)
     roof = {k: v for k, v in result["roof"].items() if k not in ("existing_panel_blocks", "existing_panel_rectangles")}
     print(json.dumps({"building": result["building"], "roof": roof, "photo_error": result["photo_error"]}, indent=2, default=str))
 

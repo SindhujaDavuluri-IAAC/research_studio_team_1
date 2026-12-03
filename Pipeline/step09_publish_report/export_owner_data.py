@@ -118,12 +118,16 @@ def case_neighbours(case):
     return out
 
 
+# every building but CEP9 (our compare case with real panels): team rule, 3 Dec 2026; SOURCES.md "Roof treated as empty"
+ROOF_ASSUMPTION = "Study assumption: the roof is treated as empty; any existing panels are ignored (ASSUMPTION)."
+
+
 def upsert_building(entry, path=WEB / "buildings.json"):
     """Add or replace one building in UI/data/buildings.json (kept in the order they were added).
     A building's "full" file is kept when the new entry has none."""
     data = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {"buildings": []}
     old = next((b for b in data["buildings"] if b["id"] == entry["id"]), None)
-    if old and not entry.get("full") and old.get("full"):
+    if old and not entry.get("full") and old.get("full") and not entry.get("pending"):
         entry = {**entry, "full": old["full"]}    # a roof-only rerun keeps the case file update_roi set (e.g. a160_case.json)
     data["buildings"] = [b for b in data["buildings"] if b["id"] != entry["id"]] + [entry]
     path.write_text(json.dumps(data, indent=1, ensure_ascii=False), encoding="utf-8")
@@ -148,6 +152,12 @@ def main():
     ap.add_argument("--empty-yield", help="a second step 03 yield file with the roof treated as empty (HYPOTHETICAL): "
                                           "shown as 'Treated as empty' next to the free-roof layouts")
     ap.add_argument("--empty-usable", action="append", default=[], help="step 02 usable area of the empty-roof run")
+    ap.add_argument("--terraces-m2", type=float, help="lower roofs left out (step 02 lower_roof_m2), shown as 'terraces (not used)'")
+    ap.add_argument("--treated-empty", action="store_true",
+                    help="show the study assumption 'the roof is treated as empty' (every building but CEP9)")
+    ap.add_argument("--main-option", choices=["neat", "max"], help="layout the website opens on (default neat; max where no "
+                                                                 "neat block fits)")
+    ap.add_argument("--pending", help="why the building stopped at a step (shown on the tabs that have no result)")
     a = ap.parse_args()
     if a.data:
         roof = json.loads((WEB / a.data).read_text(encoding="utf-8"))["roof"]
@@ -166,9 +176,17 @@ def main():
         m["usable_empty_m2"] = json.loads(Path(a.empty_yield).read_text(encoding="utf-8")).get("usable_area_m2")
     if a.case:
         m.update(case_neighbours(a.case))
+    if a.terraces_m2 is not None:
+        from step02_pv_capacity.lidar_roof import LOWER_ROOF_DROP_M
+        m["terraces_m2"], m["terrace_drop_m"] = round(a.terraces_m2, 1), LOWER_ROOF_DROP_M
+    if a.main_option:
+        m["main_option"] = a.main_option
+    if a.treated_empty:
+        m["roof_assumption"] = ROOF_ASSUMPTION
     (WEB / f"{a.id}_owner.json").write_text(json.dumps(m, separators=(",", ":"), ensure_ascii=False), encoding="utf-8")
     out = upsert_building({"id": a.id, "name": a.name, "address": a.address, "kind": a.kind, "lat": a.lat, "lon": a.lon,
-                           "map": f"{a.id}_owner.json", "full": a.data})
+                           "map": f"{a.id}_owner.json", "full": a.data,
+                           **({"pending": a.pending} if a.pending else {})})
     print(f"{WEB / 'buildings.json'}: {[b['id'] for b in out['buildings']]}; layouts {sorted(m['layouts'])}; "
           f"real plant {'yes' if m['real'] else 'no'}")
 

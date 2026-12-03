@@ -34,7 +34,7 @@ from PIL import Image, ImageDraw
 from shapely.geometry import mapping, shape
 from shapely.ops import unary_union
 
-from step01_select_host.find_building import find_building
+from step01_select_host.find_building import find_building, load_footprint
 from step02_pv_capacity.lidar_roof import read_roof_from_tiles
 from step02_pv_capacity import roof_source as rs
 from step02_pv_capacity.read_roof import lidar_only, roof_reading
@@ -282,7 +282,7 @@ def shade_yield(laz_dir, address=None, lat=None, lon=None, usable_path=None,
                 panel_wp=420, layout_option="max", compare_wp=None, orient="building", panel_size=None, portrait=False,
                 one_deep_min=None, neat_min_share=None, neat_min_area_m2=None, ew=None,
                 edge_setback=None, obstacle_clearance=None, edge_tolerance=EDGE_TOLERANCE_M, existing_panels=None,
-                placement="blocks", block_options=None, target_kwp=None, name=None):
+                placement="blocks", block_options=None, target_kwp=None, name=None, footprint=None):
     """Steps 3 + 4. panel_wp and layout_option pick the layout the main outputs use;
     compare_wp lists the panel wattages to work the three options out for (default: panel_wp only).
     panel_size = (length_m, width_m) replaces the catalogue size of the panel_wp module for this run
@@ -312,6 +312,8 @@ def shade_yield(laz_dir, address=None, lat=None, lon=None, usable_path=None,
     module = modules[int(panel_wp)]
     wps = sorted({module.wp, *[modules[int(w)].wp for w in (compare_wp or []) if int(w) in modules]})
     record, fp = find_building(address, lat, lon)
+    if footprint:   # one roof of a multi-roof site (GeoJSON, EPSG:25831)
+        fp = load_footprint(footprint)
     # LiDAR when the tiles cover the whole footprint, otherwise the Catastro footprint + PVGIS only (roof_source.py)
     lroof, source, missing = roof_reading(fp, laz_dir, record.refcat, edge_setback, obstacle_clearance, name or out)
     step2_source = None
@@ -532,6 +534,7 @@ def main():
                     help="legacy placement only: step 02 <out>_existing_panels.geojson, rectangles filled first with their "
                          "own grid. Off by default (layouts use the LiDAR good zone and the general rules alone)")
     ap.add_argument("--ignore-existing-panels", action="store_true", help=argparse.SUPPRESS)
+    ap.add_argument("--footprint", help="GeoJSON (EPSG:25831) of one roof, replacing the Catastro footprint")
     ap.add_argument("--placement", choices=["blocks", "legacy"], default="blocks",
                     help="blocks (default): find tidy rectangles of whole pairs/rows on one shared grid, then fill them; "
                          "legacy: fill the zone, then keep the good panels")
@@ -578,7 +581,7 @@ def main():
                          args.one_deep_rows, args.neat_min_share, args.neat_min_area, ew_settings(args),
                          args.edge_setback, args.obstacle_clearance, args.edge_tolerance,
                          None if args.ignore_existing_panels else args.existing_panels, args.placement,
-                         block_options_from_args(args), args.target_kwp, args.name)
+                         block_options_from_args(args), args.target_kwp, args.name, args.footprint)
     print(json.dumps({k: result.get(k) for k in ("building", "roof_source", "yield", "usable_area_m2")}, indent=2))
     print("\nLayout options (choose with --panel-wp and --layout):")
     for v in result["variants"]:

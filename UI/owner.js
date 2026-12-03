@@ -151,7 +151,7 @@
     if (!b.map) {
       clearMap();
       $('map-legend').hidden = true;
-      $('candidate-scale').textContent = b.scale || 'Building scale is awaiting review.';
+      $('candidate-scale').textContent = b.pending ? `Pending: ${b.pending}` : (b.scale || 'Building scale is awaiting review.');
       $('candidate-priority').textContent = b.priority || 'Screening status awaiting review.';
       $('candidate-location').textContent = Number.isFinite(b.lat) && Number.isFinite(b.lon)
         ? `Map position is an approximate ${b.coordinate_provider === 'ICGC' ? 'ICGC' : 'OpenStreetMap'} address match, not a verified parcel.`
@@ -169,8 +169,10 @@
       current.owner = owner;
       siteData = details;
       state.scenario = details && details.scenarios ? (details.default_scenario || Object.keys(details.scenarios)[0]) : null;
-      state.conn = 'legal';
+      state.conn = (details && details.default_conn) || 'legal';   // CEP9 pays no manager fee: legal_fee0
       state.roof = 'free';
+      state.option = owner.main_option || 'neat';   // 'max' where no neat block fits (run_all_properties.py)
+      $('seg-option').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(x.dataset.option === state.option)));
       $('seg-roof').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(x.dataset.roof === 'free')));
       $('seg-conn').replaceChildren();     // each case lists its own routes
     } catch (e) {
@@ -248,7 +250,9 @@
       : 'Panels are 10° East-West pairs, back to back, 0.40 m between pairs, on one shared grid along the building\'s long axis. Sunlight comes from a PVGIS typical year with shade from the LiDAR surface. Structural, electrical and access checks are still needed.';
     const ex = o.existing_pv;
     const exText = ex ? (ex.checked ? ` Panels already on the roof: about ${fmt(ex.panels)} (${fmt(ex.m2)} m², found on the aerial photo${pvgisOnly() ? ', not checked with LiDAR' : ''}); they are not ours and their output is never added.` : ' Existing panels not checked.') : '';
-    $('roof-note').textContent = `${o.note || ''} Usable roof ${fmt(usable)}${star()} m², ${where}.${exText}`.trim();
+    const terr = o.terraces_m2 ? ` Terraces (not used): ${fmt(o.terraces_m2)} m², lower roofs more than ${fmt(o.terrace_drop_m || 7)} m below the main roof.` : '';
+    const empty = o.roof_assumption ? ` ${o.roof_assumption}` : '';
+    $('roof-note').textContent = `${o.note || ''} Usable roof ${fmt(usable)}${star()} m², ${where}.${terr}${exText}${empty}`.trim();
     const real = o.real;
     $('real-box').hidden = !real;
     $('legend-real').hidden = !real;
@@ -265,12 +269,28 @@
     }
   }
 
+  // a building that stopped at a step (run_all_properties.py): its reason, on every tab that has no result
+  function pendingReason(id) {
+    const r = current && current.b.pending;
+    $(id).hidden = !r;
+    $(id).textContent = r ? `Pending: ${r}` : '';
+  }
+
   // ---------- sharing tab ----------
   function renderSharing() {
     const V = view();
     const full = !!(current.b.full && V && V.agreed);
-    $('sharing-full').hidden = !full;
+    // no surplus: one line saying why, instead of an empty sharing study (team rule, 3 Dec 2026)
+    const none = full && V.facts && V.facts.surplus_kwh && V.facts.surplus_kwh.v === 0;
+    $('sharing-full').hidden = !full || none;
+    $('sharing-none').hidden = !none;
     $('sharing-pending').hidden = full;
+    pendingReason('sharing-reason');
+    if (none) {
+      const cover = V.agreed.generated_kwh / V.facts.host_use_kwh.v;
+      $('sharing-none-text').textContent = `The panels cover ${cover < 0.01 ? (cover * 100).toFixed(1) : Math.round(cover * 100)}%${star()} of this building's use, so nothing is left to share: the building uses every kWh itself.`;
+      return;
+    }
     if (!full) { renderCandidates(); return; }
     const F = V.facts, A = V.agreed, T = text(), vars = textVars();
     $('sharing-copy').textContent = fill(T.sharing_copy, vars);
@@ -355,6 +375,7 @@
     const full = !!(current.b.full && V && V.roi && V.roi_allocation_verified === true);
     $('invest-full').hidden = !full;
     $('invest-pending').hidden = full;
+    pendingReason('invest-reason');
     if (!full) return;
     setHypo('i-hypo');
     setPvgis('i-pvgis');

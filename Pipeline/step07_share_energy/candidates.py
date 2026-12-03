@@ -210,6 +210,8 @@ def main():
     ap.add_argument("--lat", type=float)
     ap.add_argument("--lon", type=float)
     ap.add_argument("--host-refcat", help="the host's cadastral reference, to leave its own plot out (with --lat/--lon)")
+    ap.add_argument("--exclude-refcat", action="append", default=[],
+                    help="another plot of the same host to leave out (a site on several plots, e.g. Smart 22@); repeat it")
     ap.add_argument("--catastro-cache", help="Catastro answers file shared by runs around the same host "
                                              "(default <out>/catastro_cache.json)")
     ap.add_argument("--candidates-csv", help="your own candidate list instead of Catastro")
@@ -251,7 +253,7 @@ def main():
         cache_path.parent.mkdir(parents=True, exist_ok=True)
         candidates = from_catastro(args.lat, args.lon, args.max_distance, cache_path)
     scored, best, demand = shortlist(host, candidates, (args.lat, args.lon), args.max_distance, args.shortlist,
-                                     args.join_rate, exclude={host_id} if host_id else (), margin=margin, rank=rank,
+                                     args.join_rate, exclude={x for x in [host_id, *args.exclude_refcat] if x}, margin=margin, rank=rank,
                                      dataset=dataset, scenario=args.dataset_scenario,
                                      allow_ineligible=args.allow_ineligible_demand, all_members=args.all_members)
     write_outputs(args.out, host["times"], scored, best, demand)

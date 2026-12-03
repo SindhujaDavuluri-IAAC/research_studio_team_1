@@ -1,112 +1,120 @@
-# All properties: roof, sharing and investment results (3 Dec 2026)
+# All properties: roof, sharing and investment results (3 Dec 2026, v2)
 
-Screening results for every property on the owner website (UI/index.html). CEP9 and A160 are shown **as they
-are now** (not recalculated). P180 is the first of the 8 catalogue offices run through steps 01–09; the other 7
-are waiting for the team's OK.
+Screening results for the 10 properties on the owner website (UI/index.html), with the team's decisions of
+3 Dec 2026 (v2):
+- Every roof except CEP9's is **treated as empty**: existing panels are not looked for or shown (ASSUMPTION).
+- Only main roofs are used; lower roofs are counted as "terraces (not used)".
+- Guests are searched within **100 m only**, for both routes.
+- Option C (battery) is always worked out.
 
 **Every office number is a screening estimate: synthetic demand, hypothetical panels, not measured.**
 
 ## Results table
 
-25-year NPV at 5% discount, typical-year prices, costs.csv as it is. "Legal" = fixed shares (host-first rule,
-ASSUMPTION), €25 manager fee per member, no battery + neighbours (B+C). "Wired" = own cables, battery_agent
-matching, B+C allowed. Options: A = panels only (own use, surplus to grid); B = + neighbours; C = + battery.
+All values are for the base scenario. NPV is over 25 years at a 5% discount, with typical-year prices and costs.csv
+as it is.
+- **Options:** A = panels only (own use, surplus to the grid); B = with neighbours; C = with a battery.
+- **Legal route:** fixed shares by the host-first rule (ASSUMPTION), shown with the €25 manager fee and with no fee.
+  No B+C on this route.
+- **Wired route:** own cables, with battery_agent matching.
 
-| | CEP9 (as now) | A160 (as now) | P180 |
-|---|---|---|---|
-| Role | real energy community (school) | screening office, synthetic | screening office, synthetic |
-| Catastro ref | 3241428DF3834A (yellow roof) | 2635601DF3823F | 2936566DF3823F |
-| Footprint m² (Catastro) | 1,081.5 (yellow roof) | 1,718.3 | 1,581.8 |
-| Usable m² (step 02) | 896.8 (roof treated as empty) | 1,324.2 | **182.2** free roof (755.5 if treated as empty, HYPOTHETICAL) |
-| Existing PV | yes, real plant: 108 × 540 W (58.32 kWp) since 2021 | yes, size unknown; **not detected, roof treated as empty** | **yes, detected: 180 panels, 535.3 m²** (kept separate, output never added) |
-| Panels / kWp, 540 W neat | 128 / 69.12 | 372 / 200.88 | **14 / 7.56** (empty roof: 180 / 97.2, HYPOTHETICAL) |
-| kWh a year (kWh/kWp) | 84,894 (1,228) | 233,865 (1,164) | **10,367 (1,371)** (empty roof: 131,290) |
-| Office floor m² | — (school, 1,811.7 m² used for demand) | — (no floor-area model: GoiEner-fitted scenarios) | 9,351 (Catastro OFICINA units, floors 0–7) |
-| Demand low / base / high, kWh/yr | 108,702 (one value: municipal institutes 60 kWh/m²) | 521,650 / 865,279 / 1,395,900 | 738,729 / 907,047 / 1,075,365 (79 / 97 / 115 kWh/m², EMAS) |
-| On-site solar share (base) | 55.9% (of the real 58.32 kWp) | 94.9% | **100%** (surplus 0 kWh in every scenario) |
-| Guests within 100 m | 2 (Can Felipa 10 m, Bombers 83 m; fixed member list) | 0 (fixed member list) | 57 Catastro plots scored, **0 shortlisted** (no surplus) |
-| Guests within 500 m | 3 + 30 homes (location private; fixed member list) | 3 (NH hotel 105 m, Granada 95 homes 199 m, ITAEB 235 m) | 887 Catastro plots counted, not scored (see flags) |
-| Best option, NPV € — legal (base) | A, 19,952 (B with no fee: 27,444) | A, 94,699 | **A, 6,509** (C: 1,095) |
-| Best option, NPV € — wired (base) | A, 19,952 (B+C: −56,134) | A, 94,699 (B+C: −35,166) | **A, 6,509** (no B, no B+C: no guests) |
-| Simple payback (option A) | 9.7 yr | 8.9 yr | **7.2 yr** |
-| Roof source | LiDAR (ICGC 2021–2023) | LiDAR (sheet 432583) | **LiDAR (sheet 432583)** |
-| Flags | ROI uses the real 58.32 kWp, not our 69.12 kWp layout; demand is a benchmark, not the meter | demand synthetic; roof treated as empty although it has panels | see below |
+Demand is in MWh a year.
 
-P180 results are the same in low, base and high: the office uses every kWh of the 7.56 kWp, so demand doesn't
-change anything. Legal and wired are also identical, because without surplus nobody can be a guest.
+| Property | Catastro ref (roofs) | Usable m² | Terraces (not used) m² | Panels / kWp (layout) | kWh a year (kWh/kWp) | Office floor m² | Demand low / base / high | On-site share | Surplus kWh | Guests within 100 m | Left after guests, kWh | Best, legal €25 fee | Best, legal no fee | Best, wired | Payback (best) | Roof source |
+|---|---|---:|---:|---|---|---:|---|---:|---:|---|---:|---|---|---|---:|---|
+| **CEP9** (as now; real plant) | 3241428DF3834A | 577.2 (Institut, real-plant run) | — | 108 / 58.32 (real) | 77,404 (1,327) | — (school 1,811.7 m²) | 108.7 (one value) | 55.9% | 34,154 | 4 members (fixed list; 30 homes location private) | 1,571 | A, 19,952 (B 15,464; C 11,833) | **B, 27,444** (A 19,952; C 11,833) | A, 19,952 (B −46,101; B+C −56,134) | 9.0 (B, no fee) | LiDAR |
+| **A160** (as now) | 2635601DF3823F | 1,324.2 | 190.2 | 372 / 200.88 (540 neat) | 233,865 (1,164) | — (GoiEner-fitted scenarios) | 522 / 865 / 1,396 | 94.9% | 12,024 | 3 (fixed list, 105–235 m) | 9,259 (host's unused legal share) | A, 94,699 (B 87,093; C 90,379) | A, 94,699 (B 94,493) | A, 94,699 (B −24,349; B+C −35,166) | 8.9 | LiDAR |
+| Pallars 180 (P180) | 2936566DF3823F (1) | 755.5 | 507.2 | 180 / 97.2 (540 neat) | 131,290 (1,351) | 9,351 | 739 / 907 / 1,075 | 99.9% | 137 | 57 found, 5 shortlisted | 0 | A, 80,171 (B 76,122; C 74,769) | A, 80,171 (B 79,645) | A, 80,171 (B 27,324; B+C 16,507) | 7.3 | LiDAR |
+| Sancho de Ávila 65 (SA65) | 2436212DF3823E (1) | 227.5 | 0 | 34 / 18.36 (**540 fill**: no neat block fits) | 23,322 (1,270) | 6,122 | 484 / 594 / 704 | 100% | 0 | 13 found, 0 shortlisted | 0 | A, 12,709 (C 7,298) | A, 12,709 | A, 12,709 (C 7,298) | 7.9 | LiDAR |
+| ATRIUM 22@ Business Park | 3843802DF3834D (4 towers) | 3,253.3 | 1,268.9 | 594 / 320.76 (540 neat) | 393,433 (1,227) | 31,069 | 2,454 / 3,014 / 3,573 | 99.9% | 321 | 9 found, 5 shortlisted | 0 | A, 192,324 (B 94,860; C 186,994) | A, 192,324 (B 191,756) | A, 192,324 (B 94,365; B+C 83,548) | 8.3 | LiDAR |
+| Smart 22@ | 3448947DF3834G + 3448948DF3834G (2) | 1,101.7 | 327.0 | 66 / 35.64 (540 neat) | 42,711 (1,198) | 17,828 | 1,408 / 1,729 / 2,050 | 100% | 0 | 18 found, 0 shortlisted | 0 | A, 19,999 (C 14,592) | A, 19,999 | A, 19,999 (C 14,592) | 8.5 | LiDAR |
+| One Parc Central | 31458B5DF3834E (1) | 1,190.8 | 109.8 | 64 / 34.56 (540 neat) | 40,710 (1,178) | 27,802 | 2,196 / 2,697 / 3,197 | 100% | 0 | 5 found, 0 shortlisted | 0 | A, 18,554 (C 13,146) | A, 18,554 | A, 18,554 (C 13,146) | 8.6 | LiDAR |
+| MediaTIC | 2739621DF3823H (1) | 1,365.8 | 0 | 186 / 100.44 (540 neat) | 135,376 (1,348) | 11,269 | 890 / 1,093 / 1,296 | 100% | 18 | 8 found, 5 shortlisted | 0 | A, 82,062 (B 79,445; C 76,669) | A, 82,062 (B 81,559) | A, 82,062 (B 6,321; B+C −4,495) | 7.4 | LiDAR |
+| Almogàvers 100 (A100) | 2332512DF3823C | — | — | — | — | 0 in Catastro | **PENDING** (step 02): no usable roof found. The ICGC LiDAR (2021–2023) has building points on only 2% of the footprint, so the building is probably newer than the scan. Catastro also lists only shop 1,554 m² + storage 1,723 m² (2 floors, 1950) | | | | | | | | | — |
+| Incubadora Almogàvers 165 | 2636210DF3823F (1) | 811.0 | 0 | 176 / 95.04 (540 neat) | 115,075 | 0 in Catastro | **PENDING** (step 05): Catastro lists no office floor area (storage 3,381 m², parking 1,080 m²), so there is no demand estimate yet. The roof result is shown on the website | | | | | | | | | LiDAR |
 
-### P180 flags
+"Found" means Catastro plots within 100 m that were scored. "Shortlisted" means those that could take some of the
+surplus (up to 5).
 
-1. **Only 14 new panels fit.** The existing array (≈180 panels, 535 m²) takes most of the main roof. A further
-   507 m² of roof sits more than 7 m below the main roof (a furnished terrace and a green roof). The pipeline
-   leaves lower roofs out by default, so new panels get 182 m². Whether the terraces could take panels is a
-   question for the owner (Conren Tramway).
-2. **Sanity check:** with the roof treated as empty, the layout gives 180 panels, the same as the count detected
-   on the photo. That suggests the existing array uses roughly the roof we would use.
-3. **No sharing case.** 10,367 kWh/yr against at least 738,729 kWh/yr of office demand (1.4%): no surplus, so no
-   guest, no battery (C loses €5,400 against A) and no B+C. P180 is a self-consumption roof only.
-4. **500 m search was not run in full.** Scoring all 887 plots within 500 m means one Catastro request per plot, an
-   estimated ~55 min, which is over the 30-minute limit. It can't change the result: guests share only the surplus,
-   and the surplus is 0. The legal route therefore reuses the 100 m neighbour files (0 guests). The full search is
-   waiting for an OK (WARNING below).
-5. Demand: EMAS benchmark of another organisation's offices × Catastro office floor (the owner's site says
-   ≈9,700 m², 4% more). Synthetic, `energy_sharing_eligible = false`, all runs use `--allow-ineligible-demand`.
-6. The website labels the result "Office · screening candidate" with the "screening estimate: synthetic demand,
-   hypothetical panels, not measured" warning. The roof tab has a "Free roof only / Treated as empty" switch;
-   "Treated as empty" is marked HYPOTHETICAL and its kWh is never added to the free-roof result.
+**Same in every scenario.** All six run offices use 99.9–100% of their solar themselves in low, base and high, so
+the best option is **A** on every route and in every scenario. A battery (C) always loses about €5,300–5,400 NPV against A.
+Guests (B) never beat A: there is at most 321 kWh a year to share.
+
+**500 m search: none needed.** No office has solar left after its 100 m guests (data/run_all/needs_500m.json is
+empty). The full 500 m legal search is not run.
+
+### CEP9: before and after
+
+Option B was **not missing**. site_data.json already had B on both legal runs, with CEP9's real split (host 0.30,
+30 homes 0.30, Maria Espinalt 0.13, Can Felipa 0.13, fire station 0.14, `verified_fixed_coefficients`,
+"CEP9, email from Cesar Ochoa, 27 Nov 2026"). The new legal-route check accepts it, so nothing was rerun. CEP9's
+roof, demand and 58.32 kWp are unchanged. The only change is which legal run the website opens on.
+
+| CEP9, legal route | Before (3 Dec v1 table / website default) | After |
+|---|---|---|
+| Run shown | "Legal, €25 fee" | **"Legal, no fee"** (`default_conn: legal_fee0`): CEP9 pays no manager fee |
+| Best option | A, sell to the grid: NPV €19,952, payback 9.7 yr | **B, the community: NPV €27,444, payback 9.0 yr** |
+| B with the €25 fee | €15,464 (shown as an alternative) | unchanged, still one click away |
+
+The €27k at a €25 fee and €39k at €0 from the 27 Nov ROI could not be found in any file in this repo. The closest
+record is the 2 Dec side run on CEP9's contract demand file, with B at €33,562 and no fee
+(A160_INTEGRATION_2DEC.md). That run is not on the website.
+
+### Flags
+
+1. **Neat layouts at Smart 22@ and One Parc look low.** Their usable roof is speckled: LiDAR sees existing
+   arrays, pergolas or other clutter as rough cells, and with panel detection off those stay obstacles. One Parc
+   fits 64 neat panels against 264 (142.6 kWp, 154,676 kWh) with "fill the roof". Detection used only to clear
+   existing panels in "empty" mode would turn those cells back into roof. That is a team decision, not made here.
+2. **SA65:** no neat block fits (847 m² of the 1,271 m² roof reads as obstacles), so its main result is the
+   540 W "fill" layout. The website opens on "fill" for SA65.
+3. **ATRIUM:** Catastro has the four towers (5, 7, 9 and 12 floors) as one building. Each tower is read as its own
+   roof and they are added together. The 1-floor podium (1,269 m²) counts as a terrace.
+4. **Smart 22@:** two office plots. A third volume (plot 3448949, built 2023) has no use in Catastro yet and is
+   left out.
+5. **MediaTIC:** the map point is 1 m outside the plot; plot 2739621DF3823H is used.
+6. **P180** now uses the roof treated as empty: 180 panels, 97.2 kWp, 131,290 kWh, from the approved empty-roof run
+   of 3 Dec. Panel detection was on in that run. The 7 other offices are read with `--no-existing-check`.
+7. **P180, demand rerun on the empty layout:** 99.9% on-site, 137 kWh surplus. Option A: NPV €80,171,
+   payback 7.3 yr (it was €6,509 on the 14-panel free-roof layout).
+8. **Legal route:** the members are the base scenario's 100 m shortlist, frozen for low and high (the host-first
+   shares are frozen too). The wired route uses each scenario's own shortlist.
 
 ## Commands (PowerShell, from Pipeline\)
 
 ```powershell
-# 1a  footprint, check picture, roof readings (existing panels kept; roof treated as empty)
-py -m step01_select_host.find_building --lat 41.40027897 --lon 2.19680451 --laz-dir data\lidar --out data\host\p180
-py -m step01_select_host.preview_footprint --geojson data\host\p180.geojson --lat 41.40027897 --lon 2.19680451 --title "P180 footprint check" --out data\host\p180_footprint_check.png
-py -m step02_pv_capacity.read_roof --lat 41.40027897 --lon 2.19680451 --out data\roof\p180 --name p180 --panel-wp 540 --roof-state existing *> data\roof\p180_step02.log
-py -m step02_pv_capacity.read_roof --lat 41.40027897 --lon 2.19680451 --out data\roof\p180_empty --name p180_empty --panel-wp 540 --roof-state empty *> data\roof\p180_empty_step02.log
-
-# 1b  block-first layouts + PVGIS yield (540 W neat is the main option)
-py -m step03_simulate_generation.shade_yield --lat 41.40027897 --lon 2.19680451 --usable data\roof\p180_usable.geojson --panel cep9_540 --compare-wp 420,540 --layout neat --orient eastwest --name p180 --out data\pv\p180_blocks *> data\pv\p180_step03.log
-py -m step03_simulate_generation.shade_yield --lat 41.40027897 --lon 2.19680451 --usable data\roof\p180_empty_usable.geojson --panel cep9_540 --compare-wp 420,540 --layout neat --orient eastwest --name p180_empty --out data\pv\p180_empty_blocks *> data\pv\p180_empty_step03.log
-
-# 1c  synthetic office demand, 2025 replay, host table
-py -m step05_forecast_demand.office_demand
-$ds = "..\Datasets\synthetic\offices_pseudo_demand_bcn_2025\offices_hourly_demand_scenarios.csv"
-py -m step06_prices_and_battery.research_solar_replay --solar data\pv\p180_blocks_hourly_540_neat.csv --out data\research\p180_2025_replay
-foreach ($s in "low","base","high") { py -m step04_read_host_demand.host_table --solar data\research\p180_2025_replay\hypothetical_solar_2025_replay.csv --host-kind office --building-id P180 --dataset $ds --dataset-id P180 --dataset-scenario $s --allow-ineligible-demand --out data\host\p180_$s }
-py -m step06_prices_and_battery.replay_prices --host-dir data\host\p180_base --out data\prices\p180_2025
-
-# 1d  neighbours (100 m), battery, sharing
-foreach ($s in "low","base","high") { py -m step07_share_energy.candidates --host-dir data\host\p180_$s --lat 41.40027897 --lon 2.19680451 --host-refcat 2936566DF3823F --catastro-cache data\neighbours\p180_catastro_cache.json --dataset $ds --dataset-scenario $s --allow-ineligible-demand --out data\neighbours\p180_${s}_wired }
-foreach ($s in "low","base","high") { Copy-Item -Recurse data\neighbours\p180_${s}_wired data\neighbours\p180_$s }
-foreach ($s in "low","base","high") { py -m step06_prices_and_battery.battery_size --host-dir data\host\p180_$s --prices-dir data\prices\p180_2025 --compare-types --out data\battery\p180_$s }
-py -m step07_share_energy.fixed_shares --host-dir data\host\p180_base --neighbours-dir data\neighbours\p180_base --prices-dir data\prices\p180_2025 --rule host_first --out data\sharing\p180_base_fixed
-foreach ($s in "low","high") { py -m step07_share_energy.fixed_shares --host-dir data\host\p180_$s --neighbours-dir data\neighbours\p180_$s --prices-dir data\prices\p180_2025 --shares-from data\sharing\p180_base_fixed\fixed_share_summary.json --out data\sharing\p180_${s}_fixed }
-foreach ($s in "low","base","high") { py -m step07_share_energy.battery_agent --host-dir data\host\p180_$s --neighbours-dir data\neighbours\p180_$s --prices-dir data\prices\p180_2025 --out data\sharing\p180_$s }
-
-# 1e  25-year ROI, both routes
-foreach ($s in "low","base","high") {
-  $c = @("--host-dir","data\host\p180_$s","--battery-dir","data\battery\p180_$s","--match-dir","data\neighbours\p180_$s","--prices-dir","data\prices\p180_2025","--kwp","7.56")
-  py -m step08_compare_investment.roi @c --sharing-dir data\sharing\p180_${s}_fixed --connection legal --out data\roi\p180_${s}_legal
-  py -m step08_compare_investment.roi @c --sharing-dir data\sharing\p180_${s}_fixed --connection legal --manager-fee-eur-per-member 0 --out data\roi\p180_${s}_legal_fee0
-  py -m step08_compare_investment.roi @c --sharing-dir data\sharing\p180_$s --connection wired --out data\roi\p180_${s}_wired
-}
-
-# 1f  website
-py -m step01_select_host.cases --map p180
-py -m step09_publish_report.export_owner_data --id p180 --name "Pallars 180 (P180)" --address "Carrer de Pallars 180, Barcelona" --kind "Office · screening candidate" --lat 41.40027897 --lon 2.19680451 --yield data\pv\p180_blocks_yield.json --footprints step01_select_host\cases\p180_map.geojson --usable data\roof\p180_usable.geojson --roof-json data\roof\p180.json --empty-yield data\pv\p180_empty_blocks_yield.json --empty-usable data\roof\p180_empty_usable.geojson --case p180 --note "Screening estimate: synthetic demand, hypothetical panels, not measured. New panels go only on the free roof; the array already on the roof is kept separate and its output is never added."
-py -m step09_publish_report.update_roi --case p180 --scenarios low base high --default-scenario base --building p180 --text examples\p180_site_text.json
-py ..\UI\tests\candidates_smoke.py
-py ..\UI\tests\research_smoke.py
-py -m pytest -q
+py run_all_properties.py --only sa65 p180 atrium_22 smart22 one_parc mediatic a100 incubadora_165
 ```
 
-The step 02/03 outputs are in the logs named on each line.
+`run_all_properties.py` reads `examples\properties.json` (Catastro plots per building) and
+`UI\data\candidate_offices.json` (name, address, pin). It writes every command it runs to
+`data\run_all\<id>\commands.txt`, a log to `data\run_all\<id>\log.txt`, and a summary to
+`data\run_all\status.json`. To add a building: add it to both files, then run
+`py run_all_properties.py --only <id>`. `--from-step 4` reuses the roofs already read.
 
-## WARNING: FULL 500 M NEIGHBOUR SEARCH FOR P180 ≈ 55 MINUTES (887 CATASTRO PLOTS). NOT RUN; WAITING FOR AN OK.
+For one building (SA65) the runner runs:
 
 ```powershell
-foreach ($s in "low","base","high") { py -m step07_share_energy.candidates --host-dir data\host\p180_$s --lat 41.40027897 --lon 2.19680451 --host-refcat 2936566DF3823F --legal-mode --catastro-cache data\neighbours\p180_catastro_cache.json --dataset $ds --dataset-scenario $s --allow-ineligible-demand --out data\neighbours\p180_${s}_legal }
+py -m step02_pv_capacity.read_roof --lat 41.39984 --lon 2.1905819 --footprint data/roof/sa65_footprint.geojson --name sa65 --out data/roof/sa65 --panel-wp 540 --roof-state empty --no-existing-check
+py -m step03_simulate_generation.shade_yield --lat 41.39984 --lon 2.1905819 --footprint data/roof/sa65_footprint.geojson --usable data/roof/sa65_usable.geojson --panel cep9_540 --compare-wp 420,540 --layout neat --orient eastwest --name sa65 --out data/pv/sa65_blocks
+py -m step05_forecast_demand.office_demand
+py -m step04_read_host_demand.research_solar_replay --solar data/pv/sa65_blocks_hourly_540_max.csv --dataset ../Datasets/synthetic/offices_pseudo_demand_bcn_2025/offices_hourly_demand_scenarios.csv --building-id SA65 --dest data/research/sa65_2025_replay --case "Sancho de Ávila 65 (SA65) screening office; synthetic demand, hypothetical panels"
+py -m step04_read_host_demand.host_table --solar data/research/sa65_2025_replay/hypothetical_solar_2025_replay.csv --host-kind office --building-id SA65 --dataset ../Datasets/synthetic/offices_pseudo_demand_bcn_2025/offices_hourly_demand_scenarios.csv --dataset-id SA65 --dataset-scenario base --allow-ineligible-demand --out data/host/sa65_base      (and low, high)
+py -m step06_prices_and_battery.replay_prices --host-dir data/host/sa65_base --out data/prices/sa65_2025
+py -m step07_share_energy.candidates --host-dir data/host/sa65_base --lat 41.399551 --lon 2.1909519 --host-refcat 2436212DF3823E --catastro-cache data/neighbours/catastro_cache.json --dataset ../Datasets/synthetic/offices_pseudo_demand_bcn_2025/offices_hourly_demand_scenarios.csv --dataset-scenario base --allow-ineligible-demand --out data/neighbours/sa65_base      (and low, high)
+py -m step06_prices_and_battery.battery_size --host-dir data/host/sa65_base --prices-dir data/prices/sa65_2025 --compare-types --out data/battery/sa65_base      (and low, high)
+py -m step07_share_energy.fixed_shares --host-dir data/host/sa65_base --neighbours-dir data/neighbours/sa65_base --prices-dir data/prices/sa65_2025 --rule host_first --out data/sharing/sa65_base_fixed
+py -m step07_share_energy.fixed_shares --host-dir data/host/sa65_low --neighbours-dir data/neighbours/sa65_base --prices-dir data/prices/sa65_2025 --shares-from data/sharing/sa65_base_fixed/fixed_share_summary.json --out data/sharing/sa65_low_fixed      (and high)
+py -m step07_share_energy.battery_agent --host-dir data/host/sa65_base --neighbours-dir data/neighbours/sa65_base --prices-dir data/prices/sa65_2025 --out data/sharing/sa65_base      (and low, high)
+py -m step08_compare_investment.roi --host-dir data/host/sa65_base --battery-dir data/battery/sa65_base --prices-dir data/prices/sa65_2025 --kwp 18.36 --match-dir data/neighbours/sa65_base --sharing-dir data/sharing/sa65_base_fixed --connection legal --out data/roi/sa65_base_legal      (also --manager-fee-eur-per-member 0 -> _legal_fee0; --sharing-dir data/sharing/sa65_base --connection wired -> _wired; low, high)
+py -m step09_publish_report.export_owner_data --id sa65 ... --yield data/pv/sa65_blocks_yield.json --footprints step01_select_host/cases/sa65_map.geojson --usable data/roof/sa65_usable.geojson --terraces-m2 0.0 --treated-empty --main-option max
+py -m step09_publish_report.update_roi --case sa65 --scenarios low base high --default-scenario base --building sa65 --text data/run_all/sa65/site_text.json
 ```
 
-Only the first scenario is slow (the cache is shared). It won't change P180 (surplus 0), but it would apply to
-any office that does have a surplus.
+Checks:
+
+```powershell
+py -m pytest -q                       # 268 passed
+py ..\UI\tests\candidates_smoke.py    # desktop and mobile passed
+py ..\UI\tests\research_smoke.py      # desktop and mobile passed
+```

@@ -1,0 +1,18 @@
+{
+  "_comment": "Buildings for run_all_properties.py (3 Dec 2026). Name, address, map pin and kind come from UI/data/candidate_offices.json by id. 'plots' = Catastro plot references (14 characters) that make up the site. 'roofs': 'buildings' = each Catastro building on the plots is one roof (default); 'parts' = each Catastro building part with 2 or more floors is one roof (one Catastro building with several towers, e.g. ATRIUM); 1-floor parts are terraces. 'pv' = reuse an existing step 03 result instead of reading the roof again. 'note' explains a choice. To add a building: add it to candidate_offices.json and here, then run the runner with --only <id>.",
+  "properties": [
+    {"id": "p180", "dataset_id": "P180", "plots": ["2936566DF3823F"],
+     "pv": "data/pv/p180_empty_blocks", "roof_json": ["data/roof/p180_empty.json"], "usable": ["data/roof/p180_empty_usable.geojson"],
+     "note": "Roof read on 3 Dec 2026 as empty (180 panels, 97.2 kWp, 131,290 kWh: the result the team approved), reused as is."},
+    {"id": "sa65", "dataset_id": "SA65", "plots": ["2436212DF3823E"]},
+    {"id": "atrium_22", "dataset_id": "ATRIUM_22", "plots": ["3843802DF3834D"], "roofs": "parts",
+     "note": "Catastro has ATRIUM's four towers (5, 7, 9 and 12 floors) as one building; each tower is read as its own roof."},
+    {"id": "smart22", "dataset_id": "SMART22", "plots": ["3448947DF3834G", "3448948DF3834G"],
+     "note": "Pere IV 313-321 and 323: the two Catastro plots with offices. The third volume is not an office in Catastro yet (plot 3448949, use blank, built 2023)."},
+    {"id": "one_parc", "dataset_id": "ONE_PARC", "plots": ["31458B5DF3834E"]},
+    {"id": "mediatic", "dataset_id": "MEDIATIC", "plots": ["2739621DF3823H"],
+     "note": "The map point is 1 m outside the plot; plot 2739621DF3823H (offices, 2009, 10 floors) is MediaTIC."},
+    {"id": "a100", "dataset_id": "A100", "plots": ["2332512DF3823C"]},
+    {"id": "incubadora_165", "dataset_id": "INCUBADORA_165", "plots": ["2636210DF3823F"]}
+  ]
+}
