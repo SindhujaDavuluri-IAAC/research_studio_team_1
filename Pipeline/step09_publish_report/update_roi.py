@@ -33,7 +33,7 @@ import json
 from pathlib import Path
 
 from step09_publish_report.export_site_data import ROI_RUNS, fact, roi_allocation_verified, roi_runs
-from step02_pv_capacity.roof_source import NOTE as ROOF_NOTE
+from step02_pv_capacity.roof_source import NOTE as ROOF_NOTE, NOTE_CHECK
 
 WEB_DATA = Path(__file__).resolve().parents[2] / "UI" / "data"
 SITE_DATA = WEB_DATA / "site_data.json"
@@ -142,7 +142,7 @@ def write_case(case, scenarios, default, text, data_dir="data", web_data=WEB_DAT
     # lidar / pvgis_only: one PVGIS-only scenario makes the case PVGIS-only (the website's asterisk and note)
     out["roof_source"] = "pvgis_only" if any(b["roof_source"] == "pvgis_only" for b in blocks.values()) else "lidar"
     if out["roof_source"] == "pvgis_only":
-        out["roof_source_note"] = ROOF_NOTE
+        out["roof_source_note"] = f"{ROOF_NOTE} {NOTE_CHECK}"
     path = web_data / f"{case}_case.json"
     _write(path, out)
     if building:

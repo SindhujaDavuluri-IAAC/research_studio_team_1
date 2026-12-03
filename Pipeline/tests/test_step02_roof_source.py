@@ -113,7 +113,7 @@ def test_roof_source_carried_from_yield_to_host(tmp_path):
 
 def test_roof_source_reaches_owner_json():
     m = owner_map({"roof_source": "pvgis_only"})
-    assert m["roof_source"] == "pvgis_only" and m["roof_source_note"].startswith("*Uses only PVGIS data")
+    assert m["roof_source"] == "pvgis_only" and m["roof_source_note"] == f"{rs.NOTE} {rs.NOTE_CHECK}"
     lidar = owner_map({})
     assert lidar["roof_source"] == "lidar" and "roof_source_note" not in lidar
 
@@ -121,7 +121,7 @@ def test_roof_source_reaches_owner_json():
 def test_website_shows_the_asterisk_note():
     js = (UI / "owner.js").read_text(encoding="utf-8")
     html = (UI / "index.html").read_text(encoding="utf-8")
-    assert rs.NOTE in js                                   # the same wording as the pipeline
+    assert f"{rs.NOTE} {rs.NOTE_CHECK}" in js             # the same wording as the pipeline
     for section in ("roof-pvgis", "s-pvgis", "i-pvgis"):   # roof, sharing and investment
         assert f'id="{section}"' in html and f"setPvgis('{section}')" in js
     assert "pvgis_only" in js and "star()" in js

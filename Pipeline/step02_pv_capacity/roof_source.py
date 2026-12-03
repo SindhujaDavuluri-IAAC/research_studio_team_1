@@ -44,6 +44,9 @@ N_DIRECTIONS = 36   # the same directions as step03 horizon.py (every 10 degrees
 
 NOTE = ("*Uses only PVGIS data: no LiDAR roof scan yet, so roof obstacles and shade from nearby buildings "
         "are not included. Panel count and kWh may be too high.")
+# How far off it is, measured on the two LiDAR-checked roofs (data/pv/pvgis_only_check/comparison.json, 3 Dec 2026):
+# 540 W neat blocks, roof treated as empty. Rerun the check and update this sentence if the method changes.
+NOTE_CHECK = "On our two LiDAR-checked roofs, PVGIS only gave 90% (CEP9) and 49% (A160) more kWh."
 
 
 def sheet_of(x, y):

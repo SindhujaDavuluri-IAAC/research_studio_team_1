@@ -24,7 +24,7 @@
   const cache = {};
   const state = {option: 'neat', wp: 540, conn: 'legal', showReal: true, scenario: null, roof: 'free'};
   // roof_source 'pvgis_only' (step02 roof_source.py): no LiDAR tile yet, so every number gets an asterisk and the note
-  const PVGIS_NOTE = '*Uses only PVGIS data: no LiDAR roof scan yet, so roof obstacles and shade from nearby buildings are not included. Panel count and kWh may be too high.';
+  const PVGIS_NOTE = '*Uses only PVGIS data: no LiDAR roof scan yet, so roof obstacles and shade from nearby buildings are not included. Panel count and kWh may be too high. On our two LiDAR-checked roofs, PVGIS only gave 90% (CEP9) and 49% (A160) more kWh.';
   const pvgisOnly = () => !!((current && current.owner && current.owner.roof_source === 'pvgis_only') ||
     (siteData && siteData.roof_source === 'pvgis_only'));
   const star = () => pvgisOnly() ? '*' : '';

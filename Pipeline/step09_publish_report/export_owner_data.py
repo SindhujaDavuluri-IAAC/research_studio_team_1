@@ -20,7 +20,7 @@ from pathlib import Path
 
 from pyproj import Transformer
 
-from step02_pv_capacity.roof_source import NOTE, PVGIS_ONLY
+from step02_pv_capacity.roof_source import NOTE, NOTE_CHECK, PVGIS_ONLY
 
 from .export_site_data import layout_variants
 from .update_roof import _rings
@@ -53,7 +53,7 @@ def owner_map(roof, azimuth_deg=None):
            # lidar / pvgis_only (step02 roof_source.py); the website puts an asterisk on every pvgis_only number
            "roof_source": roof.get("roof_source") or "lidar"}
     if out["roof_source"] == PVGIS_ONLY:
-        out["roof_source_note"] = roof.get("roof_source_note") or NOTE
+        out["roof_source_note"] = f"{roof.get('roof_source_note') or NOTE} {NOTE_CHECK}"
     for v in roof.get("variants", []):
         if v.get("actual"):
             out["real"] = {"panels": v["panels"], "kwp": v["kwp"], "yearly_kwh": v["yearly_kwh"],
