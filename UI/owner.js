@@ -20,7 +20,8 @@
     return e;
   };
 
-  let map = null, mapReady = false, buildings = [], current = null, siteData = null;
+  let map = null, sceneView = null, bcnBuildings = null, ownerGraphics = null, sharingGraphics = null, buildingMarkers = null;
+  let mapReady = false, buildings = [], current = null, siteData = null, neighbourGeoJSON = null;
   const cache = {};
   const state = {option: 'neat', wp: 540, conn: 'legal', showReal: true, scenario: null};
   const SCEN = {low: 'Low', base: 'Base', high: 'High'};
@@ -79,6 +80,7 @@
       $(`view-${tab.dataset.view}`).hidden = !active;
       if (active && focus) tab.focus();
     });
+    syncMapView(name);
   }
   tabs.forEach((tab, index) => {
     tab.addEventListener('click', () => showView(tab.dataset.view));
@@ -138,6 +140,7 @@
     $('roof-pending').hidden = !!b.map;
     $('roof-ready').hidden = !b.map;
     siteData = null;
+    neighbourGeoJSON = null;
     if (!b.map) {
       clearMap();
       $('map-legend').hidden = true;
@@ -155,9 +158,11 @@
     try {
       const owner = await loadJSON(`data/${b.map}`);
       const details = b.full ? await loadJSON(`data/${b.full}`) : null;
+      const neighbours = b.id === 'a160' ? await loadJSON('data/a160_neighbours.geojson').catch(() => null) : null;
       if (!current || current.b.id !== b.id) return;
       current.owner = owner;
       siteData = details;
+      neighbourGeoJSON = neighbours;
       state.scenario = details && details.scenarios ? (details.default_scenario || Object.keys(details.scenarios)[0]) : null;
       state.conn = 'legal';
       $('seg-conn').replaceChildren();     // each case lists its own routes
@@ -180,7 +185,7 @@
     $('map-caption').textContent = 'EXPLORE THE CITY';
     $('map-legend').hidden = true;
     clearMap();
-    if (map) map.flyTo({center: centre, zoom: 13.3, pitch: 45, bearing: -10, duration: reducedMotion ? 0 : 1600});
+    if (sceneView) sceneView.goTo({center: centre, zoom: 13.3, tilt: 50, heading: 350}, {duration: reducedMotion ? 0 : 1600}).catch(() => {});
     $('building-search').focus({preventScroll: true});
   });
 
@@ -259,6 +264,23 @@
     const sharePct = s => s > 0 && s < 0.01 ? `${(s * 100).toFixed(1)}%` : pct(s);   // 0.4%, not 0%
     const maxShare = Math.max(...Object.values(A.per_building).map(m => m.share));
     const rows = Object.entries(A.per_building).sort((a, b) => (b[0] === 'host') - (a[0] === 'host') || b[1].share - a[1].share);
+    const hostUsed = A.per_building.host ? A.per_building.host.used_kwh : 0;
+    const guestUsed = rows.filter(([id]) => id !== 'host').reduce((sum, [, m]) => sum + (m.used_kwh || 0), 0);
+    const solarTotal = A.generated_kwh || (hostUsed + guestUsed + (A.to_grid_kwh || 0));
+    const flow = $('sharing-flow');
+    flow.replaceChildren();
+    el('div', {class: 'sharing-flow-title', text: 'WHERE THE SOLAR GOES'}, flow);
+    const track = el('div', {class: 'sharing-flow-track', role: 'presentation'}, flow);
+    for (const [label, value, cls] of [['Used here', hostUsed, 'host'], ['Used nearby', guestUsed, 'guests'], ['Sent to grid', A.to_grid_kwh || 0, 'grid']]) {
+      const segment = el('div', {class: `sharing-flow-segment ${cls}`, title: `${label}: ${fmt(value)} kWh/year`}, track);
+      segment.style.width = `${solarTotal > 0 ? Math.max(0, value / solarTotal * 100) : 0}%`;
+    }
+    const flowLegend = el('div', {class: 'sharing-flow-legend'}, flow);
+    for (const [label, value, cls] of [['Used here', hostUsed, 'host'], ['Used nearby', guestUsed, 'guests'], ['Grid export', A.to_grid_kwh || 0, 'grid']]) {
+      const item = el('span', {}, flowLegend);
+      el('i', {class: cls}, item);
+      el('span', {text: `${label} · ${fmt(value)} kWh`}, item);
+    }
     for (const [id, m] of rows) {
       const info = V.buildings.find(x => x.id === id) || {label: id};
       const row = el('div', {class: 'neighbour-row'}, list);
@@ -278,14 +300,14 @@
 
   // candidate neighbours of a building whose sharing study is not run yet (A160), as in web2's case-study list,
   // each with whether our demand model covers it (step05 baseline_profiles.demand_model_fit)
-  const FIT = {ready: ['Demand model ready', '#2f7a52'], check: ['Demand model: fix first', '#b07d1f'],
-    not_covered: ['Demand model: not covered', '#b0442f']};
+  const FIT = {ready: ['Hourly profile available', '#2f7a52'], check: ['Profile mapping needs review', '#b07d1f'],
+    not_covered: ['Profile unavailable', '#b0442f']};
   function renderCandidates() {
     const o = current.owner, n = (o && o.neighbours) || [];
     $('cand-box').hidden = $('cand-model').hidden = $('cand-small').hidden = !n.length;
     if (!n.length) return;
     $('cand-case').textContent = `THE ${current.b.name.toUpperCase()} CASE STUDY`;
-    $('cand-note').textContent = `${n.length} nearby buildings selected for the research scenario, ${fmt(Math.min(...n.map(x => x.distance_m)))}-${fmt(Math.max(...n.map(x => x.distance_m)))} m away.`;
+    $('cand-note').textContent = n.length + " nearby buildings are included in this research scenario. They are potential users, not confirmed participants.";
     const icons = {Education: '▤', Residential: '⌂', Hospitality: '▥', Office: '▥'};
     const list = $('cand-list');
     list.replaceChildren();
@@ -295,6 +317,7 @@
       const c = el('div', {}, row);
       el('strong', {text: x.name.replace(/\s*\(.*\)$/, '')}, c);
       el('small', {text: `${x.building_use} · ${x.address}`}, c);
+      if (x.scale || x.priority) el('small', {class: 'candidate-meta', text: [x.scale, x.priority].filter(Boolean).join(' · ')}, c);
       const r = el('div', {class: 'n-right'}, row);
       el('strong', {text: `${fmt(x.distance_m)} m`}, r);
       const tag = el('small', {text: FIT[x.fit.status][0]}, r);
@@ -344,7 +367,20 @@
     $('i-foot').textContent = `Net present value · pays back in ${fmt(rec.simple_payback_y, 1)} years · invest ${eur(rec.capex_eur)}`;
     const box = $('options');
     box.replaceChildren();
-    Object.entries(R.options).forEach(([k, o], i) => {
+    const chart = document.querySelector('.investment-chart');
+    chart.querySelectorAll('.investment-chart-row').forEach(row => row.remove());
+    const optionEntries = Object.entries(R.options);
+    const scale = Math.max(1, ...optionEntries.map(([, o]) => Math.abs(o.npv_eur || 0)));
+    const optionLabels = {A: 'Sell to grid', B: 'Share with neighbours', C: 'Add a battery', 'B+C': 'Share + battery', REF: 'CEP9 terms'};
+    optionEntries.forEach(([k, o], i) => {
+      const chartRow = el('div', {class: 'investment-chart-row'}, chart);
+      el('span', {text: optionLabels[k] || k}, chartRow);
+      const track = el('div', {class: 'npv-track'}, chartRow);
+      el('i', {class: 'npv-zero'}, track);
+      const bar = el('i', {class: `npv-bar ${o.npv_eur < 0 ? 'negative' : 'positive'}`}, track);
+      bar.style.width = `${Math.max(1, Math.abs(o.npv_eur || 0) / scale * 48)}%`;
+      bar.style.left = o.npv_eur < 0 ? `${50 - Math.abs(o.npv_eur || 0) / scale * 48}%` : '50%';
+      bar.setAttribute('aria-label', `${optionLabels[k] || k}: ${eur(o.npv_eur)}`);
       const row = el('div', {class: k === R.recommended ? 'recommended' : ''}, box);
       el('span', {text: String(i + 1).padStart(2, '0')}, row);
       const c = el('div', {}, row);
@@ -366,74 +402,146 @@
 
   // ---------- map ----------
   function flyTo(b) {
-    if (!map) return;
+    if (!sceneView) return;
     if (!Number.isFinite(b.lat) || !Number.isFinite(b.lon)) {
-      map.flyTo({center:centre, zoom:13.3, pitch:45, bearing:-10, duration:reducedMotion ? 0 : 1000});
+      sceneView.goTo({center:centre, zoom:13.3, tilt:50, heading:350}, {duration:reducedMotion ? 0 : 1000}).catch(() => {});
       return;
     }
     if (!b.map) {
-      map.flyTo({center:[b.lon, b.lat], zoom:17, pitch:52, bearing:-18, duration:reducedMotion ? 0 : 1800});
+      sceneView.goTo({center:[b.lon, b.lat], zoom:17, tilt:58, heading:342}, {duration:reducedMotion ? 0 : 1500}).catch(() => {});
       return;
     }
     const az = current && current.owner ? current.owner.azimuth_deg : 180;
-    map.flyTo({center: [b.lon, b.lat], zoom: 18.6, pitch: 0, bearing: ((az + 180) % 360 + 360) % 360,
-      duration: reducedMotion ? 0 : 1800});
+    const activeTab = document.querySelector('[data-view][aria-selected="true"]')?.dataset.view;
+    const detailView = activeTab === 'sharing' || activeTab === 'investment';
+    if (detailView && b.id === 'a160' && neighbourGeoJSON && neighbourGeoJSON.features.length) {
+      const coords = [[b.lon, b.lat], ...neighbourGeoJSON.features.map(f => f.geometry.coordinates)];
+      const centerPoint = coords.reduce((out, point) => [out[0] + point[0] / coords.length, out[1] + point[1] / coords.length], [0, 0]);
+      sceneView.goTo({center:centerPoint, zoom:16.5, tilt:54, heading:350}, {duration:reducedMotion ? 0 : 1400}).catch(() => {});
+      return;
+    }
+    sceneView.goTo({center:[b.lon, b.lat], zoom:18.2, tilt:64, heading:((az + 180) % 360 + 360) % 360},
+      {duration:reducedMotion ? 0 : 1600}).catch(() => {});
+  }
+  function syncMapView(name) {
+    if (!sceneView || !current) return;
+    if (name === 'sharing' || name === 'investment') {
+      drawSharingMap();
+      flyTo(current.b);
+    } else {
+      clearSharingMap();
+      flyTo(current.b);
+    }
   }
   function clearMap() {
     if (!mapReady) return;
-    for (const id of ['owner-panels', 'owner-panels-line', 'owner-real', 'owner-outline']) if (map.getLayer(id)) map.removeLayer(id);
-    for (const id of ['owner-panels', 'owner-real', 'owner-outline']) if (map.getSource(id)) map.removeSource(id);
+    ownerGraphics?.removeAll();
+    clearSharingMap();
   }
-  function setSource(id, data) {
-    if (map.getSource(id)) map.getSource(id).setData(data); else map.addSource(id, {type: 'geojson', data});
+  function clearSharingMap() {
+    if (!mapReady) return;
+    sharingGraphics?.removeAll();
+    $('legend-sharing').hidden = true;
   }
-  function drawMap() {
-    if (!mapReady || !current || !current.owner) return;
-    const o = current.owner, v = layout();
-    const empty = {type: 'FeatureCollection', features: []};
-    setSource('owner-outline', o.outline || empty);
-    setSource('owner-panels', v ? v.geojson : empty);
-    setSource('owner-real', o.real && state.showReal ? o.real.outline : empty);
-    if (!map.getLayer('owner-outline')) map.addLayer({id: 'owner-outline', type: 'line', source: 'owner-outline', paint: {'line-color': '#edb84c', 'line-width': 3}});
-    if (!map.getLayer('owner-panels')) {
-      map.addLayer({id: 'owner-panels', type: 'fill', source: 'owner-panels',
-        paint: {'fill-color': ['match', ['get', 'half'], 0, '#f08a24', '#f6c344'], 'fill-opacity': 0.92}});
-      map.addLayer({id: 'owner-panels-line', type: 'line', source: 'owner-panels', paint: {'line-color': '#ffffff', 'line-width': 0.6}});
+  function drawSharingMap() {
+    if (!mapReady || !current || current.b.id !== 'a160' || !neighbourGeoJSON) {
+      $('legend-sharing').hidden = true;
+      return;
     }
-    if (!map.getLayer('owner-real')) map.addLayer({id: 'owner-real', type: 'line', source: 'owner-real',
-      paint: {'line-color': '#2f6fe0', 'line-width': 2.5, 'line-dasharray': [2, 1.2]}});
+    sharingGraphics.removeAll();
+    const host = [current.b.lon, current.b.lat];
+    sharingGraphics.add(new Graphic({geometry: new Point({longitude:host[0], latitude:host[1]}),
+      symbol: {type:'simple-marker', style:'circle', color:'#163f35', size:14, outline:{color:'#fff',width:2}},
+      attributes:{buildingId:'a160',name:`${current.b.name} · host`}, popupTemplate:{title:'{name}',content:'Host building for the synthetic sharing scenario.'}}));
+    for (const feature of neighbourGeoJSON.features) {
+      const [lon,lat] = feature.geometry.coordinates;
+      const name = feature.properties.name;
+      sharingGraphics.add(new Graphic({geometry:new Polyline({paths:[[[host[0],host[1]],[lon,lat]]],spatialReference:{wkid:4326}}),
+        symbol:{type:'simple-line',color:'#d49c36',width:2,style:'dash'}}));
+      sharingGraphics.add(new Graphic({geometry:new Point({longitude:lon,latitude:lat}),
+        symbol:{type:'simple-marker',style:'circle',color:'#d49c36',size:11,outline:{color:'#fff',width:2}},
+        attributes:{buildingId:feature.properties.building_id,name},
+        popupTemplate:{title:'{name}',content:'Proposed research candidate. Position and participation are not verified.'}}));
+      sharingGraphics.add(new Graphic({geometry:new Point({longitude:lon,latitude:lat}),
+        symbol:{type:'text',text:name,color:'#173e34',haloColor:'#fff',haloSize:1.5,font:{size:10,weight:'bold'},yoffset:12}}));
+    }
+    $('legend-sharing').hidden = false;
+  }
+  async function roofHeight(b) {
+    if (!bcnBuildings) return 24;
+    try {
+      const query = bcnBuildings.createQuery();
+      query.geometry = new Point({longitude:b.lon,latitude:b.lat});
+      query.spatialRelationship = 'intersects';
+      query.outFields = ['bldgheight'];
+      query.returnGeometry = false;
+      const result = await Promise.race([bcnBuildings.queryFeatures(query), new Promise((_, reject) => setTimeout(() => reject(new Error('height query timeout')), 3500))]);
+      const heights = result.features.map(x => Number(x.attributes.bldgheight)).filter(Number.isFinite);
+      if (heights.length) return Math.max(...heights);
+    } catch (e) { /* roof overlays use the documented fallback elevation below */ }
+    return 24;
+  }
+  async function drawMap() {
+    if (!mapReady || !current || !current.owner) return;
+    const selected = current, o = selected.owner, v = layout();
+    const height = await roofHeight(selected.b);
+    if (!current || current.b.id !== selected.b.id) return;
+    ownerGraphics.removeAll();
+    ownerGraphics.elevationInfo = {mode:'relative-to-ground',offset:height + 1};
+    const polygonGraphics = (collection, symbolForFeature) => (collection?.features || []).map(feature => {
+      const geometry = feature.geometry;
+      if (!geometry || geometry.type !== 'Polygon') return null;
+      return new Graphic({geometry:new Polygon({rings:geometry.coordinates,spatialReference:{wkid:4326}}),symbol:symbolForFeature(feature)});
+    }).filter(Boolean);
+    ownerGraphics.addMany(polygonGraphics(o.outline, () => ({type:'simple-fill',color:[0,0,0,0],outline:{color:'#edb84c',width:2.5}})));
+    ownerGraphics.addMany(polygonGraphics(v?.geojson, feature => ({type:'simple-fill',
+      color:feature.properties?.half === 0 ? [240,138,36,235] : [246,195,68,235],outline:{color:'#fff',width:0.6}})));
+    if (o.real && state.showReal) ownerGraphics.addMany(polygonGraphics(o.real.outline, () => ({type:'simple-fill',
+      color:[47,111,224,45],outline:{color:'#2f6fe0',width:2,style:'dash'}})));
     $('map-legend').hidden = false;
   }
   $('recenter').addEventListener('click', () => {
-    if (!map) return;
-    if (current) flyTo(current.b); else map.flyTo({center: centre, zoom: 13.3, pitch: 45, bearing: -10, duration: reducedMotion ? 0 : 1000});
+    if (!sceneView) return;
+    if (current) flyTo(current.b); else sceneView.goTo({center:centre,zoom:13.3,tilt:50,heading:350},{duration:reducedMotion ? 0 : 1000}).catch(() => {});
   });
   function initMap() {
-    if (!window.maplibregl) { $('map-fallback').hidden = false; return; }
+    if (!window.require) { $('map-fallback').hidden = false; return; }
     try {
-      map = new maplibregl.Map({container: 'map', style: 'https://tiles.openfreemap.org/styles/bright',
-        center: centre, zoom: 13.3, pitch: 45, bearing: -10, attributionControl: true});
-      map.on('load', () => {
-        $('map-fallback').hidden = true;
-        try {
-          const label = map.getStyle().layers.find(layer => layer.type === 'symbol' && layer.layout?.['text-field']);
-          map.addSource('osm-buildings', {type: 'vector', url: 'https://tiles.openfreemap.org/planet'});
-          map.addLayer({id: 'osm-buildings-3d', source: 'osm-buildings', 'source-layer': 'building', type: 'fill-extrusion', minzoom: 15,
-            filter: ['!=', ['get', 'hide_3d'], true], paint: {'fill-extrusion-color': '#d9e2d9',
-              'fill-extrusion-height': ['coalesce', ['get', 'render_height'], 0],
-              'fill-extrusion-base': ['coalesce', ['get', 'render_min_height'], 0], 'fill-extrusion-opacity': 0.9}}, label?.id);
-        } catch (e) { /* the map stays usable without 3D buildings */ }
-        mapReady = true;
-        if (current) { flyTo(current.b); drawMap(); }
-      });
-      // pins do not wait for the map style: they show as soon as the map exists
-      for (const b of buildings) {
-        if (!Number.isFinite(b.lat) || !Number.isFinite(b.lon)) continue;
-        const pin = el('button', {type: 'button', class: b.map ? 'map-pin' : 'map-pin candidate-pin', 'aria-label': `${b.name}, ${b.map ? 'studied building' : 'screening candidate'}`});
-        pin.addEventListener('click', () => select(b.id));
-        new maplibregl.Marker({element: pin}).setLngLat([b.lon, b.lat]).addTo(map);
-      }
-      window.setTimeout(() => { if (!map.loaded()) $('map-fallback').hidden = false; }, 12000);
+      window.require(['esri/Map','esri/views/SceneView','esri/layers/SceneLayer','esri/layers/GraphicsLayer','esri/Graphic',
+        'esri/geometry/Point','esri/geometry/Polyline','esri/geometry/Polygon'],
+        (EsriMap,SceneView,SceneLayer,GraphicsLayer,Graphic,Point,Polyline,Polygon) => {
+          window.Graphic = Graphic; window.Point = Point; window.Polyline = Polyline; window.Polygon = Polygon;
+          map = new EsriMap({basemap:'topo-vector',ground:'world-elevation'});
+          bcnBuildings = new SceneLayer({url:'https://geo.bcn.cat/agisserver/rest/services/Hosted/BCN_3DtoFeat/SceneServer/layers/0',
+            title:'Barcelona municipal 3D buildings',popupEnabled:false,outFields:['bldgheight']});
+          ownerGraphics = new GraphicsLayer({title:'Roof and PV overlays',elevationInfo:{mode:'relative-to-ground',offset:25}});
+          sharingGraphics = new GraphicsLayer({title:'Proposed sharing scenario',elevationInfo:{mode:'on-the-ground'}});
+          buildingMarkers = new GraphicsLayer({title:'Studied buildings and candidates',elevationInfo:{mode:'on-the-ground'}});
+          map.addMany([bcnBuildings,ownerGraphics,sharingGraphics,buildingMarkers]);
+          sceneView = new SceneView({container:'map',map,center:centre,zoom:13.3,qualityProfile:'medium',
+            camera:{position:{longitude:centre[0],latitude:centre[1],z:1800},tilt:52,heading:350},
+            environment:{starsEnabled:false,atmosphereEnabled:false,background:{type:'color',color:'#e4eee6'}}});
+          sceneView.when(() => {
+            $('map-fallback').hidden = true;
+            mapReady = true;
+            for (const b of buildings) {
+              if (!Number.isFinite(b.lat) || !Number.isFinite(b.lon)) continue;
+              buildingMarkers.add(new Graphic({geometry:new Point({longitude:b.lon,latitude:b.lat}),
+                symbol:{type:'simple-marker',style:'circle',color:b.map?'#d59c37':'#4a8d75',size:b.map?13:10,outline:{color:'#fff',width:2}},
+                attributes:{buildingId:b.id,name:b.name},popupTemplate:{title:'{name}',content:b.map?'Studied rooftop':'Screening candidate; roof analysis not yet available.'}}));
+            }
+            sceneView.on('click', event => sceneView.hitTest(event).then(({results}) => {
+              const hit = results.find(item => item.graphic?.attributes?.buildingId && buildings.some(b => b.id === item.graphic.attributes.buildingId));
+              if (hit) select(hit.graphic.attributes.buildingId);
+            }));
+            if (current) {
+              flyTo(current.b);
+              drawMap();
+              const activeTab = document.querySelector('[data-view][aria-selected="true"]')?.dataset.view;
+              if (activeTab === 'sharing' || activeTab === 'investment') drawSharingMap();
+            }
+          }).catch(() => { $('map-fallback').hidden = false; });
+        });
     } catch (e) { $('map-fallback').hidden = false; }
   }
 
@@ -442,12 +550,12 @@
     const studied = new Set(d.buildings.map(b => b.id));
     buildings = d.buildings.concat(candidates.buildings.filter(b => !studied.has(b.id)));
     renderList();
-    if (window.maplibregl) initMap();
+    if (window.require) initMap();
     else {
-      const s = $('maplibre-script');
+      const s = $('arcgis-script');
       s.addEventListener('load', initMap, {once: true});
       s.addEventListener('error', () => { $('map-fallback').hidden = false; }, {once: true});
-      window.setTimeout(() => { if (!window.maplibregl) $('map-fallback').hidden = false; }, 8000);
+      window.setTimeout(() => { if (!window.require) $('map-fallback').hidden = false; }, 8000);
     }
     // deep links: ?building=cep9&tab=sharing (and &scenario=low for a case with demand scenarios)
     const params = new URLSearchParams(location.search);

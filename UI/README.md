@@ -20,7 +20,7 @@ From the project root, run:
 python -m http.server 8000 --directory UI
 ```
 
-Open `http://localhost:8000`. The owner view uses MapLibre/OpenFreeMap, so the basemap needs an internet connection. Research charts work from local JSON data.
+Open `http://localhost:8000`. The owner view uses the Barcelona municipal 3D building scene service in an ArcGIS SceneView, with the rooftop, PV, sharing, and candidate overlays drawn by this app. The map needs an internet connection; the research charts work from local JSON data. See [`data/map_source.json`](data/map_source.json) for the service and attribution.
 
 ## Browser checks
 
