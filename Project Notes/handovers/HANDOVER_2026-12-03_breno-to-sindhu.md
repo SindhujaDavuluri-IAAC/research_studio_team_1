@@ -74,7 +74,7 @@ Breno wrote this with Claude's help, at the end of 3 Dec. Everything below was t
 - **Suggested split:**
   1. Build and test on P180 and Escola Pere IV (about 1.5 h).
   2. Rerun all buildings (under 1 h).
-- **Prompt:** `vscode-prompt-weekend-sharing-3dec.md` (in the project's plans folder; Breno can send it).
+- **Prompt:** `Project Notes/plans/vscode-prompt-weekend-sharing-3dec.md` (in this repo).
 
 ## 5. Key numbers and sources to know
 
