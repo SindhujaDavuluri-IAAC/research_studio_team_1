@@ -39,6 +39,10 @@ def main():
                     expect(page.locator('#s-guests')).to_be_visible()
                     if beach:
                         expect(page.locator('#s-guests')).to_contain_text('No buildings within 100 m')
+                    elif bid == 'esc_marbella':     # under 5% to the grid with no guest (4 Dec 2026): none added
+                        expect(page.locator('#s-guests')).to_contain_text('none is added on the legal route')
+                    else:                           # fixed shares: why sharing can earn less (4 Dec 2026)
+                        expect(page.locator('#s-fixed-why')).to_be_visible()
                     page.get_by_role('tab', name='Investment').click()
                     expect(page.locator('#invest-full')).to_be_visible()
                     expect(page.locator('#seg-conn button[aria-pressed="true"]')).to_have_text('Legal, no fee')

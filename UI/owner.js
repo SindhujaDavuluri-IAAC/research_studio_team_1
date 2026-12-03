@@ -339,8 +339,12 @@
     $('s-members-note').textContent = fill(T.members_note, vars);
     const G = V.guests;
     $('s-guests').hidden = !G;
+    $('s-fixed-why').hidden = !(G && G.sharing > 0);
     if (G) $('s-guests').textContent = !G.found_100m
       ? `No buildings within 100 m to share with: all ${fmt(G.surplus_kwh)}${S} kWh of spare solar goes to the grid.`
+      : !G.sharing
+      ? `${fmt(G.found_100m)} buildings found within 100 m; none is added on the legal route: without them less than 5%` +
+        ` of the solar goes to the grid (ASSUMPTION), or they could not use the spare solar. ${fmt(G.left_kwh)}${S} kWh goes to the grid.`
       : `${fmt(G.found_100m)} buildings found within 100 m; ${fmt(G.sharing)} share the solar. Of the ${fmt(G.surplus_kwh)}${S} kWh` +
         ` of spare solar, ${pct(G.kept_share)} is now used nearby; ${fmt(G.left_kwh)}${S} kWh is left over and goes to the grid.`;
     const list = $('member-list');
