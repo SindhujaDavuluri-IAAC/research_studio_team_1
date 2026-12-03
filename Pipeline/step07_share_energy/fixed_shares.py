@@ -51,6 +51,12 @@ WHERE THE SHARES COME FROM (exactly one of):
                             the demand is known, so A160's low and high scenarios reuse the
                             shares frozen on the base scenario.
 
+NO MEMBER CAP on the legal route (4 Dec 2026): the law sets none (CEP9 has 34 members). With
+  --grow-until 0.05 and --rule host_first, guests are added in the order of --neighbours-dir's list (step 07
+  --shortlist 0 --rank fit: best fit first) until the solar sent to the grid (every member's unused share) is
+  under 5% of the generation, or the guests run out. The 5% is an ASSUMPTION (SOURCES.md). With --shares-from,
+  only the frozen run's members are read from --neighbours-dir.
+
 Writes fixed_share_summary.json in --out.
 """
 import argparse
@@ -93,6 +99,22 @@ def host_first(gen, demands):
     else:
         out[0] = 1.0
     return out
+
+
+def grow_members(gen, demands, target):
+    """Legal route, no member cap: add guests in the given order (best fit first) until what goes to the grid
+    (host's and guests' unused shares) is under target x generation, or the guests run out. Shares by the
+    host-first rule each time. demands[0] is the host. -> (number of guests kept, shares, grid share)."""
+    gen = np.asarray(gen, dtype=float)
+    demands = np.atleast_2d(np.asarray(demands, dtype=float))
+    total = gen.sum()
+    for k in range(len(demands)):
+        shares = host_first(gen, demands[:k + 1])
+        _, _, excess = flows(gen, demands[:k + 1], shares)
+        left = float(excess.sum()) / total
+        if left < target:
+            break
+    return k, shares, left
 
 
 def flows(gen, demands, shares):
@@ -187,25 +209,44 @@ def main():
     how.add_argument("--rule", choices=["host_first"], help="default rule where no agreement exists (ASSUMPTION)")
     how.add_argument("--shares-from", help="another run's fixed_share_summary.json: reuse its (frozen) shares")
     ap.add_argument("--shares-source", default="", help="where --shares come from (needed for the legal ROI)")
+    ap.add_argument("--grow-until", type=float,
+                    help="with --rule host_first: add guests (best fit first) until the solar sent to the grid is under "
+                         "this share of the generation, e.g. 0.05 (ASSUMPTION); default: every listed guest")
     ap.add_argument("--guest-price", type=float, default=1.0 - GUEST_DISCOUNT,
                     help="share of the grid price guests pay (default 0.9; 0 = free, as CEP9 really does)")
     ap.add_argument("--out", default="data/sharing/fixed")
     args = ap.parse_args()
     host = read_host_table(args.host_dir)
     others = read_demand(Path(args.neighbours_dir) / "demand_hourly.csv")
+    base = json.loads(Path(args.shares_from).read_text(encoding="utf-8")) if args.shares_from else None
+    if base is not None:      # the frozen run's members only (the legal list may hold more candidates)
+        missing = [i for i in base["shares"] if i != "host" and i not in others]
+        if missing:
+            raise SystemExit(f"--shares-from members {missing} are not in {args.neighbours_dir}")
+        others = {i: others[i] for i in base["shares"] if i != "host"}
     ids = ["host"] + list(others)
     demands = np.vstack([host["host_demand_kwh"]] + [others[i] for i in others])
     sy = read_solar_year_prices(Path(args.prices_dir) / "prices_hourly_solar_year.csv")
     check_clock(sy, host["times"], f"{args.prices_dir}/prices_hourly_solar_year.csv")
     _, _, months = local_hours(host["times"])
     source, method, rule, frozen = args.shares_source, None, None, None
+    grown = None
+    if args.grow_until is not None and not args.rule:
+        ap.error("--grow-until works with --rule host_first")
     if args.shares:
         shares = parse_shares(args.shares, ids)
+    elif args.rule and args.grow_until is not None:
+        k, shares, left = grow_members(host["generation_kwh"], demands, args.grow_until)
+        grown = {"target_grid_share": args.grow_until, "candidates": len(ids) - 1, "kept": k,
+                 "grid_share": round(left, 4), "order": "best fit first (step 07 --rank fit)",
+                 "note": f"guests added until under {args.grow_until:.0%} of the solar goes to the grid, "
+                         "or the candidates run out (ASSUMPTION; the law has no member cap)"}
+        ids, demands = ids[:k + 1], demands[:k + 1]
+        method, rule, source = ASSUMED, "host_first", source or HOST_FIRST_NOTE
     elif args.rule:
         shares, method, rule = host_first(host["generation_kwh"], demands), ASSUMED, "host_first"
         source = source or HOST_FIRST_NOTE
     else:
-        base = json.loads(Path(args.shares_from).read_text(encoding="utf-8"))
         if list(base["shares"]) != ids:
             raise SystemExit(f"--shares-from has members {list(base['shares'])}, this run has {ids}")
         shares = np.array([base["shares"][i] for i in ids])
@@ -224,6 +265,9 @@ def main():
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
     res["roof_source"] = roof_source_of_host(args.host_dir)
+    res["members_grown"] = grown or (base or {}).get("members_grown")
+    if grown:
+        print(f"Kept {grown['kept']} of {grown['candidates']} guests; {grown['grid_share']:.1%} of the solar goes to the grid")
     (out / "fixed_share_summary.json").write_text(json.dumps(res, indent=2), encoding="utf-8")
     t = res["price_years"]["typical"]["without_battery"]
     print(f"Fixed shares ({res['allocation_method']}): {t['used_share']:.0%} of the solar used; "

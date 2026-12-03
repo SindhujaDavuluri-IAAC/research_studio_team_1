@@ -1,46 +1,25 @@
 
-$ py -m step07_share_energy.candidates --host-dir data/host/sa65_low --lat 41.399551 --lon 2.1909519 --host-refcat 2436212DF3823E --host-footprint data/neighbours/sa65_host_outline.geojson --catastro-cache data/neighbours/catastro_cache.json --dataset ../Datasets/synthetic/offices_pseudo_demand_bcn_2025/offices_hourly_demand_scenarios.csv --dataset-scenario low --allow-ineligible-demand --out data/neighbours/sa65_low
+$ py -m step07_share_energy.candidates --host-dir data/host/sa65_base --lat 41.399551 --lon 2.1909519 --host-refcat 2436212DF3823E --host-footprint data/neighbours/sa65_host_outline.geojson --catastro-cache data/neighbours/catastro_cache.json --dataset ../Datasets/synthetic/offices_pseudo_demand_bcn_2025/offices_hourly_demand_scenarios.csv --dataset-scenario base --allow-ineligible-demand --shortlist 0 --rank fit --out data/neighbours/sa65_base_legal
 skip 2436216DF3823E: No building with a footprint found on plot 2436216DF3823E
 skip 2436219DF3823E: No building with a footprint found on plot 2436219DF3823E
 skip 2436221DF3823E: No building with a footprint found on plot 2436221DF3823E
 skip 2436210DF3823E: No building with a footprint found on plot 2436210DF3823E
 skip 2436218DF3823E: No building with a footprint found on plot 2436218DF3823E
 skip 2436217DF3823E: No building with a footprint found on plot 2436217DF3823E
-37 candidates, 0 shortlisted -> data/neighbours/sa65_low
+37 candidates, 0 shortlisted -> data/neighbours/sa65_base_legal
 
 
 
-$ py -m step07_share_energy.candidates --host-dir data/host/sa65_base --lat 41.399551 --lon 2.1909519 --host-refcat 2436212DF3823E --host-footprint data/neighbours/sa65_host_outline.geojson --catastro-cache data/neighbours/catastro_cache.json --dataset ../Datasets/synthetic/offices_pseudo_demand_bcn_2025/offices_hourly_demand_scenarios.csv --dataset-scenario base --allow-ineligible-demand --out data/neighbours/sa65_base
-skip 2436216DF3823E: No building with a footprint found on plot 2436216DF3823E
-skip 2436219DF3823E: No building with a footprint found on plot 2436219DF3823E
-skip 2436221DF3823E: No building with a footprint found on plot 2436221DF3823E
-skip 2436210DF3823E: No building with a footprint found on plot 2436210DF3823E
-skip 2436218DF3823E: No building with a footprint found on plot 2436218DF3823E
-skip 2436217DF3823E: No building with a footprint found on plot 2436217DF3823E
-37 candidates, 0 shortlisted -> data/neighbours/sa65_base
-
-
-
-$ py -m step07_share_energy.candidates --host-dir data/host/sa65_high --lat 41.399551 --lon 2.1909519 --host-refcat 2436212DF3823E --host-footprint data/neighbours/sa65_host_outline.geojson --catastro-cache data/neighbours/catastro_cache.json --dataset ../Datasets/synthetic/offices_pseudo_demand_bcn_2025/offices_hourly_demand_scenarios.csv --dataset-scenario high --allow-ineligible-demand --out data/neighbours/sa65_high
-skip 2436216DF3823E: No building with a footprint found on plot 2436216DF3823E
-skip 2436219DF3823E: No building with a footprint found on plot 2436219DF3823E
-skip 2436221DF3823E: No building with a footprint found on plot 2436221DF3823E
-skip 2436210DF3823E: No building with a footprint found on plot 2436210DF3823E
-skip 2436218DF3823E: No building with a footprint found on plot 2436218DF3823E
-skip 2436217DF3823E: No building with a footprint found on plot 2436217DF3823E
-37 candidates, 0 shortlisted -> data/neighbours/sa65_high
-
-
-
-$ py -m step07_share_energy.fixed_shares --host-dir data/host/sa65_base --neighbours-dir data/neighbours/sa65_base --prices-dir data/prices/sa65_2025 --rule host_first --out data/sharing/sa65_base_fixed
+$ py -m step07_share_energy.fixed_shares --host-dir data/host/sa65_base --neighbours-dir data/neighbours/sa65_base_legal --prices-dir data/prices/sa65_2025 --rule host_first --grow-until 0.05 --out data/sharing/sa65_base_fixed
 Shares: host 1.0000
+Kept 0 of 0 guests; 0.0% of the solar goes to the grid
 Fixed shares (assumed_fixed_coefficients): 100% of the solar used; host excess 0 kWh, guests' excess 0 kWh
   owner, typical-year prices: own use EUR 2,755, guest sales EUR 0
 -> data\sharing\sa65_base_fixed
 
 
 
-$ py -m step07_share_energy.fixed_shares --host-dir data/host/sa65_low --neighbours-dir data/neighbours/sa65_base --prices-dir data/prices/sa65_2025 --shares-from data/sharing/sa65_base_fixed/fixed_share_summary.json --out data/sharing/sa65_low_fixed
+$ py -m step07_share_energy.fixed_shares --host-dir data/host/sa65_low --neighbours-dir data/neighbours/sa65_base_legal --prices-dir data/prices/sa65_2025 --shares-from data/sharing/sa65_base_fixed/fixed_share_summary.json --out data/sharing/sa65_low_fixed
 Shares: host 1.0000
 Fixed shares (assumed_fixed_coefficients): 100% of the solar used; host excess 0 kWh, guests' excess 0 kWh
   owner, typical-year prices: own use EUR 2,755, guest sales EUR 0
@@ -48,7 +27,7 @@ Fixed shares (assumed_fixed_coefficients): 100% of the solar used; host excess 0
 
 
 
-$ py -m step07_share_energy.fixed_shares --host-dir data/host/sa65_high --neighbours-dir data/neighbours/sa65_base --prices-dir data/prices/sa65_2025 --shares-from data/sharing/sa65_base_fixed/fixed_share_summary.json --out data/sharing/sa65_high_fixed
+$ py -m step07_share_energy.fixed_shares --host-dir data/host/sa65_high --neighbours-dir data/neighbours/sa65_base_legal --prices-dir data/prices/sa65_2025 --shares-from data/sharing/sa65_base_fixed/fixed_share_summary.json --out data/sharing/sa65_high_fixed
 Shares: host 1.0000
 Fixed shares (assumed_fixed_coefficients): 100% of the solar used; host excess 0 kWh, guests' excess 0 kWh
   owner, typical-year prices: own use EUR 2,755, guest sales EUR 0
@@ -56,40 +35,7 @@ Fixed shares (assumed_fixed_coefficients): 100% of the solar used; host excess 0
 
 
 
-$ py -m step07_share_energy.battery_agent --host-dir data/host/sa65_low --neighbours-dir data/neighbours/sa65_low --prices-dir data/prices/sa65_2025 --out data/sharing/sa65_low
-Re-checking the battery size with 0 guests ...
-Battery: 0 kWh lfp. Typical-year prices:
-  without battery: 100% of solar used, 0 kWh wasted, owner 2,755 EUR/yr, guests save 0 EUR/yr
-  with battery   : 100% of solar used, 0 kWh wasted, owner 2,755 EUR/yr, guests save 0 EUR/yr
-  battery gain per price year: typical +0 EUR, 2023 +0 EUR, 2024 +0 EUR, 2025 +0 EUR
-  with a 10 kWh battery, a perfect price forecast would add at most 0 EUR in 2025 over the typical-year forecast
--> data\sharing\sa65_low
-
-
-
-$ py -m step07_share_energy.battery_agent --host-dir data/host/sa65_base --neighbours-dir data/neighbours/sa65_base --prices-dir data/prices/sa65_2025 --out data/sharing/sa65_base
-Re-checking the battery size with 0 guests ...
-Battery: 0 kWh lfp. Typical-year prices:
-  without battery: 100% of solar used, 0 kWh wasted, owner 2,755 EUR/yr, guests save 0 EUR/yr
-  with battery   : 100% of solar used, 0 kWh wasted, owner 2,755 EUR/yr, guests save 0 EUR/yr
-  battery gain per price year: typical +0 EUR, 2023 +0 EUR, 2024 +0 EUR, 2025 +0 EUR
-  with a 10 kWh battery, a perfect price forecast would add at most 0 EUR in 2025 over the typical-year forecast
--> data\sharing\sa65_base
-
-
-
-$ py -m step07_share_energy.battery_agent --host-dir data/host/sa65_high --neighbours-dir data/neighbours/sa65_high --prices-dir data/prices/sa65_2025 --out data/sharing/sa65_high
-Re-checking the battery size with 0 guests ...
-Battery: 0 kWh lfp. Typical-year prices:
-  without battery: 100% of solar used, 0 kWh wasted, owner 2,755 EUR/yr, guests save 0 EUR/yr
-  with battery   : 100% of solar used, 0 kWh wasted, owner 2,755 EUR/yr, guests save 0 EUR/yr
-  battery gain per price year: typical +0 EUR, 2023 +0 EUR, 2024 +0 EUR, 2025 +0 EUR
-  with a 10 kWh battery, a perfect price forecast would add at most 0 EUR in 2025 over the typical-year forecast
--> data\sharing\sa65_high
-
-
-
-$ py -m step08_compare_investment.roi --host-dir data/host/sa65_low --battery-dir data/battery/sa65_low --prices-dir data/prices/sa65_2025 --kwp 18.36 --match-dir data/neighbours/sa65_base --sharing-dir data/sharing/sa65_low_fixed --connection legal --out data/roi/sa65_low_legal
+$ py -m step08_compare_investment.roi --host-dir data/host/sa65_low --battery-dir data/battery/sa65_low --prices-dir data/prices/sa65_2025 --kwp 18.36 --match-dir data/neighbours/sa65_base_legal --sharing-dir data/sharing/sa65_low_fixed --connection legal --out data/roi/sa65_low_legal
 Connection: legal, 18.36 kWp, prices: typical year, cable 0 m
   option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
   A         19,480     2,755        0        0         0     12,709   188%      7.9       11  
@@ -102,7 +48,7 @@ Connection: legal, 18.36 kWp, prices: typical year, cable 0 m
 
 
 
-$ py -m step08_compare_investment.roi --host-dir data/host/sa65_low --battery-dir data/battery/sa65_low --prices-dir data/prices/sa65_2025 --kwp 18.36 --match-dir data/neighbours/sa65_base --sharing-dir data/sharing/sa65_low_fixed --connection legal --manager-fee-eur-per-member 0 --out data/roi/sa65_low_legal_fee0
+$ py -m step08_compare_investment.roi --host-dir data/host/sa65_low --battery-dir data/battery/sa65_low --prices-dir data/prices/sa65_2025 --kwp 18.36 --match-dir data/neighbours/sa65_base_legal --sharing-dir data/sharing/sa65_low_fixed --connection legal --manager-fee-eur-per-member 0 --out data/roi/sa65_low_legal_fee0
 Connection: legal, 18.36 kWp, prices: typical year, cable 0 m
   option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
   A         19,480     2,755        0        0         0     12,709   188%      7.9       11  
@@ -115,20 +61,7 @@ Connection: legal, 18.36 kWp, prices: typical year, cable 0 m
 
 
 
-$ py -m step08_compare_investment.roi --host-dir data/host/sa65_low --battery-dir data/battery/sa65_low --prices-dir data/prices/sa65_2025 --kwp 18.36 --match-dir data/neighbours/sa65_low --sharing-dir data/sharing/sa65_low --connection wired --out data/roi/sa65_low_wired
-Connection: wired, 18.36 kWp, prices: typical year, cable 0 m
-  option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
-  A         19,480     2,755        0        0         0     12,709   188%      7.9       11  
-  EUR; own use, guests, grid and lost cap are year 1. *ROI over the life, NOT discounted.
-  Recommended: sell the surplus to the grid. Payback 7.9 years, NPV EUR 12,709, ROI 188% over 25 years. A battery is not useful: there is no surplus to store.
-  Moves the answer most: panel_capex_eur_per_kwp (margin swings EUR 0), panel_degradation_per_yr (margin swings EUR 0), grid_compensation_eur_per_kwh (margin swings EUR 0)
-  NOTE: 18.36 kWp is at most 100 kW: exports earn compensation, capped each month at the host's grid energy bill.
-  NOTE: Prices are PVPC for every building; supplies over 15 kW really pay the 3.0TD tariff (step 06).
--> data/roi/sa65_low_wired
-
-
-
-$ py -m step08_compare_investment.roi --host-dir data/host/sa65_base --battery-dir data/battery/sa65_base --prices-dir data/prices/sa65_2025 --kwp 18.36 --match-dir data/neighbours/sa65_base --sharing-dir data/sharing/sa65_base_fixed --connection legal --out data/roi/sa65_base_legal
+$ py -m step08_compare_investment.roi --host-dir data/host/sa65_base --battery-dir data/battery/sa65_base --prices-dir data/prices/sa65_2025 --kwp 18.36 --match-dir data/neighbours/sa65_base_legal --sharing-dir data/sharing/sa65_base_fixed --connection legal --out data/roi/sa65_base_legal
 Connection: legal, 18.36 kWp, prices: typical year, cable 0 m
   option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
   A         19,480     2,755        0        0         0     12,709   188%      7.9       11  
@@ -141,7 +74,7 @@ Connection: legal, 18.36 kWp, prices: typical year, cable 0 m
 
 
 
-$ py -m step08_compare_investment.roi --host-dir data/host/sa65_base --battery-dir data/battery/sa65_base --prices-dir data/prices/sa65_2025 --kwp 18.36 --match-dir data/neighbours/sa65_base --sharing-dir data/sharing/sa65_base_fixed --connection legal --manager-fee-eur-per-member 0 --out data/roi/sa65_base_legal_fee0
+$ py -m step08_compare_investment.roi --host-dir data/host/sa65_base --battery-dir data/battery/sa65_base --prices-dir data/prices/sa65_2025 --kwp 18.36 --match-dir data/neighbours/sa65_base_legal --sharing-dir data/sharing/sa65_base_fixed --connection legal --manager-fee-eur-per-member 0 --out data/roi/sa65_base_legal_fee0
 Connection: legal, 18.36 kWp, prices: typical year, cable 0 m
   option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
   A         19,480     2,755        0        0         0     12,709   188%      7.9       11  
@@ -154,20 +87,7 @@ Connection: legal, 18.36 kWp, prices: typical year, cable 0 m
 
 
 
-$ py -m step08_compare_investment.roi --host-dir data/host/sa65_base --battery-dir data/battery/sa65_base --prices-dir data/prices/sa65_2025 --kwp 18.36 --match-dir data/neighbours/sa65_base --sharing-dir data/sharing/sa65_base --connection wired --out data/roi/sa65_base_wired
-Connection: wired, 18.36 kWp, prices: typical year, cable 0 m
-  option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
-  A         19,480     2,755        0        0         0     12,709   188%      7.9       11  
-  EUR; own use, guests, grid and lost cap are year 1. *ROI over the life, NOT discounted.
-  Recommended: sell the surplus to the grid. Payback 7.9 years, NPV EUR 12,709, ROI 188% over 25 years. A battery is not useful: there is no surplus to store.
-  Moves the answer most: panel_capex_eur_per_kwp (margin swings EUR 0), panel_degradation_per_yr (margin swings EUR 0), grid_compensation_eur_per_kwh (margin swings EUR 0)
-  NOTE: 18.36 kWp is at most 100 kW: exports earn compensation, capped each month at the host's grid energy bill.
-  NOTE: Prices are PVPC for every building; supplies over 15 kW really pay the 3.0TD tariff (step 06).
--> data/roi/sa65_base_wired
-
-
-
-$ py -m step08_compare_investment.roi --host-dir data/host/sa65_high --battery-dir data/battery/sa65_high --prices-dir data/prices/sa65_2025 --kwp 18.36 --match-dir data/neighbours/sa65_base --sharing-dir data/sharing/sa65_high_fixed --connection legal --out data/roi/sa65_high_legal
+$ py -m step08_compare_investment.roi --host-dir data/host/sa65_high --battery-dir data/battery/sa65_high --prices-dir data/prices/sa65_2025 --kwp 18.36 --match-dir data/neighbours/sa65_base_legal --sharing-dir data/sharing/sa65_high_fixed --connection legal --out data/roi/sa65_high_legal
 Connection: legal, 18.36 kWp, prices: typical year, cable 0 m
   option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
   A         19,480     2,755        0        0         0     12,709   188%      7.9       11  
@@ -180,7 +100,7 @@ Connection: legal, 18.36 kWp, prices: typical year, cable 0 m
 
 
 
-$ py -m step08_compare_investment.roi --host-dir data/host/sa65_high --battery-dir data/battery/sa65_high --prices-dir data/prices/sa65_2025 --kwp 18.36 --match-dir data/neighbours/sa65_base --sharing-dir data/sharing/sa65_high_fixed --connection legal --manager-fee-eur-per-member 0 --out data/roi/sa65_high_legal_fee0
+$ py -m step08_compare_investment.roi --host-dir data/host/sa65_high --battery-dir data/battery/sa65_high --prices-dir data/prices/sa65_2025 --kwp 18.36 --match-dir data/neighbours/sa65_base_legal --sharing-dir data/sharing/sa65_high_fixed --connection legal --manager-fee-eur-per-member 0 --out data/roi/sa65_high_legal_fee0
 Connection: legal, 18.36 kWp, prices: typical year, cable 0 m
   option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
   A         19,480     2,755        0        0         0     12,709   188%      7.9       11  
@@ -193,21 +113,8 @@ Connection: legal, 18.36 kWp, prices: typical year, cable 0 m
 
 
 
-$ py -m step08_compare_investment.roi --host-dir data/host/sa65_high --battery-dir data/battery/sa65_high --prices-dir data/prices/sa65_2025 --kwp 18.36 --match-dir data/neighbours/sa65_high --sharing-dir data/sharing/sa65_high --connection wired --out data/roi/sa65_high_wired
-Connection: wired, 18.36 kWp, prices: typical year, cable 0 m
-  option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
-  A         19,480     2,755        0        0         0     12,709   188%      7.9       11  
-  EUR; own use, guests, grid and lost cap are year 1. *ROI over the life, NOT discounted.
-  Recommended: sell the surplus to the grid. Payback 7.9 years, NPV EUR 12,709, ROI 188% over 25 years. A battery is not useful: there is no surplus to store.
-  Moves the answer most: panel_capex_eur_per_kwp (margin swings EUR 0), panel_degradation_per_yr (margin swings EUR 0), grid_compensation_eur_per_kwh (margin swings EUR 0)
-  NOTE: 18.36 kWp is at most 100 kW: exports earn compensation, capped each month at the host's grid energy bill.
-  NOTE: Prices are PVPC for every building; supplies over 15 kW really pay the 3.0TD tariff (step 06).
--> data/roi/sa65_high_wired
-
-
-
 $ py -m step09_publish_report.export_owner_data --id sa65 --name "Sancho de Ávila 65 (SA65)" --address "Carrer de Sancho de Ávila 65, Barcelona" --kind "Office · screening candidate" --lat 41.399551 --lon 2.1909519 --yield data/pv/sa65_blocks_yield.json --footprints step01_select_host\cases\sa65_map.geojson --usable data/roof/sa65_usable.geojson --terraces-m2 0.0 --treated-empty --note "Screening estimate: synthetic demand, hypothetical panels, not measured. Neighbours searched within 100 m only (both routes)." --main-option max
-C:\Users\breno\rooftops_repowered_v2\UI\data\buildings.json: ['cep9', 'a160', 'atrium_22', 'smart22', 'one_parc', 'incubadora_165', 'mediatic', 'cem_bogatell', 'cem_marbella', 'esc_bogatell', 'esc_pereiv', 'esc_marbella', 'p180', 'sa65']; layouts ['420_max', '420_neat', '540_max', '540_neat']; real plant no
+C:\Users\breno\rooftops_repowered_v2\UI\data\buildings.json: ['cep9', 'a160', 'incubadora_165', 'atrium_22', 'smart22', 'one_parc', 'mediatic', 'cem_marbella', 'cem_bogatell', 'esc_bogatell', 'esc_pereiv', 'esc_marbella', 'p180', 'sa65']; layouts ['420_max', '420_neat', '540_max', '540_neat']; real plant no
 
 
 

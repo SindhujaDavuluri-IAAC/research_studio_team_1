@@ -1,40 +1,23 @@
 
-$ py -m step07_share_energy.candidates --host-dir data/host/one_parc_low --lat 41.407562 --lon 2.1993166 --host-refcat 31458B5DF3834E --host-footprint data/neighbours/one_parc_host_outline.geojson --catastro-cache data/neighbours/catastro_cache.json --dataset ../Datasets/synthetic/offices_pseudo_demand_bcn_2025/offices_hourly_demand_scenarios.csv --dataset-scenario low --allow-ineligible-demand --out data/neighbours/one_parc_low
+$ py -m step07_share_energy.candidates --host-dir data/host/one_parc_base --lat 41.407562 --lon 2.1993166 --host-refcat 31458B5DF3834E --host-footprint data/neighbours/one_parc_host_outline.geojson --catastro-cache data/neighbours/catastro_cache.json --dataset ../Datasets/synthetic/offices_pseudo_demand_bcn_2025/offices_hourly_demand_scenarios.csv --dataset-scenario base --allow-ineligible-demand --shortlist 0 --rank fit --out data/neighbours/one_parc_base_legal
 skip 31458D8DF3834E: No building with a footprint found on plot 31458D8DF3834E
 skip 31458E1DF3834E: No building with a footprint found on plot 31458E1DF3834E
 skip 31458F4DF3834E: No building with a footprint found on plot 31458F4DF3834E
 skip 31458G1DF3834E: No building with a footprint found on plot 31458G1DF3834E
-14 candidates, 0 shortlisted -> data/neighbours/one_parc_low
+14 candidates, 0 shortlisted -> data/neighbours/one_parc_base_legal
 
 
 
-$ py -m step07_share_energy.candidates --host-dir data/host/one_parc_base --lat 41.407562 --lon 2.1993166 --host-refcat 31458B5DF3834E --host-footprint data/neighbours/one_parc_host_outline.geojson --catastro-cache data/neighbours/catastro_cache.json --dataset ../Datasets/synthetic/offices_pseudo_demand_bcn_2025/offices_hourly_demand_scenarios.csv --dataset-scenario base --allow-ineligible-demand --out data/neighbours/one_parc_base
-skip 31458D8DF3834E: No building with a footprint found on plot 31458D8DF3834E
-skip 31458E1DF3834E: No building with a footprint found on plot 31458E1DF3834E
-skip 31458F4DF3834E: No building with a footprint found on plot 31458F4DF3834E
-skip 31458G1DF3834E: No building with a footprint found on plot 31458G1DF3834E
-14 candidates, 0 shortlisted -> data/neighbours/one_parc_base
-
-
-
-$ py -m step07_share_energy.candidates --host-dir data/host/one_parc_high --lat 41.407562 --lon 2.1993166 --host-refcat 31458B5DF3834E --host-footprint data/neighbours/one_parc_host_outline.geojson --catastro-cache data/neighbours/catastro_cache.json --dataset ../Datasets/synthetic/offices_pseudo_demand_bcn_2025/offices_hourly_demand_scenarios.csv --dataset-scenario high --allow-ineligible-demand --out data/neighbours/one_parc_high
-skip 31458D8DF3834E: No building with a footprint found on plot 31458D8DF3834E
-skip 31458E1DF3834E: No building with a footprint found on plot 31458E1DF3834E
-skip 31458F4DF3834E: No building with a footprint found on plot 31458F4DF3834E
-skip 31458G1DF3834E: No building with a footprint found on plot 31458G1DF3834E
-14 candidates, 0 shortlisted -> data/neighbours/one_parc_high
-
-
-
-$ py -m step07_share_energy.fixed_shares --host-dir data/host/one_parc_base --neighbours-dir data/neighbours/one_parc_base --prices-dir data/prices/one_parc_2025 --rule host_first --out data/sharing/one_parc_base_fixed
+$ py -m step07_share_energy.fixed_shares --host-dir data/host/one_parc_base --neighbours-dir data/neighbours/one_parc_base_legal --prices-dir data/prices/one_parc_2025 --rule host_first --grow-until 0.05 --out data/sharing/one_parc_base_fixed
 Shares: host 1.0000
+Kept 0 of 0 guests; 0.0% of the solar goes to the grid
 Fixed shares (assumed_fixed_coefficients): 100% of the solar used; host excess 0 kWh, guests' excess 0 kWh
   owner, typical-year prices: own use EUR 4,787, guest sales EUR 0
 -> data\sharing\one_parc_base_fixed
 
 
 
-$ py -m step07_share_energy.fixed_shares --host-dir data/host/one_parc_low --neighbours-dir data/neighbours/one_parc_base --prices-dir data/prices/one_parc_2025 --shares-from data/sharing/one_parc_base_fixed/fixed_share_summary.json --out data/sharing/one_parc_low_fixed
+$ py -m step07_share_energy.fixed_shares --host-dir data/host/one_parc_low --neighbours-dir data/neighbours/one_parc_base_legal --prices-dir data/prices/one_parc_2025 --shares-from data/sharing/one_parc_base_fixed/fixed_share_summary.json --out data/sharing/one_parc_low_fixed
 Shares: host 1.0000
 Fixed shares (assumed_fixed_coefficients): 100% of the solar used; host excess 0 kWh, guests' excess 0 kWh
   owner, typical-year prices: own use EUR 4,787, guest sales EUR 0
@@ -42,7 +25,7 @@ Fixed shares (assumed_fixed_coefficients): 100% of the solar used; host excess 0
 
 
 
-$ py -m step07_share_energy.fixed_shares --host-dir data/host/one_parc_high --neighbours-dir data/neighbours/one_parc_base --prices-dir data/prices/one_parc_2025 --shares-from data/sharing/one_parc_base_fixed/fixed_share_summary.json --out data/sharing/one_parc_high_fixed
+$ py -m step07_share_energy.fixed_shares --host-dir data/host/one_parc_high --neighbours-dir data/neighbours/one_parc_base_legal --prices-dir data/prices/one_parc_2025 --shares-from data/sharing/one_parc_base_fixed/fixed_share_summary.json --out data/sharing/one_parc_high_fixed
 Shares: host 1.0000
 Fixed shares (assumed_fixed_coefficients): 100% of the solar used; host excess 0 kWh, guests' excess 0 kWh
   owner, typical-year prices: own use EUR 4,787, guest sales EUR 0
@@ -50,40 +33,7 @@ Fixed shares (assumed_fixed_coefficients): 100% of the solar used; host excess 0
 
 
 
-$ py -m step07_share_energy.battery_agent --host-dir data/host/one_parc_low --neighbours-dir data/neighbours/one_parc_low --prices-dir data/prices/one_parc_2025 --out data/sharing/one_parc_low
-Re-checking the battery size with 0 guests ...
-Battery: 0 kWh lfp. Typical-year prices:
-  without battery: 100% of solar used, 0 kWh wasted, owner 4,787 EUR/yr, guests save 0 EUR/yr
-  with battery   : 100% of solar used, 0 kWh wasted, owner 4,787 EUR/yr, guests save 0 EUR/yr
-  battery gain per price year: typical +0 EUR, 2023 +0 EUR, 2024 +0 EUR, 2025 +0 EUR
-  with a 10 kWh battery, a perfect price forecast would add at most 0 EUR in 2025 over the typical-year forecast
--> data\sharing\one_parc_low
-
-
-
-$ py -m step07_share_energy.battery_agent --host-dir data/host/one_parc_base --neighbours-dir data/neighbours/one_parc_base --prices-dir data/prices/one_parc_2025 --out data/sharing/one_parc_base
-Re-checking the battery size with 0 guests ...
-Battery: 0 kWh lfp. Typical-year prices:
-  without battery: 100% of solar used, 0 kWh wasted, owner 4,787 EUR/yr, guests save 0 EUR/yr
-  with battery   : 100% of solar used, 0 kWh wasted, owner 4,787 EUR/yr, guests save 0 EUR/yr
-  battery gain per price year: typical +0 EUR, 2023 +0 EUR, 2024 +0 EUR, 2025 +0 EUR
-  with a 10 kWh battery, a perfect price forecast would add at most 0 EUR in 2025 over the typical-year forecast
--> data\sharing\one_parc_base
-
-
-
-$ py -m step07_share_energy.battery_agent --host-dir data/host/one_parc_high --neighbours-dir data/neighbours/one_parc_high --prices-dir data/prices/one_parc_2025 --out data/sharing/one_parc_high
-Re-checking the battery size with 0 guests ...
-Battery: 0 kWh lfp. Typical-year prices:
-  without battery: 100% of solar used, 0 kWh wasted, owner 4,787 EUR/yr, guests save 0 EUR/yr
-  with battery   : 100% of solar used, 0 kWh wasted, owner 4,787 EUR/yr, guests save 0 EUR/yr
-  battery gain per price year: typical +0 EUR, 2023 +0 EUR, 2024 +0 EUR, 2025 +0 EUR
-  with a 10 kWh battery, a perfect price forecast would add at most 0 EUR in 2025 over the typical-year forecast
--> data\sharing\one_parc_high
-
-
-
-$ py -m step08_compare_investment.roi --host-dir data/host/one_parc_low --battery-dir data/battery/one_parc_low --prices-dir data/prices/one_parc_2025 --kwp 34.56 --match-dir data/neighbours/one_parc_base --sharing-dir data/sharing/one_parc_low_fixed --connection legal --out data/roi/one_parc_low_legal
+$ py -m step08_compare_investment.roi --host-dir data/host/one_parc_low --battery-dir data/battery/one_parc_low --prices-dir data/prices/one_parc_2025 --kwp 34.56 --match-dir data/neighbours/one_parc_base_legal --sharing-dir data/sharing/one_parc_low_fixed --connection legal --out data/roi/one_parc_low_legal
 Connection: legal, 34.56 kWp, prices: typical year, cable 0 m
   option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
   A         36,668     4,787        0        0         0     18,554   163%      8.6       12  
@@ -96,7 +46,7 @@ Connection: legal, 34.56 kWp, prices: typical year, cable 0 m
 
 
 
-$ py -m step08_compare_investment.roi --host-dir data/host/one_parc_low --battery-dir data/battery/one_parc_low --prices-dir data/prices/one_parc_2025 --kwp 34.56 --match-dir data/neighbours/one_parc_base --sharing-dir data/sharing/one_parc_low_fixed --connection legal --manager-fee-eur-per-member 0 --out data/roi/one_parc_low_legal_fee0
+$ py -m step08_compare_investment.roi --host-dir data/host/one_parc_low --battery-dir data/battery/one_parc_low --prices-dir data/prices/one_parc_2025 --kwp 34.56 --match-dir data/neighbours/one_parc_base_legal --sharing-dir data/sharing/one_parc_low_fixed --connection legal --manager-fee-eur-per-member 0 --out data/roi/one_parc_low_legal_fee0
 Connection: legal, 34.56 kWp, prices: typical year, cable 0 m
   option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
   A         36,668     4,787        0        0         0     18,554   163%      8.6       12  
@@ -109,20 +59,7 @@ Connection: legal, 34.56 kWp, prices: typical year, cable 0 m
 
 
 
-$ py -m step08_compare_investment.roi --host-dir data/host/one_parc_low --battery-dir data/battery/one_parc_low --prices-dir data/prices/one_parc_2025 --kwp 34.56 --match-dir data/neighbours/one_parc_low --sharing-dir data/sharing/one_parc_low --connection wired --out data/roi/one_parc_low_wired
-Connection: wired, 34.56 kWp, prices: typical year, cable 0 m
-  option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
-  A         36,668     4,787        0        0         0     18,554   163%      8.6       12  
-  EUR; own use, guests, grid and lost cap are year 1. *ROI over the life, NOT discounted.
-  Recommended: sell the surplus to the grid. Payback 8.6 years, NPV EUR 18,554, ROI 163% over 25 years. A battery is not useful: there is no surplus to store.
-  Moves the answer most: panel_capex_eur_per_kwp (margin swings EUR 0), panel_degradation_per_yr (margin swings EUR 0), grid_compensation_eur_per_kwh (margin swings EUR 0)
-  NOTE: 34.56 kWp is at most 100 kW: exports earn compensation, capped each month at the host's grid energy bill.
-  NOTE: Prices are PVPC for every building; supplies over 15 kW really pay the 3.0TD tariff (step 06).
--> data/roi/one_parc_low_wired
-
-
-
-$ py -m step08_compare_investment.roi --host-dir data/host/one_parc_base --battery-dir data/battery/one_parc_base --prices-dir data/prices/one_parc_2025 --kwp 34.56 --match-dir data/neighbours/one_parc_base --sharing-dir data/sharing/one_parc_base_fixed --connection legal --out data/roi/one_parc_base_legal
+$ py -m step08_compare_investment.roi --host-dir data/host/one_parc_base --battery-dir data/battery/one_parc_base --prices-dir data/prices/one_parc_2025 --kwp 34.56 --match-dir data/neighbours/one_parc_base_legal --sharing-dir data/sharing/one_parc_base_fixed --connection legal --out data/roi/one_parc_base_legal
 Connection: legal, 34.56 kWp, prices: typical year, cable 0 m
   option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
   A         36,668     4,787        0        0         0     18,554   163%      8.6       12  
@@ -135,7 +72,7 @@ Connection: legal, 34.56 kWp, prices: typical year, cable 0 m
 
 
 
-$ py -m step08_compare_investment.roi --host-dir data/host/one_parc_base --battery-dir data/battery/one_parc_base --prices-dir data/prices/one_parc_2025 --kwp 34.56 --match-dir data/neighbours/one_parc_base --sharing-dir data/sharing/one_parc_base_fixed --connection legal --manager-fee-eur-per-member 0 --out data/roi/one_parc_base_legal_fee0
+$ py -m step08_compare_investment.roi --host-dir data/host/one_parc_base --battery-dir data/battery/one_parc_base --prices-dir data/prices/one_parc_2025 --kwp 34.56 --match-dir data/neighbours/one_parc_base_legal --sharing-dir data/sharing/one_parc_base_fixed --connection legal --manager-fee-eur-per-member 0 --out data/roi/one_parc_base_legal_fee0
 Connection: legal, 34.56 kWp, prices: typical year, cable 0 m
   option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
   A         36,668     4,787        0        0         0     18,554   163%      8.6       12  
@@ -148,20 +85,7 @@ Connection: legal, 34.56 kWp, prices: typical year, cable 0 m
 
 
 
-$ py -m step08_compare_investment.roi --host-dir data/host/one_parc_base --battery-dir data/battery/one_parc_base --prices-dir data/prices/one_parc_2025 --kwp 34.56 --match-dir data/neighbours/one_parc_base --sharing-dir data/sharing/one_parc_base --connection wired --out data/roi/one_parc_base_wired
-Connection: wired, 34.56 kWp, prices: typical year, cable 0 m
-  option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
-  A         36,668     4,787        0        0         0     18,554   163%      8.6       12  
-  EUR; own use, guests, grid and lost cap are year 1. *ROI over the life, NOT discounted.
-  Recommended: sell the surplus to the grid. Payback 8.6 years, NPV EUR 18,554, ROI 163% over 25 years. A battery is not useful: there is no surplus to store.
-  Moves the answer most: panel_capex_eur_per_kwp (margin swings EUR 0), panel_degradation_per_yr (margin swings EUR 0), grid_compensation_eur_per_kwh (margin swings EUR 0)
-  NOTE: 34.56 kWp is at most 100 kW: exports earn compensation, capped each month at the host's grid energy bill.
-  NOTE: Prices are PVPC for every building; supplies over 15 kW really pay the 3.0TD tariff (step 06).
--> data/roi/one_parc_base_wired
-
-
-
-$ py -m step08_compare_investment.roi --host-dir data/host/one_parc_high --battery-dir data/battery/one_parc_high --prices-dir data/prices/one_parc_2025 --kwp 34.56 --match-dir data/neighbours/one_parc_base --sharing-dir data/sharing/one_parc_high_fixed --connection legal --out data/roi/one_parc_high_legal
+$ py -m step08_compare_investment.roi --host-dir data/host/one_parc_high --battery-dir data/battery/one_parc_high --prices-dir data/prices/one_parc_2025 --kwp 34.56 --match-dir data/neighbours/one_parc_base_legal --sharing-dir data/sharing/one_parc_high_fixed --connection legal --out data/roi/one_parc_high_legal
 Connection: legal, 34.56 kWp, prices: typical year, cable 0 m
   option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
   A         36,668     4,787        0        0         0     18,554   163%      8.6       12  
@@ -174,7 +98,7 @@ Connection: legal, 34.56 kWp, prices: typical year, cable 0 m
 
 
 
-$ py -m step08_compare_investment.roi --host-dir data/host/one_parc_high --battery-dir data/battery/one_parc_high --prices-dir data/prices/one_parc_2025 --kwp 34.56 --match-dir data/neighbours/one_parc_base --sharing-dir data/sharing/one_parc_high_fixed --connection legal --manager-fee-eur-per-member 0 --out data/roi/one_parc_high_legal_fee0
+$ py -m step08_compare_investment.roi --host-dir data/host/one_parc_high --battery-dir data/battery/one_parc_high --prices-dir data/prices/one_parc_2025 --kwp 34.56 --match-dir data/neighbours/one_parc_base_legal --sharing-dir data/sharing/one_parc_high_fixed --connection legal --manager-fee-eur-per-member 0 --out data/roi/one_parc_high_legal_fee0
 Connection: legal, 34.56 kWp, prices: typical year, cable 0 m
   option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
   A         36,668     4,787        0        0         0     18,554   163%      8.6       12  
@@ -187,21 +111,8 @@ Connection: legal, 34.56 kWp, prices: typical year, cable 0 m
 
 
 
-$ py -m step08_compare_investment.roi --host-dir data/host/one_parc_high --battery-dir data/battery/one_parc_high --prices-dir data/prices/one_parc_2025 --kwp 34.56 --match-dir data/neighbours/one_parc_high --sharing-dir data/sharing/one_parc_high --connection wired --out data/roi/one_parc_high_wired
-Connection: wired, 34.56 kWp, prices: typical year, cable 0 m
-  option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
-  A         36,668     4,787        0        0         0     18,554   163%      8.6       12  
-  EUR; own use, guests, grid and lost cap are year 1. *ROI over the life, NOT discounted.
-  Recommended: sell the surplus to the grid. Payback 8.6 years, NPV EUR 18,554, ROI 163% over 25 years. A battery is not useful: there is no surplus to store.
-  Moves the answer most: panel_capex_eur_per_kwp (margin swings EUR 0), panel_degradation_per_yr (margin swings EUR 0), grid_compensation_eur_per_kwh (margin swings EUR 0)
-  NOTE: 34.56 kWp is at most 100 kW: exports earn compensation, capped each month at the host's grid energy bill.
-  NOTE: Prices are PVPC for every building; supplies over 15 kW really pay the 3.0TD tariff (step 06).
--> data/roi/one_parc_high_wired
-
-
-
 $ py -m step09_publish_report.export_owner_data --id one_parc --name "One Parc Central" --address "Carrer del Marroc 33, Barcelona" --kind "Office · screening candidate" --lat 41.407562 --lon 2.1993166 --yield data/pv/one_parc_blocks_yield.json --footprints step01_select_host\cases\one_parc_map.geojson --usable data/roof/one_parc_usable.geojson --terraces-m2 109.8 --treated-empty --note "Screening estimate: synthetic demand, hypothetical panels, not measured. Neighbours searched within 100 m only (both routes)." --main-option neat
-C:\Users\breno\rooftops_repowered_v2\UI\data\buildings.json: ['cep9', 'a160', 'incubadora_165', 'mediatic', 'cem_bogatell', 'cem_marbella', 'esc_bogatell', 'esc_pereiv', 'esc_marbella', 'p180', 'sa65', 'atrium_22', 'smart22', 'one_parc']; layouts ['420_max', '420_neat', '540_max', '540_neat']; real plant no
+C:\Users\breno\rooftops_repowered_v2\UI\data\buildings.json: ['cep9', 'a160', 'incubadora_165', 'mediatic', 'cem_marbella', 'cem_bogatell', 'esc_bogatell', 'esc_pereiv', 'esc_marbella', 'p180', 'sa65', 'atrium_22', 'smart22', 'one_parc']; layouts ['420_max', '420_neat', '540_max', '540_neat']; real plant no
 
 
 

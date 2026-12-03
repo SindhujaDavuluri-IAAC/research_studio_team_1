@@ -1,5 +1,5 @@
 
-$ py -m step07_share_energy.candidates --host-dir data/host/cem_marbella_low --lat 41.4000913 --lon 2.2108967 --host-refcat 4134401DF3843C --host-footprint data/neighbours/cem_marbella_host_outline.geojson --catastro-cache data/neighbours/catastro_cache.json --dataset ../Datasets/synthetic/hosts_pseudo_demand_bcn_2025/hosts_hourly_demand_scenarios.csv --dataset-scenario low --allow-ineligible-demand --out data/neighbours/cem_marbella_low
+$ py -m step07_share_energy.candidates --host-dir data/host/cem_marbella_base --lat 41.4000913 --lon 2.2108967 --host-refcat 4134401DF3843C --host-footprint data/neighbours/cem_marbella_host_outline.geojson --catastro-cache data/neighbours/catastro_cache.json --dataset ../Datasets/synthetic/hosts_pseudo_demand_bcn_2025/hosts_hourly_demand_scenarios.csv --dataset-scenario base --allow-ineligible-demand --shortlist 0 --rank fit --out data/neighbours/cem_marbella_base_legal
 skip 3834102DF3833D: No building with a footprint found on plot 3834102DF3833D
 skip 4134402DF3843C: No building with a footprint found on plot 4134402DF3843C
 skip 4035401DF3843E: No building with a footprint found on plot 4035401DF3843E
@@ -8,45 +8,20 @@ skip 4440402DF3844B: No building with a footprint found on plot 4440402DF3844B
 skip 4133301DF3843C: No building with a footprint found on plot 4133301DF3843C
 skip 4439301DF3843G: No building with a footprint found on plot 4439301DF3843G
 skip 4337801DF3843E: No building with a footprint found on plot 4337801DF3843E
-0 candidates, 0 shortlisted -> data/neighbours/cem_marbella_low
+0 candidates, 0 shortlisted -> data/neighbours/cem_marbella_base_legal
 
 
 
-$ py -m step07_share_energy.candidates --host-dir data/host/cem_marbella_base --lat 41.4000913 --lon 2.2108967 --host-refcat 4134401DF3843C --host-footprint data/neighbours/cem_marbella_host_outline.geojson --catastro-cache data/neighbours/catastro_cache.json --dataset ../Datasets/synthetic/hosts_pseudo_demand_bcn_2025/hosts_hourly_demand_scenarios.csv --dataset-scenario base --allow-ineligible-demand --out data/neighbours/cem_marbella_base
-skip 3834102DF3833D: No building with a footprint found on plot 3834102DF3833D
-skip 4134402DF3843C: No building with a footprint found on plot 4134402DF3843C
-skip 4035401DF3843E: No building with a footprint found on plot 4035401DF3843E
-skip 4440401DF3844B: No building with a footprint found on plot 4440401DF3844B
-skip 4440402DF3844B: No building with a footprint found on plot 4440402DF3844B
-skip 4133301DF3843C: No building with a footprint found on plot 4133301DF3843C
-skip 4439301DF3843G: No building with a footprint found on plot 4439301DF3843G
-skip 4337801DF3843E: No building with a footprint found on plot 4337801DF3843E
-0 candidates, 0 shortlisted -> data/neighbours/cem_marbella_base
-
-
-
-$ py -m step07_share_energy.candidates --host-dir data/host/cem_marbella_high --lat 41.4000913 --lon 2.2108967 --host-refcat 4134401DF3843C --host-footprint data/neighbours/cem_marbella_host_outline.geojson --catastro-cache data/neighbours/catastro_cache.json --dataset ../Datasets/synthetic/hosts_pseudo_demand_bcn_2025/hosts_hourly_demand_scenarios.csv --dataset-scenario high --allow-ineligible-demand --out data/neighbours/cem_marbella_high
-skip 3834102DF3833D: No building with a footprint found on plot 3834102DF3833D
-skip 4134402DF3843C: No building with a footprint found on plot 4134402DF3843C
-skip 4035401DF3843E: No building with a footprint found on plot 4035401DF3843E
-skip 4440401DF3844B: No building with a footprint found on plot 4440401DF3844B
-skip 4440402DF3844B: No building with a footprint found on plot 4440402DF3844B
-skip 4133301DF3843C: No building with a footprint found on plot 4133301DF3843C
-skip 4439301DF3843G: No building with a footprint found on plot 4439301DF3843G
-skip 4337801DF3843E: No building with a footprint found on plot 4337801DF3843E
-0 candidates, 0 shortlisted -> data/neighbours/cem_marbella_high
-
-
-
-$ py -m step07_share_energy.fixed_shares --host-dir data/host/cem_marbella_base --neighbours-dir data/neighbours/cem_marbella_base --prices-dir data/prices/cem_marbella_2025 --rule host_first --out data/sharing/cem_marbella_base_fixed
+$ py -m step07_share_energy.fixed_shares --host-dir data/host/cem_marbella_base --neighbours-dir data/neighbours/cem_marbella_base_legal --prices-dir data/prices/cem_marbella_2025 --rule host_first --grow-until 0.05 --out data/sharing/cem_marbella_base_fixed
 Shares: host 1.0000
+Kept 0 of 0 guests; 81.9% of the solar goes to the grid
 Fixed shares (assumed_fixed_coefficients): 18% of the solar used; host excess 700,487 kWh, guests' excess 0 kWh
   owner, typical-year prices: own use EUR 20,372, guest sales EUR 0
 -> data\sharing\cem_marbella_base_fixed
 
 
 
-$ py -m step07_share_energy.fixed_shares --host-dir data/host/cem_marbella_low --neighbours-dir data/neighbours/cem_marbella_base --prices-dir data/prices/cem_marbella_2025 --shares-from data/sharing/cem_marbella_base_fixed/fixed_share_summary.json --out data/sharing/cem_marbella_low_fixed
+$ py -m step07_share_energy.fixed_shares --host-dir data/host/cem_marbella_low --neighbours-dir data/neighbours/cem_marbella_base_legal --prices-dir data/prices/cem_marbella_2025 --shares-from data/sharing/cem_marbella_base_fixed/fixed_share_summary.json --out data/sharing/cem_marbella_low_fixed
 Shares: host 1.0000
 Fixed shares (assumed_fixed_coefficients): 15% of the solar used; host excess 730,305 kWh, guests' excess 0 kWh
   owner, typical-year prices: own use EUR 16,509, guest sales EUR 0
@@ -54,7 +29,7 @@ Fixed shares (assumed_fixed_coefficients): 15% of the solar used; host excess 73
 
 
 
-$ py -m step07_share_energy.fixed_shares --host-dir data/host/cem_marbella_high --neighbours-dir data/neighbours/cem_marbella_base --prices-dir data/prices/cem_marbella_2025 --shares-from data/sharing/cem_marbella_base_fixed/fixed_share_summary.json --out data/sharing/cem_marbella_high_fixed
+$ py -m step07_share_energy.fixed_shares --host-dir data/host/cem_marbella_high --neighbours-dir data/neighbours/cem_marbella_base_legal --prices-dir data/prices/cem_marbella_2025 --shares-from data/sharing/cem_marbella_base_fixed/fixed_share_summary.json --out data/sharing/cem_marbella_high_fixed
 Shares: host 1.0000
 Fixed shares (assumed_fixed_coefficients): 22% of the solar used; host excess 671,566 kWh, guests' excess 0 kWh
   owner, typical-year prices: own use EUR 24,091, guest sales EUR 0
@@ -62,40 +37,7 @@ Fixed shares (assumed_fixed_coefficients): 22% of the solar used; host excess 67
 
 
 
-$ py -m step07_share_energy.battery_agent --host-dir data/host/cem_marbella_low --neighbours-dir data/neighbours/cem_marbella_low --prices-dir data/prices/cem_marbella_2025 --out data/sharing/cem_marbella_low
-Re-checking the battery size with 0 guests ...
-Battery: 0 kWh lfp. Typical-year prices:
-  without battery: 15% of solar used, 730,305 kWh wasted, owner 48,322 EUR/yr, guests save 0 EUR/yr
-  with battery   : 15% of solar used, 730,305 kWh wasted, owner 48,322 EUR/yr, guests save 0 EUR/yr
-  battery gain per price year: typical +0 EUR, 2023 +0 EUR, 2024 +0 EUR, 2025 +0 EUR
-  with a 10 kWh battery, a perfect price forecast would add at most 2 EUR in 2025 over the typical-year forecast
--> data\sharing\cem_marbella_low
-
-
-
-$ py -m step07_share_energy.battery_agent --host-dir data/host/cem_marbella_base --neighbours-dir data/neighbours/cem_marbella_base --prices-dir data/prices/cem_marbella_2025 --out data/sharing/cem_marbella_base
-Re-checking the battery size with 0 guests ...
-Battery: 0 kWh lfp. Typical-year prices:
-  without battery: 18% of solar used, 700,487 kWh wasted, owner 50,550 EUR/yr, guests save 0 EUR/yr
-  with battery   : 18% of solar used, 700,487 kWh wasted, owner 50,550 EUR/yr, guests save 0 EUR/yr
-  battery gain per price year: typical +0 EUR, 2023 +0 EUR, 2024 +0 EUR, 2025 +0 EUR
-  with a 10 kWh battery, a perfect price forecast would add at most 2 EUR in 2025 over the typical-year forecast
--> data\sharing\cem_marbella_base
-
-
-
-$ py -m step07_share_energy.battery_agent --host-dir data/host/cem_marbella_high --neighbours-dir data/neighbours/cem_marbella_high --prices-dir data/prices/cem_marbella_2025 --out data/sharing/cem_marbella_high
-Re-checking the battery size with 0 guests ...
-Battery: 0 kWh lfp. Typical-year prices:
-  without battery: 22% of solar used, 671,566 kWh wasted, owner 52,705 EUR/yr, guests save 0 EUR/yr
-  with battery   : 22% of solar used, 671,566 kWh wasted, owner 52,705 EUR/yr, guests save 0 EUR/yr
-  battery gain per price year: typical +0 EUR, 2023 +0 EUR, 2024 +0 EUR, 2025 +0 EUR
-  with a 10 kWh battery, a perfect price forecast would add at most 3 EUR in 2025 over the typical-year forecast
--> data\sharing\cem_marbella_high
-
-
-
-$ py -m step08_compare_investment.roi --host-dir data/host/cem_marbella_low --battery-dir data/battery/cem_marbella_low --prices-dir data/prices/cem_marbella_2025 --kwp 624.24 --match-dir data/neighbours/cem_marbella_base --sharing-dir data/sharing/cem_marbella_low_fixed --connection legal --out data/roi/cem_marbella_low_legal
+$ py -m step08_compare_investment.roi --host-dir data/host/cem_marbella_low --battery-dir data/battery/cem_marbella_low --prices-dir data/prices/cem_marbella_2025 --kwp 624.24 --match-dir data/neighbours/cem_marbella_base_legal --sharing-dir data/sharing/cem_marbella_low_fixed --connection legal --out data/roi/cem_marbella_low_legal
 Connection: legal, 624.24 kWp, prices: typical year, cable 0 m
   option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
   A        662,319    16,509        0   31,778         0   -178,178    27%     17.0        -  
@@ -108,7 +50,7 @@ Connection: legal, 624.24 kWp, prices: typical year, cable 0 m
 
 
 
-$ py -m step08_compare_investment.roi --host-dir data/host/cem_marbella_low --battery-dir data/battery/cem_marbella_low --prices-dir data/prices/cem_marbella_2025 --kwp 624.24 --match-dir data/neighbours/cem_marbella_base --sharing-dir data/sharing/cem_marbella_low_fixed --connection legal --manager-fee-eur-per-member 0 --out data/roi/cem_marbella_low_legal_fee0
+$ py -m step08_compare_investment.roi --host-dir data/host/cem_marbella_low --battery-dir data/battery/cem_marbella_low --prices-dir data/prices/cem_marbella_2025 --kwp 624.24 --match-dir data/neighbours/cem_marbella_base_legal --sharing-dir data/sharing/cem_marbella_low_fixed --connection legal --manager-fee-eur-per-member 0 --out data/roi/cem_marbella_low_legal_fee0
 Connection: legal, 624.24 kWp, prices: typical year, cable 0 m
   option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
   A        662,319    16,509        0   31,778         0   -178,178    27%     17.0        -  
@@ -121,20 +63,7 @@ Connection: legal, 624.24 kWp, prices: typical year, cable 0 m
 
 
 
-$ py -m step08_compare_investment.roi --host-dir data/host/cem_marbella_low --battery-dir data/battery/cem_marbella_low --prices-dir data/prices/cem_marbella_2025 --kwp 624.24 --match-dir data/neighbours/cem_marbella_low --sharing-dir data/sharing/cem_marbella_low --connection wired --out data/roi/cem_marbella_low_wired
-Connection: wired, 624.24 kWp, prices: typical year, cable 0 m
-  option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
-  A        662,319    16,509        0   31,778         0   -178,178    27%     17.0        -  
-  C        665,269    16,797        0   31,743         0   -184,740    25%     17.0        -  5 kWh
-  EUR; own use, guests, grid and lost cap are year 1. *ROI over the life, NOT discounted.
-  Least bad (no option pays back): sell the surplus to the grid. Payback 17.0 years, NPV EUR -178,178, ROI 27% over 25 years. A battery pays only below EUR 202/kWh installed.
-  Moves the answer most: battery_installed_eur_per_kwh (margin swings EUR 4,395), discount_rate (margin swings EUR 2,392), price_escalation_per_yr (margin swings EUR 1,284)
-  NOTE: Prices are PVPC for every building; supplies over 15 kW really pay the 3.0TD tariff (step 06).
--> data/roi/cem_marbella_low_wired
-
-
-
-$ py -m step08_compare_investment.roi --host-dir data/host/cem_marbella_base --battery-dir data/battery/cem_marbella_base --prices-dir data/prices/cem_marbella_2025 --kwp 624.24 --match-dir data/neighbours/cem_marbella_base --sharing-dir data/sharing/cem_marbella_base_fixed --connection legal --out data/roi/cem_marbella_base_legal
+$ py -m step08_compare_investment.roi --host-dir data/host/cem_marbella_base --battery-dir data/battery/cem_marbella_base --prices-dir data/prices/cem_marbella_2025 --kwp 624.24 --match-dir data/neighbours/cem_marbella_base_legal --sharing-dir data/sharing/cem_marbella_base_fixed --connection legal --out data/roi/cem_marbella_base_legal
 Connection: legal, 624.24 kWp, prices: typical year, cable 0 m
   option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
   A        662,319    20,372        0   30,144         0   -148,201    35%     16.1        -  
@@ -147,7 +76,7 @@ Connection: legal, 624.24 kWp, prices: typical year, cable 0 m
 
 
 
-$ py -m step08_compare_investment.roi --host-dir data/host/cem_marbella_base --battery-dir data/battery/cem_marbella_base --prices-dir data/prices/cem_marbella_2025 --kwp 624.24 --match-dir data/neighbours/cem_marbella_base --sharing-dir data/sharing/cem_marbella_base_fixed --connection legal --manager-fee-eur-per-member 0 --out data/roi/cem_marbella_base_legal_fee0
+$ py -m step08_compare_investment.roi --host-dir data/host/cem_marbella_base --battery-dir data/battery/cem_marbella_base --prices-dir data/prices/cem_marbella_2025 --kwp 624.24 --match-dir data/neighbours/cem_marbella_base_legal --sharing-dir data/sharing/cem_marbella_base_fixed --connection legal --manager-fee-eur-per-member 0 --out data/roi/cem_marbella_base_legal_fee0
 Connection: legal, 624.24 kWp, prices: typical year, cable 0 m
   option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
   A        662,319    20,372        0   30,144         0   -148,201    35%     16.1        -  
@@ -160,20 +89,7 @@ Connection: legal, 624.24 kWp, prices: typical year, cable 0 m
 
 
 
-$ py -m step08_compare_investment.roi --host-dir data/host/cem_marbella_base --battery-dir data/battery/cem_marbella_base --prices-dir data/prices/cem_marbella_2025 --kwp 624.24 --match-dir data/neighbours/cem_marbella_base --sharing-dir data/sharing/cem_marbella_base --connection wired --out data/roi/cem_marbella_base_wired
-Connection: wired, 624.24 kWp, prices: typical year, cable 0 m
-  option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
-  A        662,319    20,372        0   30,144         0   -148,201    35%     16.1        -  
-  C        665,269    20,663        0   30,107         0   -154,759    33%     16.1        -  5 kWh
-  EUR; own use, guests, grid and lost cap are year 1. *ROI over the life, NOT discounted.
-  Least bad (no option pays back): sell the surplus to the grid. Payback 16.1 years, NPV EUR -148,201, ROI 35% over 25 years. A battery pays only below EUR 202/kWh installed.
-  Moves the answer most: battery_installed_eur_per_kwh (margin swings EUR 4,395), discount_rate (margin swings EUR 2,390), price_escalation_per_yr (margin swings EUR 1,286)
-  NOTE: Prices are PVPC for every building; supplies over 15 kW really pay the 3.0TD tariff (step 06).
--> data/roi/cem_marbella_base_wired
-
-
-
-$ py -m step08_compare_investment.roi --host-dir data/host/cem_marbella_high --battery-dir data/battery/cem_marbella_high --prices-dir data/prices/cem_marbella_2025 --kwp 624.24 --match-dir data/neighbours/cem_marbella_base --sharing-dir data/sharing/cem_marbella_high_fixed --connection legal --out data/roi/cem_marbella_high_legal
+$ py -m step08_compare_investment.roi --host-dir data/host/cem_marbella_high --battery-dir data/battery/cem_marbella_high --prices-dir data/prices/cem_marbella_2025 --kwp 624.24 --match-dir data/neighbours/cem_marbella_base_legal --sharing-dir data/sharing/cem_marbella_high_fixed --connection legal --out data/roi/cem_marbella_high_legal
 Connection: legal, 624.24 kWp, prices: typical year, cable 0 m
   option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
   A        662,319    24,091        0   28,580         0   -119,224    43%     15.3        -  
@@ -186,7 +102,7 @@ Connection: legal, 624.24 kWp, prices: typical year, cable 0 m
 
 
 
-$ py -m step08_compare_investment.roi --host-dir data/host/cem_marbella_high --battery-dir data/battery/cem_marbella_high --prices-dir data/prices/cem_marbella_2025 --kwp 624.24 --match-dir data/neighbours/cem_marbella_base --sharing-dir data/sharing/cem_marbella_high_fixed --connection legal --manager-fee-eur-per-member 0 --out data/roi/cem_marbella_high_legal_fee0
+$ py -m step08_compare_investment.roi --host-dir data/host/cem_marbella_high --battery-dir data/battery/cem_marbella_high --prices-dir data/prices/cem_marbella_2025 --kwp 624.24 --match-dir data/neighbours/cem_marbella_base_legal --sharing-dir data/sharing/cem_marbella_high_fixed --connection legal --manager-fee-eur-per-member 0 --out data/roi/cem_marbella_high_legal_fee0
 Connection: legal, 624.24 kWp, prices: typical year, cable 0 m
   option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
   A        662,319    24,091        0   28,580         0   -119,224    43%     15.3        -  
@@ -199,20 +115,7 @@ Connection: legal, 624.24 kWp, prices: typical year, cable 0 m
 
 
 
-$ py -m step08_compare_investment.roi --host-dir data/host/cem_marbella_high --battery-dir data/battery/cem_marbella_high --prices-dir data/prices/cem_marbella_2025 --kwp 624.24 --match-dir data/neighbours/cem_marbella_high --sharing-dir data/sharing/cem_marbella_high --connection wired --out data/roi/cem_marbella_high_wired
-Connection: wired, 624.24 kWp, prices: typical year, cable 0 m
-  option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
-  A        662,319    24,091        0   28,580         0   -119,224    43%     15.3        -  
-  C        665,269    24,384        0   28,543         0   -125,764    41%     15.3        -  5 kWh
-  EUR; own use, guests, grid and lost cap are year 1. *ROI over the life, NOT discounted.
-  Least bad (no option pays back): sell the surplus to the grid. Payback 15.3 years, NPV EUR -119,224, ROI 43% over 25 years. A battery pays only below EUR 203/kWh installed.
-  Moves the answer most: battery_installed_eur_per_kwh (margin swings EUR 4,395), discount_rate (margin swings EUR 2,382), price_escalation_per_yr (margin swings EUR 1,293)
-  NOTE: Prices are PVPC for every building; supplies over 15 kW really pay the 3.0TD tariff (step 06).
--> data/roi/cem_marbella_high_wired
-
-
-
-$ py -m step07_share_energy.candidates --host-dir data/host/cem_marbella__540_max_low --lat 41.4000913 --lon 2.2108967 --host-refcat 4134401DF3843C --host-footprint data/neighbours/cem_marbella_host_outline.geojson --catastro-cache data/neighbours/catastro_cache.json --dataset ../Datasets/synthetic/hosts_pseudo_demand_bcn_2025/hosts_hourly_demand_scenarios.csv --dataset-scenario low --allow-ineligible-demand --out data/neighbours/cem_marbella__540_max_low
+$ py -m step07_share_energy.candidates --host-dir data/host/cem_marbella__540_max_base --lat 41.4000913 --lon 2.2108967 --host-refcat 4134401DF3843C --host-footprint data/neighbours/cem_marbella_host_outline.geojson --catastro-cache data/neighbours/catastro_cache.json --dataset ../Datasets/synthetic/hosts_pseudo_demand_bcn_2025/hosts_hourly_demand_scenarios.csv --dataset-scenario base --allow-ineligible-demand --shortlist 0 --rank fit --out data/neighbours/cem_marbella__540_max_base_legal
 skip 3834102DF3833D: No building with a footprint found on plot 3834102DF3833D
 skip 4134402DF3843C: No building with a footprint found on plot 4134402DF3843C
 skip 4035401DF3843E: No building with a footprint found on plot 4035401DF3843E
@@ -221,45 +124,20 @@ skip 4440402DF3844B: No building with a footprint found on plot 4440402DF3844B
 skip 4133301DF3843C: No building with a footprint found on plot 4133301DF3843C
 skip 4439301DF3843G: No building with a footprint found on plot 4439301DF3843G
 skip 4337801DF3843E: No building with a footprint found on plot 4337801DF3843E
-0 candidates, 0 shortlisted -> data/neighbours/cem_marbella__540_max_low
+0 candidates, 0 shortlisted -> data/neighbours/cem_marbella__540_max_base_legal
 
 
 
-$ py -m step07_share_energy.candidates --host-dir data/host/cem_marbella__540_max_base --lat 41.4000913 --lon 2.2108967 --host-refcat 4134401DF3843C --host-footprint data/neighbours/cem_marbella_host_outline.geojson --catastro-cache data/neighbours/catastro_cache.json --dataset ../Datasets/synthetic/hosts_pseudo_demand_bcn_2025/hosts_hourly_demand_scenarios.csv --dataset-scenario base --allow-ineligible-demand --out data/neighbours/cem_marbella__540_max_base
-skip 3834102DF3833D: No building with a footprint found on plot 3834102DF3833D
-skip 4134402DF3843C: No building with a footprint found on plot 4134402DF3843C
-skip 4035401DF3843E: No building with a footprint found on plot 4035401DF3843E
-skip 4440401DF3844B: No building with a footprint found on plot 4440401DF3844B
-skip 4440402DF3844B: No building with a footprint found on plot 4440402DF3844B
-skip 4133301DF3843C: No building with a footprint found on plot 4133301DF3843C
-skip 4439301DF3843G: No building with a footprint found on plot 4439301DF3843G
-skip 4337801DF3843E: No building with a footprint found on plot 4337801DF3843E
-0 candidates, 0 shortlisted -> data/neighbours/cem_marbella__540_max_base
-
-
-
-$ py -m step07_share_energy.candidates --host-dir data/host/cem_marbella__540_max_high --lat 41.4000913 --lon 2.2108967 --host-refcat 4134401DF3843C --host-footprint data/neighbours/cem_marbella_host_outline.geojson --catastro-cache data/neighbours/catastro_cache.json --dataset ../Datasets/synthetic/hosts_pseudo_demand_bcn_2025/hosts_hourly_demand_scenarios.csv --dataset-scenario high --allow-ineligible-demand --out data/neighbours/cem_marbella__540_max_high
-skip 3834102DF3833D: No building with a footprint found on plot 3834102DF3833D
-skip 4134402DF3843C: No building with a footprint found on plot 4134402DF3843C
-skip 4035401DF3843E: No building with a footprint found on plot 4035401DF3843E
-skip 4440401DF3844B: No building with a footprint found on plot 4440401DF3844B
-skip 4440402DF3844B: No building with a footprint found on plot 4440402DF3844B
-skip 4133301DF3843C: No building with a footprint found on plot 4133301DF3843C
-skip 4439301DF3843G: No building with a footprint found on plot 4439301DF3843G
-skip 4337801DF3843E: No building with a footprint found on plot 4337801DF3843E
-0 candidates, 0 shortlisted -> data/neighbours/cem_marbella__540_max_high
-
-
-
-$ py -m step07_share_energy.fixed_shares --host-dir data/host/cem_marbella__540_max_base --neighbours-dir data/neighbours/cem_marbella__540_max_base --prices-dir data/prices/cem_marbella__540_max_2025 --rule host_first --out data/sharing/cem_marbella__540_max_base_fixed
+$ py -m step07_share_energy.fixed_shares --host-dir data/host/cem_marbella__540_max_base --neighbours-dir data/neighbours/cem_marbella__540_max_base_legal --prices-dir data/prices/cem_marbella__540_max_2025 --rule host_first --grow-until 0.05 --out data/sharing/cem_marbella__540_max_base_fixed
 Shares: host 1.0000
+Kept 0 of 0 guests; 83.6% of the solar goes to the grid
 Fixed shares (assumed_fixed_coefficients): 16% of the solar used; host excess 795,893 kWh, guests' excess 0 kWh
   owner, typical-year prices: own use EUR 20,510, guest sales EUR 0
 -> data\sharing\cem_marbella__540_max_base_fixed
 
 
 
-$ py -m step07_share_energy.fixed_shares --host-dir data/host/cem_marbella__540_max_low --neighbours-dir data/neighbours/cem_marbella__540_max_base --prices-dir data/prices/cem_marbella__540_max_2025 --shares-from data/sharing/cem_marbella__540_max_base_fixed/fixed_share_summary.json --out data/sharing/cem_marbella__540_max_low_fixed
+$ py -m step07_share_energy.fixed_shares --host-dir data/host/cem_marbella__540_max_low --neighbours-dir data/neighbours/cem_marbella__540_max_base_legal --prices-dir data/prices/cem_marbella__540_max_2025 --shares-from data/sharing/cem_marbella__540_max_base_fixed/fixed_share_summary.json --out data/sharing/cem_marbella__540_max_low_fixed
 Shares: host 1.0000
 Fixed shares (assumed_fixed_coefficients): 13% of the solar used; host excess 826,057 kWh, guests' excess 0 kWh
   owner, typical-year prices: own use EUR 16,588, guest sales EUR 0
@@ -267,7 +145,7 @@ Fixed shares (assumed_fixed_coefficients): 13% of the solar used; host excess 82
 
 
 
-$ py -m step07_share_energy.fixed_shares --host-dir data/host/cem_marbella__540_max_high --neighbours-dir data/neighbours/cem_marbella__540_max_base --prices-dir data/prices/cem_marbella__540_max_2025 --shares-from data/sharing/cem_marbella__540_max_base_fixed/fixed_share_summary.json --out data/sharing/cem_marbella__540_max_high_fixed
+$ py -m step07_share_energy.fixed_shares --host-dir data/host/cem_marbella__540_max_high --neighbours-dir data/neighbours/cem_marbella__540_max_base_legal --prices-dir data/prices/cem_marbella__540_max_2025 --shares-from data/sharing/cem_marbella__540_max_base_fixed/fixed_share_summary.json --out data/sharing/cem_marbella__540_max_high_fixed
 Shares: host 1.0000
 Fixed shares (assumed_fixed_coefficients): 20% of the solar used; host excess 766,471 kWh, guests' excess 0 kWh
   owner, typical-year prices: own use EUR 24,309, guest sales EUR 0
@@ -275,40 +153,7 @@ Fixed shares (assumed_fixed_coefficients): 20% of the solar used; host excess 76
 
 
 
-$ py -m step07_share_energy.battery_agent --host-dir data/host/cem_marbella__540_max_low --neighbours-dir data/neighbours/cem_marbella__540_max_low --prices-dir data/prices/cem_marbella__540_max_2025 --out data/sharing/cem_marbella__540_max_low
-Re-checking the battery size with 0 guests ...
-Battery: 0 kWh lfp. Typical-year prices:
-  without battery: 13% of solar used, 826,057 kWh wasted, owner 52,732 EUR/yr, guests save 0 EUR/yr
-  with battery   : 13% of solar used, 826,057 kWh wasted, owner 52,732 EUR/yr, guests save 0 EUR/yr
-  battery gain per price year: typical +0 EUR, 2023 +0 EUR, 2024 +0 EUR, 2025 +0 EUR
-  with a 10 kWh battery, a perfect price forecast would add at most 3 EUR in 2025 over the typical-year forecast
--> data\sharing\cem_marbella__540_max_low
-
-
-
-$ py -m step07_share_energy.battery_agent --host-dir data/host/cem_marbella__540_max_base --neighbours-dir data/neighbours/cem_marbella__540_max_base --prices-dir data/prices/cem_marbella__540_max_2025 --out data/sharing/cem_marbella__540_max_base
-Re-checking the battery size with 0 guests ...
-Battery: 0 kWh lfp. Typical-year prices:
-  without battery: 16% of solar used, 795,893 kWh wasted, owner 54,991 EUR/yr, guests save 0 EUR/yr
-  with battery   : 16% of solar used, 795,893 kWh wasted, owner 54,991 EUR/yr, guests save 0 EUR/yr
-  battery gain per price year: typical +0 EUR, 2023 +0 EUR, 2024 +0 EUR, 2025 +0 EUR
-  with a 10 kWh battery, a perfect price forecast would add at most 3 EUR in 2025 over the typical-year forecast
--> data\sharing\cem_marbella__540_max_base
-
-
-
-$ py -m step07_share_energy.battery_agent --host-dir data/host/cem_marbella__540_max_high --neighbours-dir data/neighbours/cem_marbella__540_max_high --prices-dir data/prices/cem_marbella__540_max_2025 --out data/sharing/cem_marbella__540_max_high
-Re-checking the battery size with 0 guests ...
-Battery: 0 kWh lfp. Typical-year prices:
-  without battery: 20% of solar used, 766,471 kWh wasted, owner 57,186 EUR/yr, guests save 0 EUR/yr
-  with battery   : 20% of solar used, 766,471 kWh wasted, owner 57,186 EUR/yr, guests save 0 EUR/yr
-  battery gain per price year: typical +0 EUR, 2023 +0 EUR, 2024 +0 EUR, 2025 +0 EUR
-  with a 10 kWh battery, a perfect price forecast would add at most 3 EUR in 2025 over the typical-year forecast
--> data\sharing\cem_marbella__540_max_high
-
-
-
-$ py -m step08_compare_investment.roi --host-dir data/host/cem_marbella__540_max_low --battery-dir data/battery/cem_marbella__540_max_low --prices-dir data/prices/cem_marbella__540_max_2025 --kwp 694.44 --match-dir data/neighbours/cem_marbella__540_max_base --sharing-dir data/sharing/cem_marbella__540_max_low_fixed --connection legal --out data/roi/cem_marbella__540_max_low_legal
+$ py -m step08_compare_investment.roi --host-dir data/host/cem_marbella__540_max_low --battery-dir data/battery/cem_marbella__540_max_low --prices-dir data/prices/cem_marbella__540_max_2025 --kwp 694.44 --match-dir data/neighbours/cem_marbella__540_max_base_legal --sharing-dir data/sharing/cem_marbella__540_max_low_fixed --connection legal --out data/roi/cem_marbella__540_max_low_legal
 Connection: legal, 694.44 kWp, prices: typical year, cable 0 m
   option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
   A        736,801    16,588        0   36,105         0   -211,976    24%     17.4        -  
@@ -321,7 +166,7 @@ Connection: legal, 694.44 kWp, prices: typical year, cable 0 m
 
 
 
-$ py -m step08_compare_investment.roi --host-dir data/host/cem_marbella__540_max_low --battery-dir data/battery/cem_marbella__540_max_low --prices-dir data/prices/cem_marbella__540_max_2025 --kwp 694.44 --match-dir data/neighbours/cem_marbella__540_max_base --sharing-dir data/sharing/cem_marbella__540_max_low_fixed --connection legal --manager-fee-eur-per-member 0 --out data/roi/cem_marbella__540_max_low_legal_fee0
+$ py -m step08_compare_investment.roi --host-dir data/host/cem_marbella__540_max_low --battery-dir data/battery/cem_marbella__540_max_low --prices-dir data/prices/cem_marbella__540_max_2025 --kwp 694.44 --match-dir data/neighbours/cem_marbella__540_max_base_legal --sharing-dir data/sharing/cem_marbella__540_max_low_fixed --connection legal --manager-fee-eur-per-member 0 --out data/roi/cem_marbella__540_max_low_legal_fee0
 Connection: legal, 694.44 kWp, prices: typical year, cable 0 m
   option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
   A        736,801    16,588        0   36,105         0   -211,976    24%     17.4        -  
@@ -334,20 +179,7 @@ Connection: legal, 694.44 kWp, prices: typical year, cable 0 m
 
 
 
-$ py -m step08_compare_investment.roi --host-dir data/host/cem_marbella__540_max_low --battery-dir data/battery/cem_marbella__540_max_low --prices-dir data/prices/cem_marbella__540_max_2025 --kwp 694.44 --match-dir data/neighbours/cem_marbella__540_max_low --sharing-dir data/sharing/cem_marbella__540_max_low --connection wired --out data/roi/cem_marbella__540_max_low_wired
-Connection: wired, 694.44 kWp, prices: typical year, cable 0 m
-  option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
-  A        736,801    16,588        0   36,105         0   -211,976    24%     17.4        -  
-  C        739,751    16,874        0   36,076         0   -218,495    22%     17.4        -  5 kWh
-  EUR; own use, guests, grid and lost cap are year 1. *ROI over the life, NOT discounted.
-  Least bad (no option pays back): sell the surplus to the grid. Payback 17.4 years, NPV EUR -211,976, ROI 24% over 25 years. A battery pays only below EUR 204/kWh installed.
-  Moves the answer most: battery_installed_eur_per_kwh (margin swings EUR 4,396), discount_rate (margin swings EUR 2,372), price_escalation_per_yr (margin swings EUR 1,301)
-  NOTE: Prices are PVPC for every building; supplies over 15 kW really pay the 3.0TD tariff (step 06).
--> data/roi/cem_marbella__540_max_low_wired
-
-
-
-$ py -m step08_compare_investment.roi --host-dir data/host/cem_marbella__540_max_base --battery-dir data/battery/cem_marbella__540_max_base --prices-dir data/prices/cem_marbella__540_max_2025 --kwp 694.44 --match-dir data/neighbours/cem_marbella__540_max_base --sharing-dir data/sharing/cem_marbella__540_max_base_fixed --connection legal --out data/roi/cem_marbella__540_max_base_legal
+$ py -m step08_compare_investment.roi --host-dir data/host/cem_marbella__540_max_base --battery-dir data/battery/cem_marbella__540_max_base --prices-dir data/prices/cem_marbella__540_max_2025 --kwp 694.44 --match-dir data/neighbours/cem_marbella__540_max_base_legal --sharing-dir data/sharing/cem_marbella__540_max_base_fixed --connection legal --out data/roi/cem_marbella__540_max_base_legal
 Connection: legal, 694.44 kWp, prices: typical year, cable 0 m
   option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
   A        736,801    20,510        0   34,442         0   -181,610    31%     16.5        -  
@@ -360,7 +192,7 @@ Connection: legal, 694.44 kWp, prices: typical year, cable 0 m
 
 
 
-$ py -m step08_compare_investment.roi --host-dir data/host/cem_marbella__540_max_base --battery-dir data/battery/cem_marbella__540_max_base --prices-dir data/prices/cem_marbella__540_max_2025 --kwp 694.44 --match-dir data/neighbours/cem_marbella__540_max_base --sharing-dir data/sharing/cem_marbella__540_max_base_fixed --connection legal --manager-fee-eur-per-member 0 --out data/roi/cem_marbella__540_max_base_legal_fee0
+$ py -m step08_compare_investment.roi --host-dir data/host/cem_marbella__540_max_base --battery-dir data/battery/cem_marbella__540_max_base --prices-dir data/prices/cem_marbella__540_max_2025 --kwp 694.44 --match-dir data/neighbours/cem_marbella__540_max_base_legal --sharing-dir data/sharing/cem_marbella__540_max_base_fixed --connection legal --manager-fee-eur-per-member 0 --out data/roi/cem_marbella__540_max_base_legal_fee0
 Connection: legal, 694.44 kWp, prices: typical year, cable 0 m
   option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
   A        736,801    20,510        0   34,442         0   -181,610    31%     16.5        -  
@@ -373,20 +205,7 @@ Connection: legal, 694.44 kWp, prices: typical year, cable 0 m
 
 
 
-$ py -m step08_compare_investment.roi --host-dir data/host/cem_marbella__540_max_base --battery-dir data/battery/cem_marbella__540_max_base --prices-dir data/prices/cem_marbella__540_max_2025 --kwp 694.44 --match-dir data/neighbours/cem_marbella__540_max_base --sharing-dir data/sharing/cem_marbella__540_max_base --connection wired --out data/roi/cem_marbella__540_max_base_wired
-Connection: wired, 694.44 kWp, prices: typical year, cable 0 m
-  option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
-  A        736,801    20,510        0   34,442         0   -181,610    31%     16.5        -  
-  C        739,751    20,800        0   34,410         0   -188,113    29%     16.5        -  5 kWh
-  EUR; own use, guests, grid and lost cap are year 1. *ROI over the life, NOT discounted.
-  Least bad (no option pays back): sell the surplus to the grid. Payback 16.5 years, NPV EUR -181,610, ROI 31% over 25 years. A battery pays only below EUR 205/kWh installed.
-  Moves the answer most: battery_installed_eur_per_kwh (margin swings EUR 4,396), discount_rate (margin swings EUR 2,365), price_escalation_per_yr (margin swings EUR 1,306)
-  NOTE: Prices are PVPC for every building; supplies over 15 kW really pay the 3.0TD tariff (step 06).
--> data/roi/cem_marbella__540_max_base_wired
-
-
-
-$ py -m step08_compare_investment.roi --host-dir data/host/cem_marbella__540_max_high --battery-dir data/battery/cem_marbella__540_max_high --prices-dir data/prices/cem_marbella__540_max_2025 --kwp 694.44 --match-dir data/neighbours/cem_marbella__540_max_base --sharing-dir data/sharing/cem_marbella__540_max_high_fixed --connection legal --out data/roi/cem_marbella__540_max_high_legal
+$ py -m step08_compare_investment.roi --host-dir data/host/cem_marbella__540_max_high --battery-dir data/battery/cem_marbella__540_max_high --prices-dir data/prices/cem_marbella__540_max_2025 --kwp 694.44 --match-dir data/neighbours/cem_marbella__540_max_base_legal --sharing-dir data/sharing/cem_marbella__540_max_high_fixed --connection legal --out data/roi/cem_marbella__540_max_high_legal
 Connection: legal, 694.44 kWp, prices: typical year, cable 0 m
   option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
   A        736,801    24,309        0   32,839         0   -152,084    38%     15.8        -  
@@ -399,7 +218,7 @@ Connection: legal, 694.44 kWp, prices: typical year, cable 0 m
 
 
 
-$ py -m step08_compare_investment.roi --host-dir data/host/cem_marbella__540_max_high --battery-dir data/battery/cem_marbella__540_max_high --prices-dir data/prices/cem_marbella__540_max_2025 --kwp 694.44 --match-dir data/neighbours/cem_marbella__540_max_base --sharing-dir data/sharing/cem_marbella__540_max_high_fixed --connection legal --manager-fee-eur-per-member 0 --out data/roi/cem_marbella__540_max_high_legal_fee0
+$ py -m step08_compare_investment.roi --host-dir data/host/cem_marbella__540_max_high --battery-dir data/battery/cem_marbella__540_max_high --prices-dir data/prices/cem_marbella__540_max_2025 --kwp 694.44 --match-dir data/neighbours/cem_marbella__540_max_base_legal --sharing-dir data/sharing/cem_marbella__540_max_high_fixed --connection legal --manager-fee-eur-per-member 0 --out data/roi/cem_marbella__540_max_high_legal_fee0
 Connection: legal, 694.44 kWp, prices: typical year, cable 0 m
   option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
   A        736,801    24,309        0   32,839         0   -152,084    38%     15.8        -  
@@ -412,20 +231,7 @@ Connection: legal, 694.44 kWp, prices: typical year, cable 0 m
 
 
 
-$ py -m step08_compare_investment.roi --host-dir data/host/cem_marbella__540_max_high --battery-dir data/battery/cem_marbella__540_max_high --prices-dir data/prices/cem_marbella__540_max_2025 --kwp 694.44 --match-dir data/neighbours/cem_marbella__540_max_high --sharing-dir data/sharing/cem_marbella__540_max_high --connection wired --out data/roi/cem_marbella__540_max_high_wired
-Connection: wired, 694.44 kWp, prices: typical year, cable 0 m
-  option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
-  A        736,801    24,309        0   32,839         0   -152,084    38%     15.8        -  
-  C        739,751    24,601        0   32,806         0   -158,579    36%     15.8        -  5 kWh
-  EUR; own use, guests, grid and lost cap are year 1. *ROI over the life, NOT discounted.
-  Least bad (no option pays back): sell the surplus to the grid. Payback 15.8 years, NPV EUR -152,084, ROI 38% over 25 years. A battery pays only below EUR 206/kWh installed.
-  Moves the answer most: battery_installed_eur_per_kwh (margin swings EUR 4,396), discount_rate (margin swings EUR 2,361), price_escalation_per_yr (margin swings EUR 1,309)
-  NOTE: Prices are PVPC for every building; supplies over 15 kW really pay the 3.0TD tariff (step 06).
--> data/roi/cem_marbella__540_max_high_wired
-
-
-
-$ py -m step07_share_energy.candidates --host-dir data/host/cem_marbella__420_neat_low --lat 41.4000913 --lon 2.2108967 --host-refcat 4134401DF3843C --host-footprint data/neighbours/cem_marbella_host_outline.geojson --catastro-cache data/neighbours/catastro_cache.json --dataset ../Datasets/synthetic/hosts_pseudo_demand_bcn_2025/hosts_hourly_demand_scenarios.csv --dataset-scenario low --allow-ineligible-demand --out data/neighbours/cem_marbella__420_neat_low
+$ py -m step07_share_energy.candidates --host-dir data/host/cem_marbella__420_neat_base --lat 41.4000913 --lon 2.2108967 --host-refcat 4134401DF3843C --host-footprint data/neighbours/cem_marbella_host_outline.geojson --catastro-cache data/neighbours/catastro_cache.json --dataset ../Datasets/synthetic/hosts_pseudo_demand_bcn_2025/hosts_hourly_demand_scenarios.csv --dataset-scenario base --allow-ineligible-demand --shortlist 0 --rank fit --out data/neighbours/cem_marbella__420_neat_base_legal
 skip 3834102DF3833D: No building with a footprint found on plot 3834102DF3833D
 skip 4134402DF3843C: No building with a footprint found on plot 4134402DF3843C
 skip 4035401DF3843E: No building with a footprint found on plot 4035401DF3843E
@@ -434,45 +240,20 @@ skip 4440402DF3844B: No building with a footprint found on plot 4440402DF3844B
 skip 4133301DF3843C: No building with a footprint found on plot 4133301DF3843C
 skip 4439301DF3843G: No building with a footprint found on plot 4439301DF3843G
 skip 4337801DF3843E: No building with a footprint found on plot 4337801DF3843E
-0 candidates, 0 shortlisted -> data/neighbours/cem_marbella__420_neat_low
+0 candidates, 0 shortlisted -> data/neighbours/cem_marbella__420_neat_base_legal
 
 
 
-$ py -m step07_share_energy.candidates --host-dir data/host/cem_marbella__420_neat_base --lat 41.4000913 --lon 2.2108967 --host-refcat 4134401DF3843C --host-footprint data/neighbours/cem_marbella_host_outline.geojson --catastro-cache data/neighbours/catastro_cache.json --dataset ../Datasets/synthetic/hosts_pseudo_demand_bcn_2025/hosts_hourly_demand_scenarios.csv --dataset-scenario base --allow-ineligible-demand --out data/neighbours/cem_marbella__420_neat_base
-skip 3834102DF3833D: No building with a footprint found on plot 3834102DF3833D
-skip 4134402DF3843C: No building with a footprint found on plot 4134402DF3843C
-skip 4035401DF3843E: No building with a footprint found on plot 4035401DF3843E
-skip 4440401DF3844B: No building with a footprint found on plot 4440401DF3844B
-skip 4440402DF3844B: No building with a footprint found on plot 4440402DF3844B
-skip 4133301DF3843C: No building with a footprint found on plot 4133301DF3843C
-skip 4439301DF3843G: No building with a footprint found on plot 4439301DF3843G
-skip 4337801DF3843E: No building with a footprint found on plot 4337801DF3843E
-0 candidates, 0 shortlisted -> data/neighbours/cem_marbella__420_neat_base
-
-
-
-$ py -m step07_share_energy.candidates --host-dir data/host/cem_marbella__420_neat_high --lat 41.4000913 --lon 2.2108967 --host-refcat 4134401DF3843C --host-footprint data/neighbours/cem_marbella_host_outline.geojson --catastro-cache data/neighbours/catastro_cache.json --dataset ../Datasets/synthetic/hosts_pseudo_demand_bcn_2025/hosts_hourly_demand_scenarios.csv --dataset-scenario high --allow-ineligible-demand --out data/neighbours/cem_marbella__420_neat_high
-skip 3834102DF3833D: No building with a footprint found on plot 3834102DF3833D
-skip 4134402DF3843C: No building with a footprint found on plot 4134402DF3843C
-skip 4035401DF3843E: No building with a footprint found on plot 4035401DF3843E
-skip 4440401DF3844B: No building with a footprint found on plot 4440401DF3844B
-skip 4440402DF3844B: No building with a footprint found on plot 4440402DF3844B
-skip 4133301DF3843C: No building with a footprint found on plot 4133301DF3843C
-skip 4439301DF3843G: No building with a footprint found on plot 4439301DF3843G
-skip 4337801DF3843E: No building with a footprint found on plot 4337801DF3843E
-0 candidates, 0 shortlisted -> data/neighbours/cem_marbella__420_neat_high
-
-
-
-$ py -m step07_share_energy.fixed_shares --host-dir data/host/cem_marbella__420_neat_base --neighbours-dir data/neighbours/cem_marbella__420_neat_base --prices-dir data/prices/cem_marbella__420_neat_2025 --rule host_first --out data/sharing/cem_marbella__420_neat_base_fixed
+$ py -m step07_share_energy.fixed_shares --host-dir data/host/cem_marbella__420_neat_base --neighbours-dir data/neighbours/cem_marbella__420_neat_base_legal --prices-dir data/prices/cem_marbella__420_neat_2025 --rule host_first --grow-until 0.05 --out data/sharing/cem_marbella__420_neat_base_fixed
 Shares: host 1.0000
+Kept 0 of 0 guests; 82.5% of the solar goes to the grid
 Fixed shares (assumed_fixed_coefficients): 18% of the solar used; host excess 734,591 kWh, guests' excess 0 kWh
   owner, typical-year prices: own use EUR 20,427, guest sales EUR 0
 -> data\sharing\cem_marbella__420_neat_base_fixed
 
 
 
-$ py -m step07_share_energy.fixed_shares --host-dir data/host/cem_marbella__420_neat_low --neighbours-dir data/neighbours/cem_marbella__420_neat_base --prices-dir data/prices/cem_marbella__420_neat_2025 --shares-from data/sharing/cem_marbella__420_neat_base_fixed/fixed_share_summary.json --out data/sharing/cem_marbella__420_neat_low_fixed
+$ py -m step07_share_energy.fixed_shares --host-dir data/host/cem_marbella__420_neat_low --neighbours-dir data/neighbours/cem_marbella__420_neat_base_legal --prices-dir data/prices/cem_marbella__420_neat_2025 --shares-from data/sharing/cem_marbella__420_neat_base_fixed/fixed_share_summary.json --out data/sharing/cem_marbella__420_neat_low_fixed
 Shares: host 1.0000
 Fixed shares (assumed_fixed_coefficients): 14% of the solar used; host excess 764,552 kWh, guests' excess 0 kWh
   owner, typical-year prices: own use EUR 16,539, guest sales EUR 0
@@ -480,7 +261,7 @@ Fixed shares (assumed_fixed_coefficients): 14% of the solar used; host excess 76
 
 
 
-$ py -m step07_share_energy.fixed_shares --host-dir data/host/cem_marbella__420_neat_high --neighbours-dir data/neighbours/cem_marbella__420_neat_base --prices-dir data/prices/cem_marbella__420_neat_2025 --shares-from data/sharing/cem_marbella__420_neat_base_fixed/fixed_share_summary.json --out data/sharing/cem_marbella__420_neat_high_fixed
+$ py -m step07_share_energy.fixed_shares --host-dir data/host/cem_marbella__420_neat_high --neighbours-dir data/neighbours/cem_marbella__420_neat_base_legal --prices-dir data/prices/cem_marbella__420_neat_2025 --shares-from data/sharing/cem_marbella__420_neat_base_fixed/fixed_share_summary.json --out data/sharing/cem_marbella__420_neat_high_fixed
 Shares: host 1.0000
 Fixed shares (assumed_fixed_coefficients): 21% of the solar used; host excess 705,479 kWh, guests' excess 0 kWh
   owner, typical-year prices: own use EUR 24,176, guest sales EUR 0
@@ -488,40 +269,7 @@ Fixed shares (assumed_fixed_coefficients): 21% of the solar used; host excess 70
 
 
 
-$ py -m step07_share_energy.battery_agent --host-dir data/host/cem_marbella__420_neat_low --neighbours-dir data/neighbours/cem_marbella__420_neat_low --prices-dir data/prices/cem_marbella__420_neat_2025 --out data/sharing/cem_marbella__420_neat_low
-Re-checking the battery size with 0 guests ...
-Battery: 0 kWh lfp. Typical-year prices:
-  without battery: 14% of solar used, 764,552 kWh wasted, owner 49,901 EUR/yr, guests save 0 EUR/yr
-  with battery   : 14% of solar used, 764,552 kWh wasted, owner 49,901 EUR/yr, guests save 0 EUR/yr
-  battery gain per price year: typical +0 EUR, 2023 +0 EUR, 2024 +0 EUR, 2025 +0 EUR
-  with a 10 kWh battery, a perfect price forecast would add at most 2 EUR in 2025 over the typical-year forecast
--> data\sharing\cem_marbella__420_neat_low
-
-
-
-$ py -m step07_share_energy.battery_agent --host-dir data/host/cem_marbella__420_neat_base --neighbours-dir data/neighbours/cem_marbella__420_neat_base --prices-dir data/prices/cem_marbella__420_neat_2025 --out data/sharing/cem_marbella__420_neat_base
-Re-checking the battery size with 0 guests ...
-Battery: 0 kWh lfp. Typical-year prices:
-  without battery: 18% of solar used, 734,591 kWh wasted, owner 52,143 EUR/yr, guests save 0 EUR/yr
-  with battery   : 18% of solar used, 734,591 kWh wasted, owner 52,143 EUR/yr, guests save 0 EUR/yr
-  battery gain per price year: typical +0 EUR, 2023 +0 EUR, 2024 +0 EUR, 2025 +0 EUR
-  with a 10 kWh battery, a perfect price forecast would add at most 3 EUR in 2025 over the typical-year forecast
--> data\sharing\cem_marbella__420_neat_base
-
-
-
-$ py -m step07_share_energy.battery_agent --host-dir data/host/cem_marbella__420_neat_high --neighbours-dir data/neighbours/cem_marbella__420_neat_high --prices-dir data/prices/cem_marbella__420_neat_2025 --out data/sharing/cem_marbella__420_neat_high
-Re-checking the battery size with 0 guests ...
-Battery: 0 kWh lfp. Typical-year prices:
-  without battery: 21% of solar used, 705,479 kWh wasted, owner 54,312 EUR/yr, guests save 0 EUR/yr
-  with battery   : 21% of solar used, 705,479 kWh wasted, owner 54,312 EUR/yr, guests save 0 EUR/yr
-  battery gain per price year: typical +0 EUR, 2023 +0 EUR, 2024 +0 EUR, 2025 +0 EUR
-  with a 10 kWh battery, a perfect price forecast would add at most 2 EUR in 2025 over the typical-year forecast
--> data\sharing\cem_marbella__420_neat_high
-
-
-
-$ py -m step08_compare_investment.roi --host-dir data/host/cem_marbella__420_neat_low --battery-dir data/battery/cem_marbella__420_neat_low --prices-dir data/prices/cem_marbella__420_neat_2025 --kwp 649.32 --match-dir data/neighbours/cem_marbella__420_neat_base --sharing-dir data/sharing/cem_marbella__420_neat_low_fixed --connection legal --out data/roi/cem_marbella__420_neat_low_legal
+$ py -m step08_compare_investment.roi --host-dir data/host/cem_marbella__420_neat_low --battery-dir data/battery/cem_marbella__420_neat_low --prices-dir data/prices/cem_marbella__420_neat_2025 --kwp 649.32 --match-dir data/neighbours/cem_marbella__420_neat_base_legal --sharing-dir data/sharing/cem_marbella__420_neat_low_fixed --connection legal --out data/roi/cem_marbella__420_neat_low_legal
 Connection: legal, 649.32 kWp, prices: typical year, cable 0 m
   option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
   A        688,929    16,539        0   33,326         0   -190,192    26%     17.2        -  
@@ -534,7 +282,7 @@ Connection: legal, 649.32 kWp, prices: typical year, cable 0 m
 
 
 
-$ py -m step08_compare_investment.roi --host-dir data/host/cem_marbella__420_neat_low --battery-dir data/battery/cem_marbella__420_neat_low --prices-dir data/prices/cem_marbella__420_neat_2025 --kwp 649.32 --match-dir data/neighbours/cem_marbella__420_neat_base --sharing-dir data/sharing/cem_marbella__420_neat_low_fixed --connection legal --manager-fee-eur-per-member 0 --out data/roi/cem_marbella__420_neat_low_legal_fee0
+$ py -m step08_compare_investment.roi --host-dir data/host/cem_marbella__420_neat_low --battery-dir data/battery/cem_marbella__420_neat_low --prices-dir data/prices/cem_marbella__420_neat_2025 --kwp 649.32 --match-dir data/neighbours/cem_marbella__420_neat_base_legal --sharing-dir data/sharing/cem_marbella__420_neat_low_fixed --connection legal --manager-fee-eur-per-member 0 --out data/roi/cem_marbella__420_neat_low_legal_fee0
 Connection: legal, 649.32 kWp, prices: typical year, cable 0 m
   option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
   A        688,929    16,539        0   33,326         0   -190,192    26%     17.2        -  
@@ -547,20 +295,7 @@ Connection: legal, 649.32 kWp, prices: typical year, cable 0 m
 
 
 
-$ py -m step08_compare_investment.roi --host-dir data/host/cem_marbella__420_neat_low --battery-dir data/battery/cem_marbella__420_neat_low --prices-dir data/prices/cem_marbella__420_neat_2025 --kwp 649.32 --match-dir data/neighbours/cem_marbella__420_neat_low --sharing-dir data/sharing/cem_marbella__420_neat_low --connection wired --out data/roi/cem_marbella__420_neat_low_wired
-Connection: wired, 649.32 kWp, prices: typical year, cable 0 m
-  option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
-  A        688,929    16,539        0   33,326         0   -190,192    26%     17.2        -  
-  C        691,879    16,826        0   33,294         0   -196,750    24%     17.2        -  5 kWh
-  EUR; own use, guests, grid and lost cap are year 1. *ROI over the life, NOT discounted.
-  Least bad (no option pays back): sell the surplus to the grid. Payback 17.2 years, NPV EUR -190,192, ROI 26% over 25 years. A battery pays only below EUR 202/kWh installed.
-  Moves the answer most: battery_installed_eur_per_kwh (margin swings EUR 4,395), discount_rate (margin swings EUR 2,390), price_escalation_per_yr (margin swings EUR 1,286)
-  NOTE: Prices are PVPC for every building; supplies over 15 kW really pay the 3.0TD tariff (step 06).
--> data/roi/cem_marbella__420_neat_low_wired
-
-
-
-$ py -m step08_compare_investment.roi --host-dir data/host/cem_marbella__420_neat_base --battery-dir data/battery/cem_marbella__420_neat_base --prices-dir data/prices/cem_marbella__420_neat_2025 --kwp 649.32 --match-dir data/neighbours/cem_marbella__420_neat_base --sharing-dir data/sharing/cem_marbella__420_neat_base_fixed --connection legal --out data/roi/cem_marbella__420_neat_base_legal
+$ py -m step08_compare_investment.roi --host-dir data/host/cem_marbella__420_neat_base --battery-dir data/battery/cem_marbella__420_neat_base --prices-dir data/prices/cem_marbella__420_neat_2025 --kwp 649.32 --match-dir data/neighbours/cem_marbella__420_neat_base_legal --sharing-dir data/sharing/cem_marbella__420_neat_base_fixed --connection legal --out data/roi/cem_marbella__420_neat_base_legal
 Connection: legal, 649.32 kWp, prices: typical year, cable 0 m
   option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
   A        688,929    20,427        0   31,680         0   -160,052    33%     16.3        -  
@@ -573,7 +308,7 @@ Connection: legal, 649.32 kWp, prices: typical year, cable 0 m
 
 
 
-$ py -m step08_compare_investment.roi --host-dir data/host/cem_marbella__420_neat_base --battery-dir data/battery/cem_marbella__420_neat_base --prices-dir data/prices/cem_marbella__420_neat_2025 --kwp 649.32 --match-dir data/neighbours/cem_marbella__420_neat_base --sharing-dir data/sharing/cem_marbella__420_neat_base_fixed --connection legal --manager-fee-eur-per-member 0 --out data/roi/cem_marbella__420_neat_base_legal_fee0
+$ py -m step08_compare_investment.roi --host-dir data/host/cem_marbella__420_neat_base --battery-dir data/battery/cem_marbella__420_neat_base --prices-dir data/prices/cem_marbella__420_neat_2025 --kwp 649.32 --match-dir data/neighbours/cem_marbella__420_neat_base_legal --sharing-dir data/sharing/cem_marbella__420_neat_base_fixed --connection legal --manager-fee-eur-per-member 0 --out data/roi/cem_marbella__420_neat_base_legal_fee0
 Connection: legal, 649.32 kWp, prices: typical year, cable 0 m
   option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
   A        688,929    20,427        0   31,680         0   -160,052    33%     16.3        -  
@@ -586,20 +321,7 @@ Connection: legal, 649.32 kWp, prices: typical year, cable 0 m
 
 
 
-$ py -m step08_compare_investment.roi --host-dir data/host/cem_marbella__420_neat_base --battery-dir data/battery/cem_marbella__420_neat_base --prices-dir data/prices/cem_marbella__420_neat_2025 --kwp 649.32 --match-dir data/neighbours/cem_marbella__420_neat_base --sharing-dir data/sharing/cem_marbella__420_neat_base --connection wired --out data/roi/cem_marbella__420_neat_base_wired
-Connection: wired, 649.32 kWp, prices: typical year, cable 0 m
-  option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
-  A        688,929    20,427        0   31,680         0   -160,052    33%     16.3        -  
-  C        691,879    20,717        0   31,645         0   -166,597    32%     16.3        -  5 kWh
-  EUR; own use, guests, grid and lost cap are year 1. *ROI over the life, NOT discounted.
-  Least bad (no option pays back): sell the surplus to the grid. Payback 16.3 years, NPV EUR -160,052, ROI 33% over 25 years. A battery pays only below EUR 203/kWh installed.
-  Moves the answer most: battery_installed_eur_per_kwh (margin swings EUR 4,395), discount_rate (margin swings EUR 2,384), price_escalation_per_yr (margin swings EUR 1,291)
-  NOTE: Prices are PVPC for every building; supplies over 15 kW really pay the 3.0TD tariff (step 06).
--> data/roi/cem_marbella__420_neat_base_wired
-
-
-
-$ py -m step08_compare_investment.roi --host-dir data/host/cem_marbella__420_neat_high --battery-dir data/battery/cem_marbella__420_neat_high --prices-dir data/prices/cem_marbella__420_neat_2025 --kwp 649.32 --match-dir data/neighbours/cem_marbella__420_neat_base --sharing-dir data/sharing/cem_marbella__420_neat_high_fixed --connection legal --out data/roi/cem_marbella__420_neat_high_legal
+$ py -m step08_compare_investment.roi --host-dir data/host/cem_marbella__420_neat_high --battery-dir data/battery/cem_marbella__420_neat_high --prices-dir data/prices/cem_marbella__420_neat_2025 --kwp 649.32 --match-dir data/neighbours/cem_marbella__420_neat_base_legal --sharing-dir data/sharing/cem_marbella__420_neat_high_fixed --connection legal --out data/roi/cem_marbella__420_neat_high_legal
 Connection: legal, 649.32 kWp, prices: typical year, cable 0 m
   option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
   A        688,929    24,176        0   30,101         0   -130,868    41%     15.5        -  
@@ -612,7 +334,7 @@ Connection: legal, 649.32 kWp, prices: typical year, cable 0 m
 
 
 
-$ py -m step08_compare_investment.roi --host-dir data/host/cem_marbella__420_neat_high --battery-dir data/battery/cem_marbella__420_neat_high --prices-dir data/prices/cem_marbella__420_neat_2025 --kwp 649.32 --match-dir data/neighbours/cem_marbella__420_neat_base --sharing-dir data/sharing/cem_marbella__420_neat_high_fixed --connection legal --manager-fee-eur-per-member 0 --out data/roi/cem_marbella__420_neat_high_legal_fee0
+$ py -m step08_compare_investment.roi --host-dir data/host/cem_marbella__420_neat_high --battery-dir data/battery/cem_marbella__420_neat_high --prices-dir data/prices/cem_marbella__420_neat_2025 --kwp 649.32 --match-dir data/neighbours/cem_marbella__420_neat_base_legal --sharing-dir data/sharing/cem_marbella__420_neat_high_fixed --connection legal --manager-fee-eur-per-member 0 --out data/roi/cem_marbella__420_neat_high_legal_fee0
 Connection: legal, 649.32 kWp, prices: typical year, cable 0 m
   option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
   A        688,929    24,176        0   30,101         0   -130,868    41%     15.5        -  
@@ -625,20 +347,7 @@ Connection: legal, 649.32 kWp, prices: typical year, cable 0 m
 
 
 
-$ py -m step08_compare_investment.roi --host-dir data/host/cem_marbella__420_neat_high --battery-dir data/battery/cem_marbella__420_neat_high --prices-dir data/prices/cem_marbella__420_neat_2025 --kwp 649.32 --match-dir data/neighbours/cem_marbella__420_neat_high --sharing-dir data/sharing/cem_marbella__420_neat_high --connection wired --out data/roi/cem_marbella__420_neat_high_wired
-Connection: wired, 649.32 kWp, prices: typical year, cable 0 m
-  option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
-  A        688,929    24,176        0   30,101         0   -130,868    41%     15.5        -  
-  C        691,879    24,469        0   30,065         0   -137,394    39%     15.5        -  5 kWh
-  EUR; own use, guests, grid and lost cap are year 1. *ROI over the life, NOT discounted.
-  Least bad (no option pays back): sell the surplus to the grid. Payback 15.5 years, NPV EUR -130,868, ROI 41% over 25 years. A battery pays only below EUR 204/kWh installed.
-  Moves the answer most: battery_installed_eur_per_kwh (margin swings EUR 4,395), discount_rate (margin swings EUR 2,375), price_escalation_per_yr (margin swings EUR 1,298)
-  NOTE: Prices are PVPC for every building; supplies over 15 kW really pay the 3.0TD tariff (step 06).
--> data/roi/cem_marbella__420_neat_high_wired
-
-
-
-$ py -m step07_share_energy.candidates --host-dir data/host/cem_marbella__420_max_low --lat 41.4000913 --lon 2.2108967 --host-refcat 4134401DF3843C --host-footprint data/neighbours/cem_marbella_host_outline.geojson --catastro-cache data/neighbours/catastro_cache.json --dataset ../Datasets/synthetic/hosts_pseudo_demand_bcn_2025/hosts_hourly_demand_scenarios.csv --dataset-scenario low --allow-ineligible-demand --out data/neighbours/cem_marbella__420_max_low
+$ py -m step07_share_energy.candidates --host-dir data/host/cem_marbella__420_max_base --lat 41.4000913 --lon 2.2108967 --host-refcat 4134401DF3843C --host-footprint data/neighbours/cem_marbella_host_outline.geojson --catastro-cache data/neighbours/catastro_cache.json --dataset ../Datasets/synthetic/hosts_pseudo_demand_bcn_2025/hosts_hourly_demand_scenarios.csv --dataset-scenario base --allow-ineligible-demand --shortlist 0 --rank fit --out data/neighbours/cem_marbella__420_max_base_legal
 skip 3834102DF3833D: No building with a footprint found on plot 3834102DF3833D
 skip 4134402DF3843C: No building with a footprint found on plot 4134402DF3843C
 skip 4035401DF3843E: No building with a footprint found on plot 4035401DF3843E
@@ -647,45 +356,20 @@ skip 4440402DF3844B: No building with a footprint found on plot 4440402DF3844B
 skip 4133301DF3843C: No building with a footprint found on plot 4133301DF3843C
 skip 4439301DF3843G: No building with a footprint found on plot 4439301DF3843G
 skip 4337801DF3843E: No building with a footprint found on plot 4337801DF3843E
-0 candidates, 0 shortlisted -> data/neighbours/cem_marbella__420_max_low
+0 candidates, 0 shortlisted -> data/neighbours/cem_marbella__420_max_base_legal
 
 
 
-$ py -m step07_share_energy.candidates --host-dir data/host/cem_marbella__420_max_base --lat 41.4000913 --lon 2.2108967 --host-refcat 4134401DF3843C --host-footprint data/neighbours/cem_marbella_host_outline.geojson --catastro-cache data/neighbours/catastro_cache.json --dataset ../Datasets/synthetic/hosts_pseudo_demand_bcn_2025/hosts_hourly_demand_scenarios.csv --dataset-scenario base --allow-ineligible-demand --out data/neighbours/cem_marbella__420_max_base
-skip 3834102DF3833D: No building with a footprint found on plot 3834102DF3833D
-skip 4134402DF3843C: No building with a footprint found on plot 4134402DF3843C
-skip 4035401DF3843E: No building with a footprint found on plot 4035401DF3843E
-skip 4440401DF3844B: No building with a footprint found on plot 4440401DF3844B
-skip 4440402DF3844B: No building with a footprint found on plot 4440402DF3844B
-skip 4133301DF3843C: No building with a footprint found on plot 4133301DF3843C
-skip 4439301DF3843G: No building with a footprint found on plot 4439301DF3843G
-skip 4337801DF3843E: No building with a footprint found on plot 4337801DF3843E
-0 candidates, 0 shortlisted -> data/neighbours/cem_marbella__420_max_base
-
-
-
-$ py -m step07_share_energy.candidates --host-dir data/host/cem_marbella__420_max_high --lat 41.4000913 --lon 2.2108967 --host-refcat 4134401DF3843C --host-footprint data/neighbours/cem_marbella_host_outline.geojson --catastro-cache data/neighbours/catastro_cache.json --dataset ../Datasets/synthetic/hosts_pseudo_demand_bcn_2025/hosts_hourly_demand_scenarios.csv --dataset-scenario high --allow-ineligible-demand --out data/neighbours/cem_marbella__420_max_high
-skip 3834102DF3833D: No building with a footprint found on plot 3834102DF3833D
-skip 4134402DF3843C: No building with a footprint found on plot 4134402DF3843C
-skip 4035401DF3843E: No building with a footprint found on plot 4035401DF3843E
-skip 4440401DF3844B: No building with a footprint found on plot 4440401DF3844B
-skip 4440402DF3844B: No building with a footprint found on plot 4440402DF3844B
-skip 4133301DF3843C: No building with a footprint found on plot 4133301DF3843C
-skip 4439301DF3843G: No building with a footprint found on plot 4439301DF3843G
-skip 4337801DF3843E: No building with a footprint found on plot 4337801DF3843E
-0 candidates, 0 shortlisted -> data/neighbours/cem_marbella__420_max_high
-
-
-
-$ py -m step07_share_energy.fixed_shares --host-dir data/host/cem_marbella__420_max_base --neighbours-dir data/neighbours/cem_marbella__420_max_base --prices-dir data/prices/cem_marbella__420_max_2025 --rule host_first --out data/sharing/cem_marbella__420_max_base_fixed
+$ py -m step07_share_energy.fixed_shares --host-dir data/host/cem_marbella__420_max_base --neighbours-dir data/neighbours/cem_marbella__420_max_base_legal --prices-dir data/prices/cem_marbella__420_max_2025 --rule host_first --grow-until 0.05 --out data/sharing/cem_marbella__420_max_base_fixed
 Shares: host 1.0000
+Kept 0 of 0 guests; 84.0% of the solar goes to the grid
 Fixed shares (assumed_fixed_coefficients): 16% of the solar used; host excess 822,496 kWh, guests' excess 0 kWh
   owner, typical-year prices: own use EUR 20,542, guest sales EUR 0
 -> data\sharing\cem_marbella__420_max_base_fixed
 
 
 
-$ py -m step07_share_energy.fixed_shares --host-dir data/host/cem_marbella__420_max_low --neighbours-dir data/neighbours/cem_marbella__420_max_base --prices-dir data/prices/cem_marbella__420_max_2025 --shares-from data/sharing/cem_marbella__420_max_base_fixed/fixed_share_summary.json --out data/sharing/cem_marbella__420_max_low_fixed
+$ py -m step07_share_energy.fixed_shares --host-dir data/host/cem_marbella__420_max_low --neighbours-dir data/neighbours/cem_marbella__420_max_base_legal --prices-dir data/prices/cem_marbella__420_max_2025 --shares-from data/sharing/cem_marbella__420_max_base_fixed/fixed_share_summary.json --out data/sharing/cem_marbella__420_max_low_fixed
 Shares: host 1.0000
 Fixed shares (assumed_fixed_coefficients): 13% of the solar used; host excess 852,737 kWh, guests' excess 0 kWh
   owner, typical-year prices: own use EUR 16,607, guest sales EUR 0
@@ -693,7 +377,7 @@ Fixed shares (assumed_fixed_coefficients): 13% of the solar used; host excess 85
 
 
 
-$ py -m step07_share_energy.fixed_shares --host-dir data/host/cem_marbella__420_max_high --neighbours-dir data/neighbours/cem_marbella__420_max_base --prices-dir data/prices/cem_marbella__420_max_2025 --shares-from data/sharing/cem_marbella__420_max_base_fixed/fixed_share_summary.json --out data/sharing/cem_marbella__420_max_high_fixed
+$ py -m step07_share_energy.fixed_shares --host-dir data/host/cem_marbella__420_max_high --neighbours-dir data/neighbours/cem_marbella__420_max_base_legal --prices-dir data/prices/cem_marbella__420_max_2025 --shares-from data/sharing/cem_marbella__420_max_base_fixed/fixed_share_summary.json --out data/sharing/cem_marbella__420_max_high_fixed
 Shares: host 1.0000
 Fixed shares (assumed_fixed_coefficients): 19% of the solar used; host excess 792,949 kWh, guests' excess 0 kWh
   owner, typical-year prices: own use EUR 24,361, guest sales EUR 0
@@ -701,40 +385,7 @@ Fixed shares (assumed_fixed_coefficients): 19% of the solar used; host excess 79
 
 
 
-$ py -m step07_share_energy.battery_agent --host-dir data/host/cem_marbella__420_max_low --neighbours-dir data/neighbours/cem_marbella__420_max_low --prices-dir data/prices/cem_marbella__420_max_2025 --out data/sharing/cem_marbella__420_max_low
-Re-checking the battery size with 0 guests ...
-Battery: 0 kWh lfp. Typical-year prices:
-  without battery: 13% of solar used, 852,737 kWh wasted, owner 53,959 EUR/yr, guests save 0 EUR/yr
-  with battery   : 13% of solar used, 852,737 kWh wasted, owner 53,959 EUR/yr, guests save 0 EUR/yr
-  battery gain per price year: typical +0 EUR, 2023 +0 EUR, 2024 +0 EUR, 2025 +0 EUR
-  with a 10 kWh battery, a perfect price forecast would add at most 2 EUR in 2025 over the typical-year forecast
--> data\sharing\cem_marbella__420_max_low
-
-
-
-$ py -m step07_share_energy.battery_agent --host-dir data/host/cem_marbella__420_max_base --neighbours-dir data/neighbours/cem_marbella__420_max_base --prices-dir data/prices/cem_marbella__420_max_2025 --out data/sharing/cem_marbella__420_max_base
-Re-checking the battery size with 0 guests ...
-Battery: 0 kWh lfp. Typical-year prices:
-  without battery: 16% of solar used, 822,496 kWh wasted, owner 56,223 EUR/yr, guests save 0 EUR/yr
-  with battery   : 16% of solar used, 822,496 kWh wasted, owner 56,223 EUR/yr, guests save 0 EUR/yr
-  battery gain per price year: typical +0 EUR, 2023 +0 EUR, 2024 +0 EUR, 2025 +0 EUR
-  with a 10 kWh battery, a perfect price forecast would add at most 3 EUR in 2025 over the typical-year forecast
--> data\sharing\cem_marbella__420_max_base
-
-
-
-$ py -m step07_share_energy.battery_agent --host-dir data/host/cem_marbella__420_max_high --neighbours-dir data/neighbours/cem_marbella__420_max_high --prices-dir data/prices/cem_marbella__420_max_2025 --out data/sharing/cem_marbella__420_max_high
-Re-checking the battery size with 0 guests ...
-Battery: 0 kWh lfp. Typical-year prices:
-  without battery: 19% of solar used, 792,949 kWh wasted, owner 58,429 EUR/yr, guests save 0 EUR/yr
-  with battery   : 19% of solar used, 792,949 kWh wasted, owner 58,429 EUR/yr, guests save 0 EUR/yr
-  battery gain per price year: typical +0 EUR, 2023 +0 EUR, 2024 +0 EUR, 2025 +0 EUR
-  with a 10 kWh battery, a perfect price forecast would add at most 2 EUR in 2025 over the typical-year forecast
--> data\sharing\cem_marbella__420_max_high
-
-
-
-$ py -m step08_compare_investment.roi --host-dir data/host/cem_marbella__420_max_low --battery-dir data/battery/cem_marbella__420_max_low --prices-dir data/prices/cem_marbella__420_max_2025 --kwp 714.0 --match-dir data/neighbours/cem_marbella__420_max_base --sharing-dir data/sharing/cem_marbella__420_max_low_fixed --connection legal --out data/roi/cem_marbella__420_max_low_legal
+$ py -m step08_compare_investment.roi --host-dir data/host/cem_marbella__420_max_low --battery-dir data/battery/cem_marbella__420_max_low --prices-dir data/prices/cem_marbella__420_max_2025 --kwp 714.0 --match-dir data/neighbours/cem_marbella__420_max_base_legal --sharing-dir data/sharing/cem_marbella__420_max_low_fixed --connection legal --out data/roi/cem_marbella__420_max_low_legal
 Connection: legal, 714 kWp, prices: typical year, cable 0 m
   option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
   A        757,554    16,607        0   37,311         0   -221,428    23%     17.5        -  
@@ -747,7 +398,7 @@ Connection: legal, 714 kWp, prices: typical year, cable 0 m
 
 
 
-$ py -m step08_compare_investment.roi --host-dir data/host/cem_marbella__420_max_low --battery-dir data/battery/cem_marbella__420_max_low --prices-dir data/prices/cem_marbella__420_max_2025 --kwp 714.0 --match-dir data/neighbours/cem_marbella__420_max_base --sharing-dir data/sharing/cem_marbella__420_max_low_fixed --connection legal --manager-fee-eur-per-member 0 --out data/roi/cem_marbella__420_max_low_legal_fee0
+$ py -m step08_compare_investment.roi --host-dir data/host/cem_marbella__420_max_low --battery-dir data/battery/cem_marbella__420_max_low --prices-dir data/prices/cem_marbella__420_max_2025 --kwp 714.0 --match-dir data/neighbours/cem_marbella__420_max_base_legal --sharing-dir data/sharing/cem_marbella__420_max_low_fixed --connection legal --manager-fee-eur-per-member 0 --out data/roi/cem_marbella__420_max_low_legal_fee0
 Connection: legal, 714 kWp, prices: typical year, cable 0 m
   option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
   A        757,554    16,607        0   37,311         0   -221,428    23%     17.5        -  
@@ -760,20 +411,7 @@ Connection: legal, 714 kWp, prices: typical year, cable 0 m
 
 
 
-$ py -m step08_compare_investment.roi --host-dir data/host/cem_marbella__420_max_low --battery-dir data/battery/cem_marbella__420_max_low --prices-dir data/prices/cem_marbella__420_max_2025 --kwp 714.0 --match-dir data/neighbours/cem_marbella__420_max_low --sharing-dir data/sharing/cem_marbella__420_max_low --connection wired --out data/roi/cem_marbella__420_max_low_wired
-Connection: wired, 714 kWp, prices: typical year, cable 0 m
-  option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
-  A        757,554    16,607        0   37,311         0   -221,428    23%     17.5        -  
-  C        760,504    16,892        0   37,284         0   -227,945    21%     17.5        -  5 kWh
-  EUR; own use, guests, grid and lost cap are year 1. *ROI over the life, NOT discounted.
-  Least bad (no option pays back): sell the surplus to the grid. Payback 17.5 years, NPV EUR -221,428, ROI 23% over 25 years. A battery pays only below EUR 204/kWh installed.
-  Moves the answer most: battery_installed_eur_per_kwh (margin swings EUR 4,396), discount_rate (margin swings EUR 2,371), price_escalation_per_yr (margin swings EUR 1,301)
-  NOTE: Prices are PVPC for every building; supplies over 15 kW really pay the 3.0TD tariff (step 06).
--> data/roi/cem_marbella__420_max_low_wired
-
-
-
-$ py -m step08_compare_investment.roi --host-dir data/host/cem_marbella__420_max_base --battery-dir data/battery/cem_marbella__420_max_base --prices-dir data/prices/cem_marbella__420_max_2025 --kwp 714.0 --match-dir data/neighbours/cem_marbella__420_max_base --sharing-dir data/sharing/cem_marbella__420_max_base_fixed --connection legal --out data/roi/cem_marbella__420_max_base_legal
+$ py -m step08_compare_investment.roi --host-dir data/host/cem_marbella__420_max_base --battery-dir data/battery/cem_marbella__420_max_base --prices-dir data/prices/cem_marbella__420_max_2025 --kwp 714.0 --match-dir data/neighbours/cem_marbella__420_max_base_legal --sharing-dir data/sharing/cem_marbella__420_max_base_fixed --connection legal --out data/roi/cem_marbella__420_max_base_legal
 Connection: legal, 714 kWp, prices: typical year, cable 0 m
   option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
   A        757,554    20,542        0   35,642         0   -190,978    30%     16.7        -  
@@ -786,7 +424,7 @@ Connection: legal, 714 kWp, prices: typical year, cable 0 m
 
 
 
-$ py -m step08_compare_investment.roi --host-dir data/host/cem_marbella__420_max_base --battery-dir data/battery/cem_marbella__420_max_base --prices-dir data/prices/cem_marbella__420_max_2025 --kwp 714.0 --match-dir data/neighbours/cem_marbella__420_max_base --sharing-dir data/sharing/cem_marbella__420_max_base_fixed --connection legal --manager-fee-eur-per-member 0 --out data/roi/cem_marbella__420_max_base_legal_fee0
+$ py -m step08_compare_investment.roi --host-dir data/host/cem_marbella__420_max_base --battery-dir data/battery/cem_marbella__420_max_base --prices-dir data/prices/cem_marbella__420_max_2025 --kwp 714.0 --match-dir data/neighbours/cem_marbella__420_max_base_legal --sharing-dir data/sharing/cem_marbella__420_max_base_fixed --connection legal --manager-fee-eur-per-member 0 --out data/roi/cem_marbella__420_max_base_legal_fee0
 Connection: legal, 714 kWp, prices: typical year, cable 0 m
   option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
   A        757,554    20,542        0   35,642         0   -190,978    30%     16.7        -  
@@ -799,20 +437,7 @@ Connection: legal, 714 kWp, prices: typical year, cable 0 m
 
 
 
-$ py -m step08_compare_investment.roi --host-dir data/host/cem_marbella__420_max_base --battery-dir data/battery/cem_marbella__420_max_base --prices-dir data/prices/cem_marbella__420_max_2025 --kwp 714.0 --match-dir data/neighbours/cem_marbella__420_max_base --sharing-dir data/sharing/cem_marbella__420_max_base --connection wired --out data/roi/cem_marbella__420_max_base_wired
-Connection: wired, 714 kWp, prices: typical year, cable 0 m
-  option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
-  A        757,554    20,542        0   35,642         0   -190,978    30%     16.7        -  
-  C        760,504    20,832        0   35,611         0   -197,464    28%     16.7        -  5 kWh
-  EUR; own use, guests, grid and lost cap are year 1. *ROI over the life, NOT discounted.
-  Least bad (no option pays back): sell the surplus to the grid. Payback 16.7 years, NPV EUR -190,978, ROI 30% over 25 years. A battery pays only below EUR 206/kWh installed.
-  Moves the answer most: battery_installed_eur_per_kwh (margin swings EUR 4,395), discount_rate (margin swings EUR 2,356), price_escalation_per_yr (margin swings EUR 1,313)
-  NOTE: Prices are PVPC for every building; supplies over 15 kW really pay the 3.0TD tariff (step 06).
--> data/roi/cem_marbella__420_max_base_wired
-
-
-
-$ py -m step08_compare_investment.roi --host-dir data/host/cem_marbella__420_max_high --battery-dir data/battery/cem_marbella__420_max_high --prices-dir data/prices/cem_marbella__420_max_2025 --kwp 714.0 --match-dir data/neighbours/cem_marbella__420_max_base --sharing-dir data/sharing/cem_marbella__420_max_high_fixed --connection legal --out data/roi/cem_marbella__420_max_high_legal
+$ py -m step08_compare_investment.roi --host-dir data/host/cem_marbella__420_max_high --battery-dir data/battery/cem_marbella__420_max_high --prices-dir data/prices/cem_marbella__420_max_2025 --kwp 714.0 --match-dir data/neighbours/cem_marbella__420_max_base_legal --sharing-dir data/sharing/cem_marbella__420_max_high_fixed --connection legal --out data/roi/cem_marbella__420_max_high_legal
 Connection: legal, 714 kWp, prices: typical year, cable 0 m
   option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
   A        757,554    24,361        0   34,029         0   -161,312    37%     15.9        -  
@@ -825,7 +450,7 @@ Connection: legal, 714 kWp, prices: typical year, cable 0 m
 
 
 
-$ py -m step08_compare_investment.roi --host-dir data/host/cem_marbella__420_max_high --battery-dir data/battery/cem_marbella__420_max_high --prices-dir data/prices/cem_marbella__420_max_2025 --kwp 714.0 --match-dir data/neighbours/cem_marbella__420_max_base --sharing-dir data/sharing/cem_marbella__420_max_high_fixed --connection legal --manager-fee-eur-per-member 0 --out data/roi/cem_marbella__420_max_high_legal_fee0
+$ py -m step08_compare_investment.roi --host-dir data/host/cem_marbella__420_max_high --battery-dir data/battery/cem_marbella__420_max_high --prices-dir data/prices/cem_marbella__420_max_2025 --kwp 714.0 --match-dir data/neighbours/cem_marbella__420_max_base_legal --sharing-dir data/sharing/cem_marbella__420_max_high_fixed --connection legal --manager-fee-eur-per-member 0 --out data/roi/cem_marbella__420_max_high_legal_fee0
 Connection: legal, 714 kWp, prices: typical year, cable 0 m
   option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
   A        757,554    24,361        0   34,029         0   -161,312    37%     15.9        -  
@@ -835,19 +460,6 @@ Connection: legal, 714 kWp, prices: typical year, cable 0 m
   Moves the answer most: battery_installed_eur_per_kwh (margin swings EUR 4,395), discount_rate (margin swings EUR 2,354), price_escalation_per_yr (margin swings EUR 1,315)
   NOTE: Prices are PVPC for every building; supplies over 15 kW really pay the 3.0TD tariff (step 06).
 -> data/roi/cem_marbella__420_max_high_legal_fee0
-
-
-
-$ py -m step08_compare_investment.roi --host-dir data/host/cem_marbella__420_max_high --battery-dir data/battery/cem_marbella__420_max_high --prices-dir data/prices/cem_marbella__420_max_2025 --kwp 714.0 --match-dir data/neighbours/cem_marbella__420_max_high --sharing-dir data/sharing/cem_marbella__420_max_high --connection wired --out data/roi/cem_marbella__420_max_high_wired
-Connection: wired, 714 kWp, prices: typical year, cable 0 m
-  option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
-  A        757,554    24,361        0   34,029         0   -161,312    37%     15.9        -  
-  C        760,504    24,653        0   33,997         0   -167,792    35%     15.9        -  5 kWh
-  EUR; own use, guests, grid and lost cap are year 1. *ROI over the life, NOT discounted.
-  Least bad (no option pays back): sell the surplus to the grid. Payback 15.9 years, NPV EUR -161,312, ROI 37% over 25 years. A battery pays only below EUR 207/kWh installed.
-  Moves the answer most: battery_installed_eur_per_kwh (margin swings EUR 4,395), discount_rate (margin swings EUR 2,354), price_escalation_per_yr (margin swings EUR 1,315)
-  NOTE: Prices are PVPC for every building; supplies over 15 kW really pay the 3.0TD tariff (step 06).
--> data/roi/cem_marbella__420_max_high_wired
 
 
 

@@ -60,6 +60,7 @@ RUN_DIR = HERE / "data" / "run_all"
 CACHE = "data/neighbours/catastro_cache.json"    # one Catastro cache for every building
 SCENARIOS = ("low", "base", "high")
 MAIN = "540_neat"
+LEGAL_GRID_SHARE = 0.05   # ASSUMPTION (4 Dec 2026): legal guests are added until under 5% of the solar goes to the grid
 LAYOUTS = ["540_neat", "540_max", "420_neat", "420_max"]   # what the owner can pick (Roof tab)
 DNPRC = "https://ovc.catastro.meh.es/OVCServWeb/OVCWcfCallejero/COVCCallejero.svc/json/Consulta_DNPRC"
 NOTE = ("Screening estimate: synthetic demand, hypothetical panels, not measured. "
@@ -270,10 +271,13 @@ def layout_tag(pid, key, main_key):
     return pid if key == main_key else f"{pid}__{key}"
 
 
-def money_steps(pid, did, tag, solar, kwp, kind, dataset, cand, prop, lat, lon, log, info, from_step=1, host_fp=None):
+def money_steps(pid, did, tag, solar, kwp, kind, dataset, cand, prop, lat, lon, log, info, from_step=1, host_fp=None,
+                routes="both"):
     """Steps 04-08 of one layout (folders named after tag): replay, host tables, prices, guests within 100 m
     (Catastro search cached in CACHE, so another layout only rescores), battery, sharing, 25-year return.
-    from_step 7: steps 04-06 are on disk; only the neighbours and what follows are run again."""
+    from_step 7: steps 04-06 are on disk; only the neighbours and what follows are run again.
+    routes "legal": only the legal route's neighbours, shares and returns (the wired results on disk are kept)."""
+    wired = routes != "legal"
     fresh = from_step < 7
     if fresh:
         run(["-m", "step04_read_host_demand.research_solar_replay", "--solar", solar, "--dataset", dataset,
@@ -291,7 +295,7 @@ def money_steps(pid, did, tag, solar, kwp, kind, dataset, cand, prop, lat, lon, 
              "--out", f"data/prices/{tag}_2025"], log)
     excl = [a for r in prop["plots"][1:] for a in ("--exclude-refcat", r)]
     excl += ["--host-footprint", host_fp] if host_fp else []
-    for s in SCENARIOS:
+    for s in SCENARIOS if wired else ():
         out = run(["-m", "step07_share_energy.candidates", "--host-dir", f"data/host/{tag}_{s}", "--lat", str(lat),
                    "--lon", str(lon), "--host-refcat", prop["plots"][0], *excl, "--catastro-cache", CACHE,
                    "--dataset", dataset, "--dataset-scenario", s, "--allow-ineligible-demand",
@@ -302,33 +306,40 @@ def money_steps(pid, did, tag, solar, kwp, kind, dataset, cand, prop, lat, lon, 
     for s in SCENARIOS if fresh else ():
         run(["-m", "step06_prices_and_battery.battery_size", "--host-dir", f"data/host/{tag}_{s}",
              "--prices-dir", f"data/prices/{tag}_2025", "--compare-types", "--out", f"data/battery/{tag}_{s}"], log)
+    # legal route (4 Dec 2026): no member cap. Every candidate with a fit, best fit first; fixed_shares keeps adding
+    # them until under LEGAL_GRID_SHARE of the solar goes to the grid. The wired route keeps its 5 closest (cables cost).
+    run(["-m", "step07_share_energy.candidates", "--host-dir", f"data/host/{tag}_base", "--lat", str(lat),
+         "--lon", str(lon), "--host-refcat", prop["plots"][0], *excl, "--catastro-cache", CACHE,
+         "--dataset", dataset, "--dataset-scenario", "base", "--allow-ineligible-demand", "--shortlist", "0",
+         "--rank", "fit", "--out", f"data/neighbours/{tag}_base_legal"], log)
     run(["-m", "step07_share_energy.fixed_shares", "--host-dir", f"data/host/{tag}_base", "--neighbours-dir",
-         f"data/neighbours/{tag}_base", "--prices-dir", f"data/prices/{tag}_2025", "--rule", "host_first",
-         "--out", f"data/sharing/{tag}_base_fixed"], log)
+         f"data/neighbours/{tag}_base_legal", "--prices-dir", f"data/prices/{tag}_2025", "--rule", "host_first",
+         "--grow-until", str(LEGAL_GRID_SHARE), "--out", f"data/sharing/{tag}_base_fixed"], log)
     for s in ("low", "high"):
         # frozen shares: the legal route keeps the base scenario's members in low and high too
         run(["-m", "step07_share_energy.fixed_shares", "--host-dir", f"data/host/{tag}_{s}", "--neighbours-dir",
-             f"data/neighbours/{tag}_base", "--prices-dir", f"data/prices/{tag}_2025", "--shares-from",
+             f"data/neighbours/{tag}_base_legal", "--prices-dir", f"data/prices/{tag}_2025", "--shares-from",
              f"data/sharing/{tag}_base_fixed/fixed_share_summary.json", "--out", f"data/sharing/{tag}_{s}_fixed"], log)
-    for s in SCENARIOS:
+    for s in SCENARIOS if wired else ():
         run(["-m", "step07_share_energy.battery_agent", "--host-dir", f"data/host/{tag}_{s}", "--neighbours-dir",
              f"data/neighbours/{tag}_{s}", "--prices-dir", f"data/prices/{tag}_2025", "--out", f"data/sharing/{tag}_{s}"], log)
     for s in SCENARIOS:
         c = ["-m", "step08_compare_investment.roi", "--host-dir", f"data/host/{tag}_{s}", "--battery-dir",
              f"data/battery/{tag}_{s}", "--prices-dir", f"data/prices/{tag}_2025", "--kwp", str(kwp)]
-        legal = c + ["--match-dir", f"data/neighbours/{tag}_base"]     # the frozen members
+        legal = c + ["--match-dir", f"data/neighbours/{tag}_base_legal"]     # the frozen members
         c = c + ["--match-dir", f"data/neighbours/{tag}_{s}"]
         run(legal + ["--sharing-dir", f"data/sharing/{tag}_{s}_fixed", "--connection", "legal",
                      "--out", f"data/roi/{tag}_{s}_legal"], log)
         run(legal + ["--sharing-dir", f"data/sharing/{tag}_{s}_fixed", "--connection", "legal",
                      "--manager-fee-eur-per-member", "0", "--out", f"data/roi/{tag}_{s}_legal_fee0"], log)
-        run(c + ["--sharing-dir", f"data/sharing/{tag}_{s}", "--connection", "wired",
-                 "--out", f"data/roi/{tag}_{s}_wired"], log)
+        if wired:
+            run(c + ["--sharing-dir", f"data/sharing/{tag}_{s}", "--connection", "wired",
+                     "--out", f"data/roi/{tag}_{s}_wired"], log)
 
 
 # ---------- one building ----------
 
-def run_building(prop, cand, from_step, log, layouts=()):
+def run_building(prop, cand, from_step, log, layouts=(), routes="both"):
     pid, did = prop["id"], prop["dataset_id"]
     kind = prop.get("kind", "office")
     dataset = DATASET if kind == "office" else HOST_DATASET
@@ -433,7 +444,7 @@ def run_building(prop, cand, from_step, log, layouts=()):
                     continue   # not asked for and never run: left off the website
             else:
                 money_steps(pid, did, tag, f"{pv}_hourly_{key}.csv", v["kwp"], kind, dataset, cand, prop, lat, lon,
-                            log, info if key == main_key else {}, from_step, host_fp)
+                            log, info if key == main_key else {}, from_step, host_fp, routes)
             info["layouts"][key] = {"fits": True, "tag": tag, "panels": v["panels"], "kwp": v["kwp"],
                                     "yearly_kwh": v["yearly_kwh"], **summarise(tag)}
         info["steps"].append("04-08 layouts " + ", ".join(k for k, x in info["layouts"].items() if x["fits"]))
@@ -484,6 +495,12 @@ def summarise(pid):
     wb = agent["price_years"]["typical"]["without_battery"]
     demand = {s: json.loads((d / "host" / f"{pid}_{s}" / "host_summary.json").read_text(encoding="utf-8"))["host_demand_kwh"]
               for s in SCENARIOS}
+    fixed = json.loads((d / "sharing" / f"{pid}_base_fixed" / "fixed_share_summary.json").read_text(encoding="utf-8"))
+    ftyp = fixed["price_years"]["typical"]["without_battery"]
+    guests = {"legal": len(fixed["shares"]) - 1,
+              "wired": len([k for k in agent.get("buildings", []) if k != "host"]) if isinstance(agent.get("buildings"), list) else 0,
+              "legal_shared_kwh": round(sum(v["used_kwh"] for k, v in ftyp["per_building"].items() if k != "host")),
+              "legal_left_kwh": round(ftyp["host_excess_kwh"] + ftyp["guests_excess_kwh"])}
     roi = {}
     for run_ in ("legal", "legal_fee0", "wired"):
         r = json.loads((d / "roi" / f"{pid}_base_{run_}" / "roi_summary.json").read_text(encoding="utf-8"))
@@ -492,7 +509,7 @@ def summarise(pid):
                                  for k, v in r["options"].items()}}
     return {"demand_kwh": demand, "self_share_base": hs["self_consumption_ratio"], "surplus_base_kwh": hs["surplus_kwh"],
             "guests_kept": [k for k in agent.get("buildings", []) if k != "host"] if isinstance(agent.get("buildings"), list) else None,
-            "left_after_100m_kwh": round(wb["exported_kwh"] + wb["curtailed_kwh"]), "roi_base": roi}
+            "left_after_100m_kwh": round(wb["exported_kwh"] + wb["curtailed_kwh"]), "guests": guests, "roi_base": roi}
 
 
 # ---------- all ----------
@@ -506,6 +523,8 @@ def main():
     ap.add_argument("--layouts", nargs="+", default=[], choices=["all", *LAYOUTS],
                     help="also run steps 04-08 for these layouts (all = the 4: 540/420 W neat and fill); "
                          "default: the main layout only")
+    ap.add_argument("--routes", choices=["both", "legal"], default="both",
+                    help="legal = rerun only the legal route's steps 07-08 (with --from-step 7)")
     a = ap.parse_args()
     props = json.loads(Path(a.config).read_text(encoding="utf-8"))["properties"]
     cands = {b["id"]: b for b in json.loads(CANDIDATES.read_text(encoding="utf-8"))["buildings"]}
@@ -520,7 +539,7 @@ def main():
         log = {"file": RUN_DIR / prop["id"] / "log.txt", "commands": []}
         log["file"].write_text("", encoding="utf-8")
         info = run_building(prop, cands[prop["id"]], a.from_step, log,
-                            LAYOUTS if "all" in a.layouts else a.layouts)
+                            LAYOUTS if "all" in a.layouts else a.layouts, a.routes)
         info["minutes"] = round((time.time() - t0) / 60, 1)
         (RUN_DIR / prop["id"] / "commands.txt").write_text("\n".join(log["commands"]) + "\n", encoding="utf-8")
         status[prop["id"]] = info

@@ -192,3 +192,18 @@ def test_website_shows_investment_only_when_each_route_has_its_own_sharing():
     assert not roi_allocation_verified({})
     assert not roi_allocation_verified({"legal": {**legal, "sharing_allocation_method": "dynamic_wired_dispatch"}})
     assert not roi_allocation_verified({"wired": {**wired, "sharing_allocation_method": "legacy_unknown_or_dynamic"}})
+
+
+def test_legal_route_keeps_adding_guests_until_under_5_percent_goes_to_the_grid():
+    """4 Dec 2026: no 5-member cap on the legal route. Guests are added best fit first until under 5% of the
+    solar goes to the grid; with too few guests, every one is kept."""
+    gen = np.full(24, 10.0)
+    host = np.full(24, 2.0)                       # the host uses 20%
+    guests = [np.full(24, 3.0)] * 8               # each guest 30%: 8 guests could take everything
+    k, shares, left = fs.grow_members(gen, np.vstack([host, *guests]), 0.05)
+    assert k == 3 and left < 0.05                 # 20% + 3 x 30% covers the solar; 2 would leave 20%
+    assert np.isclose(shares.sum(), 1.0) and len(shares) == 4
+    k, _, left = fs.grow_members(gen, np.vstack([host, guests[0]]), 0.05)
+    assert k == 1 and left > 0.05                 # candidates run out: all kept, the rest goes to the grid
+    k, shares, _ = fs.grow_members(gen, np.vstack([np.full(24, 20.0), *guests]), 0.05)
+    assert k == 0 and shares[0] == 1.0            # a host that uses everything needs no guest
