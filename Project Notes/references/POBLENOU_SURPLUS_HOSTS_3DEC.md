@@ -85,10 +85,9 @@ Roofs treated as empty, main roofs only. Demand: schools = step 05 `education` s
 `other` shape (no sports type exists; CNAE 93 falls there: **flagged**) × 40 / 50 / 60 kWh/m² (**ASSUMPTION**). New:
 `step05_forecast_demand/use_demand.py`, `examples/hosts_demand_inputs.csv`, and `'kind'` in `examples/properties.json`.
 
-**No LiDAR covers any of the 5**, so all of them are **PVGIS only**. The missing tiles are added to
-`Pipeline/data/lidar/missing_tiles.txt` (a local file, like the tiles; git ignores `data/lidar/`): 433583, 434583, 433582, 432582 and 433584 (Pere IV straddles 433583, which is
-missing). PVGIS only means no obstacles and no shade. On our two checked roofs it gave +49% and +90% kWh, so these panel
-counts and kWh are high. Escola La Mar Bella's court is counted as roof.
+**Superseded by section 4.** At first no LiDAR covered any of the 5, so all of them were **PVGIS only** (no obstacles,
+no shade) and Escola La Mar Bella's court was counted as roof. The table below is kept as the "before"; section 4 has
+the LiDAR results and the 4 layouts.
 
 | Building | Panels / kWp (layout) | kWh/yr (kWh/kWp) | Roof source | Floor m² | Use kWh/yr low / base / high | Solar ÷ base use | Own use of solar (base) | Surplus kWh (base) | Guests within 100 m | Left after 100 m guests | Legal, €25 fee: best (others) | Legal, no fee | Wired | Payback (legal best) |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
@@ -110,6 +109,131 @@ What it says:
   now in `data/run_all/needs_500m.json`. The 500 m search is not run: it needs your OK after a time warning.
 - Pere IV's B depends on the fee: €51,003 with no manager fee (CEP9's case), −€13,125 with €25 per member a year.
 
-Website: the 5 are in `UI/data/candidate_offices.json` with `kind` "School · screening candidate" / "Sports centre ·
-screening candidate". The file name is kept because the website loads it by this name; its description now says it holds
+Website (updated in section 4): the 5 are in `UI/data/candidate_offices.json` with `kind` "School · surplus host
+candidate" / "Sports centre · surplus host candidate". The file name is kept because the website loads it by this name; its description now says it holds
 offices, schools and sports centres. The website wording says school / sports centre and the sports profile caveat.
+
+## 4. LiDAR rerun and 4 roof layouts (3 Dec 2026, later)
+
+### Roofs on LiDAR
+
+The 6 ICGC tiles (432582, 432583, 433582, 433583, 433584, 434583) are now in `Pipeline/data/lidar`, open, and cover all 5
+buildings; `missing_tiles.txt` is empty. Neighbouring tiles left a 1 mm gap, so a building across two tiles still fell back
+to PVGIS. Fixed in `step02_pv_capacity/roof_source.py` (tiles buffered 5 cm; test added). Rerun with `--from-step 2`.
+Main roof plus lift and plant-room tops only; roofs treated as empty.
+
+| Building | Before: PVGIS only (panels / kWp / kWh a year) | After: LiDAR (main layout) |
+|---|---|---|
+| CEM La Mar Bella | 1,622 / 875.88 / 1,200,651 | 1,156 / 624.24 / 855,713 (neat 540) |
+| CEM Bogatell | 80 / 43.2 / 59,221 | 48 / 25.92 / 34,138 (neat 540) |
+| Escola Bogatell | 400 / 216.0 / 296,156 | 316 / 170.64 / 216,691 (neat 540) |
+| Escola Pere IV | 338 / 182.52 / 250,104 | 184 / 99.36 / 125,565 (neat 540) |
+| Escola La Mar Bella | 272 / 146.88 / 201,335 | 40 / 21.6 / 26,417 (**fill 540**: no neat block fits) |
+
+Escola La Mar Bella's court (about 261 m²) is **not counted as roof** on LiDAR: it reads as ground level. The pitched west
+wing and the existing panels are also left out, so only small flat pieces remain.
+
+### 4 layouts per building
+
+Neat blocks and fill the roof, each with 540 W and 420 W panels; steps 04–08 for low / base / high, both routes, A / B / C
+(B+C on the wired route only). The Catastro neighbour search is reused. Base scenario, NPV over 25 years at 5%. Bold =
+positive NPV. **Screening estimate: synthetic demand, roof treated as empty, not measured.** Sports centres also:
+**sports electricity use per m² unconfirmed (ASSUMPTION).** The municipal buildings open on "Legal, no fee"
+(ASSUMPTION, CEP9 precedent); the €25 fee run stays one click away. Offices keep €25.
+
+#### Complex Esportiu Municipal La Mar Bella
+
+| Layout | Panels / kWp | kWh a year | Used on site | Surplus kWh | Left after 100 m guests, kWh (legal / wired) | Best: legal, no fee | Best: legal, €25 fee (ASSUMPTION) | Best: wired |
+|---|---|---:|---:|---:|---|---|---|---|
+| Neat, 540 W | 1,156 / 624.24 | 855,713 | 18.1% | 700,487 | 700,487 / 700,487 | A −€148,201, 16.1 yr | A −€148,201, 16.1 yr | A −€148,201, 16.1 yr |
+| Fill, 540 W | 1,286 / 694.44 | 951,923 | 16.4% | 795,893 | 795,893 / 795,893 | A −€181,610, 16.5 yr | A −€181,610, 16.5 yr | A −€181,610, 16.5 yr |
+| Neat, 420 W | 1,546 / 649.32 | 890,138 | 17.5% | 734,591 | 734,591 / 734,591 | A −€160,052, 16.3 yr | A −€160,052, 16.3 yr | A −€160,052, 16.3 yr |
+| Fill, 420 W | 1,700 / 714.0 | 978,713 | 16.0% | 822,496 | 822,496 / 822,496 | A −€190,978, 16.7 yr | A −€190,978, 16.7 yr | A −€190,978, 16.7 yr |
+
+#### Complex Esportiu Municipal Bogatell
+
+| Layout | Panels / kWp | kWh a year | Used on site | Surplus kWh | Left after 100 m guests, kWh (legal / wired) | Best: legal, no fee | Best: legal, €25 fee (ASSUMPTION) | Best: wired |
+|---|---|---:|---:|---:|---|---|---|---|
+| Neat, 540 W | 48 / 25.92 | 34,138 | 34.3% | 22,445 | 22,445 / 22,445 | **A €475, 12.5 yr** | **A €475, 12.5 yr** | **A €475, 12.5 yr** |
+| Fill, 540 W | 88 / 47.52 | 61,781 | 20.1% | 49,366 | 49,365 / 49,366 | A −€22,199, 21.7 yr | A −€22,199, 21.7 yr | A −€22,199, 21.7 yr |
+| Neat, 420 W | 76 / 31.92 | 41,792 | 28.6% | 29,830 | 29,830 / 29,831 | A −€5,291, 14.9 yr | A −€5,291, 14.9 yr | A −€5,291, 14.9 yr |
+| Fill, 420 W | 136 / 57.12 | 72,847 | 17.3% | 60,270 | 60,270 / 60,270 | A −€33,427, no payback | A −€33,427, no payback | A −€33,427, no payback |
+
+#### Escola Bogatell
+
+| Layout | Panels / kWp | kWh a year | Used on site | Surplus kWh | Left after 100 m guests, kWh (legal / wired) | Best: legal, no fee | Best: legal, €25 fee (ASSUMPTION) | Best: wired |
+|---|---|---:|---:|---:|---|---|---|---|
+| Neat, 540 W | 316 / 170.64 | 216,691 | 32.5% | 146,256 | 103,593 / 93,363 | A −€17,726, 14.0 yr | A −€17,726, 14.0 yr | A −€17,726, 14.0 yr |
+| Fill, 540 W | 466 / 251.64 | 314,036 | 23.7% | 239,756 | 194,751 / 180,217 | A −€62,125, 16.3 yr | A −€62,125, 16.3 yr | A −€62,125, 16.3 yr |
+| Neat, 420 W | 418 / 175.56 | 224,971 | 31.5% | 154,062 | 111,015 / 100,312 | A −€18,626, 14.0 yr | A −€18,626, 14.0 yr | A −€18,626, 14.0 yr |
+| Fill, 420 W | 608 / 255.36 | 320,258 | 23.2% | 245,805 | 200,683 / 185,945 | A −€63,037, 16.3 yr | A −€63,037, 16.3 yr | A −€63,037, 16.3 yr |
+
+#### Escola Pere IV
+
+| Layout | Panels / kWp | kWh a year | Used on site | Surplus kWh | Left after 100 m guests, kWh (legal / wired) | Best: legal, no fee | Best: legal, €25 fee (ASSUMPTION) | Best: wired |
+|---|---|---:|---:|---:|---|---|---|---|
+| Neat, 540 W | 184 / 99.36 | 125,565 | 45.7% | 68,141 | 19,473 / 7,752 | **B €43,624, 9.1 yr** | **A €19,312, 10.8 yr** | **A €19,312, 10.8 yr** |
+| Fill, 540 W | 314 / 169.56 | 203,813 | 31.4% | 139,759 | 49,589 / 37,289 | **B €21,248, 11.4 yr** | A −€33,518, 15.4 yr | B −€16,711, 13.8 yr |
+| Neat, 420 W | 228 / 95.76 | 121,677 | 46.7% | 64,888 | 18,503 / 6,743 | **B €43,612, 9.0 yr** | **A €21,639, 10.6 yr** | **A €21,639, 10.6 yr** |
+| Fill, 420 W | 440 / 184.8 | 219,519 | 29.6% | 154,584 | 57,474 / 44,280 | **B €13,941, 11.9 yr** | A −€43,451, 16.1 yr | B −€19,054, 13.8 yr |
+
+#### Escola La Mar Bella
+
+| Layout | Panels / kWp | kWh a year | Used on site | Surplus kWh | Left after 100 m guests, kWh (legal / wired) | Best: legal, no fee | Best: legal, €25 fee (ASSUMPTION) | Best: wired |
+|---|---|---:|---:|---:|---|---|---|---|
+| Neat, 540 W | does not fit | | | | | | | |
+| Fill, 540 W | 40 / 21.6 | 26,417 | 95.0% | 1,319 | 1,097 / 150 | **A €12,804, 8.3 yr** | **A €12,804, 8.3 yr** | **A €12,804, 8.3 yr** |
+| Neat, 420 W | does not fit | | | | | | | |
+| Fill, 420 W | 54 / 22.68 | 27,654 | 94.3% | 1,581 | 1,290 / 200 | **A €13,246, 8.4 yr** | **A €13,246, 8.4 yr** | **A €13,246, 8.4 yr** |
+
+(Sources: `Pipeline/data/run_all/status.json`, `UI/data/<id>_case.json`, `data/roi/<id>[__<layout>]_base_*`. Layout
+folders: the main layout keeps the id, the others are `<id>__<layout>`, e.g. `esc_pereiv__420_max`.)
+
+What it says:
+
+- **Escola Pere IV is the one real surplus host.** Neat 540: B (sharing) €43,624, payback 9.1 yr on the legal route with
+  no fee; 71% of its 68,141 kWh spare solar is used by 5 of the 12 buildings within 100 m. With the €25 fee, B drops
+  below A (A €19,312).
+- **Escola La Mar Bella pays (A €12.8k–13.2k) but is no longer a surplus host:** on LiDAR only 40–54 panels fit and it
+  uses about 95% itself.
+- **The two sports centres and Escola Bogatell lose money in every layout.** Most of the output is sold to the grid at
+  the low surplus price. CEM Bogatell neat 540 is just above zero (A €475).
+- **Bigger layouts (fill) are always worse** here: more surplus at the grid price.
+- **Battery (C):** step 06 finds no battery size that pays for itself, so C is always below A. The website shows "not
+  useful: no surplus to store" only where there is truly no surplus (none of the 5 today); a test covers it.
+- No layout is marked recommended on the website: the owner picks.
+
+### Surplus left after the 100 m guests (step 5)
+
+The "Left after 100 m guests" column above, per layout. The sports centres have no plot within 100 m of their address
+point, so all of their surplus is left: 700,487–822,496 kWh (CEM La Mar Bella) and 22,445–60,270 kWh (CEM Bogatell).
+
+| Sports centre | Catastro plots within 500 m | Within 100 m (address point to plot centre) | Skip? |
+|---|---:|---:|---|
+| CEM La Mar Bella | 404 (359 residential, 23 retail, 8 public, 7 industrial, 2 office) | 0 | no |
+| CEM Bogatell | 385 | 0 (2 if measured to the building edge) | no |
+
+(`Pipeline/data/hosts_screen/plots_500m_sports.json`; INSPIRE WFS in 250 m tiles.) **Flag:** the step 07 rule measures
+from the address point to the plot centre. CEM Bogatell is a large site, so 2 plots within 100 m of its edge are missed.
+
+**The 500 m search is not run.** It needs: a `--max-distance` option in step 07 (100 m is a constant today, team decision
+15 Nov); the legal route only (the wired route is about 100 m of direct cable); Catastro lookups for about 400 plots per
+centre; then steps 05–08 for 4 layouts × 3 scenarios. Estimated **40–60 minutes** for the two centres. Waiting for an OK.
+
+### Website
+
+The 5 are full buildings: kind "School · surplus host candidate" / "Sports centre · surplus host candidate".
+- **Roof tab:** the layout switch also switches Sharing and Investment; "Does not fit" where no block fits.
+- **Sharing tab:** buildings found within 100 m, how many share, the share of the spare solar used nearby, and what goes
+  to the grid; one line when there are none.
+- **Investment tab:** a "Compare the layouts" table with one row per layout.
+- The labels above are shown on all 5. No PVGIS asterisk: all 5 are on LiDAR.
+- `UI/tests/candidates_smoke.py` checks all 5.
+
+View locally (PowerShell, from the repo root):
+
+```powershell
+python -m http.server 8000 --directory UI
+```
+
+then open http://localhost:8000.

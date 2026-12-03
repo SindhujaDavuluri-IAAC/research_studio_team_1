@@ -1,6 +1,6 @@
 # All properties: roof, sharing and investment results (3 Dec 2026, v2)
 
-Screening results for the 10 properties on the owner website (UI/index.html), with the team's decisions of
+Screening results for the 10 office properties on the owner website (UI/index.html), plus the 5 schools and sports centres added as surplus hosts (see the section below), with the team's decisions of
 3 Dec 2026 (v2):
 - Every roof except CEP9's is **treated as empty**: existing panels are not looked for or shown (ASSUMPTION).
 - Only main roofs are used; lower roofs are counted as "terraces (not used)".
@@ -80,11 +80,33 @@ record is the 2 Dec side run on CEP9's contract demand file, with B at €33,562
 8. **Legal route:** the members are the base scenario's 100 m shortlist, frozen for low and high (the host-first
    shares are frozen too). The wired route uses each scenario's own shortlist.
 
+## Schools and sports centres as surplus hosts (3 Dec 2026)
+
+Five municipal buildings are on the website as "School / Sports centre · surplus host candidate". The full detail is in
+POBLENOU_SURPLUS_HOSTS_3DEC.md, section 4 (one table per building, 4 layouts each). All 5 are on LiDAR. Each has 4 layouts
+(neat / fill × 540 W / 420 W), and the website opens on "Legal, no fee" (ASSUMPTION, CEP9 precedent). **Screening estimate:
+synthetic demand, roof treated as empty, not measured.**
+
+| Building | Main layout: panels / kWp | kWh a year | Used on site | Surplus kWh | Guests within 100 m | Best: legal, no fee | Best: legal, €25 fee | Best: wired |
+|---|---|---:|---:|---:|---|---|---|---|
+| CEM La Mar Bella | 1,156 / 624.24 (neat 540) | 855,713 | 18.1% | 700,487 | 0 | A −€148,201 | A −€148,201 | A −€148,201 |
+| CEM Bogatell | 48 / 25.92 (neat 540) | 34,138 | 34.3% | 22,445 | 0 | A €475, 12.5 yr | A €475 | A €475 |
+| Escola Bogatell | 316 / 170.64 (neat 540) | 216,691 | 32.5% | 146,256 | 9 found, 5 share | A −€17,726 | A −€17,726 | A −€17,726 |
+| Escola Pere IV | 184 / 99.36 (neat 540) | 125,565 | 45.7% | 68,141 | 12 found, 5 share | **B €43,624, 9.1 yr** | A €19,312, 10.8 yr | A €19,312 |
+| Escola La Mar Bella | 40 / 21.6 (**fill 540**: no neat block fits) | 26,417 | 95.0% | 1,319 | 90 found, 5 share | A €12,804, 8.3 yr | A €12,804 | A €12,804 |
+
+Sports centres: sports electricity use per m² unconfirmed (ASSUMPTION). The 500 m search for the two sports centres
+(404 and 385 plots within 500 m) is not run: estimated 40–60 minutes, waiting for an OK.
+
 ## Commands (PowerShell, from Pipeline\)
 
 ```powershell
 py run_all_properties.py --only sa65 p180 atrium_22 smart22 one_parc mediatic a100 incubadora_165
+py run_all_properties.py --only cem_marbella cem_bogatell esc_bogatell esc_pereiv esc_marbella --from-step 2 --layouts all
 ```
+
+`--layouts all` runs steps 04–08 for the 4 layouts (neat / fill × 540 W / 420 W); a layout already on disk is reused
+unless named. `--layouts 540_neat` reruns only that one.
 
 `run_all_properties.py` reads `examples\properties.json` (Catastro plots per building) and
 `UI\data\candidate_offices.json` (name, address, pin). It writes every command it runs to
@@ -114,7 +136,7 @@ py -m step09_publish_report.update_roi --case sa65 --scenarios low base high --d
 Checks:
 
 ```powershell
-py -m pytest -q                       # 268 passed
+py -m pytest -q                       # 276 passed
 py ..\UI\tests\candidates_smoke.py    # desktop and mobile passed
 py ..\UI\tests\research_smoke.py      # desktop and mobile passed
 ```
