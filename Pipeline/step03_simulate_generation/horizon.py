@@ -58,8 +58,18 @@ def _height_at(grid, dsm, x, y):
     return h
 
 
+class FixedHorizon:
+    """One horizon for every panel (PVGIS-only roofs, step02_pv_capacity/roof_source.py): PVGIS's terrain horizon,
+    with no nearby buildings. Passed in place of the LiDAR grid, with dsm None: surface = (FixedHorizon(...), None)."""
+
+    def __init__(self, profile):
+        self.profile = np.asarray(profile, float)
+
+
 def horizons(grid, dsm, xs, ys, zs, n_dir=N_DIRECTIONS, reach=REACH_M, step=STEP_M):
     """Horizon elevation angle (degrees) per panel and direction: array (n_panels, n_dir)."""
+    if isinstance(grid, FixedHorizon):
+        return np.tile(grid.profile, (len(np.atleast_1d(xs)), 1))
     xs, ys, zs = (np.asarray(v, dtype=float)[:, None] for v in (xs, ys, zs))
     dist = np.arange(step, reach + step, step)[None, :]
     out = np.zeros((xs.shape[0], n_dir))

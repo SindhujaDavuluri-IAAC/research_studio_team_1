@@ -20,6 +20,8 @@ from pathlib import Path
 
 from pyproj import Transformer
 
+from step02_pv_capacity.roof_source import NOTE, PVGIS_ONLY
+
 from .export_site_data import layout_variants
 from .update_roof import _rings
 
@@ -47,7 +49,11 @@ def owner_map(roof, azimuth_deg=None):
     """The owner-view file for one building from a website roof block (site_data.json "roof", or roof_section())."""
     out = {"outline": _fc([_poly(o["c"]) for o in roof.get("outlines", [])]),
            "usable": _fc([_poly(u["c"]) for u in roof.get("usable_areas", [])]),
-           "azimuth_deg": roof.get("azimuth_deg", azimuth_deg), "layouts": {}, "real": None}
+           "azimuth_deg": roof.get("azimuth_deg", azimuth_deg), "layouts": {}, "real": None,
+           # lidar / pvgis_only (step02 roof_source.py); the website puts an asterisk on every pvgis_only number
+           "roof_source": roof.get("roof_source") or "lidar"}
+    if out["roof_source"] == PVGIS_ONLY:
+        out["roof_source_note"] = roof.get("roof_source_note") or NOTE
     for v in roof.get("variants", []):
         if v.get("actual"):
             out["real"] = {"panels": v["panels"], "kwp": v["kwp"], "yearly_kwh": v["yearly_kwh"],
@@ -71,9 +77,24 @@ def roof_section(yield_json, footprints=None, usable=()):
     """A website roof block from a step 03 yield file (layouts, outline from step 01, usable roof from step 02)."""
     y = json.loads(Path(yield_json).read_text(encoding="utf-8"))
     return {"azimuth_deg": y["yield"]["azimuth_deg"], "usable_m2": y.get("usable_area_m2"),
+            "roof_source": y.get("roof_source") or "lidar", "roof_source_note": y.get("roof_source_note"),
             "variants": layout_variants(y),
             "outlines": _rings(footprints, to_utm=True, only_role="host") if footprints else [],
             "usable_areas": [r for u in usable for r in _rings(u, tol=0.3)]}
+
+
+def existing_pv(step02_json):
+    """Panels already on the roof, from a step 02 read_roof run (<out>.json and <out>_existing_panels.geojson):
+    {checked, panels, m2, outline (lon/lat)}. They are never added to our output (team rule, 3 Dec 2026)."""
+    r = json.loads(Path(step02_json).read_text(encoding="utf-8"))["roof"]
+    checked = bool(r.get("existing_pv_checked", r.get("existing_panels_m2") is not None))
+    out = {"checked": checked, "panels": r.get("existing_panels_estimate"), "m2": r.get("existing_panels_m2"),
+           "lidar_checked": r.get("roof_source", "lidar") == "lidar", "outline": _fc([])}
+    geo = Path(str(step02_json)[:-len(".json")] + "_existing_panels.geojson")
+    if checked and geo.exists():
+        out["outline"] = _fc([_poly(f["geometry"]["coordinates"][0]) for f in
+                              json.loads(geo.read_text(encoding="utf-8"))["features"]])
+    return out
 
 
 def case_neighbours(case):
@@ -123,6 +144,10 @@ def main():
     ap.add_argument("--usable", action="append", default=[], help="step 02 <out>_usable.geojson, with --yield")
     ap.add_argument("--note", default="", help="one sentence shown with the roof study")
     ap.add_argument("--case", help="step 01 case (cases/<case>.json): its candidate guests and the demand-model check")
+    ap.add_argument("--roof-json", help="step 02 read_roof <out>.json: the panels already on the roof (count, m2, outline)")
+    ap.add_argument("--empty-yield", help="a second step 03 yield file with the roof treated as empty (HYPOTHETICAL): "
+                                          "shown as 'Treated as empty' next to the free-roof layouts")
+    ap.add_argument("--empty-usable", action="append", default=[], help="step 02 usable area of the empty-roof run")
     a = ap.parse_args()
     if a.data:
         roof = json.loads((WEB / a.data).read_text(encoding="utf-8"))["roof"]
@@ -133,6 +158,12 @@ def main():
     m = owner_map(roof)
     m["usable_m2"] = roof.get("usable_m2")
     m["note"] = a.note
+    if a.roof_json:
+        m["existing_pv"] = existing_pv(a.roof_json)
+    if a.empty_yield:
+        e = owner_map(roof_section(a.empty_yield, a.footprints, a.empty_usable))
+        m["layouts_empty"] = e["layouts"]
+        m["usable_empty_m2"] = json.loads(Path(a.empty_yield).read_text(encoding="utf-8")).get("usable_area_m2")
     if a.case:
         m.update(case_neighbours(a.case))
     (WEB / f"{a.id}_owner.json").write_text(json.dumps(m, separators=(",", ":"), ensure_ascii=False), encoding="utf-8")

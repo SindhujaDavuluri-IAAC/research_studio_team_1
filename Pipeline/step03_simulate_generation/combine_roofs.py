@@ -94,7 +94,11 @@ def combine(roofs, out):
         variants.append(merged)
     main = next((v for v in variants if v["panel_wp"] == first["yield"]["panel_wp"]
                  and v["option"] == first["yield"]["layout"]), variants[0])
+    sources = {y.get("roof_source") or "lidar" for _, _, y in loaded}
     result = {
+        # one PVGIS-only roof makes the whole host PVGIS-only (step02_pv_capacity/roof_source.py)
+        "roof_source": "pvgis_only" if "pvgis_only" in sources else "lidar",
+        "roof_sources": {name: (y.get("roof_source") or "lidar") for name, _, y in loaded},
         "building": {"refcat": "+".join(y["building"]["refcat"] for _, _, y in loaded),
                      "address": " + ".join(f"{n}: {y['building']['address']}" for n, _, y in loaded),
                      "query": " + ".join(n for n, _, _ in loaded)},

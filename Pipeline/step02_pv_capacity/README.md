@@ -12,6 +12,16 @@
 
 Usable area = the LiDAR "good zone": the free main-level surface, keeping pieces where at least one panel fits. It is built from the 0.5 m cells' edges (`grid.cells_to_polygon`), with no extra erosion. **Since 30 Nov 2026 (block-first placement) the rectangles of panels already installed are NOT added** (`--merge-existing-panels` adds them, opt-in): layouts and their scores use the LiDAR good zone alone. In step 03 a panel edge may cross this boundary by 0.25 m, half a LiDAR cell (`--edge-tolerance`, ASSUMPTION). **Since 30 Nov 2026 no extra setback is taken off by default** (until then: 1 m along the edge and 0.5 m around obstacles, for which no source was found). Panels can go anywhere inside the good zone, up to its edge. **A real project may need a setback** for fire access or maintenance (CTE DB-SI, local fire rules, the owner's rules). Switch it on with `--edge-setback 1 --obstacle-clearance 0.5` (any values) in `read_roof` (and in step 03 when it reads the roof itself, without `--usable`). See "General packing rules (30 Nov 2026)" below.
 
+## No LiDAR tile yet: "PVGIS only" (`roof_source.py`, 3 Dec 2026)
+
+ICGC serves LiDAR tiles only through its download viewer (scripts get HTTP 401). When no tile in `data\lidar` (the default `--laz-dir`) covers the **whole** Catastro footprint, `read_roof` and step 03 `shade_yield` do not stop. They print one line, e.g. `No LiDAR tile covers p180 (needs full1km432583): using PVGIS only`, add the tile name to `data\lidar\missing_tiles.txt`, and fall back:
+
+- usable roof = the Catastro footprint minus 0.5 m (ASSUMPTION), one flat roof, **no obstacles** (unknown, not zero);
+- the same block-first layouts and hourly model, with **PVGIS's terrain horizon** (`printhorizon`, what `usehorizon=1` applies) instead of the LiDAR shade: no shade from nearby buildings;
+- existing panels: still found on the orthophoto, but without the LiDAR "rough" check.
+
+Every output carries `roof_source`: `"lidar"` or `"pvgis_only"` (step 02 and 03 JSON, step 04 `host_summary.json`, step 07 summaries, step 08 `roi_summary.json`, step 09 owner and case files). The website puts an asterisk on each `pvgis_only` number. Add the tile and rerun the building: the LiDAR result overwrites the same files.
+
 ## Existing panels vs room for new ones (`existing_panels.py`, 21 and 26 Nov 2026)
 
 Step 02 now reads every roof from the step 01 footprint, the LiDAR **and** the orthophoto. Panels already on the roof are found on the photo as neutral grey or blue, textured areas (the bare roof here is warm-coloured and smooth). Then they are checked against the LiDAR: a panel block must sit on a roof surface, not on a wall. The LiDAR also gives each block's "ripple", meaning the stripes that tilted panel rows make. All limits are ASSUMPTIONS, tuned by eye on the two CEP9 roofs.

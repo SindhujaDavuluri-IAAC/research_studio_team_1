@@ -33,6 +33,7 @@ import json
 from pathlib import Path
 
 from step09_publish_report.export_site_data import ROI_RUNS, fact, roi_allocation_verified, roi_runs
+from step02_pv_capacity.roof_source import NOTE as ROOF_NOTE
 
 WEB_DATA = Path(__file__).resolve().parents[2] / "UI" / "data"
 SITE_DATA = WEB_DATA / "site_data.json"
@@ -114,7 +115,7 @@ def scenario_block(case, s, data_dir, kwp):
     if not roi:
         raise SystemExit(f"no roi_summary.json in {d}/roi/{case}_{s}_<run> for runs {ROI_RUNS}")
     return {"agreed": agreed, "facts": facts, "roi": roi, "roi_allocation_verified": roi_allocation_verified(roi),
-            "demand_source": hs["demand_source"]}
+            "demand_source": hs["demand_source"], "roof_source": hs.get("roof_source") or "lidar"}
 
 
 def write_case(case, scenarios, default, text, data_dir="data", web_data=WEB_DATA, building=None):
@@ -138,6 +139,10 @@ def write_case(case, scenarios, default, text, data_dir="data", web_data=WEB_DAT
                                 blocks[default]["agreed"]["per_building"]),
            "shares_same_in_every_scenario": all(v == shares[default] for v in shares.values()),
            "scenarios": blocks}
+    # lidar / pvgis_only: one PVGIS-only scenario makes the case PVGIS-only (the website's asterisk and note)
+    out["roof_source"] = "pvgis_only" if any(b["roof_source"] == "pvgis_only" for b in blocks.values()) else "lidar"
+    if out["roof_source"] == "pvgis_only":
+        out["roof_source_note"] = ROOF_NOTE
     path = web_data / f"{case}_case.json"
     _write(path, out)
     if building:

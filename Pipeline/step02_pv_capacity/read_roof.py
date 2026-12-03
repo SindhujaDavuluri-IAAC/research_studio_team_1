@@ -29,7 +29,7 @@ from shapely.geometry import mapping
 
 from step01_select_host.find_building import find_building
 
-from . import existing_panels, ortho
+from . import existing_panels, ortho, roof_source
 from .grid import upsample
 from .layout import get_module
 from . import lidar_roof
@@ -166,12 +166,26 @@ def load_reserved(path, refcat, grid):
     return out, [(f.get("properties") or {}).get("reason", "") for f in feats]
 
 
+def roof_reading(fp, laz_dir, refcat, edge_setback=None, clearance=None, name="this building"):
+    """(reading, roof_source, missing sheets). LiDAR when the tiles in laz_dir cover the whole footprint;
+    otherwise the flat footprint stand-in (roof_source.flat_roof), after printing one line and adding the missing
+    tiles to data/lidar/missing_tiles.txt. Shared by step 02 (read_roof) and step 03 (shade_yield)."""
+    tiles, missing = roof_source.lidar_status(fp, laz_dir)
+    if not missing:
+        lroof = read_roof_from_tiles(fp, laz_dir, refcat=refcat, edge_setback=edge_setback, clearance=clearance)
+        lroof.summary["roof_source"] = roof_source.LIDAR
+        return lroof, roof_source.LIDAR, []
+    print(roof_source.missing_message(name, missing))
+    roof_source.record_missing(missing, name)
+    return roof_source.flat_roof(fp, edge_setback), roof_source.PVGIS_ONLY, missing
+
+
 def read_roof(laz_dir, address=None, lat=None, lon=None, out="roof", roof_state="empty", panel_wp=540,
-              reserved_path=None, edge_setback=None, clearance=None, merge_existing_panels=False):
+              reserved_path=None, edge_setback=None, clearance=None, merge_existing_panels=False, name=None):
     record, fp = find_building(address, lat, lon)
-    lroof = read_roof_from_tiles(fp, laz_dir, refcat=record.refcat, edge_setback=edge_setback, clearance=clearance)
-    if lroof is None:
-        raise SystemExit("No LiDAR tile in --laz-dir covers this building. Download the tile first.")
+    lroof, source, missing = roof_reading(fp, laz_dir, record.refcat, edge_setback, clearance, name or out)
+    if source == roof_source.PVGIS_ONLY and edge_setback is None:
+        edge_setback = roof_source.PVGIS_ONLY_SETBACK_M
     fine = lroof.grid.finer(FACTOR)
 
     rgb, photo_error = None, None
@@ -206,9 +220,18 @@ def read_roof(laz_dir, address=None, lat=None, lon=None, out="roof", roof_state=
         usable = empty if roof_state == "empty" else new_only
         summary["usable_area_m2"] = round(float(usable.sum() * grid.cell_area), 1)
         summary["roof_state"] = roof_state
-        summary["method"] = "lidar + photo (existing panels)"
+        summary["method"] = ("lidar + photo (existing panels)" if source == roof_source.LIDAR else
+                             "footprint + photo (existing panels found on the photo only, no LiDAR check)")
         classes[panels_fine] = CLASSES.index("solar_panel")
 
+    summary["roof_source"] = source
+    summary["existing_pv_checked"] = panels_fine is not None
+    if source == roof_source.PVGIS_ONLY:
+        summary["lidar_missing_tiles"] = [roof_source.TILE_NAME.format(sheet=s) for s in missing]
+        summary["obstacles_known"] = False
+        summary["note"] = roof_source.NOTE
+        if panels_fine is None:
+            summary["existing_pv_note"] = "existing panels not checked"
     summary["edge_setback_m"] = lidar_roof.EDGE_SETBACK_M if edge_setback is None else edge_setback
     summary["obstacle_clearance_m"] = lidar_roof.OBSTACLE_CLEARANCE_M if clearance is None else clearance
     # the good zone, from the LiDAR cells' EDGES (cells_to_polygon), with no extra erosion
@@ -223,6 +246,7 @@ def read_roof(laz_dir, address=None, lat=None, lon=None, out="roof", roof_state=
         "building": {"refcat": record.refcat, "address": record.catastro_address,
                      "query": record.query, "year_built": record.year_built,
                      "dwellings": record.dwellings},
+        "roof_source": source,
         "roof": summary,
         "lidar": lroof.summary,
         "photo_error": photo_error,
@@ -272,7 +296,10 @@ def main():
     ap.add_argument("address", nargs="?")
     ap.add_argument("--lat", type=float)
     ap.add_argument("--lon", type=float)
-    ap.add_argument("--laz-dir", required=True, help="folder with ICGC/CNIG LAZ tiles")
+    ap.add_argument("--laz-dir", default="data/lidar",
+                    help="folder with ICGC/CNIG LAZ tiles (default data/lidar). If no tile covers the whole building, "
+                         "the roof is read from the Catastro footprint and PVGIS only (roof_source pvgis_only)")
+    ap.add_argument("--name", help="building name for messages and data/lidar/missing_tiles.txt (default: --out)")
     ap.add_argument("--out", default="roof", help="output name, without extension")
     ap.add_argument("--roof-state", choices=["empty", "existing"], default="empty",
                     help="empty (default): ignore panels already on the roof; existing: keep them, usable = room for new ones")
@@ -292,7 +319,8 @@ def main():
     if not args.address and (args.lat is None or args.lon is None):
         ap.error("give an address, or both --lat and --lon")
     result = read_roof(args.laz_dir, args.address, args.lat, args.lon, args.out, args.roof_state, args.panel_wp,
-                       args.reserved, args.edge_setback, args.obstacle_clearance, args.merge_existing_panels)
+                       args.reserved, args.edge_setback, args.obstacle_clearance, args.merge_existing_panels,
+                       args.name)
     roof = {k: v for k, v in result["roof"].items() if k not in ("existing_panel_blocks", "existing_panel_rectangles")}
     print(json.dumps({"building": result["building"], "roof": roof, "photo_error": result["photo_error"]}, indent=2, default=str))
 

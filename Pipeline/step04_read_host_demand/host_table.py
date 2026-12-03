@@ -35,6 +35,7 @@ import numpy as np
 from PIL import Image, ImageDraw
 
 from step05_forecast_demand import baseline_profiles as dm
+from step02_pv_capacity.roof_source import roof_source_of_solar
 
 MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
 
@@ -195,6 +196,7 @@ def run(solar_csv, out_dir, metered=None, host_kind="office", host_floor_m2=None
     summary = {"building_id": building_id, "solar_file": str(solar_csv), "demand_source": source,
                "dataset_file": str(dataset) if dataset and from_dataset is not None else None,
                "metered_file": str(metered) if metered else None,
+               "roof_source": roof_source_of_solar(solar_csv),   # lidar / pvgis_only (step02 roof_source.py)
                **summarise(times, solar, host_use, self_used, surplus)}
     (out_dir / "host_summary.json").write_text(json.dumps(summary, indent=2), encoding="utf-8")
     draw_map(times, surplus, out_dir / "surplus_map.png")

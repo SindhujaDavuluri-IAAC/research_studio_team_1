@@ -22,7 +22,17 @@
 
   let map = null, mapReady = false, buildings = [], current = null, siteData = null;
   const cache = {};
-  const state = {option: 'neat', wp: 540, conn: 'legal', showReal: true, scenario: null};
+  const state = {option: 'neat', wp: 540, conn: 'legal', showReal: true, scenario: null, roof: 'free'};
+  // roof_source 'pvgis_only' (step02 roof_source.py): no LiDAR tile yet, so every number gets an asterisk and the note
+  const PVGIS_NOTE = '*Uses only PVGIS data: no LiDAR roof scan yet, so roof obstacles and shade from nearby buildings are not included. Panel count and kWh may be too high.';
+  const pvgisOnly = () => !!((current && current.owner && current.owner.roof_source === 'pvgis_only') ||
+    (siteData && siteData.roof_source === 'pvgis_only'));
+  const star = () => pvgisOnly() ? '*' : '';
+  function setPvgis(id) {
+    const on = pvgisOnly();
+    $(id).hidden = !on;
+    $(id).textContent = on ? ((current.owner && current.owner.roof_source_note) || (siteData && siteData.roof_source_note) || PVGIS_NOTE) : '';
+  }
   const SCEN = {low: 'Low', base: 'Base', high: 'High'};
   // the case data for the chosen demand scenario (a case without scenarios is used as it is)
   const view = () => siteData && siteData.scenarios ? {...siteData, ...siteData.scenarios[state.scenario]} : siteData;
@@ -160,6 +170,8 @@
       siteData = details;
       state.scenario = details && details.scenarios ? (details.default_scenario || Object.keys(details.scenarios)[0]) : null;
       state.conn = 'legal';
+      state.roof = 'free';
+      $('seg-roof').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(x.dataset.roof === 'free')));
       $('seg-conn').replaceChildren();     // each case lists its own routes
     } catch (e) {
       if (!current || current.b.id !== b.id) return;
@@ -194,10 +206,12 @@
   }
   segment('seg-option', 'option', v => { state.option = v; renderRoof(); drawMap(); });
   segment('seg-wp', 'wp', v => { state.wp = Number(v); renderRoof(); drawMap(); });
+  segment('seg-roof', 'roof', v => { state.roof = v; renderRoof(); drawMap(); });
   $('show-real').addEventListener('change', e => { state.showReal = e.target.checked; drawMap(); });
 
   function layout() {
-    const L = current && current.owner && current.owner.layouts;
+    const o = current && current.owner;
+    const L = o && (state.roof === 'empty' && o.layouts_empty ? o.layouts_empty : o.layouts);
     return L ? L[`${state.wp}_${state.option}`] : null;
   }
   function renderRoof() {
@@ -205,10 +219,11 @@
     const o = current.owner;
     if (!v) { $('kwp-foot').textContent = 'This layout has not been run for this building'; return; }
     $('metric-label').textContent = `PEAK POWER · ${v.name.toUpperCase()} · ${v.panel_wp} W`;
-    $('kwp').textContent = fmt(v.kwp, 1);
-    $('kwp-foot').textContent = `${fmt(v.panels)} panels in ${v.blocks} ${v.blocks === 1 ? 'block' : 'blocks'} · modelled, step 03`;
-    $('f-kwh').textContent = `${fmt(v.yearly_kwh)} kWh`;
-    $('f-kwhkwp').textContent = `${fmt(v.kwh_per_kwp)} kWh/kWp`;
+    const S = star();
+    $('kwp').textContent = fmt(v.kwp, 1) + S;
+    $('kwp-foot').textContent = `${fmt(v.panels)}${S} panels in ${v.blocks} ${v.blocks === 1 ? 'block' : 'blocks'} · modelled, step 03`;
+    $('f-kwh').textContent = `${fmt(v.yearly_kwh)}${S} kWh`;
+    $('f-kwhkwp').textContent = `${fmt(v.kwh_per_kwp)}${S} kWh/kWp`;
     $('f-blocks').textContent = String(v.blocks);
     const months = $('months');
     months.replaceChildren();
@@ -219,7 +234,21 @@
     });
     $('roof-rule').textContent = `${v.name}: ${v.rule}.`;
     setHypo('roof-hypo');
-    $('roof-note').textContent = `${o.note || ''} Usable roof ${fmt(o.usable_m2)} m², read from ICGC LiDAR.`.trim();
+    setPvgis('roof-pvgis');
+    const hasEmpty = !!o.layouts_empty;
+    $('roof-state-box').hidden = !hasEmpty;
+    $('roof-empty-note').hidden = !(hasEmpty && state.roof === 'empty');
+    const usable = hasEmpty && state.roof === 'empty' ? o.usable_empty_m2 : o.usable_m2;
+    const where = pvgisOnly() ? 'the Catastro footprint minus a 0.5 m edge strip (no LiDAR roof scan yet)' : 'read from ICGC LiDAR';
+    $('roof-copy').textContent = pvgisOnly()
+      ? 'Tidy blocks of East-West panel pairs, laid on the Catastro footprint treated as one flat roof (no LiDAR scan yet). Pick a layout and a panel size; the map shows every panel.'
+      : 'Tidy blocks of East-West panel pairs, laid on the flat roof read from ICGC LiDAR. Pick a layout and a panel size; the map shows every panel.';
+    $('roof-method').textContent = pvgisOnly()
+      ? 'Panels are 10° East-West pairs, back to back, 0.40 m between pairs, on one shared grid along the building\'s long axis. Sunlight comes from a PVGIS typical year with PVGIS\'s terrain horizon only: no shade from nearby buildings, and no plant rooms or skylights on the roof. Structural, electrical and access checks are still needed.'
+      : 'Panels are 10° East-West pairs, back to back, 0.40 m between pairs, on one shared grid along the building\'s long axis. Sunlight comes from a PVGIS typical year with shade from the LiDAR surface. Structural, electrical and access checks are still needed.';
+    const ex = o.existing_pv;
+    const exText = ex ? (ex.checked ? ` Panels already on the roof: about ${fmt(ex.panels)} (${fmt(ex.m2)} m², found on the aerial photo${pvgisOnly() ? ', not checked with LiDAR' : ''}); they are not ours and their output is never added.` : ' Existing panels not checked.') : '';
+    $('roof-note').textContent = `${o.note || ''} Usable roof ${fmt(usable)}${star()} m², ${where}.${exText}`.trim();
     const real = o.real;
     $('real-box').hidden = !real;
     $('legend-real').hidden = !real;
@@ -246,11 +275,13 @@
     const F = V.facts, A = V.agreed, T = text(), vars = textVars();
     $('sharing-copy').textContent = fill(T.sharing_copy, vars);
     setHypo('s-hypo');
-    $('s-used').textContent = Math.round(A.used_share * 100);
+    setPvgis('s-pvgis');
+    const S = star();
+    $('s-used').textContent = Math.round(A.used_share * 100) + S;
     $('s-foot').textContent = `of ${fmt(A.generated_kwh)} kWh a year, under the ${T.shares_label || 'fixed shares'} · ${fmt(A.to_grid_kwh)} kWh still go to the grid`;
-    $('s-host').textContent = pct(F.host_self_share.v);
-    $('s-spare').textContent = `${fmt(F.surplus_kwh.v)} kWh`;
-    $('s-weekend').textContent = `${fmt(F.surplus_weekend_kwh.v)} kWh`;
+    $('s-host').textContent = pct(F.host_self_share.v) + S;
+    $('s-spare').textContent = `${fmt(F.surplus_kwh.v)}${S} kWh`;
+    $('s-weekend').textContent = `${fmt(F.surplus_weekend_kwh.v)}${S} kWh`;
     $('s-case').textContent = T.case_heading || `THE ${current.b.name.toUpperCase()} COMMUNITY`;
     $('s-members-note').textContent = fill(T.members_note, vars);
     const list = $('member-list');
@@ -270,7 +301,7 @@
       const bar = el('div', {class: 'share-bar'}, c);
       el('i', {}, bar).style.width = `${(m.share / maxShare) * 100}%`;   // relative to the largest share
       const r = el('div', {class: 'n-right'}, row);
-      el('strong', {text: eur(m.saving_with_taxes_eur)}, r);
+      el('strong', {text: eur(m.saving_with_taxes_eur) + S}, r);
       el('small', {text: m.dwellings ? `a year · ${eur(m.per_dwelling_saving_with_taxes_eur)} per home` : 'a year'}, r);
     }
     $('s-small').textContent = fill(T.small_print, vars);
@@ -326,6 +357,8 @@
     $('invest-pending').hidden = full;
     if (!full) return;
     setHypo('i-hypo');
+    setPvgis('i-pvgis');
+    const S = star();
     const seg = $('seg-conn');
     if (!seg.childElementCount) {
       for (const k of Object.keys(CONN).filter(k => V.roi[k])) {
@@ -340,7 +373,7 @@
     const rec = R.options[R.recommended];
     $('i-rate').textContent = pct(R.costs.discount_rate.value);
     $('i-label').textContent = `RECOMMENDED · ${NAMES[R.recommended][0].toUpperCase()}`;
-    $('i-npv').textContent = fmt(rec.npv_eur);
+    $('i-npv').textContent = fmt(rec.npv_eur) + S;
     $('i-foot').textContent = `Net present value · pays back in ${fmt(rec.simple_payback_y, 1)} years · invest ${eur(rec.capex_eur)}`;
     const box = $('options');
     box.replaceChildren();
@@ -350,7 +383,7 @@
       const c = el('div', {}, row);
       el('strong', {text: NAMES[k] ? NAMES[k][0] : k}, c);
       el('small', {text: NAMES[k] ? NAMES[k][1] : ''}, c);
-      const v = el('b', {class: 'value', text: eur(o.npv_eur)}, row);
+      const v = el('b', {class: 'value', text: eur(o.npv_eur) + S}, row);
       el('small', {text: o.simple_payback_y && o.simple_payback_y < 25 ? `payback ${fmt(o.simple_payback_y, 1)} y` : 'no payback in 25 y'}, v);
     });
     $('i-why').textContent = R.recommendation;
@@ -381,8 +414,8 @@
   }
   function clearMap() {
     if (!mapReady) return;
-    for (const id of ['owner-panels', 'owner-panels-line', 'owner-real', 'owner-outline']) if (map.getLayer(id)) map.removeLayer(id);
-    for (const id of ['owner-panels', 'owner-real', 'owner-outline']) if (map.getSource(id)) map.removeSource(id);
+    for (const id of ['owner-panels', 'owner-panels-line', 'owner-real', 'owner-existing', 'owner-outline']) if (map.getLayer(id)) map.removeLayer(id);
+    for (const id of ['owner-panels', 'owner-real', 'owner-existing', 'owner-outline']) if (map.getSource(id)) map.removeSource(id);
   }
   function setSource(id, data) {
     if (map.getSource(id)) map.getSource(id).setData(data); else map.addSource(id, {type: 'geojson', data});
@@ -394,12 +427,16 @@
     setSource('owner-outline', o.outline || empty);
     setSource('owner-panels', v ? v.geojson : empty);
     setSource('owner-real', o.real && state.showReal ? o.real.outline : empty);
+    setSource('owner-existing', o.existing_pv && o.existing_pv.outline && state.roof !== 'empty' ? o.existing_pv.outline : empty);
+    $('legend-existing').hidden = !(o.existing_pv && o.existing_pv.outline && o.existing_pv.outline.features.length);
     if (!map.getLayer('owner-outline')) map.addLayer({id: 'owner-outline', type: 'line', source: 'owner-outline', paint: {'line-color': '#edb84c', 'line-width': 3}});
     if (!map.getLayer('owner-panels')) {
       map.addLayer({id: 'owner-panels', type: 'fill', source: 'owner-panels',
         paint: {'fill-color': ['match', ['get', 'half'], 0, '#f08a24', '#f6c344'], 'fill-opacity': 0.92}});
       map.addLayer({id: 'owner-panels-line', type: 'line', source: 'owner-panels', paint: {'line-color': '#ffffff', 'line-width': 0.6}});
     }
+    if (!map.getLayer('owner-existing')) map.addLayer({id: 'owner-existing', type: 'line', source: 'owner-existing',
+      paint: {'line-color': '#5b4bc4', 'line-width': 2.5}});
     if (!map.getLayer('owner-real')) map.addLayer({id: 'owner-real', type: 'line', source: 'owner-real',
       paint: {'line-color': '#2f6fe0', 'line-width': 2.5, 'line-dasharray': [2, 1.2]}});
     $('map-legend').hidden = false;

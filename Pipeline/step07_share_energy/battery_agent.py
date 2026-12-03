@@ -48,6 +48,7 @@ from step06_prices_and_battery import dispatch
 from step06_prices_and_battery.battery_size import size_battery
 from step06_prices_and_battery.prices import check_clock, read_solar_year_prices
 from step07_share_energy.candidates import read_demand
+from step02_pv_capacity.roof_source import roof_source_of_host
 
 SIZES_KWH = (0, 10, 20, 50, 100, 200)
 GUEST_DISCOUNT = 0.10      # team choice (15 Nov 2026): guests pay PVPC - 10%; a slider on the report page
@@ -139,7 +140,7 @@ def main():
     write_decisions(out / "decisions_hourly.csv", host["times"], gen, sy["pvpc"]["typical"], ids, demand, flows)
     summary = {"allocation_method": "dynamic_wired_dispatch", "battery_type": args.type, "battery_kwh": kwh, "guest_discount": args.guest_discount,
                "buildings": ids, "sizing_with_guests": sizing_rows, "price_years": years,
-               "forecast_test_2025": forecast}
+               "forecast_test_2025": forecast, "roof_source": roof_source_of_host(args.host_dir)}
     (out / "battery_agent_summary.json").write_text(json.dumps(summary, indent=2), encoding="utf-8")
 
     t = years["typical"]

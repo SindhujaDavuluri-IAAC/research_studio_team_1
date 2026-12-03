@@ -29,6 +29,7 @@
         <span><i style="background:#f08a24"></i>Panel half facing the sunnier side</span>
         <span><i style="background:#f6c344"></i>Panel half facing the other way</span>
         <span id="legend-real"><i class="line"></i>Real panel blocks (photo count)</span>
+        <span id="legend-existing" hidden><i class="existing"></i>Panels already on the roof (not ours)</span>
         <span><i class="outline"></i>Building outline</span>
       </div>
       <div class="map-bottom"><span>DRAG TO EXPLORE · SCROLL TO ZOOM</span><span>Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap contributors</a> · <a href="https://openfreemap.org/" target="_blank" rel="noopener noreferrer">OpenFreeMap</a> · Roof study: ICGC LiDAR, PVGIS</span></div>
@@ -49,7 +50,7 @@
               <p id="no-results" hidden>No studied building matches yet. More Barcelona roofs can be added with the pipeline.</p>
             </div>
           </div>
-          <p class="search-note">A160 and CEP9 have roof studies. Other offices are screening candidates; selecting one does not run an assessment.</p>
+          <p class="search-note">CEP9 and A160 are the development cases. The other offices are screening candidates: their roof, sharing and investment are screening estimates (synthetic demand, hypothetical panels, not measured), or marked pending.</p>
           <div class="welcome-footer"><span class="mini-sun">✳</span><span>A little more insight.<br><strong>A brighter decision.</strong></span></div>
         </div>
 
@@ -66,13 +67,17 @@
             <div class="topic-header"><div><span class="tag">ROOFTOP STUDY</span><h2>How much solar<br>fits on this roof?</h2></div><div class="sun-mark" aria-hidden="true">✳</div></div>
             <div id="roof-pending" hidden><p class="topic-copy">This office is on the team's screening list. Its rooftop assessment has not been run yet.</p><div class="pending-card"><span class="pending-icon">◷</span><div><strong>Roof potential is not yet available</strong><p id="candidate-scale"></p><p id="candidate-priority"></p></div></div><p class="smallprint" id="candidate-location"></p><p class="smallprint">Building size and team priority are screening information, not a PV capacity estimate.</p><a id="candidate-source" class="candidate-source" target="_blank" rel="noopener noreferrer" hidden>View building source</a></div>
             <div id="roof-ready">
-            <p class="topic-copy">Tidy blocks of East-West panel pairs, laid on the flat roof read from ICGC LiDAR. Pick a layout and a panel size; the map shows every panel.</p>
+            <p class="topic-copy" id="roof-copy">Tidy blocks of East-West panel pairs, laid on the flat roof read from ICGC LiDAR. Pick a layout and a panel size; the map shows every panel.</p>
+            <p class="hypo-note pvgis-note" id="roof-pvgis" hidden></p>
             <div class="controls">
               <div class="control"><span>LAYOUT</span><div class="seg" role="group" aria-label="Layout" id="seg-option">
                 <button type="button" data-option="neat" aria-pressed="true">Neat blocks</button><button type="button" data-option="max" aria-pressed="false">Fill the roof</button></div></div>
               <div class="control"><span>PANEL</span><div class="seg" role="group" aria-label="Panel" id="seg-wp">
                 <button type="button" data-wp="540" aria-pressed="true">540 W</button><button type="button" data-wp="420" aria-pressed="false">420 W</button></div></div>
+              <div class="control" id="roof-state-box" hidden><span>ROOF</span><div class="seg" role="group" aria-label="Roof" id="seg-roof">
+                <button type="button" data-roof="free" aria-pressed="true">Free roof only</button><button type="button" data-roof="empty" aria-pressed="false">Treated as empty</button></div></div>
             </div>
+            <p class="hypo-note" id="roof-empty-note" hidden>HYPOTHETICAL: the roof treated as empty, as if the panels already on it were removed. Not what the owner could add today.</p>
             <div class="metric-card"><div><span class="metric-label" id="metric-label">PEAK POWER</span><div class="metric"><strong id="kwp">—</strong><span>kWp</span></div><span class="metric-foot" id="kwp-foot">Loading the rooftop study</span></div><div class="metric-symbol" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
             <div class="facts"><div><span>Solar a year</span><strong id="f-kwh">—</strong></div><div><span>Per kWp</span><strong id="f-kwhkwp">—</strong></div><div><span>Blocks</span><strong id="f-blocks">—</strong></div></div>
             <div class="months" id="months" aria-label="Solar by month"></div>
@@ -83,7 +88,7 @@
             </div>
             <p class="hypo-note" id="roof-hypo" hidden></p>
             <p class="smallprint" id="roof-note"></p>
-            <details class="details"><summary>How was this layout made?</summary><p id="roof-rule"></p><p>Panels are 10° East-West pairs, back to back, 0.40 m between pairs, on one shared grid along the building's long axis. Sunlight comes from a PVGIS typical year with shade from the LiDAR surface. Structural, electrical and access checks are still needed.</p><a href="research.html#roof">See every step in the research view</a></details>
+            <details class="details"><summary>How was this layout made?</summary><p id="roof-rule"></p><p id="roof-method">Panels are 10° East-West pairs, back to back, 0.40 m between pairs, on one shared grid along the building's long axis. Sunlight comes from a PVGIS typical year with shade from the LiDAR surface. Structural, electrical and access checks are still needed.</p><a href="research.html#roof">See every step in the research view</a></details>
             </div>
           </section>
 
@@ -93,6 +98,7 @@
               <p class="topic-copy" id="sharing-copy"></p>
               <div class="controls" id="scen-box-s" hidden><div class="control"><span>DEMAND SCENARIO</span><div class="seg" role="group" aria-label="Demand scenario" data-scen-seg></div></div></div>
               <p class="hypo-note" id="s-hypo" hidden></p>
+              <p class="hypo-note pvgis-note" id="s-pvgis" hidden></p>
               <div class="metric-card"><div><span class="metric-label">SOLAR USED NEARBY · WITH NEIGHBOURS</span><div class="metric"><strong id="s-used">—</strong><span>%</span></div><span class="metric-foot" id="s-foot"></span></div><div class="metric-symbol" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
               <div class="facts"><div><span>Used by the host alone</span><strong id="s-host">—</strong></div><div><span>Spare solar a year</span><strong id="s-spare">—</strong></div><div><span>Spare at weekends</span><strong id="s-weekend">—</strong></div></div>
               <div class="neighbour-heading"><span id="s-case">THE COMMUNITY</span><strong>Who shares the solar</strong><p id="s-members-note"></p></div>
@@ -117,6 +123,7 @@
               <p class="topic-copy">The owner's money over 25 years for each way of using the solar, discounted at <span id="i-rate">5%</span> a year.</p>
               <div class="controls"><div class="control"><span>HOW THE NEIGHBOURS ARE LINKED</span><div class="seg" role="group" aria-label="Connection" id="seg-conn"></div></div><div class="control" id="scen-box-i" hidden><span>DEMAND SCENARIO</span><div class="seg" role="group" aria-label="Demand scenario" data-scen-seg></div></div></div>
               <p class="hypo-note" id="i-hypo" hidden></p>
+              <p class="hypo-note pvgis-note" id="i-pvgis" hidden></p>
               <div class="metric-card"><div><span class="metric-label" id="i-label">RECOMMENDED</span><div class="metric"><strong id="i-npv">—</strong><span>€ over 25 years</span></div><span class="metric-foot" id="i-foot"></span></div><div class="metric-symbol" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
               <div class="comparison" id="options"></div>
               <details class="details"><summary>Why this recommendation?</summary><p id="i-why"></p><p id="i-capex"></p><a href="research.html#roi">Open the 25-year return in the research view</a></details>

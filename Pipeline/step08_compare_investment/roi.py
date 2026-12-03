@@ -88,6 +88,7 @@ from step05_forecast_demand.baseline_profiles import local_hours
 from step06_prices_and_battery import battery_types as bt
 from step06_prices_and_battery.prices import check_clock, read_solar_year_prices
 from step08_compare_investment.costs import COSTS_CSV, load_costs, values
+from step02_pv_capacity.roof_source import roof_source_of_host
 
 ROUTE_FACTOR = 1.3          # ASSUMPTION: cable route length / straight-line distance
 OPTIONS = ("A", "B", "C", "B+C", "REF")
@@ -657,6 +658,7 @@ def main():
         overrides["legal_manager_eur_per_member_yr"] = args.manager_fee_eur_per_member
     summary = run(inputs, costs, args.connection, args.cable_m)
     summary["overrides"] = overrides
+    summary["roof_source"] = roof_source_of_host(args.host_dir)   # lidar / pvgis_only, for the website asterisk
     summary["inputs"] = {"host_dir": args.host_dir, "battery_dir": args.battery_dir, "match_dir": args.match_dir,
                          "agreed_dir": args.agreed_dir,
                          "sharing_dir": args.sharing_dir, "prices_dir": args.prices_dir, "costs": args.costs}
