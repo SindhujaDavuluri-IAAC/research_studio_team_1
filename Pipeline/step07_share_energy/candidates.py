@@ -74,6 +74,22 @@ def candidate_distance(row, host_latlon):
     return distance_m(host_latlon, (float(row["lat"]), float(row["lon"]))), "between the two points"
 
 
+def members(row, join_rate=JOIN_RATE):
+    """Supply points (members) of one guest building for the legal route's per-member fee. A home building whose
+    demand was estimated with the join rate (demand_source proxy_home) counts the same share of its flats:
+    round(dwellings x join_rate), at least 1 (4 Dec 2026, ASSUMPTION). A real member list (dwellings with a known
+    demand, e.g. CEP9's 30 homes) counts every flat; any other building is 1 member."""
+    try:
+        flats = int(float(row.get("dwellings") or 0))
+    except ValueError:
+        flats = 0
+    if (row.get("use_type") or "").lower() != "home" or flats <= 0:
+        return 1
+    if row.get("demand_source") == "proxy_home":
+        return max(1, math.floor(flats * join_rate + 0.5))
+    return flats
+
+
 def fit_kwh(surplus, demand):
     """kWh of the host's surplus this building could use, hour by hour, over the year."""
     return float(np.minimum(surplus, demand).sum())
@@ -196,6 +212,7 @@ def shortlist(host, candidates, host_latlon, max_distance=MAX_DISTANCE_M, n=SHOR
         scored.append({**row, "distance_m": round(d), "distance_source": how, "eligible_status": status,
                        "yearly_kwh": round(float(use.sum())), "fit_kwh": round(fit_kwh(surplus, use)),
                        "demand_source": source})
+        scored[-1]["members"] = members(scored[-1], join_rate)
         demand[row["building_id"]] = use
     if rank == "distance":
         scored.sort(key=lambda r: (r["distance_m"], -r["fit_kwh"]))   # closest first
@@ -231,8 +248,8 @@ def write_outputs(out_dir, times, scored, best, demand):
             flag = "ok" if r["demand_source"] == "metered" else "assumed"
             for s, v in zip(stamps, demand[r["building_id"]]):
                 w.writerow([r["building_id"], s, round(float(v), 4), r["demand_source"], flag])
-    cols = ["building_id", "use_type", "distance_m", "distance_source", "location_private", "dwellings", "yearly_kwh",
-            "fit_kwh", "demand_source", "eligible_status"]
+    cols = ["building_id", "use_type", "distance_m", "distance_source", "location_private", "dwellings", "members",
+            "yearly_kwh", "fit_kwh", "demand_source", "eligible_status"]
     with open(out_dir / "shortlist.csv", "w", newline="", encoding="utf-8") as f:
         w = csv.DictWriter(f, fieldnames=cols, extrasaction="ignore")
         w.writeheader()

@@ -136,10 +136,11 @@ def read_guests(match_dir, ids):
         r = rows.get(i, {})
         dwellings = r.get("dwellings") or ""
         homes = r.get("use_type") == "home" and dwellings not in ("", "None")
+        given = r.get("members") or ""     # step 07 since 4 Dec 2026: flats x join rate for estimated homes
         out.append({"id": i, "use_type": r.get("use_type"),
                     "location_private": str(r.get("location_private") or "").lower() in ("yes", "true", "1"),
                     "distance_m": float(r["distance_m"]) if r.get("distance_m") not in (None, "", "None") else None,
-                    "count": int(float(dwellings)) if homes else 1})
+                    "count": int(float(given)) if given not in ("", "None") else (int(float(dwellings)) if homes else 1)})
     return out
 
 

@@ -115,8 +115,10 @@ Full detail, before/after tables and the explanation are in POBLENOU_SURPLUS_HOS
    hour, so it used 21,575 kWh less of its own solar, and the 5 guests' unused 82,017 kWh is credited on their own
    bills, not the owner's. Explained in one line on the Sharing tab.
 
-**Flag:** the €25 fee counts every flat of a guest building as a member, while demand counts 40% of flats joining.
-With many legal guests this makes the €25 route lose heavily (Escola Bogatell: 1,078 members, €26,950 a year).
+**Fee members (fixed later on 4 Dec):** the €25 fee now counts round(flats × 0.4) members per estimated home building
+(at least 1), matching the 40% join rate in the demand (ASSUMPTION). Before, it counted every flat. Escola Bogatell:
+1,078 → 437 members (€26,950 → €10,925 a year); Escola Pere IV: 789 → 321. B on the €25 route improves (−€310,386 →
+−€84,531 and −€232,170 → −€67,270) but A stays best there. No-fee results and the table below are unchanged.
 
 Base scenario, main layout (synthetic demand, roofs treated as empty):
 
@@ -177,7 +179,7 @@ py -m step09_publish_report.update_roi --case sa65 --scenarios low base high --d
 Checks:
 
 ```powershell
-py -m pytest -q                       # 278 passed
+py -m pytest -q                       # 279 passed
 py ..\UI\tests\candidates_smoke.py    # desktop and mobile passed
 py ..\UI\tests\research_smoke.py      # desktop and mobile passed
 ```

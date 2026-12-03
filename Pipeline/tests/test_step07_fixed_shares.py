@@ -207,3 +207,19 @@ def test_legal_route_keeps_adding_guests_until_under_5_percent_goes_to_the_grid(
     assert k == 1 and left > 0.05                 # candidates run out: all kept, the rest goes to the grid
     k, shares, _ = fs.grow_members(gen, np.vstack([np.full(24, 20.0), *guests]), 0.05)
     assert k == 0 and shares[0] == 1.0            # a host that uses everything needs no guest
+
+
+def test_fee_members_follow_the_join_rate_for_estimated_homes(tmp_path):
+    """4 Dec 2026: the EUR 25 fee counts the members the demand assumes: round(flats x 0.4) for a home building
+    whose demand was estimated with the join rate (at least 1); CEP9's real 30 homes stay 30; others are 1."""
+    from step07_share_energy import candidates as nb
+    est = {"use_type": "home", "dwellings": "319", "demand_source": "proxy_home"}
+    assert nb.members(est) == 128                                            # 319 x 0.4 = 127.6
+    assert nb.members({**est, "dwellings": "1"}) == 1                        # a guest has at least 1 member
+    assert nb.members({"use_type": "home", "dwellings": "30", "demand_source": "dataset"}) == 30
+    assert nb.members({"use_type": "shop", "dwellings": "0", "demand_source": "proxy_shop"}) == 1
+    with open(tmp_path / "shortlist.csv", "w", newline="", encoding="utf-8") as f:
+        w = csv.writer(f)
+        w.writerow(["building_id", "use_type", "distance_m", "location_private", "dwellings", "members"])
+        w.writerows([["H", "home", 47, "", 319, 128], ["OLD", "home", 10, "", 30, ""], ["S", "shop", 87, "", 0, 1]])
+    assert [g["count"] for g in roi.read_guests(tmp_path, ["H", "OLD", "S"])] == [128, 30, 1]

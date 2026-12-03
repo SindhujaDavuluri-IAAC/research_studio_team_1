@@ -57,7 +57,7 @@ $ py -m step08_compare_investment.roi --host-dir data/host/esc_bogatell_low --ba
 Connection: legal, 170.64 kWp, prices: typical year, cable 1,121 m
   option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
   A        181,049     5,210        0    7,559         0    -54,496    21%     17.7        -  
-  B        181,549     4,210   15,013    1,476         0   -328,198  -247%        -        -  
+  B        181,549     4,210   15,013    1,476         0   -102,342   -27%     25.2        -  
   C        183,999     5,500        0    7,498         0    -61,386    15%     17.8        -  5 kWh
   EUR; own use, guests, grid and lost cap are year 1. *ROI over the life, NOT discounted.
   Least bad (no option pays back): sell the surplus to the grid. Payback 17.7 years, NPV EUR -54,496, ROI 21% over 25 years. A battery pays only below EUR 182/kWh installed.
@@ -74,7 +74,7 @@ Connection: legal, 170.64 kWp, prices: typical year, cable 1,121 m
   B        181,549     4,210   15,013    1,476         0     51,634   124%     10.0       17  
   C        183,999     5,500        0    7,498         0    -61,386    15%     17.8        -  5 kWh
   EUR; own use, guests, grid and lost cap are year 1. *ROI over the life, NOT discounted.
-  Recommended: share with 19 neighbouring buildings (1077 guests) through the legal route. Payback 10.0 years, NPV EUR 51,634, ROI 124% over 25 years. A battery pays only below EUR 182/kWh installed.
+  Recommended: share with 19 neighbouring buildings (436 guests) through the legal route. Payback 10.0 years, NPV EUR 51,634, ROI 124% over 25 years. A battery pays only below EUR 182/kWh installed.
   Moves the answer most: legal_manager_eur_per_member_yr (FLIPS it), discount_rate (margin swings EUR 49,834), price_escalation_per_yr (margin swings EUR 40,137)
   NOTE: Prices are PVPC for every building; supplies over 15 kW really pay the 3.0TD tariff (step 06).
 -> data/roi/esc_bogatell_low_legal_fee0
@@ -85,7 +85,7 @@ $ py -m step08_compare_investment.roi --host-dir data/host/esc_bogatell_base --b
 Connection: legal, 170.64 kWp, prices: typical year, cable 1,121 m
   option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
   A        181,049     9,738        0    5,765         0    -17,726    57%     14.0        -  
-  B        181,549     6,308   15,013      703         0   -310,386  -230%        -        -  
+  B        181,549     6,308   15,013      703         0    -84,531    -9%     21.3        -  
   C        183,999    10,026        0    5,706         0    -24,625    50%     14.0        -  5 kWh
   EUR; own use, guests, grid and lost cap are year 1. *ROI over the life, NOT discounted.
   Least bad (no option pays back): sell the surplus to the grid. Payback 14.0 years, NPV EUR -17,726, ROI 57% over 25 years. A battery pays only below EUR 182/kWh installed.
@@ -102,7 +102,7 @@ Connection: legal, 170.64 kWp, prices: typical year, cable 1,121 m
   B        181,549     6,308   15,013      703         0     69,446   141%      9.3       15  
   C        183,999    10,026        0    5,706         0    -24,625    50%     14.0        -  5 kWh
   EUR; own use, guests, grid and lost cap are year 1. *ROI over the life, NOT discounted.
-  Recommended: share with 19 neighbouring buildings (1077 guests) through the legal route. Payback 9.3 years, NPV EUR 69,446, ROI 141% over 25 years. A battery pays only below EUR 182/kWh installed.
+  Recommended: share with 19 neighbouring buildings (436 guests) through the legal route. Payback 9.3 years, NPV EUR 69,446, ROI 141% over 25 years. A battery pays only below EUR 182/kWh installed.
   Moves the answer most: legal_manager_eur_per_member_yr (FLIPS it), discount_rate (margin swings EUR 40,974), price_escalation_per_yr (margin swings EUR 33,001)
   NOTE: Prices are PVPC for every building; supplies over 15 kW really pay the 3.0TD tariff (step 06).
 -> data/roi/esc_bogatell_base_legal_fee0
@@ -113,7 +113,7 @@ $ py -m step08_compare_investment.roi --host-dir data/host/esc_bogatell_high --b
 Connection: legal, 170.64 kWp, prices: typical year, cable 1,121 m
   option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
   A        181,049    11,520        0    5,081         0     -2,972    71%     12.9        -  
-  B        181,549     6,852   15,013      507         0   -305,718  -225%        -        -  
+  B        181,549     6,852   15,013      507         0    -79,863    -5%     20.4        -  
   C        183,999    11,798        0    5,026         0     -9,946    64%     13.0        -  5 kWh
   EUR; own use, guests, grid and lost cap are year 1. *ROI over the life, NOT discounted.
   Least bad (no option pays back): sell the surplus to the grid. Payback 12.9 years, NPV EUR -2,972, ROI 71% over 25 years. A battery pays only below EUR 188/kWh installed.
@@ -130,7 +130,7 @@ Connection: legal, 170.64 kWp, prices: typical year, cable 1,121 m
   B        181,549     6,852   15,013      507         0     74,114   146%      9.2       15  
   C        183,999    11,798        0    5,026         0     -9,946    64%     13.0        -  5 kWh
   EUR; own use, guests, grid and lost cap are year 1. *ROI over the life, NOT discounted.
-  Recommended: share with 19 neighbouring buildings (1077 guests) through the legal route. Payback 9.2 years, NPV EUR 74,114, ROI 146% over 25 years. A battery pays only below EUR 188/kWh installed.
+  Recommended: share with 19 neighbouring buildings (436 guests) through the legal route. Payback 9.2 years, NPV EUR 74,114, ROI 146% over 25 years. A battery pays only below EUR 188/kWh installed.
   Moves the answer most: legal_manager_eur_per_member_yr (FLIPS it), discount_rate (margin swings EUR 36,260), price_escalation_per_yr (margin swings EUR 29,204)
   NOTE: Prices are PVPC for every building; supplies over 15 kW really pay the 3.0TD tariff (step 06).
 -> data/roi/esc_bogatell_high_legal_fee0
@@ -195,11 +195,11 @@ $ py -m step08_compare_investment.roi --host-dir data/host/esc_bogatell__540_max
 Connection: legal, 251.64 kWp, prices: typical year, cable 1,121 m
   option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
   A        266,990     5,364        0   11,823         0   -102,449     7%     19.9        -  
-  B        267,490     4,275   24,626    1,615         0   -303,573  -128%        -        -  
+  B        267,490     4,275   24,626    1,615         0    -77,717    22%     16.9        -  
   C        269,940     5,653        0   11,767         0   -109,300     3%     19.9        -  5 kWh
   EUR; own use, guests, grid and lost cap are year 1. *ROI over the life, NOT discounted.
-  Least bad (no option pays back): sell the surplus to the grid. Payback 19.9 years, NPV EUR -102,449, ROI 7% over 25 years. A battery pays only below EUR 185/kWh installed.
-  Moves the answer most: legal_manager_eur_per_member_yr (FLIPS it), battery_installed_eur_per_kwh (margin swings EUR 4,395), discount_rate (margin swings EUR 2,527)
+  Least bad (no option pays back): share with 19 neighbouring buildings (436 guests) through the legal route. Payback 16.9 years, NPV EUR -77,717, ROI 22% over 25 years. A battery pays only below EUR 185/kWh installed.
+  Moves the answer most: legal_manager_eur_per_member_yr (FLIPS it), price_escalation_per_yr (FLIPS it), discount_rate (margin swings EUR 10,137)
   NOTE: Prices are PVPC for every building; supplies over 15 kW really pay the 3.0TD tariff (step 06).
 -> data/roi/esc_bogatell__540_max_low_legal
 
@@ -212,7 +212,7 @@ Connection: legal, 251.64 kWp, prices: typical year, cable 1,121 m
   B        267,490     4,275   24,626    1,615         0     76,259   124%     10.0       17  
   C        269,940     5,653        0   11,767         0   -109,300     3%     19.9        -  5 kWh
   EUR; own use, guests, grid and lost cap are year 1. *ROI over the life, NOT discounted.
-  Recommended: share with 19 neighbouring buildings (1077 guests) through the legal route. Payback 10.0 years, NPV EUR 76,259, ROI 124% over 25 years. A battery pays only below EUR 185/kWh installed.
+  Recommended: share with 19 neighbouring buildings (436 guests) through the legal route. Payback 10.0 years, NPV EUR 76,259, ROI 124% over 25 years. A battery pays only below EUR 185/kWh installed.
   Moves the answer most: legal_manager_eur_per_member_yr (FLIPS it), discount_rate (margin swings EUR 83,753), price_escalation_per_yr (margin swings EUR 67,456)
   NOTE: Prices are PVPC for every building; supplies over 15 kW really pay the 3.0TD tariff (step 06).
 -> data/roi/esc_bogatell__540_max_low_legal_fee0
@@ -223,11 +223,11 @@ $ py -m step08_compare_investment.roi --host-dir data/host/esc_bogatell__540_max
 Connection: legal, 251.64 kWp, prices: typical year, cable 1,121 m
   option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
   A        266,990    10,388        0    9,798         0    -62,125    33%     16.3        -  
-  B        267,490     6,494   24,626      797         0   -284,733  -115%    224.2        -  
+  B        267,490     6,494   24,626      797         0    -58,878    34%     15.5        -  
   C        269,940    10,682        0    9,741         0    -68,922    29%     16.3        -  5 kWh
   EUR; own use, guests, grid and lost cap are year 1. *ROI over the life, NOT discounted.
-  Least bad (no option pays back): sell the surplus to the grid. Payback 16.3 years, NPV EUR -62,125, ROI 33% over 25 years. A battery pays only below EUR 188/kWh installed.
-  Moves the answer most: legal_manager_eur_per_member_yr (FLIPS it), battery_installed_eur_per_kwh (margin swings EUR 4,395), discount_rate (margin swings EUR 2,502)
+  Least bad (no option pays back): share with 19 neighbouring buildings (436 guests) through the legal route. Payback 15.5 years, NPV EUR -58,878, ROI 34% over 25 years. A battery pays only below EUR 188/kWh installed.
+  Moves the answer most: legal_manager_eur_per_member_yr (FLIPS it), price_escalation_per_yr (FLIPS it), panel_degradation_per_yr (margin swings EUR 4,385)
   NOTE: Prices are PVPC for every building; supplies over 15 kW really pay the 3.0TD tariff (step 06).
 -> data/roi/esc_bogatell__540_max_base_legal
 
@@ -240,7 +240,7 @@ Connection: legal, 251.64 kWp, prices: typical year, cable 1,121 m
   B        267,490     6,494   24,626      797         0     95,099   136%      9.5       15  
   C        269,940    10,682        0    9,741         0    -68,922    29%     16.3        -  5 kWh
   EUR; own use, guests, grid and lost cap are year 1. *ROI over the life, NOT discounted.
-  Recommended: share with 19 neighbouring buildings (1077 guests) through the legal route. Payback 9.5 years, NPV EUR 95,099, ROI 136% over 25 years. A battery pays only below EUR 188/kWh installed.
+  Recommended: share with 19 neighbouring buildings (436 guests) through the legal route. Payback 9.5 years, NPV EUR 95,099, ROI 136% over 25 years. A battery pays only below EUR 188/kWh installed.
   Moves the answer most: legal_manager_eur_per_member_yr (FLIPS it), discount_rate (margin swings EUR 73,713), price_escalation_per_yr (margin swings EUR 59,369)
   NOTE: Prices are PVPC for every building; supplies over 15 kW really pay the 3.0TD tariff (step 06).
 -> data/roi/esc_bogatell__540_max_base_legal_fee0
@@ -251,11 +251,11 @@ $ py -m step08_compare_investment.roi --host-dir data/host/esc_bogatell__540_max
 Connection: legal, 251.64 kWp, prices: typical year, cable 1,121 m
   option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
   A        266,990    12,511        0    8,961         0    -44,842    45%     15.1        -  
-  B        267,490     7,087   24,626      583         0   -279,636  -112%    170.2        -  
+  B        267,490     7,087   24,626      583         0    -53,780    38%     15.2        -  
   C        269,940    12,804        0    8,904         0    -51,641    40%     15.1        -  5 kWh
   EUR; own use, guests, grid and lost cap are year 1. *ROI over the life, NOT discounted.
   Least bad (no option pays back): sell the surplus to the grid. Payback 15.1 years, NPV EUR -44,842, ROI 45% over 25 years. A battery pays only below EUR 188/kWh installed.
-  Moves the answer most: legal_manager_eur_per_member_yr (FLIPS it), battery_installed_eur_per_kwh (margin swings EUR 4,396), discount_rate (margin swings EUR 2,503)
+  Moves the answer most: legal_manager_eur_per_member_yr (FLIPS it), price_escalation_per_yr (FLIPS it), battery_installed_eur_per_kwh (margin swings EUR 4,337)
   NOTE: Prices are PVPC for every building; supplies over 15 kW really pay the 3.0TD tariff (step 06).
 -> data/roi/esc_bogatell__540_max_high_legal
 
@@ -268,7 +268,7 @@ Connection: legal, 251.64 kWp, prices: typical year, cable 1,121 m
   B        267,490     7,087   24,626      583         0    100,196   140%      9.4       15  
   C        269,940    12,804        0    8,904         0    -51,641    40%     15.1        -  5 kWh
   EUR; own use, guests, grid and lost cap are year 1. *ROI over the life, NOT discounted.
-  Recommended: share with 19 neighbouring buildings (1077 guests) through the legal route. Payback 9.4 years, NPV EUR 100,196, ROI 140% over 25 years. A battery pays only below EUR 188/kWh installed.
+  Recommended: share with 19 neighbouring buildings (436 guests) through the legal route. Payback 9.4 years, NPV EUR 100,196, ROI 140% over 25 years. A battery pays only below EUR 188/kWh installed.
   Moves the answer most: legal_manager_eur_per_member_yr (FLIPS it), discount_rate (margin swings EUR 68,017), price_escalation_per_yr (margin swings EUR 54,782)
   NOTE: Prices are PVPC for every building; supplies over 15 kW really pay the 3.0TD tariff (step 06).
 -> data/roi/esc_bogatell__540_max_high_legal_fee0
@@ -333,7 +333,7 @@ $ py -m step08_compare_investment.roi --host-dir data/host/esc_bogatell__420_nea
 Connection: legal, 175.56 kWp, prices: typical year, cable 1,121 m
   option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
   A        186,269     5,227        0    7,926         0    -55,847    22%     17.7        -  
-  B        186,769     4,223   15,816    1,493         0   -323,532  -234%        -        -  
+  B        186,769     4,223   15,816    1,493         0    -97,677   -19%     23.4        -  
   C        189,219     5,517        0    7,866         0    -62,736    15%     17.7        -  5 kWh
   EUR; own use, guests, grid and lost cap are year 1. *ROI over the life, NOT discounted.
   Least bad (no option pays back): sell the surplus to the grid. Payback 17.7 years, NPV EUR -55,847, ROI 22% over 25 years. A battery pays only below EUR 183/kWh installed.
@@ -350,7 +350,7 @@ Connection: legal, 175.56 kWp, prices: typical year, cable 1,121 m
   B        186,769     4,223   15,816    1,493         0     56,299   127%      9.9       16  
   C        189,219     5,517        0    7,866         0    -62,736    15%     17.7        -  5 kWh
   EUR; own use, guests, grid and lost cap are year 1. *ROI over the life, NOT discounted.
-  Recommended: share with 19 neighbouring buildings (1077 guests) through the legal route. Payback 9.9 years, NPV EUR 56,299, ROI 127% over 25 years. A battery pays only below EUR 183/kWh installed.
+  Recommended: share with 19 neighbouring buildings (436 guests) through the legal route. Payback 9.9 years, NPV EUR 56,299, ROI 127% over 25 years. A battery pays only below EUR 183/kWh installed.
   Moves the answer most: legal_manager_eur_per_member_yr (FLIPS it), discount_rate (margin swings EUR 52,645), price_escalation_per_yr (margin swings EUR 42,401)
   NOTE: Prices are PVPC for every building; supplies over 15 kW really pay the 3.0TD tariff (step 06).
 -> data/roi/esc_bogatell__420_neat_low_legal_fee0
@@ -361,7 +361,7 @@ $ py -m step08_compare_investment.roi --host-dir data/host/esc_bogatell__420_nea
 Connection: legal, 175.56 kWp, prices: typical year, cable 1,121 m
   option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
   A        186,269     9,817        0    6,104         0    -18,626    57%     14.0        -  
-  B        186,769     6,339   15,816      713         0   -305,562  -217%        -        -  
+  B        186,769     6,339   15,816      713         0    -79,707    -2%     20.1        -  
   C        189,219    10,107        0    6,045         0    -25,504    50%     14.1        -  5 kWh
   EUR; own use, guests, grid and lost cap are year 1. *ROI over the life, NOT discounted.
   Least bad (no option pays back): sell the surplus to the grid. Payback 14.0 years, NPV EUR -18,626, ROI 57% over 25 years. A battery pays only below EUR 183/kWh installed.
@@ -378,7 +378,7 @@ Connection: legal, 175.56 kWp, prices: typical year, cable 1,121 m
   B        186,769     6,339   15,816      713         0     74,270   144%      9.2       15  
   C        189,219    10,107        0    6,045         0    -25,504    50%     14.1        -  5 kWh
   EUR; own use, guests, grid and lost cap are year 1. *ROI over the life, NOT discounted.
-  Recommended: share with 19 neighbouring buildings (1077 guests) through the legal route. Payback 9.2 years, NPV EUR 74,270, ROI 144% over 25 years. A battery pays only below EUR 183/kWh installed.
+  Recommended: share with 19 neighbouring buildings (436 guests) through the legal route. Payback 9.2 years, NPV EUR 74,270, ROI 144% over 25 years. A battery pays only below EUR 183/kWh installed.
   Moves the answer most: legal_manager_eur_per_member_yr (FLIPS it), discount_rate (margin swings EUR 43,648), price_escalation_per_yr (margin swings EUR 35,155)
   NOTE: Prices are PVPC for every building; supplies over 15 kW really pay the 3.0TD tariff (step 06).
 -> data/roi/esc_bogatell__420_neat_base_legal_fee0
@@ -389,7 +389,7 @@ $ py -m step08_compare_investment.roi --host-dir data/host/esc_bogatell__420_nea
 Connection: legal, 175.56 kWp, prices: typical year, cable 1,121 m
   option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
   A        186,269    11,644        0    5,401         0     -3,529    71%     12.9        -  
-  B        186,769     6,889   15,816      514         0   -300,844  -213%        -        -  
+  B        186,769     6,889   15,816      514         0    -74,989     2%     19.3        -  
   C        189,219    11,926        0    5,344         0    -10,471    64%     13.0        -  5 kWh
   EUR; own use, guests, grid and lost cap are year 1. *ROI over the life, NOT discounted.
   Least bad (no option pays back): sell the surplus to the grid. Payback 12.9 years, NPV EUR -3,529, ROI 71% over 25 years. A battery pays only below EUR 179/kWh installed.
@@ -406,7 +406,7 @@ Connection: legal, 175.56 kWp, prices: typical year, cable 1,121 m
   B        186,769     6,889   15,816      514         0     78,987   148%      9.1       14  
   C        189,219    11,926        0    5,344         0    -10,471    64%     13.0        -  5 kWh
   EUR; own use, guests, grid and lost cap are year 1. *ROI over the life, NOT discounted.
-  Recommended: share with 19 neighbouring buildings (1077 guests) through the legal route. Payback 9.1 years, NPV EUR 78,987, ROI 148% over 25 years. A battery pays only below EUR 179/kWh installed.
+  Recommended: share with 19 neighbouring buildings (436 guests) through the legal route. Payback 9.1 years, NPV EUR 78,987, ROI 148% over 25 years. A battery pays only below EUR 179/kWh installed.
   Moves the answer most: legal_manager_eur_per_member_yr (FLIPS it), discount_rate (margin swings EUR 38,798), price_escalation_per_yr (margin swings EUR 31,248)
   NOTE: Prices are PVPC for every building; supplies over 15 kW really pay the 3.0TD tariff (step 06).
 -> data/roi/esc_bogatell__420_neat_high_legal_fee0
@@ -471,11 +471,11 @@ $ py -m step08_compare_investment.roi --host-dir data/host/esc_bogatell__420_max
 Connection: legal, 255.36 kWp, prices: typical year, cable 1,121 m
   option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
   A        270,937     5,371        0   12,103         0   -103,520     7%     19.9        -  
-  B        271,437     4,279   25,242    1,622         0   -300,076  -123%    748.3        -  
+  B        271,437     4,279   25,242    1,622         0    -74,220    25%     16.6        -  
   C        273,887     5,660        0   12,047         0   -110,362     3%     19.8        -  5 kWh
   EUR; own use, guests, grid and lost cap are year 1. *ROI over the life, NOT discounted.
-  Least bad (no option pays back): sell the surplus to the grid. Payback 19.9 years, NPV EUR -103,520, ROI 7% over 25 years. A battery pays only below EUR 185/kWh installed.
-  Moves the answer most: legal_manager_eur_per_member_yr (FLIPS it), battery_installed_eur_per_kwh (margin swings EUR 4,396), discount_rate (margin swings EUR 2,523)
+  Least bad (no option pays back): share with 19 neighbouring buildings (436 guests) through the legal route. Payback 16.6 years, NPV EUR -74,220, ROI 25% over 25 years. A battery pays only below EUR 185/kWh installed.
+  Moves the answer most: legal_manager_eur_per_member_yr (FLIPS it), price_escalation_per_yr (FLIPS it), discount_rate (margin swings EUR 12,272)
   NOTE: Prices are PVPC for every building; supplies over 15 kW really pay the 3.0TD tariff (step 06).
 -> data/roi/esc_bogatell__420_max_low_legal
 
@@ -488,7 +488,7 @@ Connection: legal, 255.36 kWp, prices: typical year, cable 1,121 m
   B        271,437     4,279   25,242    1,622         0     79,756   126%      9.9       16  
   C        273,887     5,660        0   12,047         0   -110,362     3%     19.8        -  5 kWh
   EUR; own use, guests, grid and lost cap are year 1. *ROI over the life, NOT discounted.
-  Recommended: share with 19 neighbouring buildings (1077 guests) through the legal route. Payback 9.9 years, NPV EUR 79,756, ROI 126% over 25 years. A battery pays only below EUR 185/kWh installed.
+  Recommended: share with 19 neighbouring buildings (436 guests) through the legal route. Payback 9.9 years, NPV EUR 79,756, ROI 126% over 25 years. A battery pays only below EUR 185/kWh installed.
   Moves the answer most: legal_manager_eur_per_member_yr (FLIPS it), discount_rate (margin swings EUR 85,889), price_escalation_per_yr (margin swings EUR 69,176)
   NOTE: Prices are PVPC for every building; supplies over 15 kW really pay the 3.0TD tariff (step 06).
 -> data/roi/esc_bogatell__420_max_low_legal_fee0
@@ -499,11 +499,11 @@ $ py -m step08_compare_investment.roi --host-dir data/host/esc_bogatell__420_max
 Connection: legal, 255.36 kWp, prices: typical year, cable 1,121 m
   option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
   A        270,937    10,417        0   10,068         0    -63,037    33%     16.3        -  
-  B        271,437     6,505   25,242      801         0   -281,184  -110%    153.5        -  
+  B        271,437     6,505   25,242      801         0    -55,329    37%     15.3        -  
   C        273,887    10,711        0   10,011         0    -69,834    29%     16.3        -  5 kWh
   EUR; own use, guests, grid and lost cap are year 1. *ROI over the life, NOT discounted.
-  Least bad (no option pays back): sell the surplus to the grid. Payback 16.3 years, NPV EUR -63,037, ROI 33% over 25 years. A battery pays only below EUR 188/kWh installed.
-  Moves the answer most: legal_manager_eur_per_member_yr (FLIPS it), battery_installed_eur_per_kwh (margin swings EUR 4,395), discount_rate (margin swings EUR 2,502)
+  Least bad (no option pays back): share with 19 neighbouring buildings (436 guests) through the legal route. Payback 15.3 years, NPV EUR -55,329, ROI 37% over 25 years. A battery pays only below EUR 188/kWh installed.
+  Moves the answer most: legal_manager_eur_per_member_yr (FLIPS it), price_escalation_per_yr (FLIPS it), panel_degradation_per_yr (margin swings EUR 4,510)
   NOTE: Prices are PVPC for every building; supplies over 15 kW really pay the 3.0TD tariff (step 06).
 -> data/roi/esc_bogatell__420_max_base_legal
 
@@ -516,7 +516,7 @@ Connection: legal, 255.36 kWp, prices: typical year, cable 1,121 m
   B        271,437     6,505   25,242      801         0     98,648   138%      9.5       15  
   C        273,887    10,711        0   10,011         0    -69,834    29%     16.3        -  5 kWh
   EUR; own use, guests, grid and lost cap are year 1. *ROI over the life, NOT discounted.
-  Recommended: share with 19 neighbouring buildings (1077 guests) through the legal route. Payback 9.5 years, NPV EUR 98,648, ROI 138% over 25 years. A battery pays only below EUR 188/kWh installed.
+  Recommended: share with 19 neighbouring buildings (436 guests) through the legal route. Payback 9.5 years, NPV EUR 98,648, ROI 138% over 25 years. A battery pays only below EUR 188/kWh installed.
   Moves the answer most: legal_manager_eur_per_member_yr (FLIPS it), discount_rate (margin swings EUR 75,797), price_escalation_per_yr (margin swings EUR 61,048)
   NOTE: Prices are PVPC for every building; supplies over 15 kW really pay the 3.0TD tariff (step 06).
 -> data/roi/esc_bogatell__420_max_base_legal_fee0
@@ -527,11 +527,11 @@ $ py -m step08_compare_investment.roi --host-dir data/host/esc_bogatell__420_max
 Connection: legal, 255.36 kWp, prices: typical year, cable 1,121 m
   option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
   A        270,937    12,556        0    9,224         0    -45,634    45%     15.1        -  
-  B        271,437     7,101   25,242      586         0   -276,071  -107%    126.4        -  
+  B        271,437     7,101   25,242      586         0    -50,216    40%     14.9        -  
   C        273,887    12,849        0    9,167         0    -52,436    40%     15.1        -  5 kWh
   EUR; own use, guests, grid and lost cap are year 1. *ROI over the life, NOT discounted.
   Least bad (no option pays back): sell the surplus to the grid. Payback 15.1 years, NPV EUR -45,634, ROI 45% over 25 years. A battery pays only below EUR 188/kWh installed.
-  Moves the answer most: legal_manager_eur_per_member_yr (FLIPS it), battery_installed_eur_per_kwh (margin swings EUR 4,395), discount_rate (margin swings EUR 2,504)
+  Moves the answer most: legal_manager_eur_per_member_yr (FLIPS it), price_escalation_per_yr (FLIPS it), panel_degradation_per_yr (margin swings EUR 3,687)
   NOTE: Prices are PVPC for every building; supplies over 15 kW really pay the 3.0TD tariff (step 06).
 -> data/roi/esc_bogatell__420_max_high_legal
 
@@ -544,7 +544,7 @@ Connection: legal, 255.36 kWp, prices: typical year, cable 1,121 m
   B        271,437     7,101   25,242      586         0    103,761   141%      9.3       15  
   C        273,887    12,849        0    9,167         0    -52,436    40%     15.1        -  5 kWh
   EUR; own use, guests, grid and lost cap are year 1. *ROI over the life, NOT discounted.
-  Recommended: share with 19 neighbouring buildings (1077 guests) through the legal route. Payback 9.3 years, NPV EUR 103,761, ROI 141% over 25 years. A battery pays only below EUR 188/kWh installed.
+  Recommended: share with 19 neighbouring buildings (436 guests) through the legal route. Payback 9.3 years, NPV EUR 103,761, ROI 141% over 25 years. A battery pays only below EUR 188/kWh installed.
   Moves the answer most: legal_manager_eur_per_member_yr (FLIPS it), discount_rate (margin swings EUR 70,054), price_escalation_per_yr (margin swings EUR 56,422)
   NOTE: Prices are PVPC for every building; supplies over 15 kW really pay the 3.0TD tariff (step 06).
 -> data/roi/esc_bogatell__420_max_high_legal_fee0

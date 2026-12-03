@@ -298,10 +298,9 @@ closest guests, because every cable costs money. Before (after fix 1) → after:
   solar to the grid (Escola La Mar Bella 4.99%), so the rule adds none. Their best option was already A.
 - Escola Bogatell and Escola Pere IV still send 11.8% and 13.8% to the grid with every candidate added: they run
   out of candidates before reaching 5%.
-- **Flag (not changed):** the €25 fee is charged per member, counting **every flat** in a guest building, while the
-  demand counts 40% of the flats joining (`JOIN_RATE`, ASSUMPTION). With 19 guests Escola Bogatell has 1,078
-  members (€26,950 a year), so B loses badly on the €25 route. The two should probably use the same count: a team
-  decision.
+- **Fixed later the same day:** the €25 fee counted **every flat** in a guest building, while the demand counts 40% of
+  the flats joining (`JOIN_RATE`, ASSUMPTION): Escola Bogatell had 1,078 members (€26,950 a year). See "Fee members
+  follow the 40% join rate" at the end of this section.
 
 ### Fix 3: why B lost at Escola Bogatell (legal, no fee, 5 guests)
 
@@ -386,3 +385,26 @@ Bold = positive NPV. Left after 100 m guests: legal route (fixed shares, no cap)
 | Smart 22@ (neat 540) | 0 / 0 | 0 / 0 | A €19,999, 8.5 yr | A €19,999, 8.5 yr | A €19,999, 8.5 yr |
 | One Parc Central (neat 540) | 0 / 0 | 0 / 0 | A €18,554, 8.6 yr | A €18,554, 8.6 yr | A €18,554, 8.6 yr |
 | MediaTIC (neat 540) | 0 / 5 | 0 / 18 | A €82,062, 7.4 yr | A €82,062, 7.4 yr | A €82,062, 7.4 yr |
+
+### Fee members follow the 40% join rate (4 Dec 2026, later)
+
+The €25 per member fee now counts, for each estimated home building, round(flats × 0.4) members (at least 1): the
+same households the demand assumes (ASSUMPTION, SOURCES.md). Before, it counted every flat. CEP9's real list of 30
+homes is unchanged. Only the €25 route changes; base scenario, main layout:
+
+| Building (main layout) | Legal members (every flat → 40% of flats) | €25 fee a year | B, legal €25 fee | Best, legal €25 fee |
+|---|---|---|---|---|
+| Complex Esportiu Municipal La Mar Bella | no legal guests | — | — | A −€148,201, 16.1 yr (unchanged) |
+| Complex Esportiu Municipal Bogatell | 3 → 3 | €75 → €75 | €13,038 → €13,038 | B €13,038, 8.8 yr → B €13,038, 8.8 yr |
+| Escola Bogatell | 1,078 → 437 | €26,950 → €10,925 | −€310,386 → −€84,531 | A −€17,726, 14.0 yr → A −€17,726, 14.0 yr |
+| Escola Pere IV | 789 → 321 | €19,725 → €8,025 | −€232,170 → −€67,270 | A €19,312, 10.8 yr → A €19,312, 10.8 yr |
+| Escola La Mar Bella | no legal guests | — | — | A €12,804, 8.3 yr (unchanged) |
+| Sancho de Ávila 65 (SA65) | no legal guests | — | — | A €12,709, 7.9 yr (unchanged) |
+| Pallars 180 (P180) | no legal guests | — | — | A €80,171, 7.3 yr (unchanged) |
+| ATRIUM 22@ Business Park | no legal guests | — | — | A €192,324, 8.3 yr (unchanged) |
+| Smart 22@ | no legal guests | — | — | A €19,999, 8.5 yr (unchanged) |
+| One Parc Central | no legal guests | — | — | A €18,554, 8.6 yr (unchanged) |
+| MediaTIC | no legal guests | — | — | A €82,062, 7.4 yr (unchanged) |
+
+The fee is now 2.5 times smaller at the two schools, but B on the €25 route is still far below A, because hundreds
+of members at €25 a year cost more than the guests pay. With no fee, B stays best (€69,446 and €45,834).
