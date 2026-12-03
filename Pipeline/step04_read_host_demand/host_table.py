@@ -5,7 +5,7 @@ This is the roadmap's Week 1 gate: host PV + host load in one 8,760-hour table.
     surplus[h] = max(0, G[h] - D[host,h])
 
 Host demand comes from one of three places (the source is written in every row):
-- dataset (since 2 Dec 2026): the team's demand dataset (docs/DEMAND_DATA_CONTRACT.md), with --dataset,
+- dataset (since 2 Dec 2026): the team's demand dataset (Project Notes/references/DEMAND_DATA_CONTRACT.md), with --dataset,
   --dataset-id and --dataset-scenario; checked and lined up by step05 demand_dataset.py.
 - metered (best): a CSV with a time column and a kWh column, any interval (15 min from
   UPC SIRENA, hourly from Datadis), times in UTC. It is added up per hour and matched to
@@ -226,7 +226,7 @@ def main():
     ap = argparse.ArgumentParser(description="Step 04: host demand + solar in one 8,760-hour table")
     ap.add_argument("--solar", required=True, help="step 03's <name>_hourly.csv for the host roof")
     ap.add_argument("--metered", help="the host's meter export (CSV with a time column and a kWh column, UTC)")
-    ap.add_argument("--dataset", help="team demand dataset (docs/DEMAND_DATA_CONTRACT.md); used when it has the host")
+    ap.add_argument("--dataset", help="team demand dataset (Project Notes/references/DEMAND_DATA_CONTRACT.md); used when it has the host")
     ap.add_argument("--dataset-id", help="the host's building_id in the dataset (default: --building-id)")
     ap.add_argument("--dataset-scenario", default="base", help="scenario in the dataset (default base)")
     ap.add_argument("--allow-ineligible-demand", action="store_true",

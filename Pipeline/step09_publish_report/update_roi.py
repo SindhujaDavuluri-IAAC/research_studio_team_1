@@ -10,7 +10,7 @@ Two ways to run it:
    folders export_site_data reads), sets "roi_allocation_verified" and, with --text, the "text" block
    (the case's wording for the owner view). Everything else in site_data.json stays as it is.
 
-2. A case with demand scenarios (A160, 2 Dec 2026): write website/data/<case>_case.json.
+2. A case with demand scenarios (A160, 2 Dec 2026): write UI/data/<case>_case.json.
 
     python -m step09_publish_report.update_roi --case a160 --scenarios low base high --default-scenario base ^
         --building a160 --text examples\\a160_site_text.json
@@ -21,7 +21,7 @@ Two ways to run it:
      data/sharing/<case>_<s>_fixed/fixed_share_summary.json  the legal route's fixed shares (step 07)
      data/sharing/<case>_<s>/battery_agent_summary.json      best possible matching (step 07)
      data/roi/<case>_<s>_<run>/roi_summary.json              the 25-year return per route (step 08)
-   and sets the building's "full" in website/data/buildings.json to the new file, so the owner view
+   and sets the building's "full" in UI/data/buildings.json to the new file, so the owner view
    opens its Sharing and Investment tabs.
 
 roi_allocation_verified is true only when every run's option B uses the sharing its route allows:
@@ -34,7 +34,7 @@ from pathlib import Path
 
 from step09_publish_report.export_site_data import ROI_RUNS, fact, roi_allocation_verified, roi_runs
 
-WEB_DATA = Path(__file__).resolve().parents[2] / "website" / "data"
+WEB_DATA = Path(__file__).resolve().parents[2] / "UI" / "data"
 SITE_DATA = WEB_DATA / "site_data.json"
 TEXT_KEYS = ("case_heading", "shares_label", "sharing_copy", "members_note", "small_print", "kwp_label",
              "invest_note", "scenario_note", "host_label", "host_kind")
@@ -155,10 +155,10 @@ def main():
     ap = argparse.ArgumentParser(description="Step 09: refresh the website's sharing and investment data")
     who = ap.add_mutually_exclusive_group(required=True)
     who.add_argument("--name", help="a case already in site_data.json (only its ROI and text are replaced)")
-    who.add_argument("--case", help="a case with demand scenarios: writes website/data/<case>_case.json")
+    who.add_argument("--case", help="a case with demand scenarios: writes UI/data/<case>_case.json")
     ap.add_argument("--scenarios", nargs="+", default=["low", "base", "high"])
     ap.add_argument("--default-scenario", default="base")
-    ap.add_argument("--building", help="the id in website/data/buildings.json whose 'full' becomes the case file")
+    ap.add_argument("--building", help="the id in UI/data/buildings.json whose 'full' becomes the case file")
     ap.add_argument("--text", help="the case's page wording, e.g. examples\\a160_site_text.json")
     ap.add_argument("--data-dir", default="data")
     ap.add_argument("--site-data", default=str(SITE_DATA))

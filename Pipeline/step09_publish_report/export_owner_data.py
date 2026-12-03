@@ -1,8 +1,8 @@
-"""Data for the owner view of the website (website/index.html, 2 Dec 2026).
+"""Data for the owner view of the website (UI/index.html, 2 Dec 2026).
 
 The owner view (layout and user journey taken from Sindhuja's "web2" interface in
 https://github.com/SindhujaDavuluri-IAAC/rooftops_repowered_v2, ui/web2) lists the studied buildings, flies the map
-to the one chosen and shows its roof, sharing and investment. This writes, into website/data/:
+to the one chosen and shows its roof, sharing and investment. This writes, into UI/data/:
 
 - buildings.json: the list the owner view searches (name, address, kind, position, files);
 - <id>_owner.json: the roof study in longitude/latitude for the map (building outline, every layout's panels with
@@ -23,7 +23,7 @@ from pyproj import Transformer
 from .export_site_data import layout_variants
 from .update_roof import _rings
 
-WEB = Path(__file__).resolve().parents[2] / "website" / "data"
+WEB = Path(__file__).resolve().parents[2] / "UI" / "data"
 _TO_LONLAT = Transformer.from_crs("EPSG:25831", "EPSG:4326", always_xy=True).transform
 
 
@@ -98,7 +98,7 @@ def case_neighbours(case):
 
 
 def upsert_building(entry, path=WEB / "buildings.json"):
-    """Add or replace one building in website/data/buildings.json (kept in the order they were added).
+    """Add or replace one building in UI/data/buildings.json (kept in the order they were added).
     A building's "full" file is kept when the new entry has none."""
     data = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {"buildings": []}
     old = next((b for b in data["buildings"] if b["id"] == entry["id"]), None)
@@ -117,7 +117,7 @@ def main():
     ap.add_argument("--kind", required=True)
     ap.add_argument("--lat", type=float, required=True)
     ap.add_argument("--lon", type=float, required=True)
-    ap.add_argument("--data", help="full site data file in website/data (e.g. site_data.json): roof, sharing, investment")
+    ap.add_argument("--data", help="full site data file in UI/data (e.g. site_data.json): roof, sharing, investment")
     ap.add_argument("--yield", dest="yield_json", help="step 03 yield file, for a roof-only building")
     ap.add_argument("--footprints", help="step 01 case map (cases/<case>_map.geojson), with --yield")
     ap.add_argument("--usable", action="append", default=[], help="step 02 <out>_usable.geojson, with --yield")

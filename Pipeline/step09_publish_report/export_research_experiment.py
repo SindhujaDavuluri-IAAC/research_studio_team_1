@@ -9,7 +9,7 @@ from pathlib import Path
 
 REPORT = Path('data/research/a160_2025_replay/repeated_year_demo/comparison.json')
 CASE = Path('data/research/a160_2025_replay/repeated_year_demo/case.json')
-DEST = Path('../website/data/research_experiment.json')
+DEST = Path('../UI/data/research_experiment.json')
 
 
 def sha(path):

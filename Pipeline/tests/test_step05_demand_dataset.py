@@ -1,4 +1,4 @@
-"""Team demand dataset (step05 demand_dataset.py, docs/DEMAND_DATA_CONTRACT.md) and its hooks in steps 04 and 07."""
+"""Team demand dataset (step05 demand_dataset.py, Project Notes/references/DEMAND_DATA_CONTRACT.md) and its hooks in steps 04 and 07."""
 import csv
 
 import numpy as np

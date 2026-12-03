@@ -13,7 +13,7 @@ The product goal is to assess potential rooftop solar, sharing and investment op
 
 ## Building input checklist
 
-From `pipeline/`, `python -m step01_select_host.study_readiness --candidate p180` prints a draft case and its missing inputs. Substitute another ID from `website/data/candidate_offices.json`; use `--case path/to/case.json` to review a separately prepared case. The draft does not perform geocoding, retrieve data, run models or grant permission. The checklist records declared evidence; it does not verify files, engineering, contractual eligibility or model accuracy and is not connected to the production execution gates. Existing data-readiness checks remain in force.
+From `pipeline/`, `python -m step01_select_host.study_readiness --candidate p180` prints a draft case and its missing inputs. Substitute another ID from `UI/data/candidate_offices.json`; use `--case path/to/case.json` to review a separately prepared case. The draft does not perform geocoding, retrieve data, run models or grant permission. The checklist records declared evidence; it does not verify files, engineering, contractual eligibility or model accuracy and is not connected to the production execution gates. Existing data-readiness checks remain in force.
 
 Verified additional-generation inputs can be considered independently of unknown installed capacity if existing installations have been mapped and excluded. An assessment of existing generation itself still needs its verified specifications. `new_proposal_verified` describes a reviewed proposed input, not measured generation.
 

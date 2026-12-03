@@ -20,7 +20,7 @@ from step04_read_host_demand.host_table import read_hourly
 from step05_forecast_demand import demand_dataset
 
 SOURCE = Path('data/pv/a160_blocks_hourly_540_neat.csv')
-DATASET = Path('examples/pseudo_demand_bcn_2025/a160_hourly_demand_scenarios.csv')
+DATASET = Path('../Datasets/synthetic/a160_pseudo_demand_bcn_2025/a160_hourly_demand_scenarios.csv')
 DEST = Path('data/research/a160_2025_replay')
 
 

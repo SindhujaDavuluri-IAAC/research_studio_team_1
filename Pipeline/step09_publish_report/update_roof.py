@@ -1,4 +1,4 @@
-"""Rewrite only the roof section (steps 02-03) of website/data/site_data.json.
+"""Rewrite only the roof section (steps 02-03) of UI/data/site_data.json.
 
 Use it when steps 02-03 change but the later steps (04-08) have not been rerun yet, for
 example the CEP9 run on both roofs. Everything else in site_data.json stays as it is, and
@@ -113,7 +113,7 @@ def rule_change(runs, panel_wp=540, option="neat"):
     return {"date": "30 Nov 2026", "rules": rules, "runs": rows, "panel_wp": panel_wp, "option": option}
 
 
-def update_roof(yield_json, actual_json=None, below_note="", out="../website/data/site_data.json", chosen="actual", label=None,
+def update_roof(yield_json, actual_json=None, below_note="", out="../UI/data/site_data.json", chosen="actual", label=None,
                 footprints=None, usable=(), reserved=None, rule_runs=None, rule_note=""):
     ry = json.loads(Path(yield_json).read_text(encoding="utf-8"))
     data = json.loads(Path(out).read_text(encoding="utf-8"))
@@ -160,7 +160,7 @@ def main():
                     help="LABEL=step 03 yield file, repeat: rows of the 'what changed in the layout rules' card (540 W neat)")
     ap.add_argument("--rule-note", default="", help="sentence under that card")
     ap.add_argument("--chosen", default="actual", help="tab shown first: actual, max, neat or best (with the main panel)")
-    ap.add_argument("--out", default="../website/data/site_data.json")
+    ap.add_argument("--out", default="../UI/data/site_data.json")
     a = ap.parse_args()
     if a.refresh_blocks:
         if not a.actual:

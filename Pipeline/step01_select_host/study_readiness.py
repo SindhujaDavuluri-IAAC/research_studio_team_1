@@ -99,7 +99,7 @@ def readiness(case):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--catalogue', type=Path, default=Path('../website/data/candidate_offices.json'))
+    parser.add_argument('--catalogue', type=Path, default=Path('../UI/data/candidate_offices.json'))
     parser.add_argument('--candidate', help='Candidate id to draft')
     parser.add_argument('--case', type=Path, help='Existing JSON case to review')
     args = parser.parse_args()

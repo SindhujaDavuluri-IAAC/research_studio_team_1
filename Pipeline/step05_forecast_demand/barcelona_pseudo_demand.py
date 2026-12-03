@@ -536,7 +536,7 @@ def nominal_to_utc(values, year=2025):
 
 def export_contract(profiles_csv, cases_csv, out_csv, sharing_eligible=True):
     """Write hourly kWh per building and scenario in the long format of the team's demand data
-    contract (breno_pipeline docs/DEMAND_DATA_CONTRACT.md): building_id, scenario, timestamp_utc,
+    contract (Project Notes/references/DEMAND_DATA_CONTRACT.md): building_id, scenario, timestamp_utc,
     demand_kwh, data_origin, energy_sharing_eligible, source_typology, hypothetical,
     training_eligible; plus a provenance JSON next to it.
     cases_csv columns: building_id, profile_type, yearly_kwh, source_url, derivation_note, and

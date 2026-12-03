@@ -201,7 +201,7 @@ def md_inline(text):
 
 
 def read_sources(path):
-    """docs/SOURCES.md -> [{"title", "intro": [html], "header": [..], "rows": [[html, ...]]}]."""
+    """Project Notes/references/SOURCES.md -> [{"title", "intro": [html], "header": [..], "rows": [[html, ...]]}]."""
     sections, cur = [], None
     for line in Path(path).read_text(encoding="utf-8").splitlines():
         if line.startswith("## "):
@@ -256,8 +256,8 @@ def main():
     ap.add_argument("--roi-dir", action="append", default=[],
                     help="step 08 roi.py output folder (roi_summary.json); repeat it for legal and wired. "
                          "Default: the folders <name>_legal, <name>_legal_fee0 and <name>_wired in data/roi, if they exist")
-    ap.add_argument("--sources", default="../docs/SOURCES.md")
-    ap.add_argument("--out", default="../website/data/site_data.json")
+    ap.add_argument("--sources", default="../Project Notes/references/SOURCES.md")
+    ap.add_argument("--out", default="../UI/data/site_data.json")
     args = ap.parse_args()
     n = args.name
     d = Path("data")

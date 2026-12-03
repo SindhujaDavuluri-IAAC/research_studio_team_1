@@ -17,7 +17,7 @@ from step08_compare_investment.research_fixed_comparison import price_profiles, 
 
 ROOT = Path('data/research/a160_2025_replay')
 OUT = ROOT / 'repeated_year_demo'
-PROFILES = Path('examples/pseudo_demand_bcn_2025/a160_hourly_demand_scenarios.csv')
+PROFILES = Path('../Datasets/synthetic/a160_pseudo_demand_bcn_2025/a160_hourly_demand_scenarios.csv')
 SOLAR = ROOT / 'hypothetical_solar_2025_replay.csv'
 COSTS = Path('step08_compare_investment/costs.csv')
 

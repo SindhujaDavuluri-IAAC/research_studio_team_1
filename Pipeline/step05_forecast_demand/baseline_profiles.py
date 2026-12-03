@@ -177,7 +177,7 @@ def easter_sunday(year):
 
 def easter_holidays(days):
     """True on the Catalan school Easter holidays: Monday of Holy Week to Easter Monday (Easter Sunday - 6
-    to + 1 day). 2023: 3-10 April, as set by Ordre EDU/113/2022 [school calendar 2022-23, docs/SOURCES.md].
+    to + 1 day). 2023: 3-10 April, as set by Ordre EDU/113/2022 [school calendar 2022-23, Project Notes/references/SOURCES.md].
     days: datetime64 dates (or times; the date part is used)."""
     days = np.asarray(days, dtype="datetime64[D]")
     years = days.astype("datetime64[Y]").astype(int) + 1970

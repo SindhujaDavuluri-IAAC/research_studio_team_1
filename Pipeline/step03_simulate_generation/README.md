@@ -157,7 +157,7 @@ Flags:
 
 ### The answer key (CEP9)
 
-`data\roof\cep9_real_blocks_reference.geojson`, used for scoring only: the four real blocks redrawn from Breno's count on the Google Maps photo (`research/cep9/cep9-panels-counted-on-aerial.png`, 30 Nov 2026):
+`data\roof\cep9_real_blocks_reference.geojson`, used for scoring only: the four real blocks redrawn from Breno's count on the Google Maps photo (`Project Notes/references/cep9/cep9-panels-counted-on-aerial.png`, 30 Nov 2026):
 - D, big SE block: 7 along Ã— 5 pairs = 70
 - C, centre: 7 Ã— 2 = 28
 - B, top strip: 5 Ã— 1 = 10

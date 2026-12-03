@@ -1,7 +1,7 @@
 """Read costs.csv: one row per cost, with its low and high value, source and status.
 
 Columns (keep these names: other team members edit the file): key, value, unit, low, high, source, status.
-status is "sourced" (the source column says where the number comes from, full links in docs/SOURCES.md)
+status is "sourced" (the source column says where the number comes from, full links in Project Notes/references/SOURCES.md)
 or "ASSUMPTION" (a value we chose; the source column says why, or is empty).
 """
 import csv

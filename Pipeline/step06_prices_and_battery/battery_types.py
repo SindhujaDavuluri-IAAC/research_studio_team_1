@@ -4,7 +4,7 @@ Only the two chemistries that are well studied and on sale for buildings today a
 Sodium-ion, vanadium flow and second-life car batteries were removed on 15 Nov 2026: we found no
 checkable performance numbers for them at building size, so most of their rows were guesses.
 
-Every number has a source or is marked ASSUMPTION. The sources are listed in docs/SOURCES.md
+Every number has a source or is marked ASSUMPTION. The sources are listed in Project Notes/references/SOURCES.md
 under "Batteries"; the short name in brackets points to that list.
 
 What each field means:

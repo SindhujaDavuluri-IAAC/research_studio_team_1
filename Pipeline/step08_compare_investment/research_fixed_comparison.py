@@ -16,7 +16,7 @@ from step07_share_energy.allocation import fixed
 from step08_compare_investment import costs, roi
 
 ROOT = Path('data/research/a160_2025_replay')
-PROFILES = Path('examples/pseudo_demand_bcn_2025/a160_hourly_demand_scenarios.csv')
+PROFILES = Path('../Datasets/synthetic/a160_pseudo_demand_bcn_2025/a160_hourly_demand_scenarios.csv')
 PRICES = Path('data/prices/prices_hourly_solar_year.csv')
 OUT = ROOT / 'fixed_comparison'
 GUEST = 'NH_POBLENOU'

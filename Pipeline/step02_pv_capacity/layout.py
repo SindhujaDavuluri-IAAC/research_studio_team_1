@@ -51,7 +51,7 @@ DEFAULT_KEY = "residential_420"
 
 @dataclass(frozen=True)
 class Module:
-    """One panel model from panels.csv: peak watts and size (sources in panels.csv and docs/SOURCES.md)."""
+    """One panel model from panels.csv: peak watts and size (sources in panels.csv and Project Notes/references/SOURCES.md)."""
     wp: int
     long_m: float          # along the row
     short_m: float         # up the slope (landscape)

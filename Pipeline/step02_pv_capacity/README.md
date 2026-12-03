@@ -192,7 +192,7 @@ python -m step02_pv_capacity.read_roof --lat 41.39920581 --lon 2.19309956 --laz-
 python -m step03_simulate_generation.shade_yield --lat 41.39920581 --lon 2.19309956 --laz-dir data\lidar --usable data\roof\a160_good_usable.geojson --panel cep9_540 --compare-wp 540 --layout neat --orient eastwest --out data\pv\blind_check\a160_new
 ```
 
-**Institut.** Real: photo count 130 panels (Breno, `research/cep9/cep9-panels-counted-on-aerial.png`, project files): pink 7 Ã— 10 = 70, green 7 Ã— 4 = 28, blue 5 Ã— 2 = 10, yellow 2 Ã— 10 + 1 pair = 22. Official: 108 panels, 58.32 kWp, 73,750 kWh a year [CEP9 presentation; CEP9 tender]. We asked CEP9 whether the yellow strip (exactly 22 panels) is a separate system: 130 âˆ’ 22 = 108. IoU is measured against our four real rectangles (1, 2, 3, 5 = 280.1 mÂ², the step 02 reading after Breno's checks).
+**Institut.** Real: photo count 130 panels (Breno, `Project Notes/references/cep9/cep9-panels-counted-on-aerial.png`, project files): pink 7 Ã— 10 = 70, green 7 Ã— 4 = 28, blue 5 Ã— 2 = 10, yellow 2 Ã— 10 + 1 pair = 22. Official: 108 panels, 58.32 kWp, 73,750 kWh a year [CEP9 presentation; CEP9 tender]. We asked CEP9 whether the yellow strip (exactly 22 panels) is a separate system: 130 âˆ’ 22 = 108. IoU is measured against our four real rectangles (1, 2, 3, 5 = 280.1 mÂ², the step 02 reading after Breno's checks).
 
 | Rule set | Panels | Without the yellow strip | kWp | kWh a year | kWh per kWp | IoU with the real rectangles |
 |---|---|---|---|---|---|---|
@@ -278,7 +278,7 @@ The website can show a second tool's panel plan next to ours (`export_site_data 
 
 Panel placement is now block-first for every option and panel size (`blocks.py`; step 03 README, "Block-first placement"). Briefly: one shared grid of whole East-West pairs (or whole south rows) in the roof's own frame, the largest valid rectangles first, block rules in metres and mÂ², and sunlight judged per block.
 
-The real CEP9 panel blocks were redrawn from Breno's count on the Google Maps photo (`research/cep9/cep9-panels-counted-on-aerial.png`): D 7 Ã— 5 pairs = 70, C 7 Ã— 2 = 28, B 5 Ã— 1 = 10, A 2 Ã— 5 + 1 extra pair = 22; total 130. They are in `data\roof\cep9_real_blocks_reference.geojson` (picture `cep9_real_blocks_reference.png`). The file is an **answer key only**: the layout code never reads it (a test checks this), and `step03_simulate_generation/calibrate_blocks.py` and step 09's "Actual" tab use it to compare.
+The real CEP9 panel blocks were redrawn from Breno's count on the Google Maps photo (`Project Notes/references/cep9/cep9-panels-counted-on-aerial.png`): D 7 Ã— 5 pairs = 70, C 7 Ã— 2 = 28, B 5 Ã— 1 = 10, A 2 Ã— 5 + 1 extra pair = 22; total 130. They are in `data\roof\cep9_real_blocks_reference.geojson` (picture `cep9_real_blocks_reference.png`). The file is an **answer key only**: the layout code never reads it (a test checks this), and `step03_simulate_generation/calibrate_blocks.py` and step 09's "Actual" tab use it to compare.
 
 Each block covers its old trace (95-100%) and grows where the photo shows panels, staying inside the LiDAR good zone minus the skylights (99-100%). The old step 02 traces are kept in `data\roof\cep9_old_traces_step02.geojson`.
 
