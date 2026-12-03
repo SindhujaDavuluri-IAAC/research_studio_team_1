@@ -399,14 +399,18 @@ def run_building(prop, cand, from_step, log, layouts=()):
         # ----- 04-08 for each layout the owner can pick (main first; the others with --layouts) -----
         lat, lon = cand["lat"], cand["lon"]
         info["layouts"] = {}
-        for key in [main_key] + [k for k in layouts if k != main_key]:
+        # with --layouts every layout is listed (in LAYOUTS order, the website's): run the ones asked for (and the
+        # main one), reuse the others' results already on disk, mark the ones with no panel "does not fit"
+        for key in (LAYOUTS if layouts else [main_key]):
             v = variants.get(key)
             if not v or not v.get("panels"):
                 info["layouts"][key] = {"fits": False}
                 continue
             tag = layout_tag(pid, key, main_key)
-            if key == main_key and layouts and main_key not in layouts and (HERE / "data" / "roi" / f"{tag}_base_wired").exists():
-                pass       # --layouts without the main one: its money steps are on disk, reuse them
+            on_disk = (HERE / "data" / "roi" / f"{tag}_base_wired").exists()
+            if layouts and key not in layouts and (key != main_key or on_disk):
+                if not on_disk:
+                    continue   # not asked for and never run: left off the website
             else:
                 money_steps(pid, did, tag, f"{pv}_hourly_{key}.csv", v["kwp"], kind, dataset, cand, prop, lat, lon,
                             log, info if key == main_key else {})

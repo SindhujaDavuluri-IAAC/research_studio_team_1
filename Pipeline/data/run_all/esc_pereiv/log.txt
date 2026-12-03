@@ -1,89 +1,4 @@
 
-$ py -m step02_pv_capacity.read_roof --lat 41.4048067 --lon 2.2002941 --footprint data/roof/esc_pereiv_footprint.geojson --name esc_pereiv --out data/roof/esc_pereiv --panel-wp 540 --roof-state empty --no-existing-check
-note: lidar-territorial-v3r1-full1km433584-2021-2023.laz has no building class; using its unclassified points as building
-{
-  "building": {
-    "refcat": "3241427DF3834A",
-    "address": "CL BILBAO 103 BARCELONA (BARCELONA)",
-    "query": "41.4048067,2.2002941",
-    "year_built": 2008,
-    "dwellings": 0
-  },
-  "roof": {
-    "method": "lidar only",
-    "usable_area_m2": 1196.0,
-    "free_area_m2": 1203.8,
-    "obstacle_area_m2": 183.5,
-    "existing_panels_m2": null,
-    "confidence": "medium",
-    "lower_roof_m2": 0.0,
-    "excluded": null,
-    "roof_source": "lidar",
-    "existing_pv_checked": false,
-    "roof_state": "empty",
-    "existing_pv_note": "not checked: study assumption, the roof is treated as empty (ASSUMPTION)",
-    "edge_setback_m": 0.0,
-    "obstacle_clearance_m": 0.0
-  },
-  "photo_error": null
-}
-
-
-
-$ py -m step03_simulate_generation.shade_yield --lat 41.4048067 --lon 2.2002941 --footprint data/roof/esc_pereiv_footprint.geojson --usable data/roof/esc_pereiv_usable.geojson --panel cep9_540 --compare-wp 420,540 --layout neat --orient eastwest --name esc_pereiv --out data/pv/esc_pereiv_blocks
-note: lidar-territorial-v3r1-full1km433584-2021-2023.laz has no building class; using its unclassified points as building
-{
-  "building": {
-    "refcat": "3241427DF3834A",
-    "address": "CL BILBAO 103 BARCELONA (BARCELONA)",
-    "query": "41.4048067,2.2002941"
-  },
-  "roof_source": "lidar",
-  "yield": {
-    "panels": 184,
-    "kwp": 99.36,
-    "tilt_deg": 10.0,
-    "azimuth_deg": 135.4,
-    "layout_kind": "ew",
-    "azimuths_deg": [
-      135.4,
-      315.4
-    ],
-    "yearly_kwh": 125565,
-    "kwh_per_kwp": 1264,
-    "mean_shade_loss": 0.078,
-    "monthly_kwh": [
-      4923,
-      6522,
-      10600,
-      13535,
-      15858,
-      16434,
-      16726,
-      15261,
-      10056,
-      5561,
-      5335,
-      4753
-    ],
-    "peak_hour_kw": 76.42,
-    "panels_left_out": 0,
-    "max_shade_loss": 0.4,
-    "panel_wp": 540,
-    "layout": "neat"
-  },
-  "usable_area_m2": 1196.0
-}
-
-Layout options (choose with --panel-wp and --layout):
-  420 W  max   Fill the roof   440 panels  184.80 kWp  219,519 kWh/yr   1188 kWh/kWp
-  420 W  neat  Neat blocks     228 panels   95.76 kWp  121,677 kWh/yr   1271 kWh/kWp
-  540 W  max   Fill the roof   314 panels  169.56 kWp  203,813 kWh/yr   1202 kWh/kWp
-  540 W  neat  Neat blocks     184 panels   99.36 kWp  125,565 kWh/yr   1264 kWh/kWp
-Pictures: data/pv/esc_pereiv_blocks_options.png
-
-
-
 $ py -m step05_forecast_demand.use_demand
 15 building-scenarios, 131400 rows -> ..\Datasets\synthetic\hosts_pseudo_demand_bcn_2025\hosts_hourly_demand_scenarios.csv
 scenario           low      base      high
@@ -96,450 +11,1308 @@ ESC_PEREIV     61883.2  128865.2  161010.3
 
 
 
-$ py -m step04_read_host_demand.research_solar_replay --solar data/pv/esc_pereiv_blocks_hourly_540_neat.csv --dataset ../Datasets/synthetic/hosts_pseudo_demand_bcn_2025/hosts_hourly_demand_scenarios.csv --building-id ESC_PEREIV --dest data/research/esc_pereiv_2025_replay --case "Escola Pere IV screening school; synthetic demand, hypothetical panels"
-Research-only replay: 8760 hours, 125,564.6 kWh -> data\research\esc_pereiv_2025_replay\hypothetical_solar_2025_replay.csv
+$ py -m step04_read_host_demand.research_solar_replay --solar data/pv/esc_pereiv_blocks_hourly_540_max.csv --dataset ../Datasets/synthetic/hosts_pseudo_demand_bcn_2025/hosts_hourly_demand_scenarios.csv --building-id ESC_PEREIV --dest data/research/esc_pereiv__540_max_2025_replay --case "Escola Pere IV screening school; synthetic demand, hypothetical panels"
+Research-only replay: 8760 hours, 203,812.8 kWh -> data\research\esc_pereiv__540_max_2025_replay\hypothetical_solar_2025_replay.csv
 
 
 
-$ py -m step04_read_host_demand.host_table --solar data/research/esc_pereiv_2025_replay/hypothetical_solar_2025_replay.csv --host-kind school --building-id ESC_PEREIV --dataset ../Datasets/synthetic/hosts_pseudo_demand_bcn_2025/hosts_hourly_demand_scenarios.csv --dataset-id ESC_PEREIV --dataset-scenario low --allow-ineligible-demand --out data/host/esc_pereiv_low
+$ py -m step04_read_host_demand.host_table --solar data/research/esc_pereiv__540_max_2025_replay/hypothetical_solar_2025_replay.csv --host-kind school --building-id ESC_PEREIV --dataset ../Datasets/synthetic/hosts_pseudo_demand_bcn_2025/hosts_hourly_demand_scenarios.csv --dataset-id ESC_PEREIV --dataset-scenario low --allow-ineligible-demand --out data/host/esc_pereiv__540_max_low
 {
   "building_id": "ESC_PEREIV",
-  "solar_file": "data/research/esc_pereiv_2025_replay/hypothetical_solar_2025_replay.csv",
+  "solar_file": "data/research/esc_pereiv__540_max_2025_replay/hypothetical_solar_2025_replay.csv",
   "demand_source": "dataset:SYNTHETIC_GOIENER_BCN2025_FIT:low",
   "dataset_file": "../Datasets/synthetic/hosts_pseudo_demand_bcn_2025/hosts_hourly_demand_scenarios.csv",
   "metered_file": null,
   "roof_source": "lidar",
-  "generation_kwh": 125565,
+  "generation_kwh": 203813,
   "host_demand_kwh": 61883,
-  "self_consumed_kwh": 32155,
-  "self_consumption_ratio": 0.256,
-  "surplus_kwh": 93410,
-  "surplus_share": 0.744,
-  "hours_with_surplus": 3313,
-  "surplus_weekday_kwh": 62351,
-  "surplus_weekend_kwh": 31058,
+  "self_consumed_kwh": 33974,
+  "self_consumption_ratio": 0.167,
+  "surplus_kwh": 169839,
+  "surplus_share": 0.833,
+  "hours_with_surplus": 3682,
+  "surplus_weekday_kwh": 116265,
+  "surplus_weekend_kwh": 53574,
   "surplus_by_month_kwh": {
-    "Jan": 2662,
-    "Feb": 3747,
-    "Mar": 7345,
-    "Apr": 11084,
-    "May": 12658,
-    "Jun": 12779,
-    "Jul": 13984,
-    "Aug": 13535,
-    "Sep": 7350,
-    "Oct": 3069,
-    "Nov": 2696,
-    "Dec": 2501
+    "Jan": 4979,
+    "Feb": 7248,
+    "Mar": 13833,
+    "Apr": 19687,
+    "May": 22819,
+    "Jun": 23366,
+    "Jul": 24785,
+    "Aug": 23385,
+    "Sep": 13588,
+    "Oct": 6167,
+    "Nov": 5405,
+    "Dec": 4576
   }
 }
--> data/host/esc_pereiv_low
+-> data/host/esc_pereiv__540_max_low
 
 
 
-$ py -m step04_read_host_demand.host_table --solar data/research/esc_pereiv_2025_replay/hypothetical_solar_2025_replay.csv --host-kind school --building-id ESC_PEREIV --dataset ../Datasets/synthetic/hosts_pseudo_demand_bcn_2025/hosts_hourly_demand_scenarios.csv --dataset-id ESC_PEREIV --dataset-scenario base --allow-ineligible-demand --out data/host/esc_pereiv_base
+$ py -m step04_read_host_demand.host_table --solar data/research/esc_pereiv__540_max_2025_replay/hypothetical_solar_2025_replay.csv --host-kind school --building-id ESC_PEREIV --dataset ../Datasets/synthetic/hosts_pseudo_demand_bcn_2025/hosts_hourly_demand_scenarios.csv --dataset-id ESC_PEREIV --dataset-scenario base --allow-ineligible-demand --out data/host/esc_pereiv__540_max_base
 {
   "building_id": "ESC_PEREIV",
-  "solar_file": "data/research/esc_pereiv_2025_replay/hypothetical_solar_2025_replay.csv",
+  "solar_file": "data/research/esc_pereiv__540_max_2025_replay/hypothetical_solar_2025_replay.csv",
   "demand_source": "dataset:SYNTHETIC_GOIENER_BCN2025_FIT:base",
   "dataset_file": "../Datasets/synthetic/hosts_pseudo_demand_bcn_2025/hosts_hourly_demand_scenarios.csv",
   "metered_file": null,
   "roof_source": "lidar",
-  "generation_kwh": 125565,
+  "generation_kwh": 203813,
   "host_demand_kwh": 128865,
-  "self_consumed_kwh": 57424,
-  "self_consumption_ratio": 0.457,
-  "surplus_kwh": 68141,
-  "surplus_share": 0.543,
-  "hours_with_surplus": 2624,
-  "surplus_weekday_kwh": 42024,
-  "surplus_weekend_kwh": 26117,
+  "self_consumed_kwh": 64054,
+  "self_consumption_ratio": 0.314,
+  "surplus_kwh": 139759,
+  "surplus_share": 0.686,
+  "hours_with_surplus": 3088,
+  "surplus_weekday_kwh": 91532,
+  "surplus_weekend_kwh": 48227,
   "surplus_by_month_kwh": {
-    "Jan": 1392,
-    "Feb": 1912,
-    "Mar": 4598,
-    "Apr": 8903,
-    "May": 9668,
-    "Jun": 9439,
-    "Jul": 11348,
-    "Aug": 11842,
-    "Sep": 5076,
-    "Oct": 1514,
-    "Nov": 1186,
-    "Dec": 1263
+    "Jan": 3157,
+    "Feb": 4844,
+    "Mar": 10625,
+    "Apr": 17279,
+    "May": 19607,
+    "Jun": 19673,
+    "Jul": 22004,
+    "Aug": 21594,
+    "Sep": 10964,
+    "Oct": 4081,
+    "Nov": 3155,
+    "Dec": 2776
   }
 }
--> data/host/esc_pereiv_base
+-> data/host/esc_pereiv__540_max_base
 
 
 
-$ py -m step04_read_host_demand.host_table --solar data/research/esc_pereiv_2025_replay/hypothetical_solar_2025_replay.csv --host-kind school --building-id ESC_PEREIV --dataset ../Datasets/synthetic/hosts_pseudo_demand_bcn_2025/hosts_hourly_demand_scenarios.csv --dataset-id ESC_PEREIV --dataset-scenario high --allow-ineligible-demand --out data/host/esc_pereiv_high
+$ py -m step04_read_host_demand.host_table --solar data/research/esc_pereiv__540_max_2025_replay/hypothetical_solar_2025_replay.csv --host-kind school --building-id ESC_PEREIV --dataset ../Datasets/synthetic/hosts_pseudo_demand_bcn_2025/hosts_hourly_demand_scenarios.csv --dataset-id ESC_PEREIV --dataset-scenario high --allow-ineligible-demand --out data/host/esc_pereiv__540_max_high
 {
   "building_id": "ESC_PEREIV",
-  "solar_file": "data/research/esc_pereiv_2025_replay/hypothetical_solar_2025_replay.csv",
+  "solar_file": "data/research/esc_pereiv__540_max_2025_replay/hypothetical_solar_2025_replay.csv",
   "demand_source": "dataset:SYNTHETIC_GOIENER_BCN2025_FIT:high",
   "dataset_file": "../Datasets/synthetic/hosts_pseudo_demand_bcn_2025/hosts_hourly_demand_scenarios.csv",
   "metered_file": null,
   "roof_source": "lidar",
-  "generation_kwh": 125565,
+  "generation_kwh": 203813,
   "host_demand_kwh": 161010,
-  "self_consumed_kwh": 66897,
-  "self_consumption_ratio": 0.533,
-  "surplus_kwh": 58668,
-  "surplus_share": 0.467,
-  "hours_with_surplus": 2382,
-  "surplus_weekday_kwh": 34742,
-  "surplus_weekend_kwh": 23926,
+  "self_consumed_kwh": 76343,
+  "self_consumption_ratio": 0.375,
+  "surplus_kwh": 127469,
+  "surplus_share": 0.625,
+  "hours_with_surplus": 2869,
+  "surplus_weekday_kwh": 81626,
+  "surplus_weekend_kwh": 45843,
   "surplus_by_month_kwh": {
-    "Jan": 1040,
-    "Feb": 1356,
-    "Mar": 3614,
-    "Apr": 8012,
-    "May": 8331,
-    "Jun": 8039,
-    "Jul": 10140,
-    "Aug": 11078,
-    "Sep": 4194,
-    "Oct": 1062,
-    "Nov": 850,
-    "Dec": 952
+    "Jan": 2533,
+    "Feb": 3917,
+    "Mar": 9271,
+    "Apr": 16221,
+    "May": 18176,
+    "Jun": 18054,
+    "Jul": 20735,
+    "Aug": 20782,
+    "Sep": 9856,
+    "Oct": 3301,
+    "Nov": 2413,
+    "Dec": 2210
   }
 }
--> data/host/esc_pereiv_high
+-> data/host/esc_pereiv__540_max_high
 
 
 
-$ py -m step06_prices_and_battery.replay_prices --host-dir data/host/esc_pereiv_base --out data/prices/esc_pereiv_2025
+$ py -m step06_prices_and_battery.replay_prices --host-dir data/host/esc_pereiv__540_max_base --out data/prices/esc_pereiv__540_max_2025
 8760 hours from 2024-12-31T23:30 UTC, ree_rebuild_whole_week_shift:
       2023: PVPC mean 0.146 EUR/kWh, spot mean 0.087
       2024: PVPC mean 0.128 EUR/kWh, spot mean 0.063
       2025: PVPC mean 0.136 EUR/kWh, spot mean 0.065
    typical: PVPC mean 0.137 EUR/kWh, spot mean 0.072
--> data/prices/esc_pereiv_2025
+-> data/prices/esc_pereiv__540_max_2025
 
 
 
-$ py -m step07_share_energy.candidates --host-dir data/host/esc_pereiv_low --lat 41.4049724 --lon 2.2004333 --host-refcat 3241427DF3834A --catastro-cache data/neighbours/catastro_cache.json --dataset ../Datasets/synthetic/hosts_pseudo_demand_bcn_2025/hosts_hourly_demand_scenarios.csv --dataset-scenario low --allow-ineligible-demand --out data/neighbours/esc_pereiv_low
+$ py -m step07_share_energy.candidates --host-dir data/host/esc_pereiv__540_max_low --lat 41.4049724 --lon 2.2004333 --host-refcat 3241427DF3834A --catastro-cache data/neighbours/catastro_cache.json --dataset ../Datasets/synthetic/hosts_pseudo_demand_bcn_2025/hosts_hourly_demand_scenarios.csv --dataset-scenario low --allow-ineligible-demand --out data/neighbours/esc_pereiv__540_max_low
 skip 3342304DF3834C: No building with a footprint found on plot 3342304DF3834C
-12 candidates, 5 shortlisted -> data/neighbours/esc_pereiv_low
-  3342325DF3834C: home, 28 m, could take 11,162 kWh of surplus a year
-  3241426DF3834A: home, 53 m, could take 27,226 kWh of surplus a year
-  3342324DF3834C: home, 59 m, could take 29,304 kWh of surplus a year
-  3241428DF3834A: school, 63 m, could take 53,718 kWh of surplus a year
-  3241708DF3834A: home, 64 m, could take 12,399 kWh of surplus a year
+12 candidates, 5 shortlisted -> data/neighbours/esc_pereiv__540_max_low
+  3342325DF3834C: home, 28 m, could take 12,388 kWh of surplus a year
+  3241426DF3834A: home, 53 m, could take 30,589 kWh of surplus a year
+  3342324DF3834C: home, 59 m, could take 33,026 kWh of surplus a year
+  3241428DF3834A: school, 63 m, could take 88,246 kWh of surplus a year
+  3241708DF3834A: home, 64 m, could take 13,757 kWh of surplus a year
 
 
 
-$ py -m step07_share_energy.candidates --host-dir data/host/esc_pereiv_base --lat 41.4049724 --lon 2.2004333 --host-refcat 3241427DF3834A --catastro-cache data/neighbours/catastro_cache.json --dataset ../Datasets/synthetic/hosts_pseudo_demand_bcn_2025/hosts_hourly_demand_scenarios.csv --dataset-scenario base --allow-ineligible-demand --out data/neighbours/esc_pereiv_base
+$ py -m step07_share_energy.candidates --host-dir data/host/esc_pereiv__540_max_base --lat 41.4049724 --lon 2.2004333 --host-refcat 3241427DF3834A --catastro-cache data/neighbours/catastro_cache.json --dataset ../Datasets/synthetic/hosts_pseudo_demand_bcn_2025/hosts_hourly_demand_scenarios.csv --dataset-scenario base --allow-ineligible-demand --out data/neighbours/esc_pereiv__540_max_base
 skip 3342304DF3834C: No building with a footprint found on plot 3342304DF3834C
-12 candidates, 5 shortlisted -> data/neighbours/esc_pereiv_base
-  3342325DF3834C: home, 28 m, could take 9,097 kWh of surplus a year
-  3241426DF3834A: home, 53 m, could take 21,813 kWh of surplus a year
-  3342324DF3834C: home, 59 m, could take 23,425 kWh of surplus a year
-  3241428DF3834A: school, 63 m, could take 36,870 kWh of surplus a year
-  3241708DF3834A: home, 64 m, could take 10,099 kWh of surplus a year
+12 candidates, 5 shortlisted -> data/neighbours/esc_pereiv__540_max_base
+  3342325DF3834C: home, 28 m, could take 10,664 kWh of surplus a year
+  3241426DF3834A: home, 53 m, could take 26,588 kWh of surplus a year
+  3342324DF3834C: home, 59 m, could take 28,711 kWh of surplus a year
+  3241428DF3834A: school, 63 m, could take 68,622 kWh of surplus a year
+  3241708DF3834A: home, 64 m, could take 11,865 kWh of surplus a year
 
 
 
-$ py -m step07_share_energy.candidates --host-dir data/host/esc_pereiv_high --lat 41.4049724 --lon 2.2004333 --host-refcat 3241427DF3834A --catastro-cache data/neighbours/catastro_cache.json --dataset ../Datasets/synthetic/hosts_pseudo_demand_bcn_2025/hosts_hourly_demand_scenarios.csv --dataset-scenario high --allow-ineligible-demand --out data/neighbours/esc_pereiv_high
+$ py -m step07_share_energy.candidates --host-dir data/host/esc_pereiv__540_max_high --lat 41.4049724 --lon 2.2004333 --host-refcat 3241427DF3834A --catastro-cache data/neighbours/catastro_cache.json --dataset ../Datasets/synthetic/hosts_pseudo_demand_bcn_2025/hosts_hourly_demand_scenarios.csv --dataset-scenario high --allow-ineligible-demand --out data/neighbours/esc_pereiv__540_max_high
 skip 3342304DF3834C: No building with a footprint found on plot 3342304DF3834C
-12 candidates, 5 shortlisted -> data/neighbours/esc_pereiv_high
-  3342325DF3834C: home, 28 m, could take 8,123 kWh of surplus a year
-  3241426DF3834A: home, 53 m, could take 19,392 kWh of surplus a year
-  3342324DF3834C: home, 59 m, could take 20,831 kWh of surplus a year
-  3241428DF3834A: school, 63 m, could take 30,858 kWh of surplus a year
-  3241708DF3834A: home, 64 m, could take 9,009 kWh of surplus a year
+12 candidates, 5 shortlisted -> data/neighbours/esc_pereiv__540_max_high
+  3342325DF3834C: home, 28 m, could take 9,994 kWh of surplus a year
+  3241426DF3834A: home, 53 m, could take 24,927 kWh of surplus a year
+  3342324DF3834C: home, 59 m, could take 26,910 kWh of surplus a year
+  3241428DF3834A: school, 63 m, could take 60,847 kWh of surplus a year
+  3241708DF3834A: home, 64 m, could take 11,121 kWh of surplus a year
 
 
 
-$ py -m step06_prices_and_battery.battery_size --host-dir data/host/esc_pereiv_low --prices-dir data/prices/esc_pereiv_2025 --compare-types --out data/battery/esc_pereiv_low
-Screen: 93,410 kWh surplus a year; at most 21,612 kWh could be moved to the host's own later use (359 days with more than 1 kWh).
+$ py -m step06_prices_and_battery.battery_size --host-dir data/host/esc_pereiv__540_max_low --prices-dir data/prices/esc_pereiv__540_max_2025 --compare-types --out data/battery/esc_pereiv__540_max_low
+Screen: 169,839 kWh surplus a year; at most 24,158 kWh could be moved to the host's own later use (363 days with more than 1 kWh).
   type             kWh  used  wasted kWh  cycles/yr  gain EUR/yr  cost EUR/yr  net EUR/yr  payback  break-even EUR/kWh
-  lfp                0  26%      93,410        0.0            0            0           0        -  -
-  lfp                5  27%      92,028      373.7          220          533        -313     20.2  243
-  lfp               10  28%      90,684      367.6          433        1,051        -618     20.7  243
-  lfp               20  30%      88,064      352.1          812        2,026      -1,214     22.8  236
-  lfp               30  32%      85,501      342.6        1,142        2,969      -1,827     25.3  227
-  lfp               50  36%      80,570      329.8        1,690        4,791      -3,101     31.0  208
-  lfp               75  39%      76,255      317.1        2,183        6,953      -4,770     41.1  185
-  lfp              100  41%      73,951      296.8        2,473        8,771      -6,298     59.1  166
-  lfp              150  43%      71,944      239.6        2,750       11,048      -8,298    164.7  147
-  lfp              200  43%      71,513      190.2        2,862       12,301      -9,439        -  137
-  nmc                0  26%      93,410        0.0            0            0           0        -  -
-  nmc                5  27%      92,028      373.7          220          903        -683     24.4  162
-  nmc               10  28%      90,684      367.6          433        1,779      -1,346     25.0  162
-  nmc               20  30%      88,064      352.1          812        3,422      -2,610     27.9  158
-  nmc               30  32%      85,501      342.6        1,142        5,008      -3,866     31.1  152
-  nmc               50  36%      80,570      329.8        1,690        8,065      -6,375     38.9  140
-  nmc               75  39%      76,255      317.1        2,183       11,680      -9,497     53.6  125
-  nmc              100  41%      73,951      296.8        2,473       14,683     -12,210     82.7  112
-  nmc              150  43%      71,944      239.6        2,750       18,262     -15,512    399.7  100
-  nmc              200  43%      71,513      190.2        2,862       20,016     -17,154        -  95
+  lfp                0  17%     169,839        0.0            0            0           0        -  -
+  lfp                5  17%     168,441      377.5          219          538        -319     20.3  240
+  lfp               10  18%     167,080      371.9          433        1,062        -629     20.7  241
+  lfp               20  19%     164,385      358.9          816        2,060      -1,244     22.6  234
+  lfp               30  21%     161,718      351.6        1,152        3,036      -1,884     24.9  224
+  lfp               50  23%     156,527      341.9        1,722        4,940      -3,218     30.0  206
+  lfp               75  26%     151,914      334.3        2,252        7,270      -5,018     38.6  183
+  lfp              100  27%     149,149      320.1        2,585        9,344      -6,759     53.2  163
+  lfp              150  28%     146,357      270.0        2,929       12,169      -9,240    123.5  142
+  lfp              200  29%     145,357      221.9        3,095       13,860     -10,765    813.8  132
+  nmc                0  17%     169,839        0.0            0            0           0        -  -
+  nmc                5  17%     168,441      377.5          219          911        -692     24.6  160
+  nmc               10  18%     167,080      371.9          433        1,798      -1,365     25.0  161
+  nmc               20  19%     164,385      358.9          816        3,481      -2,665     27.6  156
+  nmc               30  21%     161,718      351.6        1,152        5,126      -3,974     30.7  150
+  nmc               50  23%     156,527      341.9        1,722        8,331      -6,609     37.5  138
+  nmc               75  26%     151,914      334.3        2,252       12,246      -9,994     49.9  123
+  nmc              100  27%     149,149      320.1        2,585       15,705     -13,120     72.6  110
+  nmc              150  28%     146,357      270.0        2,929       20,262     -17,333    233.0  96
+  nmc              200  29%     145,357      221.9        3,095       22,797     -19,702        -  91
 lfp: no size pays for itself for the host alone (check again with guests in step 07)
 nmc: no size pays for itself for the host alone (check again with guests in step 07)
--> data\battery\esc_pereiv_low
+-> data\battery\esc_pereiv__540_max_low
 
 
 
-$ py -m step06_prices_and_battery.battery_size --host-dir data/host/esc_pereiv_base --prices-dir data/prices/esc_pereiv_2025 --compare-types --out data/battery/esc_pereiv_base
-Screen: 68,141 kWh surplus a year; at most 29,793 kWh could be moved to the host's own later use (329 days with more than 1 kWh).
+$ py -m step06_prices_and_battery.battery_size --host-dir data/host/esc_pereiv__540_max_base --prices-dir data/prices/esc_pereiv__540_max_2025 --compare-types --out data/battery/esc_pereiv__540_max_base
+Screen: 139,759 kWh surplus a year; at most 39,341 kWh could be moved to the host's own later use (357 days with more than 1 kWh).
   type             kWh  used  wasted kWh  cycles/yr  gain EUR/yr  cost EUR/yr  net EUR/yr  payback  break-even EUR/kWh
-  lfp                0  46%      68,141        0.0            0            0           0        -  -
-  lfp                5  47%      66,862      347.8          204          501        -297     22.6  240
-  lfp               10  48%      65,644      340.3          403          984        -581     23.1  242
-  lfp               20  50%      63,318      328.7          782        1,911      -1,129     24.2  241
-  lfp               30  51%      61,097      315.9        1,127        2,772      -1,645     25.9  240
-  lfp               50  55%      56,942      295.1        1,719        4,365      -2,646     30.1  232
-  lfp               75  58%      52,084      278.4        2,322        6,239      -3,917     36.4  220
-  lfp              100  62%      47,640      264.4        2,808        7,975      -5,167     44.3  208
-  lfp              150  67%      41,565      238.8        3,475       11,018      -7,543     70.1  186
-  lfp              200  68%      39,559      210.3        3,788       13,290      -9,502    140.8  168
-  nmc                0  46%      68,141        0.0            0            0           0        -  -
-  nmc                5  47%      66,862      347.8          204          846        -642     27.6  161
-  nmc               10  48%      65,644      340.3          403        1,659      -1,256     28.2  162
-  nmc               20  50%      63,318      328.7          782        3,216      -2,434     29.7  162
-  nmc               30  51%      61,097      315.9        1,127        4,656      -3,529     31.9  161
-  nmc               50  55%      56,942      295.1        1,719        7,304      -5,585     37.6  157
-  nmc               75  58%      52,084      278.4        2,322       10,407      -8,085     46.6  149
-  nmc              100  62%      47,640      264.4        2,808       13,262     -10,454     58.4  141
-  nmc              150  67%      41,565      238.8        3,475       18,209     -14,734    102.5  127
-  nmc              200  68%      39,559      210.3        3,788       21,779     -17,991    293.1  116
+  lfp                0  31%     139,759        0.0            0            0           0        -  -
+  lfp                5  32%     138,383      372.0          220          531        -311     20.2  244
+  lfp               10  33%     137,037      368.3          438        1,053        -615     20.3  245
+  lfp               20  34%     134,400      362.3          857        2,076      -1,219     21.0  244
+  lfp               30  35%     131,865      351.5        1,240        3,035      -1,795     22.2  241
+  lfp               50  38%     126,999      334.6        1,921        4,850      -2,929     24.9  234
+  lfp               75  40%     121,193      320.6        2,638        7,017      -4,379     28.9  222
+  lfp              100  43%     115,624      310.5        3,246        9,108      -5,862     33.3  210
+  lfp              150  47%     107,351      294.2        4,160       13,061      -8,901     45.4  188
+  lfp              200  49%     103,560      272.2        4,669       16,333     -11,664     68.6  169
+  nmc                0  31%     139,759        0.0            0            0           0        -  -
+  nmc                5  32%     138,383      372.0          220          899        -679     24.4  163
+  nmc               10  33%     137,037      368.3          438        1,782      -1,344     24.6  164
+  nmc               20  34%     134,400      362.3          857        3,511      -2,654     25.5  163
+  nmc               30  35%     131,865      351.5        1,240        5,125      -3,885     27.0  161
+  nmc               50  38%     126,999      334.6        1,921        8,171      -6,250     30.6  157
+  nmc               75  40%     121,193      320.6        2,638       11,795      -9,157     36.0  149
+  nmc              100  43%     115,624      310.5        3,246       15,284     -12,038     42.2  142
+  nmc              150  47%     107,351      294.2        4,160       21,854     -17,694     60.2  127
+  nmc              200  49%     103,560      272.2        4,669       27,209     -22,540     99.8  114
 lfp: no size pays for itself for the host alone (check again with guests in step 07)
 nmc: no size pays for itself for the host alone (check again with guests in step 07)
--> data\battery\esc_pereiv_base
+-> data\battery\esc_pereiv__540_max_base
 
 
 
-$ py -m step06_prices_and_battery.battery_size --host-dir data/host/esc_pereiv_high --prices-dir data/prices/esc_pereiv_2025 --compare-types --out data/battery/esc_pereiv_high
-Screen: 58,668 kWh surplus a year; at most 31,013 kWh could be moved to the host's own later use (310 days with more than 1 kWh).
+$ py -m step06_prices_and_battery.battery_size --host-dir data/host/esc_pereiv__540_max_high --prices-dir data/prices/esc_pereiv__540_max_2025 --compare-types --out data/battery/esc_pereiv__540_max_high
+Screen: 127,469 kWh surplus a year; at most 43,568 kWh could be moved to the host's own later use (345 days with more than 1 kWh).
   type             kWh  used  wasted kWh  cycles/yr  gain EUR/yr  cost EUR/yr  net EUR/yr  payback  break-even EUR/kWh
-  lfp                0  53%      58,668        0.0            0            0           0        -  -
-  lfp                5  54%      57,459      330.4          195          480        -285     24.3  240
-  lfp               10  55%      56,313      322.4          382          940        -558     25.2  240
-  lfp               20  57%      54,153      309.6          739        1,817      -1,078     26.6  240
-  lfp               30  58%      52,109      298.0        1,067        2,640      -1,573     28.3  238
-  lfp               50  62%      48,237      278.4        1,645        4,160      -2,514     32.5  233
-  lfp               75  65%      43,848      259.4        2,235        5,889      -3,654     39.2  224
-  lfp              100  68%      39,886      244.1        2,709        7,476      -4,767     47.8  214
-  lfp              150  73%      33,356      217.5        3,389       10,233      -6,844     75.2  195
-  lfp              200  76%      29,794      198.1        3,804       12,690      -8,886    138.2  177
-  nmc                0  53%      58,668        0.0            0            0           0        -  -
-  nmc                5  54%      57,459      330.4          195          808        -613     29.8  161
-  nmc               10  55%      56,313      322.4          382        1,581      -1,199     31.0  161
-  nmc               20  57%      54,153      309.6          739        3,049      -2,310     32.9  162
-  nmc               30  58%      52,109      298.0        1,067        4,421      -3,354     35.3  161
-  nmc               50  62%      48,237      278.4        1,645        6,938      -5,293     41.1  158
-  nmc               75  65%      43,848      259.4        2,235        9,782      -7,547     50.8  152
-  nmc              100  68%      39,886      244.1        2,709       12,372      -9,663     63.9  146
-  nmc              150  73%      33,356      217.5        3,389       16,808     -13,419    112.5  134
-  nmc              200  76%      29,794      198.1        3,804       20,709     -16,905    283.1  122
+  lfp                0  38%     127,469        0.0            0            0           0        -  -
+  lfp                5  38%     126,134      361.8          214          518        -304     21.0  244
+  lfp               10  39%     124,840      356.7          423        1,024        -601     21.4  244
+  lfp               20  40%     122,334      348.9          832        2,010      -1,178     22.0  244
+  lfp               30  41%     119,916      340.1        1,212        2,951      -1,739     23.0  242
+  lfp               50  43%     115,291      322.8        1,895        4,705      -2,810     25.5  238
+  lfp               75  46%     109,736      309.1        2,638        6,805      -4,167     28.9  229
+  lfp              100  49%     104,489      297.9        3,259        8,798      -5,539     33.1  219
+  lfp              150  53%      94,924      281.1        4,265       12,578      -8,313     43.1  200
+  lfp              200  56%      89,293      264.7        4,940       15,964     -11,024     59.3  183
+  nmc                0  38%     127,469        0.0            0            0           0        -  -
+  nmc                5  38%     126,134      361.8          214          877        -663     25.5  163
+  nmc               10  39%     124,840      356.7          423        1,731      -1,308     26.0  163
+  nmc               20  40%     122,334      348.9          832        3,394      -2,562     26.7  163
+  nmc               30  41%     119,916      340.1        1,212        4,975      -3,763     28.1  162
+  nmc               50  43%     115,291      322.8        1,895        7,912      -6,017     31.4  160
+  nmc               75  46%     109,736      309.1        2,638       11,417      -8,779     36.0  154
+  nmc              100  49%     104,489      297.9        3,259       14,731     -11,472     41.9  147
+  nmc              150  53%      94,924      281.1        4,265       20,992     -16,727     56.6  135
+  nmc              200  56%      89,293      264.7        4,940       26,551     -21,611     83.0  124
 lfp: no size pays for itself for the host alone (check again with guests in step 07)
 nmc: no size pays for itself for the host alone (check again with guests in step 07)
--> data\battery\esc_pereiv_high
+-> data\battery\esc_pereiv__540_max_high
 
 
 
-$ py -m step07_share_energy.fixed_shares --host-dir data/host/esc_pereiv_base --neighbours-dir data/neighbours/esc_pereiv_base --prices-dir data/prices/esc_pereiv_2025 --rule host_first --out data/sharing/esc_pereiv_base_fixed
-Shares: host 0.4573, 3342325DF3834C 0.0435, 3241426DF3834A 0.1035, 3342324DF3834C 0.1114, 3241428DF3834A 0.2362, 3241708DF3834A 0.0481
-Fixed shares (assumed_fixed_coefficients): 84% of the solar used; host excess 15,641 kWh, guests' excess 3,831 kWh
-  owner, typical-year prices: own use EUR 5,325, guest sales EUR 6,814
--> data\sharing\esc_pereiv_base_fixed
+$ py -m step07_share_energy.fixed_shares --host-dir data/host/esc_pereiv__540_max_base --neighbours-dir data/neighbours/esc_pereiv__540_max_base --prices-dir data/prices/esc_pereiv__540_max_2025 --rule host_first --out data/sharing/esc_pereiv__540_max_base_fixed
+Shares: host 0.3143, 3342325DF3834C 0.0462, 3241426DF3834A 0.1128, 3342324DF3834C 0.1216, 3241428DF3834A 0.3538, 3241708DF3834A 0.0514
+Fixed shares (assumed_fixed_coefficients): 76% of the solar used; host excess 20,304 kWh, guests' excess 29,284 kWh
+  owner, typical-year prices: own use EUR 5,616, guest sales EUR 12,062
+-> data\sharing\esc_pereiv__540_max_base_fixed
 
 
 
-$ py -m step07_share_energy.fixed_shares --host-dir data/host/esc_pereiv_low --neighbours-dir data/neighbours/esc_pereiv_base --prices-dir data/prices/esc_pereiv_2025 --shares-from data/sharing/esc_pereiv_base_fixed/fixed_share_summary.json --out data/sharing/esc_pereiv_low_fixed
-Shares: host 0.4573, 3342325DF3834C 0.0435, 3241426DF3834A 0.1035, 3342324DF3834C 0.1114, 3241428DF3834A 0.2362, 3241708DF3834A 0.0481
-Fixed shares (assumed_fixed_coefficients): 73% of the solar used; host excess 30,242 kWh, guests' excess 3,831 kWh
-  owner, typical-year prices: own use EUR 3,654, guest sales EUR 6,814
--> data\sharing\esc_pereiv_low_fixed
+$ py -m step07_share_energy.fixed_shares --host-dir data/host/esc_pereiv__540_max_low --neighbours-dir data/neighbours/esc_pereiv__540_max_base --prices-dir data/prices/esc_pereiv__540_max_2025 --shares-from data/sharing/esc_pereiv__540_max_base_fixed/fixed_share_summary.json --out data/sharing/esc_pereiv__540_max_low_fixed
+Shares: host 0.3143, 3342325DF3834C 0.0462, 3241426DF3834A 0.1128, 3342324DF3834C 0.1216, 3241428DF3834A 0.3538, 3241708DF3834A 0.0514
+Fixed shares (assumed_fixed_coefficients): 68% of the solar used; host excess 36,209 kWh, guests' excess 29,284 kWh
+  owner, typical-year prices: own use EUR 3,761, guest sales EUR 12,062
+-> data\sharing\esc_pereiv__540_max_low_fixed
 
 
 
-$ py -m step07_share_energy.fixed_shares --host-dir data/host/esc_pereiv_high --neighbours-dir data/neighbours/esc_pereiv_base --prices-dir data/prices/esc_pereiv_2025 --shares-from data/sharing/esc_pereiv_base_fixed/fixed_share_summary.json --out data/sharing/esc_pereiv_high_fixed
-Shares: host 0.4573, 3342325DF3834C 0.0435, 3241426DF3834A 0.1035, 3342324DF3834C 0.1114, 3241428DF3834A 0.2362, 3241708DF3834A 0.0481
-Fixed shares (assumed_fixed_coefficients): 88% of the solar used; host excess 11,598 kWh, guests' excess 3,831 kWh
-  owner, typical-year prices: own use EUR 5,736, guest sales EUR 6,814
--> data\sharing\esc_pereiv_high_fixed
+$ py -m step07_share_energy.fixed_shares --host-dir data/host/esc_pereiv__540_max_high --neighbours-dir data/neighbours/esc_pereiv__540_max_base --prices-dir data/prices/esc_pereiv__540_max_2025 --shares-from data/sharing/esc_pereiv__540_max_base_fixed/fixed_share_summary.json --out data/sharing/esc_pereiv__540_max_high_fixed
+Shares: host 0.3143, 3342325DF3834C 0.0462, 3241426DF3834A 0.1128, 3342324DF3834C 0.1216, 3241428DF3834A 0.3538, 3241708DF3834A 0.0514
+Fixed shares (assumed_fixed_coefficients): 78% of the solar used; host excess 15,605 kWh, guests' excess 29,284 kWh
+  owner, typical-year prices: own use EUR 6,111, guest sales EUR 12,062
+-> data\sharing\esc_pereiv__540_max_high_fixed
 
 
 
-$ py -m step07_share_energy.battery_agent --host-dir data/host/esc_pereiv_low --neighbours-dir data/neighbours/esc_pereiv_low --prices-dir data/prices/esc_pereiv_2025 --out data/sharing/esc_pereiv_low
+$ py -m step07_share_energy.battery_agent --host-dir data/host/esc_pereiv__540_max_low --neighbours-dir data/neighbours/esc_pereiv__540_max_low --prices-dir data/prices/esc_pereiv__540_max_2025 --out data/sharing/esc_pereiv__540_max_low
 Re-checking the battery size with 5 guests ...
 Battery: 0 kWh lfp. Typical-year prices:
-  without battery: 91% of solar used, 11,490 kWh wasted, owner 13,155 EUR/yr, guests save 920 EUR/yr
-  with battery   : 91% of solar used, 11,490 kWh wasted, owner 13,155 EUR/yr, guests save 920 EUR/yr
+  without battery: 78% of solar used, 44,055 kWh wasted, owner 19,775 EUR/yr, guests save 1,489 EUR/yr
+  with battery   : 78% of solar used, 44,055 kWh wasted, owner 19,775 EUR/yr, guests save 1,489 EUR/yr
+  battery gain per price year: typical +0 EUR, 2023 +0 EUR, 2024 +0 EUR, 2025 +0 EUR
+  with a 10 kWh battery, a perfect price forecast would add at most 1 EUR in 2025 over the typical-year forecast
+-> data\sharing\esc_pereiv__540_max_low
+
+
+
+$ py -m step07_share_energy.battery_agent --host-dir data/host/esc_pereiv__540_max_base --neighbours-dir data/neighbours/esc_pereiv__540_max_base --prices-dir data/prices/esc_pereiv__540_max_2025 --out data/sharing/esc_pereiv__540_max_base
+Re-checking the battery size with 5 guests ...
+Battery: 0 kWh lfp. Typical-year prices:
+  without battery: 82% of solar used, 37,290 kWh wasted, owner 20,534 EUR/yr, guests save 1,157 EUR/yr
+  with battery   : 82% of solar used, 37,290 kWh wasted, owner 20,534 EUR/yr, guests save 1,157 EUR/yr
   battery gain per price year: typical +0 EUR, 2023 +0 EUR, 2024 +0 EUR, 2025 +0 EUR
   with a 10 kWh battery, a perfect price forecast would add at most 2 EUR in 2025 over the typical-year forecast
--> data\sharing\esc_pereiv_low
+-> data\sharing\esc_pereiv__540_max_base
 
 
 
-$ py -m step07_share_energy.battery_agent --host-dir data/host/esc_pereiv_base --neighbours-dir data/neighbours/esc_pereiv_base --prices-dir data/prices/esc_pereiv_2025 --out data/sharing/esc_pereiv_base
+$ py -m step07_share_energy.battery_agent --host-dir data/host/esc_pereiv__540_max_high --neighbours-dir data/neighbours/esc_pereiv__540_max_high --prices-dir data/prices/esc_pereiv__540_max_2025 --out data/sharing/esc_pereiv__540_max_high
 Re-checking the battery size with 5 guests ...
 Battery: 0 kWh lfp. Typical-year prices:
-  without battery: 94% of solar used, 7,752 kWh wasted, owner 13,676 EUR/yr, guests save 631 EUR/yr
-  with battery   : 94% of solar used, 7,752 kWh wasted, owner 13,676 EUR/yr, guests save 631 EUR/yr
+  without battery: 83% of solar used, 34,347 kWh wasted, owner 20,848 EUR/yr, guests save 1,028 EUR/yr
+  with battery   : 83% of solar used, 34,347 kWh wasted, owner 20,848 EUR/yr, guests save 1,028 EUR/yr
   battery gain per price year: typical +0 EUR, 2023 +0 EUR, 2024 +0 EUR, 2025 +0 EUR
   with a 10 kWh battery, a perfect price forecast would add at most 2 EUR in 2025 over the typical-year forecast
--> data\sharing\esc_pereiv_base
+-> data\sharing\esc_pereiv__540_max_high
 
 
 
-$ py -m step07_share_energy.battery_agent --host-dir data/host/esc_pereiv_high --neighbours-dir data/neighbours/esc_pereiv_high --prices-dir data/prices/esc_pereiv_2025 --out data/sharing/esc_pereiv_high
+$ py -m step08_compare_investment.roi --host-dir data/host/esc_pereiv__540_max_low --battery-dir data/battery/esc_pereiv__540_max_low --prices-dir data/prices/esc_pereiv__540_max_2025 --kwp 169.56 --match-dir data/neighbours/esc_pereiv__540_max_base --sharing-dir data/sharing/esc_pereiv__540_max_low_fixed --connection legal --out data/roi/esc_pereiv__540_max_low_legal
+Connection: legal, 169.56 kWp, prices: typical year, cable 347 m
+  option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
+  A        179,903     4,784        0    6,977         0    -66,624     9%     19.5        -  
+  B        180,403     3,761   12,062    1,326         0    -58,808    16%     17.9        -  
+  C        182,853     5,073        0    6,916         0    -73,517     3%     19.5        -  5 kWh
+  EUR; own use, guests, grid and lost cap are year 1. *ROI over the life, NOT discounted.
+  Least bad (no option pays back): share with 5 neighbouring buildings (181 guests) through the legal route. Payback 17.9 years, NPV EUR -58,808, ROI 16% over 25 years. A battery pays only below EUR 182/kWh installed.
+  Moves the answer most: legal_manager_eur_per_member_yr (FLIPS it), price_escalation_per_yr (FLIPS it), discount_rate (margin swings EUR 3,197)
+  NOTE: Prices are PVPC for every building; supplies over 15 kW really pay the 3.0TD tariff (step 06).
+-> data/roi/esc_pereiv__540_max_low_legal
+
+
+
+$ py -m step08_compare_investment.roi --host-dir data/host/esc_pereiv__540_max_low --battery-dir data/battery/esc_pereiv__540_max_low --prices-dir data/prices/esc_pereiv__540_max_2025 --kwp 169.56 --match-dir data/neighbours/esc_pereiv__540_max_base --sharing-dir data/sharing/esc_pereiv__540_max_low_fixed --connection legal --manager-fee-eur-per-member 0 --out data/roi/esc_pereiv__540_max_low_legal_fee0
+Connection: legal, 169.56 kWp, prices: typical year, cable 347 m
+  option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
+  A        179,903     4,784        0    6,977         0    -66,624     9%     19.5        -  
+  B        180,403     3,761   12,062    1,326         0      5,319    79%     12.4       24  
+  C        182,853     5,073        0    6,916         0    -73,517     3%     19.5        -  5 kWh
+  EUR; own use, guests, grid and lost cap are year 1. *ROI over the life, NOT discounted.
+  Recommended: share with 5 neighbouring buildings (181 guests) through the legal route. Payback 12.4 years, NPV EUR 5,319, ROI 79% over 25 years. A battery pays only below EUR 182/kWh installed.
+  Moves the answer most: legal_manager_eur_per_member_yr (FLIPS it), discount_rate (margin swings EUR 33,856), price_escalation_per_yr (margin swings EUR 27,269)
+  NOTE: Prices are PVPC for every building; supplies over 15 kW really pay the 3.0TD tariff (step 06).
+-> data/roi/esc_pereiv__540_max_low_legal_fee0
+
+
+
+$ py -m step08_compare_investment.roi --host-dir data/host/esc_pereiv__540_max_low --battery-dir data/battery/esc_pereiv__540_max_low --prices-dir data/prices/esc_pereiv__540_max_2025 --kwp 169.56 --match-dir data/neighbours/esc_pereiv__540_max_low --sharing-dir data/sharing/esc_pereiv__540_max_low --connection wired --out data/roi/esc_pereiv__540_max_low_wired
+Connection: wired, 169.56 kWp, prices: typical year, cable 347 m
+  option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
+  A        179,903     4,784        0    6,977         0    -66,624     9%     19.5        -  
+  B        247,958     4,784   13,407    1,584         0    -26,920    55%     14.4        -  
+  C        182,853     5,073        0    6,916         0    -73,517     3%     19.5        -  5 kWh
+  B+C      253,858     5,035   13,451    1,524         0    -37,209    48%     14.7        -  10 kWh
+  EUR; own use, guests, grid and lost cap are year 1. *ROI over the life, NOT discounted.
+  Least bad (no option pays back): share with 5 neighbouring buildings (181 guests) with a cable to each. Payback 14.4 years, NPV EUR -26,920, ROI 55% over 25 years. A battery pays only below EUR 182/kWh installed. Wires pay only if the guests are within 575 m of cable in total.
+  Moves the answer most: battery_installed_eur_per_kwh (margin swings EUR 5,925), discount_rate (margin swings EUR 3,244), price_escalation_per_yr (margin swings EUR 1,189)
+  NOTE: Prices are PVPC for every building; supplies over 15 kW really pay the 3.0TD tariff (step 06).
+-> data/roi/esc_pereiv__540_max_low_wired
+
+
+
+$ py -m step08_compare_investment.roi --host-dir data/host/esc_pereiv__540_max_base --battery-dir data/battery/esc_pereiv__540_max_base --prices-dir data/prices/esc_pereiv__540_max_2025 --kwp 169.56 --match-dir data/neighbours/esc_pereiv__540_max_base --sharing-dir data/sharing/esc_pereiv__540_max_base_fixed --connection legal --out data/roi/esc_pereiv__540_max_base_legal
+Connection: legal, 169.56 kWp, prices: typical year, cable 347 m
+  option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
+  A        179,903     8,826        0    5,397         0    -33,518    41%     15.4        -  
+  B        180,403     5,616   12,062      655         0    -42,880    32%     16.1        -  
+  C        182,853     9,112        0    5,339         0    -40,423    35%     15.5        -  5 kWh
+  EUR; own use, guests, grid and lost cap are year 1. *ROI over the life, NOT discounted.
+  Least bad (no option pays back): sell the surplus to the grid. Payback 15.4 years, NPV EUR -33,518, ROI 41% over 25 years. A battery pays only below EUR 182/kWh installed.
+  Moves the answer most: legal_manager_eur_per_member_yr (FLIPS it), price_escalation_per_yr (FLIPS it), battery_installed_eur_per_kwh (margin swings EUR 4,395)
+  NOTE: Prices are PVPC for every building; supplies over 15 kW really pay the 3.0TD tariff (step 06).
+-> data/roi/esc_pereiv__540_max_base_legal
+
+
+
+$ py -m step08_compare_investment.roi --host-dir data/host/esc_pereiv__540_max_base --battery-dir data/battery/esc_pereiv__540_max_base --prices-dir data/prices/esc_pereiv__540_max_2025 --kwp 169.56 --match-dir data/neighbours/esc_pereiv__540_max_base --sharing-dir data/sharing/esc_pereiv__540_max_base_fixed --connection legal --manager-fee-eur-per-member 0 --out data/roi/esc_pereiv__540_max_base_legal_fee0
+Connection: legal, 169.56 kWp, prices: typical year, cable 347 m
+  option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
+  A        179,903     8,826        0    5,397         0    -33,518    41%     15.4        -  
+  B        180,403     5,616   12,062      655         0     21,248    95%     11.4       21  
+  C        182,853     9,112        0    5,339         0    -40,423    35%     15.5        -  5 kWh
+  EUR; own use, guests, grid and lost cap are year 1. *ROI over the life, NOT discounted.
+  Recommended: share with 5 neighbouring buildings (181 guests) through the legal route. Payback 11.4 years, NPV EUR 21,248, ROI 95% over 25 years. A battery pays only below EUR 182/kWh installed.
+  Moves the answer most: legal_manager_eur_per_member_yr (FLIPS it), discount_rate (margin swings EUR 25,829), price_escalation_per_yr (margin swings EUR 20,803)
+  NOTE: Prices are PVPC for every building; supplies over 15 kW really pay the 3.0TD tariff (step 06).
+-> data/roi/esc_pereiv__540_max_base_legal_fee0
+
+
+
+$ py -m step08_compare_investment.roi --host-dir data/host/esc_pereiv__540_max_base --battery-dir data/battery/esc_pereiv__540_max_base --prices-dir data/prices/esc_pereiv__540_max_2025 --kwp 169.56 --match-dir data/neighbours/esc_pereiv__540_max_base --sharing-dir data/sharing/esc_pereiv__540_max_base --connection wired --out data/roi/esc_pereiv__540_max_base_wired
+Connection: wired, 169.56 kWp, prices: typical year, cable 347 m
+  option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
+  A        179,903     8,826        0    5,397         0    -33,518    41%     15.4        -  
+  B        247,958     8,826   10,406    1,302         0    -16,711    63%     13.8        -  
+  C        182,853     9,112        0    5,339         0    -40,423    35%     15.5        -  5 kWh
+  B+C      253,858     9,076   10,417    1,251         0    -26,980    55%     14.1        -  10 kWh
+  EUR; own use, guests, grid and lost cap are year 1. *ROI over the life, NOT discounted.
+  Least bad (no option pays back): share with 5 neighbouring buildings (181 guests) with a cable to each. Payback 13.8 years, NPV EUR -16,711, ROI 63% over 25 years. A battery pays only below EUR 182/kWh installed. Wires pay only if the guests are within 443 m of cable in total.
+  Moves the answer most: discount_rate (FLIPS it), trench_and_repave_eur_per_m (FLIPS it), price_escalation_per_yr (margin swings EUR 6,701)
+  NOTE: Prices are PVPC for every building; supplies over 15 kW really pay the 3.0TD tariff (step 06).
+-> data/roi/esc_pereiv__540_max_base_wired
+
+
+
+$ py -m step08_compare_investment.roi --host-dir data/host/esc_pereiv__540_max_high --battery-dir data/battery/esc_pereiv__540_max_high --prices-dir data/prices/esc_pereiv__540_max_2025 --kwp 169.56 --match-dir data/neighbours/esc_pereiv__540_max_base --sharing-dir data/sharing/esc_pereiv__540_max_high_fixed --connection legal --out data/roi/esc_pereiv__540_max_high_legal
+Connection: legal, 169.56 kWp, prices: typical year, cable 347 m
+  option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
+  A        179,903    10,419        0    4,793         0    -20,219    54%     14.2        -  
+  B        180,403     6,111   12,062      479         0    -38,587    36%     15.6        -  
+  C        182,853    10,696        0    4,739         0    -27,196    47%     14.3        -  5 kWh
+  EUR; own use, guests, grid and lost cap are year 1. *ROI over the life, NOT discounted.
+  Least bad (no option pays back): sell the surplus to the grid. Payback 14.2 years, NPV EUR -20,219, ROI 54% over 25 years. A battery pays only below EUR 187/kWh installed.
+  Moves the answer most: legal_manager_eur_per_member_yr (FLIPS it), battery_installed_eur_per_kwh (margin swings EUR 4,395), discount_rate (margin swings EUR 2,586)
+  NOTE: Prices are PVPC for every building; supplies over 15 kW really pay the 3.0TD tariff (step 06).
+-> data/roi/esc_pereiv__540_max_high_legal
+
+
+
+$ py -m step08_compare_investment.roi --host-dir data/host/esc_pereiv__540_max_high --battery-dir data/battery/esc_pereiv__540_max_high --prices-dir data/prices/esc_pereiv__540_max_2025 --kwp 169.56 --match-dir data/neighbours/esc_pereiv__540_max_base --sharing-dir data/sharing/esc_pereiv__540_max_high_fixed --connection legal --manager-fee-eur-per-member 0 --out data/roi/esc_pereiv__540_max_high_legal_fee0
+Connection: legal, 169.56 kWp, prices: typical year, cable 347 m
+  option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
+  A        179,903    10,419        0    4,793         0    -20,219    54%     14.2        -  
+  B        180,403     6,111   12,062      479         0     25,541    99%     11.2       20  
+  C        182,853    10,696        0    4,739         0    -27,196    47%     14.3        -  5 kWh
+  EUR; own use, guests, grid and lost cap are year 1. *ROI over the life, NOT discounted.
+  Recommended: share with 5 neighbouring buildings (181 guests) through the legal route. Payback 11.2 years, NPV EUR 25,541, ROI 99% over 25 years. A battery pays only below EUR 187/kWh installed.
+  Moves the answer most: legal_manager_eur_per_member_yr (FLIPS it), discount_rate (margin swings EUR 21,619), price_escalation_per_yr (margin swings EUR 17,412)
+  NOTE: Prices are PVPC for every building; supplies over 15 kW really pay the 3.0TD tariff (step 06).
+-> data/roi/esc_pereiv__540_max_high_legal_fee0
+
+
+
+$ py -m step08_compare_investment.roi --host-dir data/host/esc_pereiv__540_max_high --battery-dir data/battery/esc_pereiv__540_max_high --prices-dir data/prices/esc_pereiv__540_max_2025 --kwp 169.56 --match-dir data/neighbours/esc_pereiv__540_max_high --sharing-dir data/sharing/esc_pereiv__540_max_high --connection wired --out data/roi/esc_pereiv__540_max_high_wired
+Connection: wired, 169.56 kWp, prices: typical year, cable 347 m
+  option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
+  A        179,903    10,419        0    4,793         0    -20,219    54%     14.2        -  
+  B        247,958    10,419    9,246    1,183         0    -12,495    66%     13.5        -  
+  C        182,853    10,696        0    4,739         0    -27,196    47%     14.3        -  5 kWh
+  B+C      253,858    10,658    9,252    1,136         0    -20,947    60%     13.8        -  10 kWh
+  EUR; own use, guests, grid and lost cap are year 1. *ROI over the life, NOT discounted.
+  Least bad (no option pays back): share with 5 neighbouring buildings (181 guests) with a cable to each. Payback 13.5 years, NPV EUR -12,495, ROI 66% over 25 years. A battery pays only below EUR 187/kWh installed. Wires pay only if the guests are within 391 m of cable in total.
+  Moves the answer most: discount_rate (FLIPS it), trench_and_repave_eur_per_m (FLIPS it), price_escalation_per_yr (FLIPS it)
+  NOTE: Prices are PVPC for every building; supplies over 15 kW really pay the 3.0TD tariff (step 06).
+-> data/roi/esc_pereiv__540_max_high_wired
+
+
+
+$ py -m step04_read_host_demand.research_solar_replay --solar data/pv/esc_pereiv_blocks_hourly_420_neat.csv --dataset ../Datasets/synthetic/hosts_pseudo_demand_bcn_2025/hosts_hourly_demand_scenarios.csv --building-id ESC_PEREIV --dest data/research/esc_pereiv__420_neat_2025_replay --case "Escola Pere IV screening school; synthetic demand, hypothetical panels"
+Research-only replay: 8760 hours, 121,676.7 kWh -> data\research\esc_pereiv__420_neat_2025_replay\hypothetical_solar_2025_replay.csv
+
+
+
+$ py -m step04_read_host_demand.host_table --solar data/research/esc_pereiv__420_neat_2025_replay/hypothetical_solar_2025_replay.csv --host-kind school --building-id ESC_PEREIV --dataset ../Datasets/synthetic/hosts_pseudo_demand_bcn_2025/hosts_hourly_demand_scenarios.csv --dataset-id ESC_PEREIV --dataset-scenario low --allow-ineligible-demand --out data/host/esc_pereiv__420_neat_low
+{
+  "building_id": "ESC_PEREIV",
+  "solar_file": "data/research/esc_pereiv__420_neat_2025_replay/hypothetical_solar_2025_replay.csv",
+  "demand_source": "dataset:SYNTHETIC_GOIENER_BCN2025_FIT:low",
+  "dataset_file": "../Datasets/synthetic/hosts_pseudo_demand_bcn_2025/hosts_hourly_demand_scenarios.csv",
+  "metered_file": null,
+  "roof_source": "lidar",
+  "generation_kwh": 121677,
+  "host_demand_kwh": 61883,
+  "self_consumed_kwh": 31962,
+  "self_consumption_ratio": 0.263,
+  "surplus_kwh": 89715,
+  "surplus_share": 0.737,
+  "hours_with_surplus": 3277,
+  "surplus_weekday_kwh": 59772,
+  "surplus_weekend_kwh": 29943,
+  "surplus_by_month_kwh": {
+    "Jan": 2517,
+    "Feb": 3599,
+    "Mar": 7064,
+    "Apr": 10689,
+    "May": 12159,
+    "Jun": 12251,
+    "Jul": 13466,
+    "Aug": 13087,
+    "Sep": 7077,
+    "Oct": 2936,
+    "Nov": 2552,
+    "Dec": 2318
+  }
+}
+-> data/host/esc_pereiv__420_neat_low
+
+
+
+$ py -m step04_read_host_demand.host_table --solar data/research/esc_pereiv__420_neat_2025_replay/hypothetical_solar_2025_replay.csv --host-kind school --building-id ESC_PEREIV --dataset ../Datasets/synthetic/hosts_pseudo_demand_bcn_2025/hosts_hourly_demand_scenarios.csv --dataset-id ESC_PEREIV --dataset-scenario base --allow-ineligible-demand --out data/host/esc_pereiv__420_neat_base
+{
+  "building_id": "ESC_PEREIV",
+  "solar_file": "data/research/esc_pereiv__420_neat_2025_replay/hypothetical_solar_2025_replay.csv",
+  "demand_source": "dataset:SYNTHETIC_GOIENER_BCN2025_FIT:base",
+  "dataset_file": "../Datasets/synthetic/hosts_pseudo_demand_bcn_2025/hosts_hourly_demand_scenarios.csv",
+  "metered_file": null,
+  "roof_source": "lidar",
+  "generation_kwh": 121677,
+  "host_demand_kwh": 128865,
+  "self_consumed_kwh": 56788,
+  "self_consumption_ratio": 0.467,
+  "surplus_kwh": 64888,
+  "surplus_share": 0.533,
+  "hours_with_surplus": 2582,
+  "surplus_weekday_kwh": 39852,
+  "surplus_weekend_kwh": 25036,
+  "surplus_by_month_kwh": {
+    "Jan": 1284,
+    "Feb": 1814,
+    "Mar": 4375,
+    "Apr": 8535,
+    "May": 9183,
+    "Jun": 8942,
+    "Jul": 10837,
+    "Aug": 11406,
+    "Sep": 4840,
+    "Oct": 1426,
+    "Nov": 1100,
+    "Dec": 1145
+  }
+}
+-> data/host/esc_pereiv__420_neat_base
+
+
+
+$ py -m step04_read_host_demand.host_table --solar data/research/esc_pereiv__420_neat_2025_replay/hypothetical_solar_2025_replay.csv --host-kind school --building-id ESC_PEREIV --dataset ../Datasets/synthetic/hosts_pseudo_demand_bcn_2025/hosts_hourly_demand_scenarios.csv --dataset-id ESC_PEREIV --dataset-scenario high --allow-ineligible-demand --out data/host/esc_pereiv__420_neat_high
+{
+  "building_id": "ESC_PEREIV",
+  "solar_file": "data/research/esc_pereiv__420_neat_2025_replay/hypothetical_solar_2025_replay.csv",
+  "demand_source": "dataset:SYNTHETIC_GOIENER_BCN2025_FIT:high",
+  "dataset_file": "../Datasets/synthetic/hosts_pseudo_demand_bcn_2025/hosts_hourly_demand_scenarios.csv",
+  "metered_file": null,
+  "roof_source": "lidar",
+  "generation_kwh": 121677,
+  "host_demand_kwh": 161010,
+  "self_consumed_kwh": 66034,
+  "self_consumption_ratio": 0.543,
+  "surplus_kwh": 55642,
+  "surplus_share": 0.457,
+  "hours_with_surplus": 2321,
+  "surplus_weekday_kwh": 32777,
+  "surplus_weekend_kwh": 22865,
+  "surplus_by_month_kwh": {
+    "Jan": 951,
+    "Feb": 1278,
+    "Mar": 3437,
+    "Apr": 7659,
+    "May": 7856,
+    "Jun": 7561,
+    "Jul": 9642,
+    "Aug": 10650,
+    "Sep": 3981,
+    "Oct": 994,
+    "Nov": 785,
+    "Dec": 849
+  }
+}
+-> data/host/esc_pereiv__420_neat_high
+
+
+
+$ py -m step06_prices_and_battery.replay_prices --host-dir data/host/esc_pereiv__420_neat_base --out data/prices/esc_pereiv__420_neat_2025
+8760 hours from 2024-12-31T23:30 UTC, ree_rebuild_whole_week_shift:
+      2023: PVPC mean 0.146 EUR/kWh, spot mean 0.087
+      2024: PVPC mean 0.128 EUR/kWh, spot mean 0.063
+      2025: PVPC mean 0.136 EUR/kWh, spot mean 0.065
+   typical: PVPC mean 0.137 EUR/kWh, spot mean 0.072
+-> data/prices/esc_pereiv__420_neat_2025
+
+
+
+$ py -m step07_share_energy.candidates --host-dir data/host/esc_pereiv__420_neat_low --lat 41.4049724 --lon 2.2004333 --host-refcat 3241427DF3834A --catastro-cache data/neighbours/catastro_cache.json --dataset ../Datasets/synthetic/hosts_pseudo_demand_bcn_2025/hosts_hourly_demand_scenarios.csv --dataset-scenario low --allow-ineligible-demand --out data/neighbours/esc_pereiv__420_neat_low
+skip 3342304DF3834C: No building with a footprint found on plot 3342304DF3834C
+12 candidates, 5 shortlisted -> data/neighbours/esc_pereiv__420_neat_low
+  3342325DF3834C: home, 28 m, could take 11,064 kWh of surplus a year
+  3241426DF3834A: home, 53 m, could take 26,880 kWh of surplus a year
+  3342324DF3834C: home, 59 m, could take 28,917 kWh of surplus a year
+  3241428DF3834A: school, 63 m, could take 51,905 kWh of surplus a year
+  3241708DF3834A: home, 64 m, could take 12,289 kWh of surplus a year
+
+
+
+$ py -m step07_share_energy.candidates --host-dir data/host/esc_pereiv__420_neat_base --lat 41.4049724 --lon 2.2004333 --host-refcat 3241427DF3834A --catastro-cache data/neighbours/catastro_cache.json --dataset ../Datasets/synthetic/hosts_pseudo_demand_bcn_2025/hosts_hourly_demand_scenarios.csv --dataset-scenario base --allow-ineligible-demand --out data/neighbours/esc_pereiv__420_neat_base
+skip 3342304DF3834C: No building with a footprint found on plot 3342304DF3834C
+12 candidates, 5 shortlisted -> data/neighbours/esc_pereiv__420_neat_base
+  3342325DF3834C: home, 28 m, could take 8,933 kWh of surplus a year
+  3241426DF3834A: home, 53 m, could take 21,330 kWh of surplus a year
+  3342324DF3834C: home, 59 m, could take 22,901 kWh of surplus a year
+  3241428DF3834A: school, 63 m, could take 35,330 kWh of surplus a year
+  3241708DF3834A: home, 64 m, could take 9,911 kWh of surplus a year
+
+
+
+$ py -m step07_share_energy.candidates --host-dir data/host/esc_pereiv__420_neat_high --lat 41.4049724 --lon 2.2004333 --host-refcat 3241427DF3834A --catastro-cache data/neighbours/catastro_cache.json --dataset ../Datasets/synthetic/hosts_pseudo_demand_bcn_2025/hosts_hourly_demand_scenarios.csv --dataset-scenario high --allow-ineligible-demand --out data/neighbours/esc_pereiv__420_neat_high
+skip 3342304DF3834C: No building with a footprint found on plot 3342304DF3834C
+12 candidates, 5 shortlisted -> data/neighbours/esc_pereiv__420_neat_high
+  3342325DF3834C: home, 28 m, could take 7,922 kWh of surplus a year
+  3241426DF3834A: home, 53 m, could take 18,905 kWh of surplus a year
+  3342324DF3834C: home, 59 m, could take 20,296 kWh of surplus a year
+  3241428DF3834A: school, 63 m, could take 29,469 kWh of surplus a year
+  3241708DF3834A: home, 64 m, could take 8,787 kWh of surplus a year
+
+
+
+$ py -m step06_prices_and_battery.battery_size --host-dir data/host/esc_pereiv__420_neat_low --prices-dir data/prices/esc_pereiv__420_neat_2025 --compare-types --out data/battery/esc_pereiv__420_neat_low
+Screen: 89,715 kWh surplus a year; at most 21,369 kWh could be moved to the host's own later use (359 days with more than 1 kWh).
+  type             kWh  used  wasted kWh  cycles/yr  gain EUR/yr  cost EUR/yr  net EUR/yr  payback  break-even EUR/kWh
+  lfp                0  26%      89,715        0.0            0            0           0        -  -
+  lfp                5  27%      88,333      373.7          221          533        -312     20.0  245
+  lfp               10  28%      86,994      367.0          432        1,050        -618     20.7  243
+  lfp               20  31%      84,378      351.5          811        2,023      -1,212     22.9  237
+  lfp               30  33%      81,827      341.7        1,141        2,963      -1,822     25.3  227
+  lfp               50  37%      76,955      327.8        1,683        4,767      -3,084     31.2  208
+  lfp               75  40%      72,678      314.6        2,171        6,907      -4,736     41.6  185
+  lfp              100  42%      70,409      294.1        2,457        8,705      -6,248     60.1  167
+  lfp              150  44%      68,505      236.3        2,727       10,926      -8,199    172.0  147
+  lfp              200  44%      68,097      187.4        2,835       12,164      -9,329        -  138
+  nmc                0  26%      89,715        0.0            0            0           0        -  -
+  nmc                5  27%      88,333      373.7          221          903        -682     24.2  163
+  nmc               10  28%      86,994      367.0          432        1,776      -1,344     25.1  162
+  nmc               20  31%      84,378      351.5          811        3,416      -2,605     27.9  158
+  nmc               30  33%      81,827      341.7        1,141        4,996      -3,855     31.2  152
+  nmc               50  37%      76,955      327.8        1,683        8,021      -6,338     39.2  140
+  nmc               75  40%      72,678      314.6        2,171       11,598      -9,427     54.3  125
+  nmc              100  42%      70,409      294.1        2,457       14,565     -12,108     84.3  112
+  nmc              150  44%      68,505      236.3        2,727       18,045     -15,318    440.2  101
+  nmc              200  44%      68,097      187.4        2,835       19,771     -16,936        -  96
+lfp: no size pays for itself for the host alone (check again with guests in step 07)
+nmc: no size pays for itself for the host alone (check again with guests in step 07)
+-> data\battery\esc_pereiv__420_neat_low
+
+
+
+$ py -m step06_prices_and_battery.battery_size --host-dir data/host/esc_pereiv__420_neat_base --prices-dir data/prices/esc_pereiv__420_neat_2025 --compare-types --out data/battery/esc_pereiv__420_neat_base
+Screen: 64,888 kWh surplus a year; at most 29,160 kWh could be moved to the host's own later use (325 days with more than 1 kWh).
+  type             kWh  used  wasted kWh  cycles/yr  gain EUR/yr  cost EUR/yr  net EUR/yr  payback  break-even EUR/kWh
+  lfp                0  47%      64,888        0.0            0            0           0        -  -
+  lfp                5  48%      63,623      344.3          202          497        -295     23.0  240
+  lfp               10  49%      62,420      336.6          399          975        -576     23.5  241
+  lfp               20  51%      60,114      325.6          777        1,896      -1,119     24.5  242
+  lfp               30  52%      57,928      312.3        1,115        2,746      -1,631     26.3  240
+  lfp               50  56%      53,819      291.8        1,702        4,324      -2,622     30.6  232
+  lfp               75  60%      49,040      274.8        2,296        6,173      -3,877     37.2  219
+  lfp              100  63%      44,699      260.4        2,772        7,876      -5,104     45.5  208
+  lfp              150  68%      38,810      234.3        3,420       10,852      -7,432     73.3  186
+  lfp              200  70%      36,857      206.0        3,722       13,078      -9,356    152.8  168
+  nmc                0  47%      64,888        0.0            0            0           0        -  -
+  nmc                5  48%      63,623      344.3          202          838        -636     28.1  161
+  nmc               10  49%      62,420      336.6          399        1,643      -1,244     28.7  162
+  nmc               20  51%      60,114      325.6          777        3,189      -2,412     30.0  162
+  nmc               30  52%      57,928      312.3        1,115        4,609      -3,494     32.5  161
+  nmc               50  56%      53,819      291.8        1,702        7,232      -5,530     38.4  157
+  nmc               75  60%      49,040      274.8        2,296       10,289      -7,993     47.8  149
+  nmc              100  63%      44,699      260.4        2,772       13,087     -10,315     60.3  141
+  nmc              150  68%      38,810      234.3        3,420       17,913     -14,493    108.7  127
+  nmc              200  70%      36,857      206.0        3,722       21,402     -17,680    342.8  116
+lfp: no size pays for itself for the host alone (check again with guests in step 07)
+nmc: no size pays for itself for the host alone (check again with guests in step 07)
+-> data\battery\esc_pereiv__420_neat_base
+
+
+
+$ py -m step06_prices_and_battery.battery_size --host-dir data/host/esc_pereiv__420_neat_high --prices-dir data/prices/esc_pereiv__420_neat_2025 --compare-types --out data/battery/esc_pereiv__420_neat_high
+Screen: 55,642 kWh surplus a year; at most 30,329 kWh could be moved to the host's own later use (310 days with more than 1 kWh).
+  type             kWh  used  wasted kWh  cycles/yr  gain EUR/yr  cost EUR/yr  net EUR/yr  payback  break-even EUR/kWh
+  lfp                0  54%      55,642        0.0            0            0           0        -  -
+  lfp                5  55%      54,452      325.8          192          474        -282     24.9  239
+  lfp               10  56%      53,324      317.8          377          929        -552     25.7  239
+  lfp               20  58%      51,188      305.8          731        1,799      -1,068     27.1  240
+  lfp               30  60%      49,167      294.4        1,055        2,614      -1,559     28.9  238
+  lfp               50  63%      45,349      274.9        1,629        4,116      -2,487     33.1  233
+  lfp               75  66%      41,059      255.3        2,206        5,813      -3,607     40.2  224
+  lfp              100  69%      37,211      239.6        2,668        7,365      -4,697     49.5  214
+  lfp              150  75%      30,846      213.1        3,324       10,071      -6,747     79.6  195
+  lfp              200  78%      27,381      193.4        3,728       12,459      -8,731    151.7  177
+  nmc                0  54%      55,642        0.0            0            0           0        -  -
+  nmc                5  55%      54,452      325.8          192          798        -606     30.7  160
+  nmc               10  56%      53,324      317.8          377        1,560      -1,183     31.7  161
+  nmc               20  58%      51,188      305.8          731        3,016      -2,285     33.5  162
+  nmc               30  60%      49,167      294.4        1,055        4,373      -3,318     36.0  161
+  nmc               50  63%      45,349      274.9        1,629        6,861      -5,232     41.9  158
+  nmc               75  66%      41,059      255.3        2,206        9,647      -7,441     52.3  152
+  nmc              100  69%      37,211      239.6        2,668       12,175      -9,507     66.6  146
+  nmc              150  75%      30,846      213.1        3,324       16,519     -13,195    121.3  134
+  nmc              200  78%      27,381      193.4        3,728       20,297     -16,569    337.6  122
+lfp: no size pays for itself for the host alone (check again with guests in step 07)
+nmc: no size pays for itself for the host alone (check again with guests in step 07)
+-> data\battery\esc_pereiv__420_neat_high
+
+
+
+$ py -m step07_share_energy.fixed_shares --host-dir data/host/esc_pereiv__420_neat_base --neighbours-dir data/neighbours/esc_pereiv__420_neat_base --prices-dir data/prices/esc_pereiv__420_neat_2025 --rule host_first --out data/sharing/esc_pereiv__420_neat_base_fixed
+Shares: host 0.4667, 3342325DF3834C 0.0432, 3241426DF3834A 0.1026, 3342324DF3834C 0.1104, 3241428DF3834A 0.2294, 3241708DF3834A 0.0477
+Fixed shares (assumed_fixed_coefficients): 85% of the solar used; host excess 15,323 kWh, guests' excess 3,179 kWh
+  owner, typical-year prices: own use EUR 5,278, guest sales EUR 6,523
+-> data\sharing\esc_pereiv__420_neat_base_fixed
+
+
+
+$ py -m step07_share_energy.fixed_shares --host-dir data/host/esc_pereiv__420_neat_low --neighbours-dir data/neighbours/esc_pereiv__420_neat_base --prices-dir data/prices/esc_pereiv__420_neat_2025 --shares-from data/sharing/esc_pereiv__420_neat_base_fixed/fixed_share_summary.json --out data/sharing/esc_pereiv__420_neat_low_fixed
+Shares: host 0.4667, 3342325DF3834C 0.0432, 3241426DF3834A 0.1026, 3342324DF3834C 0.1104, 3241428DF3834A 0.2294, 3241708DF3834A 0.0477
+Fixed shares (assumed_fixed_coefficients): 73% of the solar used; host excess 29,749 kWh, guests' excess 3,179 kWh
+  owner, typical-year prices: own use EUR 3,632, guest sales EUR 6,523
+-> data\sharing\esc_pereiv__420_neat_low_fixed
+
+
+
+$ py -m step07_share_energy.fixed_shares --host-dir data/host/esc_pereiv__420_neat_high --neighbours-dir data/neighbours/esc_pereiv__420_neat_base --prices-dir data/prices/esc_pereiv__420_neat_2025 --shares-from data/sharing/esc_pereiv__420_neat_base_fixed/fixed_share_summary.json --out data/sharing/esc_pereiv__420_neat_high_fixed
+Shares: host 0.4667, 3342325DF3834C 0.0432, 3241426DF3834A 0.1026, 3342324DF3834C 0.1104, 3241428DF3834A 0.2294, 3241708DF3834A 0.0477
+Fixed shares (assumed_fixed_coefficients): 88% of the solar used; host excess 11,340 kWh, guests' excess 3,179 kWh
+  owner, typical-year prices: own use EUR 5,682, guest sales EUR 6,523
+-> data\sharing\esc_pereiv__420_neat_high_fixed
+
+
+
+$ py -m step07_share_energy.battery_agent --host-dir data/host/esc_pereiv__420_neat_low --neighbours-dir data/neighbours/esc_pereiv__420_neat_low --prices-dir data/prices/esc_pereiv__420_neat_2025 --out data/sharing/esc_pereiv__420_neat_low
 Re-checking the battery size with 5 guests ...
 Battery: 0 kWh lfp. Typical-year prices:
-  without battery: 95% of solar used, 6,355 kWh wasted, owner 13,858 EUR/yr, guests save 527 EUR/yr
-  with battery   : 95% of solar used, 6,355 kWh wasted, owner 13,858 EUR/yr, guests save 527 EUR/yr
+  without battery: 92% of solar used, 10,252 kWh wasted, owner 12,794 EUR/yr, guests save 887 EUR/yr
+  with battery   : 92% of solar used, 10,252 kWh wasted, owner 12,794 EUR/yr, guests save 887 EUR/yr
   battery gain per price year: typical +0 EUR, 2023 +0 EUR, 2024 +0 EUR, 2025 +0 EUR
-  with a 10 kWh battery, a perfect price forecast would add at most 3 EUR in 2025 over the typical-year forecast
--> data\sharing\esc_pereiv_high
+  with a 10 kWh battery, a perfect price forecast would add at most 2 EUR in 2025 over the typical-year forecast
+-> data\sharing\esc_pereiv__420_neat_low
 
 
 
-$ py -m step08_compare_investment.roi --host-dir data/host/esc_pereiv_low --battery-dir data/battery/esc_pereiv_low --prices-dir data/prices/esc_pereiv_2025 --kwp 99.36 --match-dir data/neighbours/esc_pereiv_base --sharing-dir data/sharing/esc_pereiv_low_fixed --connection legal --out data/roi/esc_pereiv_low_legal
-Connection: legal, 99.36 kWp, prices: typical year, cable 347 m
+$ py -m step07_share_energy.battery_agent --host-dir data/host/esc_pereiv__420_neat_base --neighbours-dir data/neighbours/esc_pereiv__420_neat_base --prices-dir data/prices/esc_pereiv__420_neat_2025 --out data/sharing/esc_pereiv__420_neat_base
+Re-checking the battery size with 5 guests ...
+Battery: 0 kWh lfp. Typical-year prices:
+  without battery: 94% of solar used, 6,743 kWh wasted, owner 13,293 EUR/yr, guests save 602 EUR/yr
+  with battery   : 94% of solar used, 6,743 kWh wasted, owner 13,293 EUR/yr, guests save 602 EUR/yr
+  battery gain per price year: typical +0 EUR, 2023 +0 EUR, 2024 +0 EUR, 2025 +0 EUR
+  with a 10 kWh battery, a perfect price forecast would add at most 2 EUR in 2025 over the typical-year forecast
+-> data\sharing\esc_pereiv__420_neat_base
+
+
+
+$ py -m step07_share_energy.battery_agent --host-dir data/host/esc_pereiv__420_neat_high --neighbours-dir data/neighbours/esc_pereiv__420_neat_high --prices-dir data/prices/esc_pereiv__420_neat_2025 --out data/sharing/esc_pereiv__420_neat_high
+Re-checking the battery size with 5 guests ...
+Battery: 0 kWh lfp. Typical-year prices:
+  without battery: 96% of solar used, 5,451 kWh wasted, owner 13,467 EUR/yr, guests save 502 EUR/yr
+  with battery   : 96% of solar used, 5,451 kWh wasted, owner 13,467 EUR/yr, guests save 502 EUR/yr
+  battery gain per price year: typical +0 EUR, 2023 +0 EUR, 2024 +0 EUR, 2025 +0 EUR
+  with a 10 kWh battery, a perfect price forecast would add at most 2 EUR in 2025 over the typical-year forecast
+-> data\sharing\esc_pereiv__420_neat_high
+
+
+
+$ py -m step08_compare_investment.roi --host-dir data/host/esc_pereiv__420_neat_low --battery-dir data/battery/esc_pereiv__420_neat_low --prices-dir data/prices/esc_pereiv__420_neat_2025 --kwp 95.76 --match-dir data/neighbours/esc_pereiv__420_neat_base --sharing-dir data/sharing/esc_pereiv__420_neat_low_fixed --connection legal --out data/roi/esc_pereiv__420_neat_low_legal
+Connection: legal, 95.76 kWp, prices: typical year, cable 347 m
   option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
-  A        105,421     4,472        0    2,606     2,999    -36,532    13%     18.9        -  
-  B        105,921     3,654    6,814    1,606       209    -33,994    17%     17.6        -  
-  C        108,371     4,760        0    2,401     2,919    -45,391    -0%     19.4        -  5 kWh
+  A        101,601     4,440        0    2,571     2,812    -32,662    18%     18.2        -  
+  B        102,101     3,632    6,523    1,592       193    -33,609    15%     17.7        -  
+  C        104,551     4,728        0    2,366     2,738    -41,521     3%     18.7        -  5 kWh
   EUR; own use, guests, grid and lost cap are year 1. *ROI over the life, NOT discounted.
-  Least bad (no option pays back): share with 5 neighbouring buildings (181 guests) through the legal route. Payback 17.6 years, NPV EUR -33,994, ROI 17% over 25 years. A battery pays only below EUR 70/kWh installed.
-  Moves the answer most: legal_manager_eur_per_member_yr (FLIPS it), price_escalation_per_yr (FLIPS it), grid_compensation_eur_per_kwh (FLIPS it)
-  NOTE: 99.36 kWp is at most 100 kW: exports earn compensation, capped each month at the host's grid energy bill.
+  Least bad (no option pays back): sell the surplus to the grid. Payback 18.2 years, NPV EUR -32,662, ROI 18% over 25 years. A battery pays only below EUR 69/kWh installed.
+  Moves the answer most: legal_manager_eur_per_member_yr (FLIPS it), price_escalation_per_yr (FLIPS it), grid_compensation_eur_per_kwh (margin swings EUR 2,503)
+  NOTE: 95.76 kWp is at most 100 kW: exports earn compensation, capped each month at the host's grid energy bill.
   NOTE: Prices are PVPC for every building; supplies over 15 kW really pay the 3.0TD tariff (step 06).
--> data/roi/esc_pereiv_low_legal
+-> data/roi/esc_pereiv__420_neat_low_legal
 
 
 
-$ py -m step08_compare_investment.roi --host-dir data/host/esc_pereiv_low --battery-dir data/battery/esc_pereiv_low --prices-dir data/prices/esc_pereiv_2025 --kwp 99.36 --match-dir data/neighbours/esc_pereiv_base --sharing-dir data/sharing/esc_pereiv_low_fixed --connection legal --manager-fee-eur-per-member 0 --out data/roi/esc_pereiv_low_legal_fee0
-Connection: legal, 99.36 kWp, prices: typical year, cable 347 m
+$ py -m step08_compare_investment.roi --host-dir data/host/esc_pereiv__420_neat_low --battery-dir data/battery/esc_pereiv__420_neat_low --prices-dir data/prices/esc_pereiv__420_neat_2025 --kwp 95.76 --match-dir data/neighbours/esc_pereiv__420_neat_base --sharing-dir data/sharing/esc_pereiv__420_neat_low_fixed --connection legal --manager-fee-eur-per-member 0 --out data/roi/esc_pereiv__420_neat_low_legal_fee0
+Connection: legal, 95.76 kWp, prices: typical year, cable 347 m
   option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
-  A        105,421     4,472        0    2,606     2,999    -36,532    13%     18.9        -  
-  B        105,921     3,654    6,814    1,606       209     30,134   124%     10.0       17  
-  C        108,371     4,760        0    2,401     2,919    -45,391    -0%     19.4        -  5 kWh
+  A        101,601     4,440        0    2,571     2,812    -32,662    18%     18.2        -  
+  B        102,101     3,632    6,523    1,592       193     30,518   126%      9.9       16  
+  C        104,551     4,728        0    2,366     2,738    -41,521     3%     18.7        -  5 kWh
   EUR; own use, guests, grid and lost cap are year 1. *ROI over the life, NOT discounted.
-  Recommended: share with 5 neighbouring buildings (181 guests) through the legal route. Payback 10.0 years, NPV EUR 30,134, ROI 124% over 25 years. A battery pays only below EUR 70/kWh installed.
-  Moves the answer most: legal_manager_eur_per_member_yr (FLIPS it), discount_rate (margin swings EUR 31,390), price_escalation_per_yr (margin swings EUR 25,282)
-  NOTE: 99.36 kWp is at most 100 kW: exports earn compensation, capped each month at the host's grid energy bill.
+  Recommended: share with 5 neighbouring buildings (181 guests) through the legal route. Payback 9.9 years, NPV EUR 30,518, ROI 126% over 25 years. A battery pays only below EUR 69/kWh installed.
+  Moves the answer most: legal_manager_eur_per_member_yr (FLIPS it), discount_rate (margin swings EUR 29,761), price_escalation_per_yr (margin swings EUR 23,970)
+  NOTE: 95.76 kWp is at most 100 kW: exports earn compensation, capped each month at the host's grid energy bill.
   NOTE: Prices are PVPC for every building; supplies over 15 kW really pay the 3.0TD tariff (step 06).
--> data/roi/esc_pereiv_low_legal_fee0
+-> data/roi/esc_pereiv__420_neat_low_legal_fee0
 
 
 
-$ py -m step08_compare_investment.roi --host-dir data/host/esc_pereiv_low --battery-dir data/battery/esc_pereiv_low --prices-dir data/prices/esc_pereiv_2025 --kwp 99.36 --match-dir data/neighbours/esc_pereiv_low --sharing-dir data/sharing/esc_pereiv_low --connection wired --out data/roi/esc_pereiv_low_wired
-Connection: wired, 99.36 kWp, prices: typical year, cable 347 m
+$ py -m step08_compare_investment.roi --host-dir data/host/esc_pereiv__420_neat_low --battery-dir data/battery/esc_pereiv__420_neat_low --prices-dir data/prices/esc_pereiv__420_neat_2025 --kwp 95.76 --match-dir data/neighbours/esc_pereiv__420_neat_low --sharing-dir data/sharing/esc_pereiv__420_neat_low --connection wired --out data/roi/esc_pereiv__420_neat_low_wired
+Connection: wired, 95.76 kWp, prices: typical year, cable 347 m
   option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
-  A        105,421     4,472        0    2,606     2,999    -36,532    13%     18.9        -  
-  B        173,476     4,472    8,268      528       103    -21,357    53%     14.7        -  
-  C        108,371     4,760        0    2,401     2,919    -45,391    -0%     19.4        -  5 kWh
-  B+C      179,376     4,639    8,292      445       126    -30,733    44%     15.3        -  10 kWh
+  A        101,601     4,440        0    2,571     2,812    -32,662    18%     18.2        -  
+  B        169,656     4,440    7,984      482        81    -21,463    52%     14.8        -  
+  C        104,551     4,728        0    2,366     2,738    -41,521     3%     18.7        -  5 kWh
+  B+C      175,556     4,604    8,007      399       104    -30,877    43%     15.4        -  10 kWh
   EUR; own use, guests, grid and lost cap are year 1. *ROI over the life, NOT discounted.
-  Least bad (no option pays back): share with 5 neighbouring buildings (181 guests) with a cable to each. Payback 14.7 years, NPV EUR -21,357, ROI 53% over 25 years. A battery pays only below EUR 70/kWh installed. Wires pay only if the guests are within 434 m of cable in total.
-  Moves the answer most: discount_rate (FLIPS it), trench_and_repave_eur_per_m (FLIPS it), price_escalation_per_yr (margin swings EUR 7,469)
-  NOTE: 99.36 kWp is at most 100 kW: exports earn compensation, capped each month at the host's grid energy bill.
+  Least bad (no option pays back): share with 5 neighbouring buildings (181 guests) with a cable to each. Payback 14.8 years, NPV EUR -21,463, ROI 52% over 25 years. A battery pays only below EUR 69/kWh installed. Wires pay only if the guests are within 411 m of cable in total.
+  Moves the answer most: discount_rate (FLIPS it), trench_and_repave_eur_per_m (FLIPS it), price_escalation_per_yr (FLIPS it)
+  NOTE: 95.76 kWp is at most 100 kW: exports earn compensation, capped each month at the host's grid energy bill.
   NOTE: Prices are PVPC for every building; supplies over 15 kW really pay the 3.0TD tariff (step 06).
--> data/roi/esc_pereiv_low_wired
+-> data/roi/esc_pereiv__420_neat_low_wired
 
 
 
-$ py -m step08_compare_investment.roi --host-dir data/host/esc_pereiv_base --battery-dir data/battery/esc_pereiv_base --prices-dir data/prices/esc_pereiv_2025 --kwp 99.36 --match-dir data/neighbours/esc_pereiv_base --sharing-dir data/sharing/esc_pereiv_base_fixed --connection legal --out data/roi/esc_pereiv_base_legal
-Connection: legal, 99.36 kWp, prices: typical year, cable 347 m
+$ py -m step08_compare_investment.roi --host-dir data/host/esc_pereiv__420_neat_base --battery-dir data/battery/esc_pereiv__420_neat_base --prices-dir data/prices/esc_pereiv__420_neat_2025 --kwp 95.76 --match-dir data/neighbours/esc_pereiv__420_neat_base --sharing-dir data/sharing/esc_pereiv__420_neat_base_fixed --connection legal --out data/roi/esc_pereiv__420_neat_base_legal
+Connection: legal, 95.76 kWp, prices: typical year, cable 347 m
   option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
-  A        105,421     7,741        0    3,491       598     19,312   106%     10.8       19  
-  B        105,921     5,325    6,814      938         0    -20,504    39%     15.1        -  
-  C        108,371     8,004        0    3,306       521     10,390    90%     11.1       21  5 kWh
+  A        101,601     7,640        0    3,410       484     21,639   111%     10.6       18  
+  B        102,101     5,278    6,523      919         0    -20,515    38%     15.2        -  
+  C        104,551     7,900        0    3,208       430     12,455    94%     10.9       21  5 kWh
   EUR; own use, guests, grid and lost cap are year 1. *ROI over the life, NOT discounted.
-  Recommended: sell the surplus to the grid. Payback 10.8 years, NPV EUR 19,312, ROI 106% over 25 years. A battery pays only below EUR 91/kWh installed.
-  Moves the answer most: legal_manager_eur_per_member_yr (FLIPS it), battery_installed_eur_per_kwh (margin swings EUR 4,396), discount_rate (margin swings EUR 3,495)
-  NOTE: 99.36 kWp is at most 100 kW: exports earn compensation, capped each month at the host's grid energy bill.
+  Recommended: sell the surplus to the grid. Payback 10.6 years, NPV EUR 21,639, ROI 111% over 25 years. A battery pays only below EUR 93/kWh installed.
+  Moves the answer most: legal_manager_eur_per_member_yr (FLIPS it), battery_installed_eur_per_kwh (margin swings EUR 4,395), discount_rate (margin swings EUR 3,617)
+  NOTE: 95.76 kWp is at most 100 kW: exports earn compensation, capped each month at the host's grid energy bill.
   NOTE: Prices are PVPC for every building; supplies over 15 kW really pay the 3.0TD tariff (step 06).
--> data/roi/esc_pereiv_base_legal
+-> data/roi/esc_pereiv__420_neat_base_legal
 
 
 
-$ py -m step08_compare_investment.roi --host-dir data/host/esc_pereiv_base --battery-dir data/battery/esc_pereiv_base --prices-dir data/prices/esc_pereiv_2025 --kwp 99.36 --match-dir data/neighbours/esc_pereiv_base --sharing-dir data/sharing/esc_pereiv_base_fixed --connection legal --manager-fee-eur-per-member 0 --out data/roi/esc_pereiv_base_legal_fee0
-Connection: legal, 99.36 kWp, prices: typical year, cable 347 m
+$ py -m step08_compare_investment.roi --host-dir data/host/esc_pereiv__420_neat_base --battery-dir data/battery/esc_pereiv__420_neat_base --prices-dir data/prices/esc_pereiv__420_neat_2025 --kwp 95.76 --match-dir data/neighbours/esc_pereiv__420_neat_base --sharing-dir data/sharing/esc_pereiv__420_neat_base_fixed --connection legal --manager-fee-eur-per-member 0 --out data/roi/esc_pereiv__420_neat_base_legal_fee0
+Connection: legal, 95.76 kWp, prices: typical year, cable 347 m
   option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
-  A        105,421     7,741        0    3,491       598     19,312   106%     10.8       19  
-  B        105,921     5,325    6,814      938         0     43,624   146%      9.1       15  
-  C        108,371     8,004        0    3,306       521     10,390    90%     11.1       21  5 kWh
+  A        101,601     7,640        0    3,410       484     21,639   111%     10.6       18  
+  B        102,101     5,278    6,523      919         0     43,612   149%      9.0       14  
+  C        104,551     7,900        0    3,208       430     12,455    94%     10.9       21  5 kWh
   EUR; own use, guests, grid and lost cap are year 1. *ROI over the life, NOT discounted.
-  Recommended: share with 5 neighbouring buildings (181 guests) through the legal route. Payback 9.1 years, NPV EUR 43,624, ROI 146% over 25 years. A battery pays only below EUR 91/kWh installed.
-  Moves the answer most: legal_manager_eur_per_member_yr (FLIPS it), discount_rate (margin swings EUR 11,595), price_escalation_per_yr (margin swings EUR 9,340)
-  NOTE: 99.36 kWp is at most 100 kW: exports earn compensation, capped each month at the host's grid energy bill.
+  Recommended: share with 5 neighbouring buildings (181 guests) through the legal route. Payback 9.0 years, NPV EUR 43,612, ROI 149% over 25 years. A battery pays only below EUR 93/kWh installed.
+  Moves the answer most: legal_manager_eur_per_member_yr (FLIPS it), discount_rate (margin swings EUR 10,503), grid_compensation_eur_per_kwh (margin swings EUR 8,571)
+  NOTE: 95.76 kWp is at most 100 kW: exports earn compensation, capped each month at the host's grid energy bill.
   NOTE: Prices are PVPC for every building; supplies over 15 kW really pay the 3.0TD tariff (step 06).
--> data/roi/esc_pereiv_base_legal_fee0
+-> data/roi/esc_pereiv__420_neat_base_legal_fee0
 
 
 
-$ py -m step08_compare_investment.roi --host-dir data/host/esc_pereiv_base --battery-dir data/battery/esc_pereiv_base --prices-dir data/prices/esc_pereiv_2025 --kwp 99.36 --match-dir data/neighbours/esc_pereiv_base --sharing-dir data/sharing/esc_pereiv_base --connection wired --out data/roi/esc_pereiv_base_wired
-Connection: wired, 99.36 kWp, prices: typical year, cable 347 m
+$ py -m step08_compare_investment.roi --host-dir data/host/esc_pereiv__420_neat_base --battery-dir data/battery/esc_pereiv__420_neat_base --prices-dir data/prices/esc_pereiv__420_neat_2025 --kwp 95.76 --match-dir data/neighbours/esc_pereiv__420_neat_base --sharing-dir data/sharing/esc_pereiv__420_neat_base --connection wired --out data/roi/esc_pereiv__420_neat_base_wired
+Connection: wired, 95.76 kWp, prices: typical year, cable 347 m
   option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
-  A        105,421     7,741        0    3,491       598     19,312   106%     10.8       19  
-  B        173,476     7,741    5,667      420         0    -13,837    61%     14.1        -  
-  C        108,371     8,004        0    3,306       521     10,390    90%     11.1       21  5 kWh
-  B+C      179,376     7,916    5,670      365         0    -22,991    52%     14.6        -  10 kWh
+  A        101,601     7,640        0    3,410       484     21,639   111%     10.6       18  
+  B        169,656     7,640    5,420      364         0    -14,490    60%     14.2        -  
+  C        104,551     7,900        0    3,208       430     12,455    94%     10.9       21  5 kWh
+  B+C      175,556     7,810    5,423      312         0    -23,685    50%     14.7        -  10 kWh
   EUR; own use, guests, grid and lost cap are year 1. *ROI over the life, NOT discounted.
-  Recommended: sell the surplus to the grid. Payback 10.8 years, NPV EUR 19,312, ROI 106% over 25 years. A battery pays only below EUR 91/kWh installed. Wires pay only if the guests are within 157 m of cable in total.
-  Moves the answer most: battery_installed_eur_per_kwh (margin swings EUR 4,396), discount_rate (margin swings EUR 3,495), grid_compensation_eur_per_kwh (margin swings EUR 587)
-  NOTE: 99.36 kWp is at most 100 kW: exports earn compensation, capped each month at the host's grid energy bill.
+  Recommended: sell the surplus to the grid. Payback 10.6 years, NPV EUR 21,639, ROI 111% over 25 years. A battery pays only below EUR 93/kWh installed. Wires pay only if the guests are within 140 m of cable in total.
+  Moves the answer most: battery_installed_eur_per_kwh (margin swings EUR 4,395), discount_rate (margin swings EUR 3,617), grid_compensation_eur_per_kwh (margin swings EUR 608)
+  NOTE: 95.76 kWp is at most 100 kW: exports earn compensation, capped each month at the host's grid energy bill.
   NOTE: Prices are PVPC for every building; supplies over 15 kW really pay the 3.0TD tariff (step 06).
--> data/roi/esc_pereiv_base_wired
+-> data/roi/esc_pereiv__420_neat_base_wired
 
 
 
-$ py -m step08_compare_investment.roi --host-dir data/host/esc_pereiv_high --battery-dir data/battery/esc_pereiv_high --prices-dir data/prices/esc_pereiv_2025 --kwp 99.36 --match-dir data/neighbours/esc_pereiv_base --sharing-dir data/sharing/esc_pereiv_high_fixed --connection legal --out data/roi/esc_pereiv_high_legal
-Connection: legal, 99.36 kWp, prices: typical year, cable 347 m
+$ py -m step08_compare_investment.roi --host-dir data/host/esc_pereiv__420_neat_high --battery-dir data/battery/esc_pereiv__420_neat_high --prices-dir data/prices/esc_pereiv__420_neat_2025 --kwp 95.76 --match-dir data/neighbours/esc_pereiv__420_neat_base --sharing-dir data/sharing/esc_pereiv__420_neat_high_fixed --connection legal --out data/roi/esc_pereiv__420_neat_high_legal
+Connection: legal, 95.76 kWp, prices: typical year, cable 347 m
   option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
-  A        105,421     8,895        0    3,426        94     33,959   131%      9.7       16  
-  B        105,921     5,736    6,814      696         0    -18,231    43%     14.7        -  
-  C        108,371     9,143        0    3,180        90     25,356   114%     10.1       18  5 kWh
+  A        101,601     8,761        0    3,274        64     34,888   134%      9.6       16  
+  B        102,101     5,682    6,523      680         0    -18,302    41%     14.8        -  
+  C        104,551     9,005        0    3,035        62     26,313   118%      9.9       17  5 kWh
   EUR; own use, guests, grid and lost cap are year 1. *ROI over the life, NOT discounted.
-  Recommended: sell the surplus to the grid. Payback 9.7 years, NPV EUR 33,959, ROI 131% over 25 years. A battery pays only below EUR 99/kWh installed.
-  Moves the answer most: legal_manager_eur_per_member_yr (FLIPS it), battery_installed_eur_per_kwh (margin swings EUR 3,805), discount_rate (margin swings EUR 3,105)
-  NOTE: 99.36 kWp is at most 100 kW: exports earn compensation, capped each month at the host's grid energy bill.
+  Recommended: sell the surplus to the grid. Payback 9.6 years, NPV EUR 34,888, ROI 134% over 25 years. A battery pays only below EUR 100/kWh installed.
+  Moves the answer most: legal_manager_eur_per_member_yr (FLIPS it), battery_installed_eur_per_kwh (margin swings EUR 3,805), discount_rate (margin swings EUR 3,092)
+  NOTE: 95.76 kWp is at most 100 kW: exports earn compensation, capped each month at the host's grid energy bill.
   NOTE: Prices are PVPC for every building; supplies over 15 kW really pay the 3.0TD tariff (step 06).
--> data/roi/esc_pereiv_high_legal
+-> data/roi/esc_pereiv__420_neat_high_legal
 
 
 
-$ py -m step08_compare_investment.roi --host-dir data/host/esc_pereiv_high --battery-dir data/battery/esc_pereiv_high --prices-dir data/prices/esc_pereiv_2025 --kwp 99.36 --match-dir data/neighbours/esc_pereiv_base --sharing-dir data/sharing/esc_pereiv_high_fixed --connection legal --manager-fee-eur-per-member 0 --out data/roi/esc_pereiv_high_legal_fee0
-Connection: legal, 99.36 kWp, prices: typical year, cable 347 m
+$ py -m step08_compare_investment.roi --host-dir data/host/esc_pereiv__420_neat_high --battery-dir data/battery/esc_pereiv__420_neat_high --prices-dir data/prices/esc_pereiv__420_neat_2025 --kwp 95.76 --match-dir data/neighbours/esc_pereiv__420_neat_base --sharing-dir data/sharing/esc_pereiv__420_neat_high_fixed --connection legal --manager-fee-eur-per-member 0 --out data/roi/esc_pereiv__420_neat_high_legal_fee0
+Connection: legal, 95.76 kWp, prices: typical year, cable 347 m
   option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
-  A        105,421     8,895        0    3,426        94     33,959   131%      9.7       16  
-  B        105,921     5,736    6,814      696         0     45,897   150%      9.0       14  
-  C        108,371     9,143        0    3,180        90     25,356   114%     10.1       18  5 kWh
+  A        101,601     8,761        0    3,274        64     34,888   134%      9.6       16  
+  B        102,101     5,682    6,523      680         0     45,826   153%      8.9       14  
+  C        104,551     9,005        0    3,035        62     26,313   118%      9.9       17  5 kWh
   EUR; own use, guests, grid and lost cap are year 1. *ROI over the life, NOT discounted.
-  Recommended: share with 5 neighbouring buildings (181 guests) through the legal route. Payback 9.0 years, NPV EUR 45,897, ROI 150% over 25 years. A battery pays only below EUR 99/kWh installed.
-  Moves the answer most: legal_manager_eur_per_member_yr (FLIPS it), grid_compensation_eur_per_kwh (margin swings EUR 20,950), discount_rate (margin swings EUR 5,813)
-  NOTE: 99.36 kWp is at most 100 kW: exports earn compensation, capped each month at the host's grid energy bill.
+  Recommended: share with 5 neighbouring buildings (181 guests) through the legal route. Payback 8.9 years, NPV EUR 45,826, ROI 153% over 25 years. A battery pays only below EUR 100/kWh installed.
+  Moves the answer most: legal_manager_eur_per_member_yr (FLIPS it), grid_compensation_eur_per_kwh (margin swings EUR 21,351), discount_rate (margin swings EUR 5,345)
+  NOTE: 95.76 kWp is at most 100 kW: exports earn compensation, capped each month at the host's grid energy bill.
   NOTE: Prices are PVPC for every building; supplies over 15 kW really pay the 3.0TD tariff (step 06).
--> data/roi/esc_pereiv_high_legal_fee0
+-> data/roi/esc_pereiv__420_neat_high_legal_fee0
 
 
 
-$ py -m step08_compare_investment.roi --host-dir data/host/esc_pereiv_high --battery-dir data/battery/esc_pereiv_high --prices-dir data/prices/esc_pereiv_2025 --kwp 99.36 --match-dir data/neighbours/esc_pereiv_high --sharing-dir data/sharing/esc_pereiv_high --connection wired --out data/roi/esc_pereiv_high_wired
-Connection: wired, 99.36 kWp, prices: typical year, cable 347 m
+$ py -m step08_compare_investment.roi --host-dir data/host/esc_pereiv__420_neat_high --battery-dir data/battery/esc_pereiv__420_neat_high --prices-dir data/prices/esc_pereiv__420_neat_2025 --kwp 95.76 --match-dir data/neighbours/esc_pereiv__420_neat_high --sharing-dir data/sharing/esc_pereiv__420_neat_high --connection wired --out data/roi/esc_pereiv__420_neat_high_wired
+Connection: wired, 95.76 kWp, prices: typical year, cable 347 m
   option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
-  A        105,421     8,895        0    3,426        94     33,959   131%      9.7       16  
-  B        173,476     8,895    4,748      341         0    -11,729    63%     13.9        -  
-  C        108,371     9,143        0    3,180        90     25,356   114%     10.1       18  5 kWh
-  B+C      179,376     9,057    4,751      292         0    -20,993    54%     14.4        -  10 kWh
+  A        101,601     8,761        0    3,274        64     34,888   134%      9.6       16  
+  B        169,656     8,761    4,521      292         0    -12,473    62%     14.0        -  
+  C        104,551     9,005        0    3,035        62     26,313   118%      9.9       17  5 kWh
+  B+C      175,556     8,908    4,524      248         0    -21,870    52%     14.5        -  10 kWh
   EUR; own use, guests, grid and lost cap are year 1. *ROI over the life, NOT discounted.
-  Recommended: sell the surplus to the grid. Payback 9.7 years, NPV EUR 33,959, ROI 131% over 25 years. A battery pays only below EUR 99/kWh installed. Wires pay only if the guests are within 85 m of cable in total.
-  Moves the answer most: battery_installed_eur_per_kwh (margin swings EUR 3,805), discount_rate (margin swings EUR 3,105), grid_compensation_eur_per_kwh (margin swings EUR 682)
-  NOTE: 99.36 kWp is at most 100 kW: exports earn compensation, capped each month at the host's grid energy bill.
+  Recommended: sell the surplus to the grid. Payback 9.6 years, NPV EUR 34,888, ROI 134% over 25 years. A battery pays only below EUR 100/kWh installed. Wires pay only if the guests are within 76 m of cable in total.
+  Moves the answer most: battery_installed_eur_per_kwh (margin swings EUR 3,805), discount_rate (margin swings EUR 3,092), grid_compensation_eur_per_kwh (margin swings EUR 700)
+  NOTE: 95.76 kWp is at most 100 kW: exports earn compensation, capped each month at the host's grid energy bill.
   NOTE: Prices are PVPC for every building; supplies over 15 kW really pay the 3.0TD tariff (step 06).
--> data/roi/esc_pereiv_high_wired
+-> data/roi/esc_pereiv__420_neat_high_wired
 
 
 
-$ py -m step09_publish_report.export_owner_data --id esc_pereiv --name "Escola Pere IV" --address "Carrer de Bilbao 103, Barcelona" --kind "School · screening candidate" --lat 41.4049724 --lon 2.2004333 --yield data/pv/esc_pereiv_blocks_yield.json --footprints step01_select_host\cases\esc_pereiv_map.geojson --usable data/roof/esc_pereiv_usable.geojson --terraces-m2 0.0 --treated-empty --note "Screening estimate: synthetic demand, hypothetical panels, not measured. Neighbours searched within 100 m only (both routes)." --main-option neat
+$ py -m step04_read_host_demand.research_solar_replay --solar data/pv/esc_pereiv_blocks_hourly_420_max.csv --dataset ../Datasets/synthetic/hosts_pseudo_demand_bcn_2025/hosts_hourly_demand_scenarios.csv --building-id ESC_PEREIV --dest data/research/esc_pereiv__420_max_2025_replay --case "Escola Pere IV screening school; synthetic demand, hypothetical panels"
+Research-only replay: 8760 hours, 219,518.7 kWh -> data\research\esc_pereiv__420_max_2025_replay\hypothetical_solar_2025_replay.csv
+
+
+
+$ py -m step04_read_host_demand.host_table --solar data/research/esc_pereiv__420_max_2025_replay/hypothetical_solar_2025_replay.csv --host-kind school --building-id ESC_PEREIV --dataset ../Datasets/synthetic/hosts_pseudo_demand_bcn_2025/hosts_hourly_demand_scenarios.csv --dataset-id ESC_PEREIV --dataset-scenario low --allow-ineligible-demand --out data/host/esc_pereiv__420_max_low
+{
+  "building_id": "ESC_PEREIV",
+  "solar_file": "data/research/esc_pereiv__420_max_2025_replay/hypothetical_solar_2025_replay.csv",
+  "demand_source": "dataset:SYNTHETIC_GOIENER_BCN2025_FIT:low",
+  "dataset_file": "../Datasets/synthetic/hosts_pseudo_demand_bcn_2025/hosts_hourly_demand_scenarios.csv",
+  "metered_file": null,
+  "roof_source": "lidar",
+  "generation_kwh": 219519,
+  "host_demand_kwh": 61883,
+  "self_consumed_kwh": 34192,
+  "self_consumption_ratio": 0.156,
+  "surplus_kwh": 185327,
+  "surplus_share": 0.844,
+  "hours_with_surplus": 3717,
+  "surplus_weekday_kwh": 127212,
+  "surplus_weekend_kwh": 58115,
+  "surplus_by_month_kwh": {
+    "Jan": 5487,
+    "Feb": 7933,
+    "Mar": 15072,
+    "Apr": 21360,
+    "May": 24931,
+    "Jun": 25580,
+    "Jul": 27003,
+    "Aug": 25313,
+    "Sep": 14789,
+    "Oct": 6793,
+    "Nov": 5993,
+    "Dec": 5071
+  }
+}
+-> data/host/esc_pereiv__420_max_low
+
+
+
+$ py -m step04_read_host_demand.host_table --solar data/research/esc_pereiv__420_max_2025_replay/hypothetical_solar_2025_replay.csv --host-kind school --building-id ESC_PEREIV --dataset ../Datasets/synthetic/hosts_pseudo_demand_bcn_2025/hosts_hourly_demand_scenarios.csv --dataset-id ESC_PEREIV --dataset-scenario base --allow-ineligible-demand --out data/host/esc_pereiv__420_max_base
+{
+  "building_id": "ESC_PEREIV",
+  "solar_file": "data/research/esc_pereiv__420_max_2025_replay/hypothetical_solar_2025_replay.csv",
+  "demand_source": "dataset:SYNTHETIC_GOIENER_BCN2025_FIT:base",
+  "dataset_file": "../Datasets/synthetic/hosts_pseudo_demand_bcn_2025/hosts_hourly_demand_scenarios.csv",
+  "metered_file": null,
+  "roof_source": "lidar",
+  "generation_kwh": 219519,
+  "host_demand_kwh": 128865,
+  "self_consumed_kwh": 64935,
+  "self_consumption_ratio": 0.296,
+  "surplus_kwh": 154584,
+  "surplus_share": 0.704,
+  "hours_with_surplus": 3153,
+  "surplus_weekday_kwh": 101873,
+  "surplus_weekend_kwh": 52711,
+  "surplus_by_month_kwh": {
+    "Jan": 3582,
+    "Feb": 5456,
+    "Mar": 11818,
+    "Apr": 18917,
+    "May": 21685,
+    "Jun": 21850,
+    "Jul": 24192,
+    "Aug": 23509,
+    "Sep": 12128,
+    "Oct": 4627,
+    "Nov": 3647,
+    "Dec": 3174
+  }
+}
+-> data/host/esc_pereiv__420_max_base
+
+
+
+$ py -m step04_read_host_demand.host_table --solar data/research/esc_pereiv__420_max_2025_replay/hypothetical_solar_2025_replay.csv --host-kind school --building-id ESC_PEREIV --dataset ../Datasets/synthetic/hosts_pseudo_demand_bcn_2025/hosts_hourly_demand_scenarios.csv --dataset-id ESC_PEREIV --dataset-scenario high --allow-ineligible-demand --out data/host/esc_pereiv__420_max_high
+{
+  "building_id": "ESC_PEREIV",
+  "solar_file": "data/research/esc_pereiv__420_max_2025_replay/hypothetical_solar_2025_replay.csv",
+  "demand_source": "dataset:SYNTHETIC_GOIENER_BCN2025_FIT:high",
+  "dataset_file": "../Datasets/synthetic/hosts_pseudo_demand_bcn_2025/hosts_hourly_demand_scenarios.csv",
+  "metered_file": null,
+  "roof_source": "lidar",
+  "generation_kwh": 219519,
+  "host_demand_kwh": 161010,
+  "self_consumed_kwh": 77631,
+  "self_consumption_ratio": 0.354,
+  "surplus_kwh": 141888,
+  "surplus_share": 0.646,
+  "hours_with_surplus": 2936,
+  "surplus_weekday_kwh": 91593,
+  "surplus_weekend_kwh": 50295,
+  "surplus_by_month_kwh": {
+    "Jan": 2914,
+    "Feb": 4489,
+    "Mar": 10423,
+    "Apr": 17842,
+    "May": 20237,
+    "Jun": 20196,
+    "Jul": 22916,
+    "Aug": 22688,
+    "Sep": 10981,
+    "Oct": 3811,
+    "Nov": 2839,
+    "Dec": 2552
+  }
+}
+-> data/host/esc_pereiv__420_max_high
+
+
+
+$ py -m step06_prices_and_battery.replay_prices --host-dir data/host/esc_pereiv__420_max_base --out data/prices/esc_pereiv__420_max_2025
+8760 hours from 2024-12-31T23:30 UTC, ree_rebuild_whole_week_shift:
+      2023: PVPC mean 0.146 EUR/kWh, spot mean 0.087
+      2024: PVPC mean 0.128 EUR/kWh, spot mean 0.063
+      2025: PVPC mean 0.136 EUR/kWh, spot mean 0.065
+   typical: PVPC mean 0.137 EUR/kWh, spot mean 0.072
+-> data/prices/esc_pereiv__420_max_2025
+
+
+
+$ py -m step07_share_energy.candidates --host-dir data/host/esc_pereiv__420_max_low --lat 41.4049724 --lon 2.2004333 --host-refcat 3241427DF3834A --catastro-cache data/neighbours/catastro_cache.json --dataset ../Datasets/synthetic/hosts_pseudo_demand_bcn_2025/hosts_hourly_demand_scenarios.csv --dataset-scenario low --allow-ineligible-demand --out data/neighbours/esc_pereiv__420_max_low
+skip 3342304DF3834C: No building with a footprint found on plot 3342304DF3834C
+12 candidates, 5 shortlisted -> data/neighbours/esc_pereiv__420_max_low
+  3342325DF3834C: home, 28 m, could take 12,574 kWh of surplus a year
+  3241426DF3834A: home, 53 m, could take 31,044 kWh of surplus a year
+  3342324DF3834C: home, 59 m, could take 33,528 kWh of surplus a year
+  3241428DF3834A: school, 63 m, could take 94,068 kWh of surplus a year
+  3241708DF3834A: home, 64 m, could take 13,962 kWh of surplus a year
+
+
+
+$ py -m step07_share_energy.candidates --host-dir data/host/esc_pereiv__420_max_base --lat 41.4049724 --lon 2.2004333 --host-refcat 3241427DF3834A --catastro-cache data/neighbours/catastro_cache.json --dataset ../Datasets/synthetic/hosts_pseudo_demand_bcn_2025/hosts_hourly_demand_scenarios.csv --dataset-scenario base --allow-ineligible-demand --out data/neighbours/esc_pereiv__420_max_base
+skip 3342304DF3834C: No building with a footprint found on plot 3342304DF3834C
+12 candidates, 5 shortlisted -> data/neighbours/esc_pereiv__420_max_base
+  3342325DF3834C: home, 28 m, could take 10,881 kWh of surplus a year
+  3241426DF3834A: home, 53 m, could take 27,199 kWh of surplus a year
+  3342324DF3834C: home, 59 m, could take 29,387 kWh of surplus a year
+  3241428DF3834A: school, 63 m, could take 74,887 kWh of surplus a year
+  3241708DF3834A: home, 64 m, could take 12,107 kWh of surplus a year
+
+
+
+$ py -m step07_share_energy.candidates --host-dir data/host/esc_pereiv__420_max_high --lat 41.4049724 --lon 2.2004333 --host-refcat 3241427DF3834A --catastro-cache data/neighbours/catastro_cache.json --dataset ../Datasets/synthetic/hosts_pseudo_demand_bcn_2025/hosts_hourly_demand_scenarios.csv --dataset-scenario high --allow-ineligible-demand --out data/neighbours/esc_pereiv__420_max_high
+skip 3342304DF3834C: No building with a footprint found on plot 3342304DF3834C
+12 candidates, 5 shortlisted -> data/neighbours/esc_pereiv__420_max_high
+  3342325DF3834C: home, 28 m, could take 10,238 kWh of surplus a year
+  3241426DF3834A: home, 53 m, could take 25,616 kWh of surplus a year
+  3342324DF3834C: home, 59 m, could take 27,671 kWh of surplus a year
+  3241428DF3834A: school, 63 m, could take 67,016 kWh of surplus a year
+  3241708DF3834A: home, 64 m, could take 11,394 kWh of surplus a year
+
+
+
+$ py -m step06_prices_and_battery.battery_size --host-dir data/host/esc_pereiv__420_max_low --prices-dir data/prices/esc_pereiv__420_max_2025 --compare-types --out data/battery/esc_pereiv__420_max_low
+Screen: 185,327 kWh surplus a year; at most 24,501 kWh could be moved to the host's own later use (363 days with more than 1 kWh).
+  type             kWh  used  wasted kWh  cycles/yr  gain EUR/yr  cost EUR/yr  net EUR/yr  payback  break-even EUR/kWh
+  lfp                0  16%     185,327        0.0            0            0           0        -  -
+  lfp                5  16%     183,928      377.8          219          538        -319     20.3  240
+  lfp               10  17%     182,563      372.5          433        1,063        -630     20.7  240
+  lfp               20  18%     179,866      359.4          815        2,062      -1,247     22.7  233
+  lfp               30  19%     177,195      352.2        1,150        3,040      -1,890     25.0  223
+  lfp               50  22%     171,950      343.7        1,724        4,962      -3,238     29.9  205
+  lfp               75  24%     167,348      335.8        2,255        7,298      -5,043     38.5  182
+  lfp              100  25%     164,547      322.0        2,591        9,391      -6,800     52.9  163
+  lfp              150  26%     161,617      273.2        2,941       12,287      -9,346    121.5  141
+  lfp              200  27%     160,554      225.9        3,110       14,057     -10,947    737.5  131
+  nmc                0  16%     185,327        0.0            0            0           0        -  -
+  nmc                5  16%     183,928      377.8          219          912        -693     24.6  160
+  nmc               10  17%     182,563      372.5          433        1,800      -1,367     25.0  160
+  nmc               20  18%     179,866      359.4          815        3,486      -2,671     27.7  156
+  nmc               30  19%     177,195      352.2        1,150        5,134      -3,984     30.8  149
+  nmc               50  22%     171,950      343.7        1,724        8,370      -6,646     37.4  137
+  nmc               75  24%     167,348      335.8        2,255       12,295     -10,040     49.7  122
+  nmc              100  25%     164,547      322.0        2,591       15,788     -13,197     72.1  109
+  nmc              150  26%     161,617      273.2        2,941       20,472     -17,531    226.7  96
+  nmc              200  27%     160,554      225.9        3,110       23,148     -20,038        -  90
+lfp: no size pays for itself for the host alone (check again with guests in step 07)
+nmc: no size pays for itself for the host alone (check again with guests in step 07)
+-> data\battery\esc_pereiv__420_max_low
+
+
+
+$ py -m step06_prices_and_battery.battery_size --host-dir data/host/esc_pereiv__420_max_base --prices-dir data/prices/esc_pereiv__420_max_2025 --compare-types --out data/battery/esc_pereiv__420_max_base
+Screen: 154,584 kWh surplus a year; at most 40,633 kWh could be moved to the host's own later use (358 days with more than 1 kWh).
+  type             kWh  used  wasted kWh  cycles/yr  gain EUR/yr  cost EUR/yr  net EUR/yr  payback  break-even EUR/kWh
+  lfp                0  30%     154,584        0.0            0            0           0        -  -
+  lfp                5  30%     153,197      374.9          221          535        -314     20.0  244
+  lfp               10  31%     151,836      371.6          439        1,061        -622     20.2  244
+  lfp               20  32%     149,180      365.2          861        2,091      -1,230     20.8  243
+  lfp               30  33%     146,596      355.5        1,251        3,064      -1,813     21.9  241
+  lfp               50  36%     141,636      339.3        1,941        4,908      -2,967     24.5  233
+  lfp               75  38%     135,697      326.0        2,671        7,117      -4,446     28.3  221
+  lfp              100  41%     130,001      316.1        3,293        9,246      -5,953     32.5  210
+  lfp              150  45%     121,467      301.1        4,242       13,316      -9,074     43.6  188
+  lfp              200  46%     117,373      280.0        4,774       16,717     -11,943     64.7  168
+  nmc                0  30%     154,584        0.0            0            0           0        -  -
+  nmc                5  30%     153,197      374.9          221          905        -684     24.2  163
+  nmc               10  31%     151,836      371.6          439        1,796      -1,357     24.5  163
+  nmc               20  32%     149,180      365.2          861        3,537      -2,676     25.3  162
+  nmc               30  33%     146,596      355.5        1,251        5,177      -3,926     26.6  161
+  nmc               50  36%     141,636      339.3        1,941        8,274      -6,333     30.1  156
+  nmc               75  38%     135,697      326.0        2,671       11,973      -9,302     35.2  149
+  nmc              100  41%     130,001      316.1        3,293       15,530     -12,237     41.0  141
+  nmc              150  45%     121,467      301.1        4,242       22,308     -18,066     57.4  127
+  nmc              200  46%     117,373      280.0        4,774       27,893     -23,119     92.5  114
+lfp: no size pays for itself for the host alone (check again with guests in step 07)
+nmc: no size pays for itself for the host alone (check again with guests in step 07)
+-> data\battery\esc_pereiv__420_max_base
+
+
+
+$ py -m step06_prices_and_battery.battery_size --host-dir data/host/esc_pereiv__420_max_high --prices-dir data/prices/esc_pereiv__420_max_2025 --compare-types --out data/battery/esc_pereiv__420_max_high
+Screen: 141,888 kWh surplus a year; at most 45,363 kWh could be moved to the host's own later use (351 days with more than 1 kWh).
+  type             kWh  used  wasted kWh  cycles/yr  gain EUR/yr  cost EUR/yr  net EUR/yr  payback  break-even EUR/kWh
+  lfp                0  35%     141,888        0.0            0            0           0        -  -
+  lfp                5  36%     140,529      367.7          217          526        -309     20.6  244
+  lfp               10  37%     139,213      362.4          430        1,038        -608     20.9  244
+  lfp               20  38%     136,655      355.0          846        2,040      -1,194     21.4  245
+  lfp               30  39%     134,187      346.3        1,233        2,996      -1,763     22.4  243
+  lfp               50  41%     129,430      329.8        1,932        4,791      -2,859     24.7  238
+  lfp               75  44%     123,796      315.1        2,681        6,916      -4,235     28.1  229
+  lfp              100  46%     118,325      305.1        3,333        8,975      -5,642     31.8  219
+  lfp              150  51%     108,453      288.7        4,371       12,858      -8,487     41.0  201
+  lfp              200  53%     102,504      273.5        5,079       16,397     -11,318     55.4  183
+  nmc                0  35%     141,888        0.0            0            0           0        -  -
+  nmc                5  36%     140,529      367.7          217          890        -673     24.9  163
+  nmc               10  37%     139,213      362.4          430        1,756      -1,326     25.3  163
+  nmc               20  38%     136,655      355.0          846        3,447      -2,601     26.0  164
+  nmc               30  39%     134,187      346.3        1,233        5,056      -3,823     27.3  163
+  nmc               50  41%     129,430      329.8        1,932        8,065      -6,133     30.3  160
+  nmc               75  44%     123,796      315.1        2,681       11,614      -8,933     34.9  154
+  nmc              100  46%     118,325      305.1        3,333       15,047     -11,714     40.0  148
+  nmc              150  51%     108,453      288.7        4,371       21,492     -17,121     53.4  136
+  nmc              200  53%     102,504      273.5        5,079       27,323     -22,244     76.4  124
+lfp: no size pays for itself for the host alone (check again with guests in step 07)
+nmc: no size pays for itself for the host alone (check again with guests in step 07)
+-> data\battery\esc_pereiv__420_max_high
+
+
+
+$ py -m step07_share_energy.fixed_shares --host-dir data/host/esc_pereiv__420_max_base --neighbours-dir data/neighbours/esc_pereiv__420_max_base --prices-dir data/prices/esc_pereiv__420_max_2025 --rule host_first --out data/sharing/esc_pereiv__420_max_base_fixed
+Shares: host 0.2958, 3342325DF3834C 0.0463, 3241426DF3834A 0.1136, 3342324DF3834C 0.1225, 3241428DF3834A 0.3703, 3241708DF3834A 0.0515
+Fixed shares (assumed_fixed_coefficients): 74% of the solar used; host excess 20,921 kWh, guests' excess 36,552 kWh
+  owner, typical-year prices: own use EUR 5,656, guest sales EUR 12,959
+-> data\sharing\esc_pereiv__420_max_base_fixed
+
+
+
+$ py -m step07_share_energy.fixed_shares --host-dir data/host/esc_pereiv__420_max_low --neighbours-dir data/neighbours/esc_pereiv__420_max_base --prices-dir data/prices/esc_pereiv__420_max_2025 --shares-from data/sharing/esc_pereiv__420_max_base_fixed/fixed_share_summary.json --out data/sharing/esc_pereiv__420_max_low_fixed
+Shares: host 0.2958, 3342325DF3834C 0.0463, 3241426DF3834A 0.1136, 3342324DF3834C 0.1225, 3241428DF3834A 0.3703, 3241708DF3834A 0.0515
+Fixed shares (assumed_fixed_coefficients): 66% of the solar used; host excess 36,991 kWh, guests' excess 36,552 kWh
+  owner, typical-year prices: own use EUR 3,777, guest sales EUR 12,959
+-> data\sharing\esc_pereiv__420_max_low_fixed
+
+
+
+$ py -m step07_share_energy.fixed_shares --host-dir data/host/esc_pereiv__420_max_high --neighbours-dir data/neighbours/esc_pereiv__420_max_base --prices-dir data/prices/esc_pereiv__420_max_2025 --shares-from data/sharing/esc_pereiv__420_max_base_fixed/fixed_share_summary.json --out data/sharing/esc_pereiv__420_max_high_fixed
+Shares: host 0.2958, 3342325DF3834C 0.0463, 3241426DF3834A 0.1136, 3342324DF3834C 0.1225, 3241428DF3834A 0.3703, 3241708DF3834A 0.0515
+Fixed shares (assumed_fixed_coefficients): 76% of the solar used; host excess 16,141 kWh, guests' excess 36,552 kWh
+  owner, typical-year prices: own use EUR 6,162, guest sales EUR 12,959
+-> data\sharing\esc_pereiv__420_max_high_fixed
+
+
+
+$ py -m step07_share_energy.battery_agent --host-dir data/host/esc_pereiv__420_max_low --neighbours-dir data/neighbours/esc_pereiv__420_max_low --prices-dir data/prices/esc_pereiv__420_max_2025 --out data/sharing/esc_pereiv__420_max_low
+Re-checking the battery size with 5 guests ...
+Battery: 0 kWh lfp. Typical-year prices:
+  without battery: 77% of solar used, 51,440 kWh wasted, owner 21,070 EUR/yr, guests save 1,598 EUR/yr
+  with battery   : 77% of solar used, 51,440 kWh wasted, owner 21,070 EUR/yr, guests save 1,598 EUR/yr
+  battery gain per price year: typical +0 EUR, 2023 +0 EUR, 2024 +0 EUR, 2025 +0 EUR
+  with a 10 kWh battery, a perfect price forecast would add at most 1 EUR in 2025 over the typical-year forecast
+-> data\sharing\esc_pereiv__420_max_low
+
+
+
+$ py -m step07_share_energy.battery_agent --host-dir data/host/esc_pereiv__420_max_base --neighbours-dir data/neighbours/esc_pereiv__420_max_base --prices-dir data/prices/esc_pereiv__420_max_2025 --out data/sharing/esc_pereiv__420_max_base
+Re-checking the battery size with 5 guests ...
+Battery: 0 kWh lfp. Typical-year prices:
+  without battery: 80% of solar used, 44,279 kWh wasted, owner 21,862 EUR/yr, guests save 1,259 EUR/yr
+  with battery   : 80% of solar used, 44,279 kWh wasted, owner 21,862 EUR/yr, guests save 1,259 EUR/yr
+  battery gain per price year: typical +0 EUR, 2023 +0 EUR, 2024 +0 EUR, 2025 +0 EUR
+  with a 10 kWh battery, a perfect price forecast would add at most 2 EUR in 2025 over the typical-year forecast
+-> data\sharing\esc_pereiv__420_max_base
+
+
+
+$ py -m step07_share_energy.battery_agent --host-dir data/host/esc_pereiv__420_max_high --neighbours-dir data/neighbours/esc_pereiv__420_max_high --prices-dir data/prices/esc_pereiv__420_max_2025 --out data/sharing/esc_pereiv__420_max_high
+Re-checking the battery size with 5 guests ...
+Battery: 0 kWh lfp. Typical-year prices:
+  without battery: 81% of solar used, 41,136 kWh wasted, owner 22,192 EUR/yr, guests save 1,126 EUR/yr
+  with battery   : 81% of solar used, 41,136 kWh wasted, owner 22,192 EUR/yr, guests save 1,126 EUR/yr
+  battery gain per price year: typical +0 EUR, 2023 +0 EUR, 2024 +0 EUR, 2025 +0 EUR
+  with a 10 kWh battery, a perfect price forecast would add at most 2 EUR in 2025 over the typical-year forecast
+-> data\sharing\esc_pereiv__420_max_high
+
+
+
+$ py -m step08_compare_investment.roi --host-dir data/host/esc_pereiv__420_max_low --battery-dir data/battery/esc_pereiv__420_max_low --prices-dir data/prices/esc_pereiv__420_max_2025 --kwp 184.8 --match-dir data/neighbours/esc_pereiv__420_max_base --sharing-dir data/sharing/esc_pereiv__420_max_low_fixed --connection legal --out data/roi/esc_pereiv__420_max_low_legal
+Connection: legal, 184.8 kWp, prices: typical year, cable 347 m
+  option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
+  A        196,073     4,822        0    7,643         0    -77,358     5%     20.2        -  
+  B        196,573     3,777   12,959    1,356         0    -66,326    14%     18.3        -  
+  C        199,023     5,111        0    7,583         0    -84,240    -1%     20.2        -  5 kWh
+  EUR; own use, guests, grid and lost cap are year 1. *ROI over the life, NOT discounted.
+  Least bad (no option pays back): share with 5 neighbouring buildings (181 guests) through the legal route. Payback 18.3 years, NPV EUR -66,326, ROI 14% over 25 years. A battery pays only below EUR 183/kWh installed.
+  Moves the answer most: legal_manager_eur_per_member_yr (FLIPS it), price_escalation_per_yr (FLIPS it), discount_rate (margin swings EUR 4,700)
+  NOTE: Prices are PVPC for every building; supplies over 15 kW really pay the 3.0TD tariff (step 06).
+-> data/roi/esc_pereiv__420_max_low_legal
+
+
+
+$ py -m step08_compare_investment.roi --host-dir data/host/esc_pereiv__420_max_low --battery-dir data/battery/esc_pereiv__420_max_low --prices-dir data/prices/esc_pereiv__420_max_2025 --kwp 184.8 --match-dir data/neighbours/esc_pereiv__420_max_base --sharing-dir data/sharing/esc_pereiv__420_max_low_fixed --connection legal --manager-fee-eur-per-member 0 --out data/roi/esc_pereiv__420_max_low_legal_fee0
+Connection: legal, 184.8 kWp, prices: typical year, cable 347 m
+  option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
+  A        196,073     4,822        0    7,643         0    -77,358     5%     20.2        -  
+  B        196,573     3,777   12,959    1,356         0     -2,198    72%     12.8        -  
+  C        199,023     5,111        0    7,583         0    -84,240    -1%     20.2        -  5 kWh
+  EUR; own use, guests, grid and lost cap are year 1. *ROI over the life, NOT discounted.
+  Least bad (no option pays back): share with 5 neighbouring buildings (181 guests) through the legal route. Payback 12.8 years, NPV EUR -2,198, ROI 72% over 25 years. A battery pays only below EUR 183/kWh installed.
+  Moves the answer most: legal_manager_eur_per_member_yr (FLIPS it), discount_rate (margin swings EUR 35,360), price_escalation_per_yr (margin swings EUR 28,479)
+  NOTE: Prices are PVPC for every building; supplies over 15 kW really pay the 3.0TD tariff (step 06).
+-> data/roi/esc_pereiv__420_max_low_legal_fee0
+
+
+
+$ py -m step08_compare_investment.roi --host-dir data/host/esc_pereiv__420_max_low --battery-dir data/battery/esc_pereiv__420_max_low --prices-dir data/prices/esc_pereiv__420_max_2025 --kwp 184.8 --match-dir data/neighbours/esc_pereiv__420_max_low --sharing-dir data/sharing/esc_pereiv__420_max_low --connection wired --out data/roi/esc_pereiv__420_max_low_wired
+Connection: wired, 184.8 kWp, prices: typical year, cable 347 m
+  option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
+  A        196,073     4,822        0    7,643         0    -77,358     5%     20.2        -  
+  B        264,128     4,822   14,390    1,858         0    -29,707    55%     14.4        -  
+  C        199,023     5,111        0    7,583         0    -84,240    -1%     20.2        -  5 kWh
+  B+C      270,028     5,083   14,438    1,794         0    -40,241    48%     14.7        -  10 kWh
+  EUR; own use, guests, grid and lost cap are year 1. *ROI over the life, NOT discounted.
+  Least bad (no option pays back): share with 5 neighbouring buildings (181 guests) with a cable to each. Payback 14.4 years, NPV EUR -29,707, ROI 55% over 25 years. A battery pays only below EUR 183/kWh installed. Wires pay only if the guests are within 620 m of cable in total.
+  Moves the answer most: battery_installed_eur_per_kwh (margin swings EUR 6,092), discount_rate (margin swings EUR 3,114), price_escalation_per_yr (margin swings EUR 1,239)
+  NOTE: Prices are PVPC for every building; supplies over 15 kW really pay the 3.0TD tariff (step 06).
+-> data/roi/esc_pereiv__420_max_low_wired
+
+
+
+$ py -m step08_compare_investment.roi --host-dir data/host/esc_pereiv__420_max_base --battery-dir data/battery/esc_pereiv__420_max_base --prices-dir data/prices/esc_pereiv__420_max_2025 --kwp 184.8 --match-dir data/neighbours/esc_pereiv__420_max_base --sharing-dir data/sharing/esc_pereiv__420_max_base_fixed --connection legal --out data/roi/esc_pereiv__420_max_base_legal
+Connection: legal, 184.8 kWp, prices: typical year, cable 347 m
+  option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
+  A        196,073     8,974        0    6,013         0    -43,451    35%     16.1        -  
+  B        196,573     5,656   12,959      677         0    -50,187    29%     16.4        -  
+  C        199,023     9,262        0    5,955         0    -50,327    29%     16.1        -  5 kWh
+  EUR; own use, guests, grid and lost cap are year 1. *ROI over the life, NOT discounted.
+  Least bad (no option pays back): sell the surplus to the grid. Payback 16.1 years, NPV EUR -43,451, ROI 35% over 25 years. A battery pays only below EUR 183/kWh installed.
+  Moves the answer most: legal_manager_eur_per_member_yr (FLIPS it), price_escalation_per_yr (FLIPS it), discount_rate (margin swings EUR 3,209)
+  NOTE: Prices are PVPC for every building; supplies over 15 kW really pay the 3.0TD tariff (step 06).
+-> data/roi/esc_pereiv__420_max_base_legal
+
+
+
+$ py -m step08_compare_investment.roi --host-dir data/host/esc_pereiv__420_max_base --battery-dir data/battery/esc_pereiv__420_max_base --prices-dir data/prices/esc_pereiv__420_max_2025 --kwp 184.8 --match-dir data/neighbours/esc_pereiv__420_max_base --sharing-dir data/sharing/esc_pereiv__420_max_base_fixed --connection legal --manager-fee-eur-per-member 0 --out data/roi/esc_pereiv__420_max_base_legal_fee0
+Connection: legal, 184.8 kWp, prices: typical year, cable 347 m
+  option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
+  A        196,073     8,974        0    6,013         0    -43,451    35%     16.1        -  
+  B        196,573     5,656   12,959      677         0     13,941    87%     11.9       22  
+  C        199,023     9,262        0    5,955         0    -50,327    29%     16.1        -  5 kWh
+  EUR; own use, guests, grid and lost cap are year 1. *ROI over the life, NOT discounted.
+  Recommended: share with 5 neighbouring buildings (181 guests) through the legal route. Payback 11.9 years, NPV EUR 13,941, ROI 87% over 25 years. A battery pays only below EUR 183/kWh installed.
+  Moves the answer most: legal_manager_eur_per_member_yr (FLIPS it), discount_rate (margin swings EUR 27,055), price_escalation_per_yr (margin swings EUR 21,791)
+  NOTE: Prices are PVPC for every building; supplies over 15 kW really pay the 3.0TD tariff (step 06).
+-> data/roi/esc_pereiv__420_max_base_legal_fee0
+
+
+
+$ py -m step08_compare_investment.roi --host-dir data/host/esc_pereiv__420_max_base --battery-dir data/battery/esc_pereiv__420_max_base --prices-dir data/prices/esc_pereiv__420_max_2025 --kwp 184.8 --match-dir data/neighbours/esc_pereiv__420_max_base --sharing-dir data/sharing/esc_pereiv__420_max_base --connection wired --out data/roi/esc_pereiv__420_max_base_wired
+Connection: wired, 184.8 kWp, prices: typical year, cable 347 m
+  option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
+  A        196,073     8,974        0    6,013         0    -43,451    35%     16.1        -  
+  B        264,128     8,974   11,332    1,557         0    -19,054    62%     13.8        -  
+  C        199,023     9,262        0    5,955         0    -50,327    29%     16.1        -  5 kWh
+  B+C      270,028     9,236   11,346    1,501         0    -29,177    54%     14.1        -  10 kWh
+  EUR; own use, guests, grid and lost cap are year 1. *ROI over the life, NOT discounted.
+  Least bad (no option pays back): share with 5 neighbouring buildings (181 guests) with a cable to each. Payback 13.8 years, NPV EUR -19,054, ROI 62% over 25 years. A battery pays only below EUR 183/kWh installed. Wires pay only if the guests are within 487 m of cable in total.
+  Moves the answer most: discount_rate (margin swings EUR 9,435), battery_installed_eur_per_kwh (margin swings EUR 5,770), trench_and_repave_eur_per_m (margin swings EUR 3,081)
+  NOTE: Prices are PVPC for every building; supplies over 15 kW really pay the 3.0TD tariff (step 06).
+-> data/roi/esc_pereiv__420_max_base_wired
+
+
+
+$ py -m step08_compare_investment.roi --host-dir data/host/esc_pereiv__420_max_high --battery-dir data/battery/esc_pereiv__420_max_high --prices-dir data/prices/esc_pereiv__420_max_2025 --kwp 184.8 --match-dir data/neighbours/esc_pereiv__420_max_base --sharing-dir data/sharing/esc_pereiv__420_max_high_fixed --connection legal --out data/roi/esc_pereiv__420_max_high_legal
+Connection: legal, 184.8 kWp, prices: typical year, cable 347 m
+  option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
+  A        196,073    10,632        0    5,381         0    -29,650    48%     14.8        -  
+  B        196,573     6,162   12,959      498         0    -45,797    33%     16.0        -  
+  C        199,023    10,913        0    5,326         0    -36,582    41%     14.9        -  5 kWh
+  EUR; own use, guests, grid and lost cap are year 1. *ROI over the life, NOT discounted.
+  Least bad (no option pays back): sell the surplus to the grid. Payback 14.8 years, NPV EUR -29,650, ROI 48% over 25 years. A battery pays only below EUR 180/kWh installed.
+  Moves the answer most: legal_manager_eur_per_member_yr (FLIPS it), battery_installed_eur_per_kwh (margin swings EUR 4,396), discount_rate (margin swings EUR 2,565)
+  NOTE: Prices are PVPC for every building; supplies over 15 kW really pay the 3.0TD tariff (step 06).
+-> data/roi/esc_pereiv__420_max_high_legal
+
+
+
+$ py -m step08_compare_investment.roi --host-dir data/host/esc_pereiv__420_max_high --battery-dir data/battery/esc_pereiv__420_max_high --prices-dir data/prices/esc_pereiv__420_max_2025 --kwp 184.8 --match-dir data/neighbours/esc_pereiv__420_max_base --sharing-dir data/sharing/esc_pereiv__420_max_high_fixed --connection legal --manager-fee-eur-per-member 0 --out data/roi/esc_pereiv__420_max_high_legal_fee0
+Connection: legal, 184.8 kWp, prices: typical year, cable 347 m
+  option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
+  A        196,073    10,632        0    5,381         0    -29,650    48%     14.8        -  
+  B        196,573     6,162   12,959      498         0     18,331    90%     11.7       22  
+  C        199,023    10,913        0    5,326         0    -36,582    41%     14.9        -  5 kWh
+  EUR; own use, guests, grid and lost cap are year 1. *ROI over the life, NOT discounted.
+  Recommended: share with 5 neighbouring buildings (181 guests) through the legal route. Payback 11.7 years, NPV EUR 18,331, ROI 90% over 25 years. A battery pays only below EUR 180/kWh installed.
+  Moves the answer most: legal_manager_eur_per_member_yr (FLIPS it), discount_rate (margin swings EUR 22,658), price_escalation_per_yr (margin swings EUR 18,249)
+  NOTE: Prices are PVPC for every building; supplies over 15 kW really pay the 3.0TD tariff (step 06).
+-> data/roi/esc_pereiv__420_max_high_legal_fee0
+
+
+
+$ py -m step08_compare_investment.roi --host-dir data/host/esc_pereiv__420_max_high --battery-dir data/battery/esc_pereiv__420_max_high --prices-dir data/prices/esc_pereiv__420_max_2025 --kwp 184.8 --match-dir data/neighbours/esc_pereiv__420_max_high --sharing-dir data/sharing/esc_pereiv__420_max_high --connection wired --out data/roi/esc_pereiv__420_max_high_wired
+Connection: wired, 184.8 kWp, prices: typical year, cable 347 m
+  option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
+  A        196,073    10,632        0    5,381         0    -29,650    48%     14.8        -  
+  B        264,128    10,632   10,133    1,427         0    -14,628    65%     13.6        -  
+  C        199,023    10,913        0    5,326         0    -36,582    41%     14.9        -  5 kWh
+  B+C      270,028    10,884   10,143    1,376         0    -24,884    57%     13.9        -  10 kWh
+  EUR; own use, guests, grid and lost cap are year 1. *ROI over the life, NOT discounted.
+  Least bad (no option pays back): share with 5 neighbouring buildings (181 guests) with a cable to each. Payback 13.6 years, NPV EUR -14,628, ROI 65% over 25 years. A battery pays only below EUR 180/kWh installed. Wires pay only if the guests are within 433 m of cable in total.
+  Moves the answer most: discount_rate (FLIPS it), trench_and_repave_eur_per_m (FLIPS it), price_escalation_per_yr (margin swings EUR 8,178)
+  NOTE: Prices are PVPC for every building; supplies over 15 kW really pay the 3.0TD tariff (step 06).
+-> data/roi/esc_pereiv__420_max_high_wired
+
+
+
+$ py -m step09_publish_report.export_owner_data --id esc_pereiv --name "Escola Pere IV" --address "Carrer de Bilbao 103, Barcelona" --kind "School · surplus host candidate" --lat 41.4049724 --lon 2.2004333 --yield data/pv/esc_pereiv_blocks_yield.json --footprints step01_select_host\cases\esc_pereiv_map.geojson --usable data/roof/esc_pereiv_usable.geojson --terraces-m2 0.0 --treated-empty --note "Screening estimate: synthetic demand, hypothetical panels, not measured. Neighbours searched within 100 m only (both routes)." --main-option neat
 C:\Users\breno\rooftops_repowered_v2\UI\data\buildings.json: ['cep9', 'a160', 'sa65', 'atrium_22', 'smart22', 'one_parc', 'incubadora_165', 'p180', 'mediatic', 'esc_marbella', 'cem_marbella', 'cem_bogatell', 'esc_bogatell', 'esc_pereiv']; layouts ['420_max', '420_neat', '540_max', '540_neat']; real plant no
 
 
 
-$ py -m step09_publish_report.update_roi --case esc_pereiv --scenarios low base high --default-scenario base --building esc_pereiv --text data\run_all\esc_pereiv\site_text.json
+$ py -m step09_publish_report.update_roi --case esc_pereiv --scenarios low base high --default-scenario base --building esc_pereiv --text data\run_all\esc_pereiv\site_text.json --default-conn legal_fee0 --layout 540_neat=esc_pereiv --layout 540_max=esc_pereiv__540_max --layout 420_neat=esc_pereiv__420_neat --layout 420_max=esc_pereiv__420_max
 esc_pereiv: scenarios low, base, high (default base) -> C:\Users\breno\rooftops_repowered_v2\UI\data\esc_pereiv_case.json
 Investment tab low: shown (each route's sharing method checked)
 Investment tab base: shown (each route's sharing method checked)
