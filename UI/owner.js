@@ -505,19 +505,33 @@
     if (current) flyTo(current.b); else sceneView.goTo({center:centre,zoom:13.3,tilt:50,heading:350},{duration:reducedMotion ? 0 : 1000}).catch(() => {});
   });
   function initMap() {
-    if (!window.require) { $('map-fallback').hidden = false; return; }
+    const showMapFallback = message => {
+      const fallback = $('map-fallback');
+      fallback.querySelector('span').textContent = message;
+      fallback.hidden = false;
+    };
+    if (!window.require) { showMapFallback('The map service could not start. You can still explore the studied buildings on the right.'); return; }
     try {
-      window.require(['esri/Map','esri/views/SceneView','esri/layers/SceneLayer','esri/layers/GraphicsLayer','esri/Graphic',
+      window.require(['esri/Map','esri/Basemap','esri/views/SceneView','esri/layers/SceneLayer','esri/layers/GraphicsLayer','esri/layers/WebTileLayer','esri/Graphic',
         'esri/geometry/Point','esri/geometry/Polyline','esri/geometry/Polygon'],
-        (EsriMap,SceneView,SceneLayer,GraphicsLayer,Graphic,Point,Polyline,Polygon) => {
+        (EsriMap,Basemap,SceneView,SceneLayer,GraphicsLayer,WebTileLayer,Graphic,Point,Polyline,Polygon) => {
           window.Graphic = Graphic; window.Point = Point; window.Polyline = Polyline; window.Polygon = Polygon;
-          map = new EsriMap({basemap:'topo-vector',ground:'world-elevation'});
+          const streets = new WebTileLayer({
+            urlTemplate:'https://tile.openstreetmap.org/{level}/{col}/{row}.png',
+            copyright:'Map data © OpenStreetMap contributors',
+            title:'OpenStreetMap streets',
+          });
+          map = new EsriMap({basemap:new Basemap({baseLayers:[streets],title:'Barcelona streets'}),ground:'world-elevation'});
           bcnBuildings = new SceneLayer({url:'https://geo.bcn.cat/agisserver/rest/services/Hosted/BCN_3DtoFeat/SceneServer/layers/0',
             title:'Barcelona municipal 3D buildings',popupEnabled:false,outFields:['bldgheight']});
           ownerGraphics = new GraphicsLayer({title:'Roof and PV overlays',elevationInfo:{mode:'relative-to-ground',offset:25}});
           sharingGraphics = new GraphicsLayer({title:'Proposed sharing scenario',elevationInfo:{mode:'on-the-ground'}});
           buildingMarkers = new GraphicsLayer({title:'Studied buildings and candidates',elevationInfo:{mode:'on-the-ground'}});
           map.addMany([bcnBuildings,ownerGraphics,sharingGraphics,buildingMarkers]);
+          bcnBuildings.when().catch(error => {
+            console.error('Barcelona 3D building layer could not load', error);
+            showMapFallback('Barcelona’s 3D buildings could not load. The street map and building list remain available.');
+          });
           sceneView = new SceneView({container:'map',map,center:centre,zoom:13.3,qualityProfile:'medium',
             camera:{position:{longitude:centre[0],latitude:centre[1],z:1800},tilt:52,heading:350},
             environment:{starsEnabled:false,atmosphereEnabled:false,background:{type:'color',color:'#e4eee6'}}});
@@ -540,9 +554,18 @@
               const activeTab = document.querySelector('[data-view][aria-selected="true"]')?.dataset.view;
               if (activeTab === 'sharing' || activeTab === 'investment') drawSharingMap();
             }
-          }).catch(() => { $('map-fallback').hidden = false; });
+          }).catch(error => {
+            console.error('Barcelona map view could not start', error);
+            showMapFallback('The map could not start. You can still explore the studied buildings on the right.');
+          });
+        }, error => {
+          console.error('ArcGIS map modules could not load', error);
+          showMapFallback('The map service could not start. You can still explore the studied buildings on the right.');
         });
-    } catch (e) { $('map-fallback').hidden = false; }
+    } catch (e) {
+      console.error('ArcGIS map initialization failed', e);
+      showMapFallback('The map service could not start. You can still explore the studied buildings on the right.');
+    }
   }
 
   // ---------- start ----------
@@ -554,8 +577,8 @@
     else {
       const s = $('arcgis-script');
       s.addEventListener('load', initMap, {once: true});
-      s.addEventListener('error', () => { $('map-fallback').hidden = false; }, {once: true});
-      window.setTimeout(() => { if (!window.require) $('map-fallback').hidden = false; }, 8000);
+      s.addEventListener('error', () => { $('map-fallback').hidden = false; $('map-fallback').querySelector('span').textContent = 'The map service could not start. You can still explore the studied buildings on the right.'; }, {once: true});
+      window.setTimeout(() => { if (!window.require) { $('map-fallback').hidden = false; $('map-fallback').querySelector('span').textContent = 'The map service could not start. You can still explore the studied buildings on the right.'; } }, 8000);
     }
     // deep links: ?building=cep9&tab=sharing (and &scenario=low for a case with demand scenarios)
     const params = new URLSearchParams(location.search);

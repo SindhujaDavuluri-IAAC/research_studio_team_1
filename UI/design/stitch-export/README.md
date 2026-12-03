@@ -1,11 +1,14 @@
 # Google Stitch handoff
 
-This folder is the upload-ready preview set for the current site:
+This folder contains current screen captures for manual import into the [Roofscapes Stitch project](https://stitch.google.com/projects/15516450235999637621):
 
+- `owner-homepage.png` — homepage with the Barcelona 3D city map and building chooser
 - `owner-roof.png` — A160 roof potential
 - `owner-sharing.png` — A160 sharing
 - `owner-investment.png` — A160 investment
+- `research-roof-comparison.png` — installed panels compared with modelled layouts
 - `research-production-demand.png` — hourly solar and building-demand comparison
+- `research-investment.png` — ROI and investment sensitivity comparisons
 - `research-ai-models.png` — research AI/model information
 
 Regenerate screenshots from the project root with:
@@ -14,4 +17,4 @@ Regenerate screenshots from the project root with:
 .venv\Scripts\python.exe UI/design/export_stitch_previews.py
 ```
 
-Google Stitch: https://stitch.google.com/?pli=1. The Stitch upload connector is not available in this Codex session, so these previews are prepared locally for import; no external project was modified. Current editable screen references are in `../stitch-reference/`.
+The captures include the live 3D map and are ready for import. This session does not have a Stitch upload connector, so they have not been added to the external project. Current editable screen references are in `../stitch-reference/`.
