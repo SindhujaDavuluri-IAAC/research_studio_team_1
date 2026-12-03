@@ -237,3 +237,152 @@ python -m http.server 8000 --directory UI
 ```
 
 then open http://localhost:8000.
+
+## 5. Sharing fixes (4 Dec 2026)
+
+**Section 4's tables are superseded by the tables below.** Three fixes, each rerun from the neighbour step
+(`run_all_properties.py --from-step 7`), Catastro cache reused. The 500 m search, the weekend work and hourly
+coefficients are on hold and were not touched.
+
+### Fix 1: 100 m measured edge to edge
+
+The 100 m check went from the host's address point to each plot's centre. It now goes from the host's Catastro
+building outline to each plot's Catastro building outlines (as CEP9's list was measured), on both routes, for every
+building. Before → after, base scenario, neat 540 (fill 540 where neat does not fit):
+
+| Building (layout) | Found within 100 m | Legal guests | Wired guests | Left to grid, legal | Left to grid, wired | Legal, no fee | Legal, €25 | Wired |
+|---|---|---|---|---|---|---|---|---|
+| cem_marbella (540_neat) | unchanged: 0 | 0 | | 700,487 | 700,487 | A −€148,201, 16.1 yr | A −€148,201, 16.1 yr | A −€148,201, 16.1 yr |
+| cem_bogatell (540_neat) | 0 → 2 | 0 → 2 | 0 → 2 | 22,445 → 2,771 | 22,445 → 694 | A €475, 12.5 yr → B €14,095, 8.6 yr | A €475, 12.5 yr → B €13,038, 8.8 yr | A €475, 12.5 yr → A €475, 12.5 yr |
+| esc_bogatell (540_neat) | 9 → 19 | 5 → 5 | 5 → 5 | 103,593 → 135,763 | 93,363 → 120,743 | A −€17,726, 14.0 yr → A −€17,726, 14.0 yr | A −€17,726, 14.0 yr → A −€17,726, 14.0 yr | A −€17,726, 14.0 yr → B −€16,657, 13.8 yr |
+| esc_pereiv (540_neat) | 12 → 28 | 5 → 5 | 5 → 5 | 19,473 → 23,554 | 7,752 → 18,829 | B €43,624, 9.1 yr → B €37,728, 9.5 yr | A €19,312, 10.8 yr → A €19,312, 10.8 yr | A €19,312, 10.8 yr → B €21,190, 11.2 yr |
+| esc_marbella (540_max) | 90 → 149 | 5 → 5 | 5 → 5 | 1,097 → 1,078 | 150 → 53 | A €12,804, 8.3 yr → A €12,804, 8.3 yr | A €12,804, 8.3 yr → A €12,804, 8.3 yr | A €12,804, 8.3 yr → A €12,804, 8.3 yr |
+| sa65 (540_max) | — → 37 | — → 0 | 0 → 0 | — → 0 | 0 → 0 | A €12,709, 7.9 yr → A €12,709, 7.9 yr | A €12,709, 7.9 yr → A €12,709, 7.9 yr | A €12,709, 7.9 yr → A €12,709, 7.9 yr |
+| p180 (540_neat) | — → 119 | — → 5 | 5 → 5 | — → 136 | 0 → 0 | A €80,171, 7.3 yr → A €80,171, 7.3 yr | A €80,171, 7.3 yr → A €80,171, 7.3 yr | A €80,171, 7.3 yr → A €80,171, 7.3 yr |
+| atrium_22 (540_neat) | — → 55 | — → 5 | 5 → 5 | — → 320 | 0 → 0 | A €192,324, 8.3 yr → A €192,324, 8.3 yr | A €192,324, 8.3 yr → A €192,324, 8.3 yr | A €192,324, 8.3 yr → A €192,324, 8.3 yr |
+| smart22 (540_neat) | — → 71 | — → 0 | 0 → 0 | — → 0 | 0 → 0 | A €19,999, 8.5 yr → A €19,999, 8.5 yr | A €19,999, 8.5 yr → A €19,999, 8.5 yr | A €19,999, 8.5 yr → A €19,999, 8.5 yr |
+| one_parc (540_neat) | — → 14 | — → 0 | 0 → 0 | — → 0 | 0 → 0 | A €18,554, 8.6 yr → A €18,554, 8.6 yr | A €18,554, 8.6 yr → A €18,554, 8.6 yr | A €18,554, 8.6 yr → A €18,554, 8.6 yr |
+| mediatic (540_neat) | — → 18 | — → 5 | 5 → 5 | — → 17 | 0 → 0 | A €82,062, 7.4 yr → A €82,062, 7.4 yr | A €82,062, 7.4 yr → A €82,062, 7.4 yr | A €82,062, 7.4 yr → A €82,062, 7.4 yr |
+
+- **CEM Bogatell** finds the 2 buildings it missed. Legal B is now best: €14,095 (no fee), 8.6 yr.
+- **Escola Bogatell and Escola Pere IV** find more buildings (9 → 19, 12 → 28). The wired route keeps the 5
+  **closest**, and some closer buildings use less of the spare solar, so the wired surplus left went up.
+- **CEM La Mar Bella** still has no building within 100 m of its edge (beach and park).
+- Offices: more buildings found (e.g. P180 57 → 119); their money does not change (no surplus to share).
+- Empty Catastro map tiles (the sea at La Mar Bella) now count as "no plots" instead of stopping the run.
+
+### Fix 2: no 5-guest limit on the legal route
+
+The law sets no member limit (CEP9 has 34 members). On the legal route, guests are now added best fit first until
+**less than 5% of the solar goes to the grid (ASSUMPTION)**, or the candidates run out. The wired route keeps its 5
+closest guests, because every cable costs money. Before (after fix 1) → after:
+
+| Building (layout) | Found within 100 m | Legal guests | Wired guests | Left to grid, legal | Left to grid, wired | Legal, no fee | Legal, €25 | Wired |
+|---|---|---|---|---|---|---|---|---|
+| cem_marbella (540_neat) | unchanged: 0 | 0 | | 700,487 | 700,487 | A −€148,201, 16.1 yr | A −€148,201, 16.1 yr | A −€148,201, 16.1 yr |
+| cem_bogatell (540_neat) | unchanged: 2 | 2 | | 2,771 | 694 | B €14,095, 8.6 yr | B €13,038, 8.8 yr | A €475, 12.5 yr |
+| esc_bogatell (540_neat) | 19 → 19 | 5 → 19 | 5 → 5 | 135,763 → 25,470 | 120,743 → 120,743 | A −€17,726, 14.0 yr → B €69,446, 9.3 yr | A −€17,726, 14.0 yr → A −€17,726, 14.0 yr | B −€16,657, 13.8 yr → B −€16,657, 13.8 yr |
+| esc_pereiv (540_neat) | 28 → 28 | 5 → 28 | 5 → 5 | 23,554 → 17,358 | 18,829 → 18,829 | B €37,728, 9.5 yr → B €45,834, 9.0 yr | A €19,312, 10.8 yr → A €19,312, 10.8 yr | B €21,190, 11.2 yr → B €21,190, 11.2 yr |
+| esc_marbella (540_max) | 149 → 149 | 5 → 0 | 5 → 5 | 1,078 → 1,319 | 53 → 53 | A €12,804, 8.3 yr → A €12,804, 8.3 yr | A €12,804, 8.3 yr → A €12,804, 8.3 yr | A €12,804, 8.3 yr → A €12,804, 8.3 yr |
+| sa65 (540_max) | unchanged: 37 | 0 | | 0 | 0 | A €12,709, 7.9 yr | A €12,709, 7.9 yr | A €12,709, 7.9 yr |
+| p180 (540_neat) | 119 → 119 | 5 → 0 | 5 → 5 | 136 → 137 | 0 → 0 | A €80,171, 7.3 yr → A €80,171, 7.3 yr | A €80,171, 7.3 yr → A €80,171, 7.3 yr | A €80,171, 7.3 yr → A €80,171, 7.3 yr |
+| atrium_22 (540_neat) | 55 → 55 | 5 → 0 | 5 → 5 | 320 → 321 | 0 → 0 | A €192,324, 8.3 yr → A €192,324, 8.3 yr | A €192,324, 8.3 yr → A €192,324, 8.3 yr | A €192,324, 8.3 yr → A €192,324, 8.3 yr |
+| smart22 (540_neat) | unchanged: 71 | 0 | | 0 | 0 | A €19,999, 8.5 yr | A €19,999, 8.5 yr | A €19,999, 8.5 yr |
+| one_parc (540_neat) | unchanged: 14 | 0 | | 0 | 0 | A €18,554, 8.6 yr | A €18,554, 8.6 yr | A €18,554, 8.6 yr |
+| mediatic (540_neat) | 18 → 18 | 5 → 0 | 5 → 5 | 17 → 17 | 0 → 0 | A €82,062, 7.4 yr → A €82,062, 7.4 yr | A €82,062, 7.4 yr → A €82,062, 7.4 yr | A €82,062, 7.4 yr → A €82,062, 7.4 yr |
+
+- **Escola Bogatell**: 5 → 19 legal guests. They now use 142,362 kWh a year instead of 64,238. B with no fee goes
+  from −€35,175 to **+€69,446** (9.3 yr) and beats A.
+- **Escola Pere IV**: 5 → 28 legal guests; B (no fee) €37,728 → €45,834.
+- **Escola La Mar Bella and the offices**: 0 legal guests. Without any guest they already send less than 5% of their
+  solar to the grid (Escola La Mar Bella 4.99%), so the rule adds none. Their best option was already A.
+- Escola Bogatell and Escola Pere IV still send 11.8% and 13.8% to the grid with every candidate added: they run
+  out of candidates before reaching 5%.
+- **Flag (not changed):** the €25 fee is charged per member, counting **every flat** in a guest building, while the
+  demand counts 40% of the flats joining (`JOIN_RATE`, ASSUMPTION). With 19 guests Escola Bogatell has 1,078
+  members (€26,950 a year), so B loses badly on the €25 route. The two should probably use the same count: a team
+  decision.
+
+### Fix 3: why B lost at Escola Bogatell (legal, no fee, 5 guests)
+
+Not an accounting error: it is how fixed shares work, so it is kept, and the Sharing tab says it in one line.
+Year 1, typical prices: A earned €15,504 (own use €9,738 + grid €5,765), B earned €14,243 (own use €6,308 + guests
+€7,232 + grid €703).
+
+1. **The school used less of its own solar.** The host-first rule gives it the same 32.5% of the output every hour
+   (its yearly self-use share). In sunny hours it needs more than 32.5% but cannot take it, so it used 48,860 kWh
+   of its solar instead of 70,435: 21,575 kWh fewer, each worth the full PVPC (−€3,431 a year).
+2. **The guests' unused share left the owner's books.** The 5 guests got 67.5% of every hour's output but used
+   only 64,238 kWh. Their unused 82,017 kWh goes to the grid and is credited on **their own** bills (collective
+   self-consumption), not the owner's. In A the owner sold all 146,256 kWh of surplus (−€5,062 a year of grid
+   income).
+3. The guests paid €7,232 for what they used (PVPC −10%), less than the €8,493 lost above. The net meter (€500) and
+   fee (€0) are not the cause.
+
+Fix 2 removes most of cause 2: with 19 guests, only 3,894 kWh of the guests' shares go unused. Cause 1 remains with
+any fixed shares; hourly coefficients would address it (on hold).
+
+### Per building and layout after the fixes (base scenario)
+
+Bold = positive NPV. Left after 100 m guests: legal route (fixed shares, no cap) / wired (5 closest).
+
+#### Complex Esportiu Municipal La Mar Bella
+
+| Layout | Panels / kWp | kWh a year | Used on site | Surplus kWh | Left after 100 m guests, kWh (legal / wired) | Best: legal, no fee | Best: legal, €25 fee (ASSUMPTION) | Best: wired |
+|---|---|---:|---:|---:|---|---|---|---|
+| Neat, 540 W | 1,156 / 624.24 | 855,713 | 18.1% | 700,487 | 700,487 / 700,487 | A −€148,201, 16.1 yr | A −€148,201, 16.1 yr | A −€148,201, 16.1 yr |
+| Fill, 540 W | 1,286 / 694.44 | 951,923 | 16.4% | 795,893 | 795,893 / 795,893 | A −€181,610, 16.5 yr | A −€181,610, 16.5 yr | A −€181,610, 16.5 yr |
+| Neat, 420 W | 1,546 / 649.32 | 890,138 | 17.5% | 734,591 | 734,591 / 734,591 | A −€160,052, 16.3 yr | A −€160,052, 16.3 yr | A −€160,052, 16.3 yr |
+| Fill, 420 W | 1,700 / 714.0 | 978,713 | 16.0% | 822,496 | 822,496 / 822,496 | A −€190,978, 16.7 yr | A −€190,978, 16.7 yr | A −€190,978, 16.7 yr |
+
+#### Complex Esportiu Municipal Bogatell
+
+| Layout | Panels / kWp | kWh a year | Used on site | Surplus kWh | Left after 100 m guests, kWh (legal / wired) | Best: legal, no fee | Best: legal, €25 fee (ASSUMPTION) | Best: wired |
+|---|---|---:|---:|---:|---|---|---|---|
+| Neat, 540 W | 48 / 25.92 | 34,138 | 34.3% | 22,445 | 2,771 / 694 | **B €14,095, 8.6 yr** | **B €13,038, 8.8 yr** | **A €475, 12.5 yr** |
+| Fill, 540 W | 88 / 47.52 | 61,781 | 20.1% | 49,366 | 11,644 / 9,877 | **B €15,113, 9.9 yr** | **B €14,056, 10.1 yr** | B −€14,071, 15.4 yr |
+| Neat, 420 W | 76 / 31.92 | 41,792 | 28.6% | 29,830 | 4,307 / 2,574 | **B €15,448, 8.9 yr** | **B €14,391, 9.1 yr** | A −€5,291, 14.9 yr |
+| Fill, 420 W | 136 / 57.12 | 72,847 | 17.3% | 60,270 | 16,742 / 14,828 | **B €12,278, 10.7 yr** | **B €11,221, 10.8 yr** | B −€15,257, 15.3 yr |
+
+#### Escola Bogatell
+
+| Layout | Panels / kWp | kWh a year | Used on site | Surplus kWh | Left after 100 m guests, kWh (legal / wired) | Best: legal, no fee | Best: legal, €25 fee (ASSUMPTION) | Best: wired |
+|---|---|---:|---:|---:|---|---|---|---|
+| Neat, 540 W | 316 / 170.64 | 216,691 | 32.5% | 146,256 | 25,470 / 120,743 | **B €69,446, 9.3 yr** | A −€17,726, 14.0 yr | B −€16,657, 13.8 yr |
+| Fill, 540 W | 466 / 251.64 | 314,036 | 23.7% | 239,756 | 30,525 / 211,536 | **B €95,099, 9.5 yr** | A −€62,125, 16.3 yr | B −€58,502, 15.8 yr |
+| Neat, 420 W | 418 / 175.56 | 224,971 | 31.5% | 154,062 | 25,967 / 128,236 | **B €74,270, 9.2 yr** | A −€18,626, 14.0 yr | B −€17,260, 13.9 yr |
+| Fill, 420 W | 608 / 255.36 | 320,258 | 23.2% | 245,805 | 30,802 / 217,447 | **B €98,648, 9.5 yr** | A −€63,037, 16.3 yr | B −€59,275, 15.8 yr |
+
+#### Escola Pere IV
+
+| Layout | Panels / kWp | kWh a year | Used on site | Surplus kWh | Left after 100 m guests, kWh (legal / wired) | Best: legal, no fee | Best: legal, €25 fee (ASSUMPTION) | Best: wired |
+|---|---|---:|---:|---:|---|---|---|---|
+| Neat, 540 W | 184 / 99.36 | 125,565 | 45.7% | 68,141 | 17,358 / 18,829 | **B €45,834, 9.0 yr** | **A €19,312, 10.8 yr** | **B €21,190, 11.2 yr** |
+| Fill, 540 W | 314 / 169.56 | 203,813 | 31.4% | 139,759 | 23,324 / 72,376 | **B €51,787, 10.0 yr** | A −€33,518, 15.4 yr | B −€7,769, 13.3 yr |
+| Neat, 420 W | 228 / 95.76 | 121,677 | 46.7% | 64,888 | 16,941 / 16,998 | **B €45,201, 9.0 yr** | **A €21,639, 10.6 yr** | **A €21,639, 10.6 yr** |
+| Fill, 420 W | 440 / 184.8 | 219,519 | 29.6% | 154,584 | 24,232 / 84,902 | **B €53,009, 10.1 yr** | A −€43,451, 16.1 yr | B −€15,633, 13.7 yr |
+
+#### Escola La Mar Bella
+
+| Layout | Panels / kWp | kWh a year | Used on site | Surplus kWh | Left after 100 m guests, kWh (legal / wired) | Best: legal, no fee | Best: legal, €25 fee (ASSUMPTION) | Best: wired |
+|---|---|---:|---:|---:|---|---|---|---|
+| Neat, 540 W | does not fit | | | | | | | |
+| Fill, 540 W | 40 / 21.6 | 26,417 | 95.0% | 1,319 | 1,319 / 53 | **A €12,804, 8.3 yr** | **A €12,804, 8.3 yr** | **A €12,804, 8.3 yr** |
+| Neat, 420 W | does not fit | | | | | | | |
+| Fill, 420 W | 54 / 22.68 | 27,654 | 94.3% | 1,581 | 1,290 / 81 | **A €13,246, 8.4 yr** | **A €13,246, 8.4 yr** | **A €13,246, 8.4 yr** |
+
+### Guests and best option (base scenario, main layout)
+
+| Building (main layout) | Guests, legal / wired | kWh shared a year, legal / wired | Legal, no fee | Legal, €25 fee (ASSUMPTION) | Wired |
+|---|---|---|---|---|---|
+| Complex Esportiu Municipal La Mar Bella (neat 540) | 0 / 0 | 0 / 0 | A −€148,201, 16.1 yr | A −€148,201, 16.1 yr | A −€148,201, 16.1 yr |
+| Complex Esportiu Municipal Bogatell (neat 540) | 2 / 2 | 22,342 / 21,751 | B €14,095, 8.6 yr | B €13,038, 8.8 yr | A €475, 12.5 yr |
+| Escola Bogatell (neat 540) | 19 / 5 | 142,362 / 25,511 | B €69,446, 9.3 yr | A −€17,726, 14.0 yr | B −€16,657, 13.8 yr |
+| Escola Pere IV (neat 540) | 28 / 5 | 66,423 / 49,312 | B €45,834, 9.0 yr | A €19,312, 10.8 yr | B €21,190, 11.2 yr |
+| Escola La Mar Bella (fill 540) | 0 / 5 | 0 / 1,267 | A €12,804, 8.3 yr | A €12,804, 8.3 yr | A €12,804, 8.3 yr |
+| Sancho de Ávila 65 (SA65) (fill 540) | 0 / 0 | 0 / 0 | A €12,709, 7.9 yr | A €12,709, 7.9 yr | A €12,709, 7.9 yr |
+| Pallars 180 (P180) (neat 540) | 0 / 5 | 0 / 137 | A €80,171, 7.3 yr | A €80,171, 7.3 yr | A €80,171, 7.3 yr |
+| ATRIUM 22@ Business Park (neat 540) | 0 / 5 | 0 / 322 | A €192,324, 8.3 yr | A €192,324, 8.3 yr | A €192,324, 8.3 yr |
+| Smart 22@ (neat 540) | 0 / 0 | 0 / 0 | A €19,999, 8.5 yr | A €19,999, 8.5 yr | A €19,999, 8.5 yr |
+| One Parc Central (neat 540) | 0 / 0 | 0 / 0 | A €18,554, 8.6 yr | A €18,554, 8.6 yr | A €18,554, 8.6 yr |
+| MediaTIC (neat 540) | 0 / 5 | 0 / 18 | A €82,062, 7.4 yr | A €82,062, 7.4 yr | A €82,062, 7.4 yr |
