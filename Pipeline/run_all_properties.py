@@ -352,10 +352,11 @@ def run_building(prop, cand, from_step, log, layouts=(), routes="both"):
         # ----- 01-03: roofs -----
         roofs, part_terraces = roofs_of(prop)
         info["roofs"] = [n for n, _ in roofs]
-        map_path = HERE / "step01_select_host" / "cases" / f"{pid}_map.geojson"
-        write_geojson(map_path, [g for _, g in roofs], wgs=True,
-                      props=[{"id": f"roof_{n}", "name": cand["name"], "role": "host", "refcat": prop["plots"][0],
-                              "footprint_source": "catastro"} for n, _ in roofs])
+        map_path = HERE / (prop.get("case_map") or f"step01_select_host/cases/{pid}_map.geojson")
+        if not prop.get("case_map"):     # A160 keeps its own step 01 map (participants, checked by hand)
+            write_geojson(map_path, [g for _, g in roofs], wgs=True,
+                          props=[{"id": f"roof_{n}", "name": cand["name"], "role": "host", "refcat": prop["plots"][0],
+                                  "footprint_source": "catastro"} for n, _ in roofs])
         if not prop.get("pv"):
             yields = []
             for n, g in roofs:
@@ -518,6 +519,9 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--config", default=str(CONFIG))
     ap.add_argument("--only", nargs="+", help="building ids (default: all in the config)")
+    ap.add_argument("--showcase", action="store_true",
+                    help="only the five worked examples ('showcase': true in the config, 4 Dec 2026); CEP9 is real "
+                         "published data and is never rerun here")
     ap.add_argument("--from-step", type=int, default=1, help="4 = reuse the roofs already read (steps 01-03); "
                                                                    "7 = also reuse steps 04-06 (rerun neighbours onwards)")
     ap.add_argument("--layouts", nargs="+", default=[], choices=["all", *LAYOUTS],
@@ -528,8 +532,15 @@ def main():
     a = ap.parse_args()
     props = json.loads(Path(a.config).read_text(encoding="utf-8"))["properties"]
     cands = {b["id"]: b for b in json.loads(CANDIDATES.read_text(encoding="utf-8"))["buildings"]}
+    for b in json.loads((WEB / "buildings.json").read_text(encoding="utf-8"))["buildings"]:
+        cands.setdefault(b["id"], b)     # A160 is not a screening pin: its name, address and pin are in buildings.json
     if a.only:
         props = [p for p in props if p["id"] in a.only]
+    if a.showcase:
+        props = [p for p in props if p.get("showcase")]
+    for p in [p for p in props if p.get("real_case")]:
+        print(f"{p['id']}: real published case, not rerun (examples/properties.json 'real_case')")
+    props = [p for p in props if not p.get("real_case")]
     RUN_DIR.mkdir(parents=True, exist_ok=True)
     status_path = RUN_DIR / "status.json"
     status = json.loads(status_path.read_text(encoding="utf-8")) if status_path.exists() else {}
@@ -554,6 +565,8 @@ def main():
                      "matching, kWh a year): only these get the 500 m search, in one batch, after a warning.",
          "buildings": needs}, indent=1), encoding="utf-8")
     print(f"Still surplus after 100 m: {needs or 'none'}")
+    from step09_publish_report import showcase
+    showcase.main(a.config)
 
 
 if __name__ == "__main__":

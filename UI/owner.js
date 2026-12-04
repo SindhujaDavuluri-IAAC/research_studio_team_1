@@ -134,6 +134,8 @@
       const t = el('span', {}, btn);
       el('strong', {text: b.name}, t);
       el('small', {text: `${b.address} · ${b.kind}`}, t);
+      // worked example or screening only (step 09 showcase.py, 4 Dec 2026); older data without the field shows nothing
+      if (b.example_label) el('small', {class: `example-label${b.showcase ? ' showcase' : ''}`, text: b.example_label}, t);
       el('span', {class: 'option-icon', text: '↗', 'aria-hidden': 'true'}, btn);
       btn.addEventListener('click', () => select(b.id));
     }
@@ -162,8 +164,8 @@
     homeDotLayer.setAttribute('aria-hidden', 'true');
     for (const building of buildings.filter(b => Number.isFinite(b.lat) && Number.isFinite(b.lon))) {
       const node = document.createElement('span');
-      node.className = `home-dot${building.map ? ' studied' : ''}`;
-      node.title = building.name;
+      node.className = `home-dot${building.map ? ' studied' : ''}${building.showcase ? ' showcase' : ''}`;
+      node.title = building.example_label ? `${building.name} · ${building.example_label}` : building.name;
       homeDotLayer.append(node);
       homeDotNodes.push({building,node});
     }
@@ -201,6 +203,9 @@
     $('case-name').firstChild.textContent = b.name;
     $('case-address').textContent = b.address;
     $('case-kind').textContent = b.kind.toUpperCase();
+    $('case-example').hidden = !b.example_label;
+    $('case-example').textContent = b.example_label || '';
+    $('case-example').classList.toggle('showcase', !!b.showcase);
     $('map-caption').textContent = `${b.name.toUpperCase()} · ${b.address.split(',').slice(-1)[0].trim().toUpperCase()}`;
     showView('roof');
     $('change-building').focus({preventScroll: true});

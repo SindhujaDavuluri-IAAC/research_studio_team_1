@@ -87,6 +87,7 @@ def main():
                 page.get_by_role('button', name='Change building').click()
                 page.get_by_label('START WITH A BUILDING').fill('Sancho')
                 page.locator('[data-id="sa65"]').click()
+                expect(page.locator('#case-example')).to_have_text('Screening only, not a worked example')
                 expect(page.locator('#roof-note')).to_contain_text('Study assumption: the roof is treated as empty')
                 page.get_by_role('tab', name='Sharing').click()
                 expect(page.locator('#sharing-none-text')).to_contain_text('nothing is left to share')
@@ -104,6 +105,7 @@ def main():
                 page.get_by_label('START WITH A BUILDING').fill('Pallars 180')
                 expect(page.locator('[data-id="p180"]')).to_have_count(1)
                 page.locator('[data-id="p180"]').click()
+                expect(page.locator('#case-example')).to_have_text('Worked example')       # 4 Dec 2026: one of the five
                 expect(page.locator('#kwp-foot')).to_contain_text('180')
                 assert page.locator('#roof-state-box').is_hidden()
                 expect(page.get_by_text('screening estimate: synthetic demand, hypothetical panels, not measured').first).to_be_attached()
