@@ -29,7 +29,7 @@ Per building (team rules, 3 Dec 2026; Project Notes/references/SOURCES.md):
 
 A building that fails is recorded with the step and the reason in data/run_all/status.json and shown on the
 website as "Pending: <reason>"; the runner goes on with the next one. Buildings that still send solar to the
-grid after their 100 m guests are listed in data/run_all/needs_500m.json (for the later 500 m search).
+grid after their 100 m guests stay so: only 100 m is searched (team decision, 4 Dec 2026; wider ranges are a service).
 Every command run is written to data/run_all/<id>/commands.txt.
 """
 import argparse
@@ -233,8 +233,8 @@ def site_text(name, m2, kind="office"):
         "sharing_copy": "Screening estimate: fixed shares from the host-first rule (an ASSUMPTION, not an agreement) applied "
                         f"to modelled solar and synthetic {word} demand for "
                         " {members} participant group(s). {guest_terms}",
-        "members_note": "Neighbours were searched within 100 m only, for both routes (the legal route's 500 m is not "
-                        "searched yet). Host-first rule (ASSUMPTION): the host keeps the part of the solar it can use "
+        "members_note": "Neighbours were searched within 100 m only, for both routes (wider ranges are available on "
+                        "request as a service). Host-first rule (ASSUMPTION): the host keeps the part of the solar it can use "
                         "itself; guests split the rest in proportion to their use in sunny hours. Distance is the only "
                         "rule checked for guests.",
         "small_print": f"Demand is the {{scenario}} scenario of a synthetic 2025 {word} profile: {basis}",
@@ -592,12 +592,6 @@ def main():
               + (f" - {info['pending']}" if info.get("pending") else
                  f" - {info['panels']} panels, {info['kwp']} kWp, left after 100 m guests {info['left_after_100m_kwh']:,} kWh"),
               flush=True)
-    needs = {k: v["left_after_100m_kwh"] for k, v in status.items() if v.get("status") == "done" and v["left_after_100m_kwh"] > 0}
-    (RUN_DIR / "needs_500m.json").write_text(json.dumps(
-        {"_comment": "Buildings that still send solar to the grid after their 100 m guests (base scenario, wired "
-                     "matching, kWh a year): only these get the 500 m search, in one batch, after a warning.",
-         "buildings": needs}, indent=1), encoding="utf-8")
-    print(f"Still surplus after 100 m: {needs or 'none'}")
     from step09_publish_report import showcase
     showcase.main(a.config)
 

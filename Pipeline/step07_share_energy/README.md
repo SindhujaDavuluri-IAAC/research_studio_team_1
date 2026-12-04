@@ -23,7 +23,7 @@ Leave out `--candidates-csv` to search Catastro for every plot within reach (nee
 | | `wired` (default) | `legal` (Spain, RD 244/2019) |
 |---|---|---|
 | Connection | guests wired directly to the host's panels | **no wires**: shared through the grid; each member's share is registered with the distributor |
-| Reach | 100 m | 500 m between meters (we use 450 m; up to 5 km for solar up to 5 MW since RDL 7/2026) |
+| Reach | 100 m | 100 m as well (team decision, 4 Dec 2026). Wider ranges are available on request as a service (Spanish rules allow up to 5 km for solar up to 5 MW, RDL 7/2026); not coded here |
 | Who gets the solar each hour | whoever needs it: host first, then guests | **a fixed share (beta)** per member for the whole year, set in advance from each one's use in sunny hours |
 | Unused share | goes to the next building in need | goes to the grid |
 | Works outside Spain | yes | no |

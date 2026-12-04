@@ -48,7 +48,7 @@ Breno wrote this with Claude's help, at the end of 3 Dec. Everything below was t
 | 1 | **Weekend/holiday schedule + hourly sharing coefficients (proposed default for all buildings except CEP9)** | ON HOLD, waiting for Sindhu's view. About 2–3 h in VS Code | See below |
 | 2 | Stop committing big rebuildable files (`Pipeline/data/neighbours/*_legal/demand_hourly.csv`, 60–77 MB) | Agreed, may not be done yet | `.gitignore` + `git rm --cached` |
 | 3 | €25 fee member count should match the 40% join rate (now counts 100% of flats: Escola Bogatell 1,078 members, €26,950 a year) | Recommended, may not be done yet | Team decision |
-| 4 | 500 m legal search for the surplus hosts | Not run. About 40–60 min | Run after item 1 if it goes ahead, because it changes who has surplus |
+| 4 | ~~500 m legal search for the surplus hosts~~ | Dropped 4 Dec 2026: only 100 m is searched; wider ranges are a service on request | — |
 | 5 | Sports kWh/m² (40/50/60) is an ASSUMPTION, maybe total energy rather than electricity | Open | Find the 2017 Catalan sports-facilities study and check |
 | 6 | A100 (newer than the LiDAR scan) and Incubadora 165 (no office m² in Catastro) | Pending on the site | Use PVGIS-only plus the owner website's m², labelled ASSUMPTION |
 | 7 | Smart 22@ and One Parc: existing arrays read as roof obstacles, so too few panels | Check if fixed | Clear the panel cells when the roof is treated as empty |

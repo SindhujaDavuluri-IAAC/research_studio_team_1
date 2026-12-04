@@ -87,6 +87,23 @@
     renderSharing(); renderInvestment(); renderResearch();
   }
   // ranked neighbours and the N slider (hourly route, 4 Dec 2026): direct hourly absorption, not a prediction model
+  // Neighbour range (team decision, 4 Dec 2026): only 100 m is searched; wider ranges are locked, a service on request
+  const WIDER_RANGE_NOTE = 'Wider ranges available on request as a service (Spanish rules allow up to 5 km for solar up to 5 MW, RDL 7/2026)';
+  function rangeControl() {
+    if ($('s-range')) return;
+    const anchor = document.querySelector('#view-sharing .neighbour-heading');
+    if (!anchor) return;
+    const box = el('div', {id: 's-range', class: 'control range-control'});
+    el('span', {text: 'NEIGHBOUR RANGE'}, box);
+    const seg = el('div', {class: 'seg', role: 'group', 'aria-label': 'Neighbour range'}, box);
+    el('button', {type: 'button', 'aria-pressed': 'true', text: '100 m'}, seg);
+    for (const r of ['500 m', '1 km', '2 km']) {
+      el('button', {type: 'button', class: 'locked', disabled: '', 'aria-disabled': 'true', 'aria-pressed': 'false',
+        title: WIDER_RANGE_NOTE, 'aria-label': `${r} (locked): ${WIDER_RANGE_NOTE}`, text: '\u{1F512} ' + r}, seg);
+    }
+    el('small', {class: 'range-note', text: WIDER_RANGE_NOTE}, box);
+    anchor.after(box);
+  }
   function renderCommunity(A, S) {
     let box = $('s-community');
     if (!box) { box = el('div', {id: 's-community', class: 'community'}); $('s-fixed-why').after(box); }
@@ -485,6 +502,7 @@
         ` of the solar goes to the grid (ASSUMPTION), or they could not use the spare solar. ${fmt(G.left_kwh)}${S} kWh goes to the grid.`
       : `${fmt(G.found_100m)} buildings found within 100 m; ${fmt(G.sharing)} share the solar. Of the ${fmt(G.surplus_kwh)}${S} kWh` +
         ` of spare solar, ${pct(G.kept_share)} is now used nearby; ${fmt(G.left_kwh)}${S} kWh is left over and goes to the grid.`;
+    rangeControl();
     renderCommunity(A, S);
     const list = $('member-list');
     list.replaceChildren();

@@ -44,7 +44,7 @@ the best option is **A** on every route and in every scenario. A battery (C) alw
 Guests (B) never beat A: there is at most 321 kWh a year to share.
 
 **500 m search: none needed.** No office has solar left after its 100 m guests (data/run_all/needs_500m.json is
-empty). The full 500 m legal search is not run.
+empty; file removed 4 Dec 2026). **Dropped (4 Dec 2026):** no 500 m / 1 km / 2 km search will be run or coded; only 100 m is searched. Wider ranges are available on request as a service (Spanish rules allow up to 5 km for solar up to 5 MW, RDL 7/2026).
 
 ### CEP9: before and after
 
@@ -101,7 +101,7 @@ synthetic demand, roof treated as empty, not measured.**
 **Superseded on 4 Dec 2026 by the table in "Sharing fixes" below.**
 
 Sports centres: sports electricity use per m² unconfirmed (ASSUMPTION). The 500 m search for the two sports centres
-(404 and 385 plots within 500 m) is not run: estimated 40–60 minutes, waiting for an OK.
+(404 and 385 plots within 500 m) is not run. **Dropped (4 Dec 2026):** no 500 m / 1 km / 2 km search will be run or coded; only 100 m is searched. Wider ranges are available on request as a service (Spanish rules allow up to 5 km for solar up to 5 MW, RDL 7/2026).
 
 ## Sharing fixes (4 Dec 2026)
 

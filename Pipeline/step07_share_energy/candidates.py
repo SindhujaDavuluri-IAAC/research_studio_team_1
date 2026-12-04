@@ -8,9 +8,9 @@
 DISTANCE (team decision, 15 Nov 2026): the default tool ignores the Spanish sharing law so it
 works in other cities too. Guests are wired directly to the host's panels and battery, so
 they must be close: within --max-distance (default 100 m), CLOSEST FIRST (shorter cables,
-less loss, easier agreement). --legal-mode switches back to the Spanish collective
-self-consumption rule instead: 500 m between meters (RD 244/2019), minus a 50 m safety
-margin because we only know plot centres, ranked by fit.
+less loss, easier agreement). The legal route (fixed or hourly shares) uses the same 100 m guests
+(team decision, 4 Dec 2026): wider ranges (500 m, 1 km, 2 km; Spanish rules allow up to 5 km for solar up to
+5 MW, RDL 7/2026) are not searched and not coded here; they are available on request as a service.
 
 Two ways to get the candidates:
 - Catastro (default): every plot whose centre is within --max-distance of the host. For each plot:
@@ -50,8 +50,8 @@ from step05_forecast_demand import owner_schedule as osch
 
 MAX_DISTANCE_M = 100.0      # team decision 15 Nov 2026: direct wiring, about 100 m
 DISTANCE_MARGIN_M = 0.0
-LEGAL_MAX_DISTANCE_M = 500.0   # RD 244/2019 strictest rule (5 km now allowed for solar up to 5 MW, RDL 7/2026)
-LEGAL_MARGIN_M = 50.0          # the law measures between meters; we only know plot centres
+WIDER_RANGE_NOTE = ("Wider ranges available on request as a service (Spanish rules allow up to 5 km for solar "
+                    "up to 5 MW, RDL 7/2026)")   # team decision 4 Dec 2026: only 100 m is searched
 SHORTLIST = 5
 
 
@@ -162,7 +162,7 @@ def from_catastro(host_lat, host_lon, max_distance, cache_path, host_outline=Non
         if d is not None and d > max_distance:
             continue
         if len(rows) % 25 == 24:
-            dm.save_cache(cache, cache_path)   # keep the work if the run is stopped (500 m = hundreds of plots)
+            dm.save_cache(cache, cache_path)   # keep the work if the run is stopped
         try:
             info = dm.building_from_catastro(p["refcat"], cache)
         except Exception as e:     # one bad plot should not stop the search
@@ -277,15 +277,14 @@ def main():
     ap.add_argument("--catastro-cache", help="Catastro answers file shared by runs around the same host "
                                              "(default <out>/catastro_cache.json)")
     ap.add_argument("--candidates-csv", help="your own candidate list instead of Catastro")
-    ap.add_argument("--max-distance", type=float, help="metres (default 100, or 500 with --legal-mode)")
-    ap.add_argument("--legal-mode", action="store_true",
-                    help="Spanish shared self-consumption rules: 500 m, 50 m margin, best fit first")
+    ap.add_argument("--max-distance", type=float, default=MAX_DISTANCE_M,
+                    help="metres, at most 100 (default 100; wider ranges are a service on request)")
     ap.add_argument("--host-footprint", action="append", default=[],
                     help="the host's Catastro outline (GeoJSON, EPSG:25831; repeat for several): distances edge to "
                          "edge to each plot's building outlines, instead of address point to plot centre")
     ap.add_argument("--shortlist", type=int, default=SHORTLIST, help="how many to keep (0 = every one with a fit)")
     ap.add_argument("--rank", choices=["distance", "fit"],
-                    help="order of the shortlist (default: distance; fit with --legal-mode)")
+                    help="order of the shortlist (default: distance)")
     ap.add_argument("--all-members", action="store_true",
                     help="a fixed member list: keep every candidate within reach, even with no fit (A160)")
     ap.add_argument("--dataset", help="team demand dataset (Project Notes/references/DEMAND_DATA_CONTRACT.md): candidates found in it "
@@ -308,10 +307,9 @@ def main():
         args.lat, args.lon, host_id = record.lat, record.lon, record.refcat
     if args.lat is None or args.lon is None:
         ap.error("give --host, or --lat and --lon")
-    margin, rank = (LEGAL_MARGIN_M, "fit") if args.legal_mode else (DISTANCE_MARGIN_M, "distance")
-    rank = args.rank or rank
-    if args.max_distance is None:
-        args.max_distance = LEGAL_MAX_DISTANCE_M if args.legal_mode else MAX_DISTANCE_M
+    if args.max_distance > MAX_DISTANCE_M:
+        ap.error(f"--max-distance is at most {MAX_DISTANCE_M:.0f} m. {WIDER_RANGE_NOTE}.")
+    margin, rank = DISTANCE_MARGIN_M, args.rank or "distance"
     host = read_host_table(args.host_dir)
     if args.candidates_csv:
         with open(args.candidates_csv, newline="", encoding="utf-8-sig") as f:

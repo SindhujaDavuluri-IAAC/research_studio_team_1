@@ -43,6 +43,10 @@ def main():
                     assert page.locator('#roof-pvgis').is_hidden()          # all 5 on LiDAR now
                     page.get_by_role('tab', name='Sharing').click()
                     expect(page.locator('#s-guests')).to_be_visible()
+                    # neighbour range (4 Dec 2026): 100 m active, 500 m / 1 km / 2 km locked with the service note
+                    expect(page.locator('#s-range button[aria-pressed=true]')).to_have_text('100 m')
+                    expect(page.locator('#s-range button.locked:disabled')).to_have_count(3)
+                    expect(page.locator('#s-range')).to_contain_text('Wider ranges available on request as a service (Spanish rules allow up to 5 km for solar up to 5 MW, RDL 7/2026)')
                     if beach:
                         expect(page.locator('#s-guests')).to_contain_text('No buildings within 100 m')
                     elif bid == 'esc_marbella':     # under 5% to the grid with no guest (4 Dec 2026): none added

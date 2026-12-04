@@ -108,7 +108,7 @@ What it says:
 - **Only Pere IV (B) and Escola La Mar Bella (A) have a positive NPV.** The others export most of the output at the low
   surplus price, and that does not pay for the panels. A big roof with little use loses money unless the surplus finds guests.
 - **The two sports centres have no buildings within 100 m** (beach, park and pitches), so B is impossible there. All 5 are
-  now in `data/run_all/needs_500m.json`. The 500 m search is not run: it needs your OK after a time warning.
+  now in `data/run_all/needs_500m.json` (file removed 4 Dec 2026). The 500 m search was dropped on 4 Dec 2026.
 - Pere IV's B depends on the fee: €51,003 with no manager fee (CEP9's case), −€13,125 with €25 per member a year.
 
 Website (updated in section 4): the 5 are in `UI/data/candidate_offices.json` with `kind` "School · surplus host
@@ -218,7 +218,7 @@ point, so all of their surplus is left: 700,487–822,496 kWh (CEM La Mar Bella)
 (`Pipeline/data/hosts_screen/plots_500m_sports.json`; INSPIRE WFS in 250 m tiles.) **Flag:** the step 07 rule measures
 from the address point to the plot centre. CEM Bogatell is a large site, so 2 plots within 100 m of its edge are missed.
 
-**The 500 m search is not run.** It needs: a `--max-distance` option in step 07 (100 m is a constant today, team decision
+**Dropped (4 Dec 2026):** no 500 m / 1 km / 2 km search will be run or coded; only 100 m is searched. Wider ranges are available on request as a service (Spanish rules allow up to 5 km for solar up to 5 MW, RDL 7/2026). The original plan, kept for the record: a `--max-distance` option in step 07 (100 m is a constant today, team decision
 15 Nov); the legal route only (the wired route is about 100 m of direct cable); Catastro lookups for about 400 plots per
 centre; then steps 05–08 for 4 layouts × 3 scenarios. Estimated **40–60 minutes** for the two centres. Waiting for an OK.
 
@@ -243,8 +243,8 @@ then open http://localhost:8000.
 ## 5. Sharing fixes (4 Dec 2026)
 
 **Section 4's tables are superseded by the tables below.** Three fixes, each rerun from the neighbour step
-(`run_all_properties.py --from-step 7`), Catastro cache reused. The 500 m search, the weekend work and hourly
-coefficients are on hold and were not touched.
+(`run_all_properties.py --from-step 7`), Catastro cache reused. The 500 m search (dropped 4 Dec 2026), the weekend work and hourly
+coefficients were on hold and were not touched.
 
 ### Fix 1: 100 m measured edge to edge
 
