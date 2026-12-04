@@ -17,12 +17,17 @@
   <header class="topbar">
     <a class="brand" href="./" aria-label="Roofscapes home"><span class="brand-mark">R<span>·</span></span><span>ROOFSCAPES<small>(RE)POWERED</small></span></a>
     <span class="brand-divider"></span><span class="header-copy">A clearer way to explore solar.</span>
-    <div class="top-right"><span class="project-label">BARCELONA RESEARCH PROJECT</span><a href="research.html">Research view <span aria-hidden="true">↗</span></a></div>
+    <div class="top-right"><span class="project-label">BARCELONA RESEARCH PROJECT</span><a href="research.html">Project research <span aria-hidden="true">↗</span></a></div>
   </header>
   <main id="main" class="workspace">
     <section class="map-stage" aria-label="Barcelona map">
       <div id="map" class="map" aria-label="Interactive map of Barcelona"></div>
       <div id="map-fallback" class="map-fallback" hidden><span>The map is unavailable. You can still explore the studied buildings on the right.</span></div>
+      <div id="map-source-control" class="map-source-control" role="group" aria-label="3D building map source">
+        <span>3D BUILDINGS</span>
+        <button type="button" data-city-source="osm" aria-pressed="true">OpenStreetMap</button>
+        <button type="button" data-city-source="bcn" aria-pressed="false">Barcelona</button>
+      </div>
       <div class="map-tint" aria-hidden="true"></div>
       <div class="map-caption"><span class="location-dot"></span> BARCELONA <span class="caption-sep">/</span> <span id="map-caption">EXPLORE THE CITY</span></div>
       <div id="map-legend" class="map-legend" hidden>
@@ -30,11 +35,16 @@
         <span><i style="background:#f6c344"></i>Panel half facing the other way</span>
         <span id="legend-real"><i class="line"></i>Real panel blocks (photo count)</span>
         <span id="legend-existing" hidden><i class="existing"></i>Panels already on the roof (not ours)</span>
-        <span id="legend-sharing" hidden><i class="sharing-line"></i>Proposed sharing links · modelled positions</span>
+        <span id="legend-sharing" class="sharing-legend" hidden><span><i class="sharing-host"></i>Host footprint</span><span><i class="sharing-guest"></i>Named participants</span><span class="footprint-key"><i class="catastro-key"></i>Catastro outline</span><span class="footprint-key"><i class="lidar-key"></i>LiDAR-traced outline</span><span><i class="sharing-line"></i>Proposed link</span><span><i class="radius-100"></i>100 m</span><span><i class="radius-500"></i>500 m</span></span>
         <span><i class="outline"></i>Building outline</span>
       </div>
-      <div class="map-bottom"><span>DRAG TO EXPLORE · SCROLL TO ZOOM</span><span>3D buildings: Ajuntament de Barcelona · CC BY 4.0 · roof study: ICGC LiDAR, PVGIS · <a href="https://geo.bcn.cat/agisportal/apps/experiencebuilder/experience/?id=611fe63459e340e2bab037a23ba4f916&amp;draft=true" target="_blank" rel="noopener noreferrer">Open BCN 3D viewer</a></span></div>
+      <div class="map-bottom"><span>DRAG TO EXPLORE · SCROLL TO ZOOM</span><span id="map-source-attribution">3D buildings: OpenStreetMap · Esri hosted scene · © OpenStreetMap contributors</span></div>
       <button id="recenter" class="map-control" type="button" title="Return to the selection" aria-label="Return to the selection">⌖</button>
+      <aside class="map-investment" id="map-investment" aria-label="Investment options on the selected case map" hidden>
+        <div class="map-investment-head"><span>YOUR OPTIONS</span><strong>Where could the value go?</strong></div>
+        <div id="map-investment-rows"></div>
+        <small>25-year modelled comparison · see Investment for assumptions</small>
+      </aside>
     </section>
 
     <section class="panel" aria-live="polite">
@@ -62,6 +72,7 @@
             <button type="button" id="tab-roof" role="tab" aria-selected="true" aria-controls="view-roof" data-view="roof">Roof potential</button>
             <button type="button" id="tab-sharing" role="tab" aria-selected="false" aria-controls="view-sharing" data-view="sharing" tabindex="-1">Sharing</button>
             <button type="button" id="tab-investment" role="tab" aria-selected="false" aria-controls="view-investment" data-view="investment" tabindex="-1">Investment</button>
+            <button type="button" id="tab-research" role="tab" aria-selected="false" aria-controls="view-research" data-view="research" tabindex="-1">Research</button>
           </div>
 
           <section id="view-roof" role="tabpanel" aria-labelledby="tab-roof" class="topic">
@@ -77,6 +88,14 @@
                 <button type="button" data-wp="540" aria-pressed="true">540 W</button><button type="button" data-wp="420" aria-pressed="false">420 W</button></div></div>
               <div class="control" id="roof-state-box" hidden><span>ROOF</span><div class="seg" role="group" aria-label="Roof" id="seg-roof">
                 <button type="button" data-roof="free" aria-pressed="true">Free roof only</button><button type="button" data-roof="empty" aria-pressed="false">Treated as empty</button></div></div>
+            </div>
+            <div class="roof-imagery-control" id="roof-imagery-control" hidden>
+              <span class="tag">ROOF PHOTO CHECK</span>
+              <div class="seg" role="group" aria-label="Roof map view">
+                <button type="button" id="roof-view-3d" aria-pressed="true">3D city</button>
+                <button type="button" id="roof-view-photo" aria-pressed="false">Aerial photo</button>
+              </div>
+              <small>ICGC current orthophoto · 2025 where available. Photo view is a flat reference; panel locations are the same model layout.</small>
             </div>
             <p class="hypo-note" id="roof-empty-note" hidden>HYPOTHETICAL: the roof treated as empty, as if the panels already on it were removed. Not what the owner could add today.</p>
             <div class="metric-card"><div><span class="metric-label" id="metric-label">PEAK POWER</span><div class="metric"><strong id="kwp">—</strong><span>kWp</span></div><span class="metric-foot" id="kwp-foot">Loading the rooftop study</span></div><div class="metric-symbol" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
@@ -105,6 +124,13 @@
               <div id="sharing-flow" class="sharing-flow" role="img" aria-label="Solar use split between the host, neighbours, and grid export"></div>
               <p class="evidence-link"><span>Scenario evidence</span><a href="research.html#synthetic-replay">Compare host-only and sharing cases ↗</a></p>
               <div class="facts"><div><span>Used by the host alone</span><strong id="s-host">—</strong></div><div><span>Spare solar a year</span><strong id="s-spare">—</strong></div><div><span>Spare at weekends</span><strong id="s-weekend">—</strong></div></div>
+              <section id="sharing-profile" class="profile-comparison" hidden aria-labelledby="sharing-profile-title">
+                <div class="profile-heading"><div><span class="tag">HOURLY MATCH</span><h3 id="sharing-profile-title">See how the day lines up</h3></div><span class="profile-unit">kWh each hour</span></div>
+                <p class="profile-note">Modelled example day: compare rooftop solar with building use and the energy matched locally.</p>
+                <div id="profile-day-options" class="profile-day-options" role="group" aria-label="Choose a representative day"></div>
+                <div id="sharing-profile-chart" class="profile-chart"></div>
+                <div id="sharing-profile-legend" class="profile-legend"></div>
+              </section>
               <div class="neighbour-heading"><span id="s-case">THE COMMUNITY</span><strong>Who shares the solar</strong><p id="s-members-note"></p></div>
               <p class="guests-line" id="s-guests" hidden></p>
               <p class="smallprint" id="s-fixed-why" hidden>Why sharing can earn less than selling to the grid: with fixed shares (legal route) the building gets the same slice of the solar every hour, so in sunny hours it uses less of its own solar, and a guest's unused slice is credited on the guest's bill, not the owner's.</p>
@@ -157,6 +183,29 @@
               <div class="comparison"><div><span>01</span><div><strong>Use your solar</strong><small>Needs the building's own demand</small></div><b>Pending</b></div><div><span>02</span><div><strong>Share with neighbours</strong><small>Needs the sharing study</small></div><b>Pending</b></div><div><span>03</span><div><strong>Add a battery</strong><small>Needs the hourly balance</small></div><b>Pending</b></div></div>
               <div class="pending-card"><span class="pending-icon">◷</span><div><strong>Investment not worked out for this building yet</strong><p>Energy, costs and sharing terms need to be reviewed before a comparison can be shown.</p></div></div>
             </div>
+          </section>
+
+          <section id="view-research" role="tabpanel" aria-labelledby="tab-research" class="topic" hidden>
+            <div class="topic-header"><div><span class="tag">CASE EVIDENCE</span><h2>What is this estimate<br>based on?</h2></div><div class="sun-mark" aria-hidden="true">◉</div></div>
+            <p class="topic-copy">A short evidence card for this building. Open the project research for methods, tests and source details.</p>
+            <div class="research-case-card">
+              <span class="tag" id="research-case-status">SELECTED CASE</span>
+              <h3 id="research-case-name">Choose a building to review its evidence</h3>
+              <p id="research-case-note"></p>
+            </div>
+            <div class="research-evidence-grid">
+              <article><span>ROOF + SOLAR</span><strong id="research-roof-value">—</strong><small id="research-roof-source"></small></article>
+              <article><span>BUILDING USE</span><strong id="research-demand-value">—</strong><small id="research-demand-source"></small></article>
+              <article><span>SHARING</span><strong id="research-sharing-value">—</strong><small id="research-sharing-source"></small></article>
+              <article><span>INVESTMENT</span><strong id="research-invest-value">—</strong><small id="research-invest-source"></small></article>
+            </div>
+            <div class="research-coverage" id="research-coverage" hidden>
+              <div class="research-coverage-head"><strong>Solar compared with annual use</strong><span id="research-coverage-label"></span></div>
+              <div class="research-coverage-track" role="img" id="research-coverage-bar" aria-label="Modelled annual solar compared with estimated annual building use"><i></i></div>
+              <div class="research-coverage-legend"><span>Annual solar</span><span>Estimated annual use</span></div>
+            </div>
+            <details class="details research-limits"><summary>Sources, assumptions and limits</summary><ul id="research-limit-list"></ul></details>
+            <p class="evidence-link"><span>More detail</span><a href="research.html">Open project research, tests and sources ↗</a></p>
           </section>
         </div>
       </div>

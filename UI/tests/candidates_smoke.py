@@ -10,7 +10,8 @@ WEB = Path(__file__).resolve().parents[1]
 
 def main():
     handler = functools.partial(http.server.SimpleHTTPRequestHandler, directory=str(WEB))
-    server = http.server.ThreadingHTTPServer(('127.0.0.1', 0), handler)
+    # the research card loads 10 files at once: Python's default queue of 5 refuses some on Windows
+    server = type('Server', (http.server.ThreadingHTTPServer,), {'request_queue_size': 64})(('127.0.0.1', 0), handler)
     threading.Thread(target=server.serve_forever, daemon=True).start()
     try:
         with sync_playwright() as p:
@@ -32,6 +33,10 @@ def main():
                     expect(page.locator('#case-kind')).to_contain_text('SURPLUS HOST CANDIDATE')
                     expect(page.locator('#kwp-foot')).to_contain_text('panels')
                     expect(page.locator('#roof-hypo')).to_contain_text('Screening estimate: synthetic demand, roof treated as empty, not measured')
+                    page.get_by_role('tab', name='Research').click()
+                    expect(page.locator('#research-case-name')).not_to_be_empty()
+                    expect(page.locator('#research-roof-value')).to_contain_text('kWp')
+                    expect(page.locator('#research-demand-source')).not_to_be_empty()
                     if sports:
                         expect(page.locator('#roof-hypo')).to_contain_text('Sports electricity use per m² unconfirmed (ASSUMPTION)')
                     assert page.locator('#roof-pvgis').is_hidden()          # all 5 on LiDAR now
@@ -45,6 +50,7 @@ def main():
                         expect(page.locator('#s-fixed-why')).to_be_visible()
                     page.get_by_role('tab', name='Investment').click()
                     expect(page.locator('#invest-full')).to_be_visible()
+                    expect(page.locator('#map-investment')).to_be_visible()
                     expect(page.locator('#seg-conn button[aria-pressed="true"]')).to_have_text('Legal, no fee')
                     expect(page.locator('#seg-conn')).to_contain_text('Legal, €25 fee (ASSUMPTION)')
                     expect(page.locator('#lc-body tr')).to_have_count(4)
@@ -110,9 +116,22 @@ def main():
                 page.locator('[data-id="a160"]').click()
                 expect(page.locator('#kwp-foot')).to_contain_text('panels')
                 assert page.locator('#roof-pending').is_hidden()
+                page.get_by_role('tab', name='Research').click()
+                expect(page.locator('#research-case-name')).to_have_text('A160')
+                expect(page.locator('#research-demand-value')).to_have_text('865,279 kWh/year')
                 page.get_by_role('button', name='Change building').click()
                 page.get_by_label('START WITH A BUILDING').fill('Quatre Cantons')
                 page.locator('[data-id="cep9"]').click()
+                page.get_by_role('tab', name='Research').click()
+                expect(page.locator('#research-case-name')).to_have_text('Institut Quatre Cantons')
+                page.get_by_role('tab', name='Sharing').click()
+                expect(page.locator('#sharing-profile')).to_be_visible()
+                expect(page.locator('#sharing-profile-chart svg')).to_have_count(1)
+                expect(page.locator('#sharing-profile-chart svg')).to_have_attribute('aria-label', 'Summer weekday hourly comparison. Solar generated, host electricity use, nearby building use, solar used by the host and solar shared nearby.')
+                page.get_by_role('button', name='Winter weekday').click()
+                expect(page.locator('#profile-day-options button[aria-pressed="true"]')).to_have_text('Winter weekday')
+                page.get_by_role('button', name='Summer weekday').click()
+                expect(page.locator('#profile-day-options button[aria-pressed="true"]')).to_have_text('Summer weekday')
                 page.get_by_role('tab', name='Investment').click()
                 expect(page.locator('#invest-full')).to_be_visible()
                 expect(page.locator('#seg-conn button[aria-pressed="true"]')).to_have_text('Legal, no fee')   # CEP9 pays no fee
