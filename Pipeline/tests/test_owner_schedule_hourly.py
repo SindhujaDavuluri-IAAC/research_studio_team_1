@@ -1,0 +1,137 @@
+"""Owner schedules (step 05) and hourly sharing coefficients (step 07), team decisions of 4 Dec 2026."""
+import json
+
+import numpy as np
+import pytest
+
+from step05_forecast_demand import owner_schedule as osch
+from step05_forecast_demand.baseline_profiles import local_hours
+from step07_share_energy import fixed_shares as fs
+
+TIMES = np.arange(np.datetime64("2024-12-31T23:00"), np.datetime64("2025-12-31T23:00"), np.timedelta64(1, "h"))
+
+
+def _office_year(seed=0):
+    rng = np.random.default_rng(seed)
+    hour, weekday, _ = local_hours(TIMES)
+    shape = np.where((hour >= 8) & (hour < 19), 3.0, 1.0) * np.where(weekday < 5, 1.0, 0.7)
+    return shape * rng.uniform(0.9, 1.1, len(TIMES))
+
+
+def _solar():
+    hour, _, month = local_hours(TIMES)
+    return np.clip(np.sin((hour - 6) / 13 * np.pi), 0, None) * (1 + 0.3 * np.cos((month - 6.5) / 6 * np.pi)) * 4
+
+
+def _day(times, iso):
+    return osch.local_dates(times) == np.datetime64(iso)
+
+
+def test_closed_at_weekends_keeps_the_year_and_closes_weekends_and_holidays():
+    d = _office_year()
+    sched = osch.schedule_for("office")
+    out = osch.apply(d, TIMES, sched)
+    assert out.sum() == pytest.approx(d.sum())                          # yearly kWh unchanged
+    sunday, monday = out[_day(TIMES, "2025-03-09")], out[_day(TIMES, "2025-03-10")]
+    assert np.ptp(sunday) == pytest.approx(0)                           # flat base load
+    open_days = [out[_day(TIMES, f"2025-03-{x:02d}")].sum() for x in (3, 4, 5, 6, 7, 10, 11, 12, 13, 14, 17, 18, 19,
+                                                                       20, 21, 24, 25, 26, 27, 28, 31)]
+    assert sunday.sum() == pytest.approx(0.25 * np.mean(open_days), rel=1e-6)   # 25% of an open day (ASSUMPTION)
+    assert monday.sum() > 2 * sunday.sum()
+    assert np.ptp(out[_day(TIMES, "2025-09-24")]) == pytest.approx(0)  # La Mercè, a Wednesday: closed
+    assert np.ptp(out[_day(TIMES, "2025-08-05")]) > 0                   # offices open in August
+
+
+def test_schools_also_close_in_july_and_august():
+    s = osch.schedule_for("school")
+    types = osch.day_types(TIMES, s)
+    assert set(types[_day(TIMES, "2025-07-15")]) == {"closed"} and set(types[_day(TIMES, "2025-08-05")]) == {"closed"}
+    assert set(types[_day(TIMES, "2025-06-17")]) == {"open"}
+    assert set(osch.day_types(TIMES, osch.schedule_for("office"))[_day(TIMES, "2025-07-15")]) == {"open"}
+    assert osch.DEFAULT_SCHEDULE == "closed_weekends" and osch.CLOSED_SHARE == 0.25
+
+
+def _members():
+    gen = _solar()
+    host = osch.apply(_office_year(1), TIMES, osch.schedule_for("office")) * 1.2
+    hour, weekday, _ = local_hours(TIMES)
+    homes = np.where((hour >= 18) | (hour < 9), 1.5, 0.8) + np.where(weekday >= 5, 0.6, 0.0)
+    shop = np.where((hour >= 9) & (hour < 21), 1.0, 0.1)
+    return gen, np.vstack([host, homes, shop]), (osch.day_types(TIMES, osch.schedule_for("office")), hour)
+
+
+def test_hourly_coefficients_add_up_to_1_and_repeat_within_a_day_type():
+    gen, demands, slots = _members()
+    table, beta = fs.host_first_hourly(gen, demands, *slots)
+    assert set(table) == {"open", "closed"} and all(np.asarray(t).shape == (24, 3) for t in table.values())
+    assert np.allclose(beta.sum(0), 1.0) and (beta >= 0).all()
+    day_type, hour = slots
+    for t in table:
+        for h in (3, 12, 17):
+            k = (day_type == t) & (hour == h)
+            assert np.allclose(beta[:, k], beta[:, k][:, :1])            # identical on every day of that type
+    assert np.allclose(table["open"][2], [1, 0, 0])                       # night: no solar, host keeps it
+    assert table["closed"][13][0] < table["open"][13][0]                  # closed days: more for the guests
+
+
+def test_guests_never_get_more_than_the_host_surplus_of_each_slot():
+    gen, demands, slots = _members()
+    _, beta = fs.host_first_hourly(gen, demands, *slots)
+    alloc, used, _ = fs.flows(gen, demands, beta)
+    day_type, hour = slots
+    surplus = np.maximum(gen - demands[0], 0)
+    for t in ("open", "closed"):
+        for h in range(24):
+            k = (day_type == t) & (hour == h)
+            assert used[1:, k].sum() <= alloc[1:, k].sum() + 1e-9 <= surplus[k].sum() + 1e-6
+
+
+def test_with_the_same_coefficients_every_hour_hourly_and_fixed_give_the_same_money():
+    gen, demands, slots = _members()
+    shares = fs.host_first(gen, demands)
+    table = {t: np.tile(shares, (24, 1)) for t in ("open", "closed")}
+    beta = fs.expand(table, *slots)
+    rng = np.random.default_rng(3)
+    pvpc, spot = rng.uniform(0.1, 0.3, len(gen)), rng.uniform(0.0, 0.1, len(gen))
+    _, _, months = local_hours(TIMES)
+    a = fs.money(gen, demands, shares, pvpc, spot, months, 0.9, ["host", "homes", "shop"])
+    b = fs.money(gen, demands, beta, pvpc, spot, months, 0.9, ["host", "homes", "shop"])
+    assert a == b
+
+
+def test_hourly_coefficients_are_frozen_and_rejected_when_an_hour_does_not_add_up():
+    gen, demands, slots = _members()
+    table, beta = fs.host_first_hourly(gen, demands, *slots)
+    ids = ["host", "homes", "shop"]
+    back = fs.table_from_json(fs.table_json(table, ids), ids)
+    assert np.allclose(fs.expand(back, *slots), beta, atol=1e-6)
+    bad = beta.copy()
+    bad[0, 100] += 0.1
+    with pytest.raises(ValueError, match="every hour"):
+        fs.flows(gen, demands, bad)
+
+
+def test_the_roi_and_website_accept_hourly_coefficients_on_the_legal_route():
+    from step08_compare_investment.roi import LEGAL_ALLOCATIONS
+    from step09_publish_report.export_site_data import ALLOCATION_FOR_CONNECTION, ROI_RUNS
+    assert fs.HOURLY in LEGAL_ALLOCATIONS and fs.HOURLY in ALLOCATION_FOR_CONNECTION["legal"]
+    assert ROI_RUNS[:3] == ("legal", "legal_fee0", "wired") and "legal_hourly" in ROI_RUNS
+    assert fs.HOURLY_LABEL == ("Hourly coefficients set in advance (allowed by RD 244/2019 + Orden TED/1247/2021; "
+                               "our proposed table, not a signed agreement)")
+
+
+def test_cep9_keeps_its_real_fixed_shares_by_default():
+    from step09_publish_report.cep9_real_blocks import WEB
+    site = json.loads((WEB / "site_data.json").read_text(encoding="utf-8"))
+    assert site["roi"]["legal"]["sharing_allocation_method"] == "verified_fixed_coefficients"
+    assert site.get("default_conn", "legal") != "legal_hourly"
+
+
+def test_a_frozen_table_read_back_adds_up_to_exactly_1_every_hour():
+    gen, demands, slots = _members()
+    demands = np.vstack([demands, demands[1:] * 0.37])          # more members: more 6-decimal rounding
+    table, _ = fs.host_first_hourly(gen, demands, *slots)
+    ids = [f"m{i}" for i in range(len(demands))]
+    beta = fs.expand(fs.table_from_json(fs.table_json(table, ids), ids), *slots)
+    assert np.abs(beta.sum(0) - 1).max() < 1e-12
+    fs.flows(gen * 50, demands, beta)                              # big plant: conservation still holds

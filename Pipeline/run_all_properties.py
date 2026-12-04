@@ -60,6 +60,10 @@ RUN_DIR = HERE / "data" / "run_all"
 CACHE = "data/neighbours/catastro_cache.json"    # one Catastro cache for every building
 SCENARIOS = ("low", "base", "high")
 MAIN = "540_neat"
+# owner schedules (step05 owner_schedule.py, 4 Dec 2026): typical = the synthetic year as is (folders <tag>_<s>);
+# closed_weekends = the owner's schedule, the website default (folders <tag>__closed_<s>). CEP9 is never rescheduled.
+SCHEDULE_SUFFIX = {"typical": "", "closed_weekends": "__closed"}
+SCHED_DIR = "../Datasets/synthetic/schedules_bcn_2025"
 LEGAL_GRID_SHARE = 0.05   # ASSUMPTION (4 Dec 2026): legal guests are added until under 5% of the solar goes to the grid
 LAYOUTS = ["540_neat", "540_max", "420_neat", "420_max"]   # what the owner can pick (Roof tab)
 DNPRC = "https://ovc.catastro.meh.es/OVCServWeb/OVCWcfCallejero/COVCCallejero.svc/json/Consulta_DNPRC"
@@ -272,15 +276,16 @@ def layout_tag(pid, key, main_key):
 
 
 def money_steps(pid, did, tag, solar, kwp, kind, dataset, cand, prop, lat, lon, log, info, from_step=1, host_fp=None,
-                routes="both"):
+                routes="both", host_dataset=None):
     """Steps 04-08 of one layout (folders named after tag): replay, host tables, prices, guests within 100 m
     (Catastro search cached in CACHE, so another layout only rescores), battery, sharing, 25-year return.
     from_step 7: steps 04-06 are on disk; only the neighbours and what follows are run again.
     routes "legal": only the legal route's neighbours, shares and returns (the wired results on disk are kept)."""
     wired = routes != "legal"
     fresh = from_step < 7
+    host_dataset = host_dataset or dataset      # the host's year (closed_weekends: step05 owner_schedule's file)
     if fresh:
-        run(["-m", "step04_read_host_demand.research_solar_replay", "--solar", solar, "--dataset", dataset,
+        run(["-m", "step04_read_host_demand.research_solar_replay", "--solar", solar, "--dataset", host_dataset,
              "--building-id", did, "--dest", f"data/research/{tag}_2025_replay",
              "--case", f"{cand['name']} screening {KIND_WORD[kind]}; synthetic demand, hypothetical panels"], log)
     for s in SCENARIOS if fresh else ():
@@ -288,7 +293,7 @@ def money_steps(pid, did, tag, solar, kwp, kind, dataset, cand, prop, lat, lon, 
              f"data/research/{tag}_2025_replay/hypothetical_solar_2025_replay.csv",
              # --host-kind only picks the proxy shape when the dataset lacks the building; sports has no proxy
              "--host-kind", "school" if kind == "school" else "office",
-             "--building-id", did, "--dataset", dataset, "--dataset-id", did, "--dataset-scenario", s,
+             "--building-id", did, "--dataset", host_dataset, "--dataset-id", did, "--dataset-scenario", s,
              "--allow-ineligible-demand", "--out", f"data/host/{tag}_{s}"], log)
     if fresh:
         run(["-m", "step06_prices_and_battery.replay_prices", "--host-dir", f"data/host/{tag}_base",
@@ -320,6 +325,16 @@ def money_steps(pid, did, tag, solar, kwp, kind, dataset, cand, prop, lat, lon, 
         run(["-m", "step07_share_energy.fixed_shares", "--host-dir", f"data/host/{tag}_{s}", "--neighbours-dir",
              f"data/neighbours/{tag}_base_legal", "--prices-dir", f"data/prices/{tag}_2025", "--shares-from",
              f"data/sharing/{tag}_base_fixed/fixed_share_summary.json", "--out", f"data/sharing/{tag}_{s}_fixed"], log)
+    # hourly coefficients (4 Dec 2026): the same members rule, coefficients per day type x hour, frozen on base
+    sk = "school" if kind == "school" else "office"
+    run(["-m", "step07_share_energy.fixed_shares", "--host-dir", f"data/host/{tag}_base", "--neighbours-dir",
+         f"data/neighbours/{tag}_base_legal", "--prices-dir", f"data/prices/{tag}_2025", "--rule", "host_first_hourly",
+         "--host-kind", sk, "--grow-until", str(LEGAL_GRID_SHARE), "--out", f"data/sharing/{tag}_base_hourly"], log)
+    for s in ("low", "high"):
+        run(["-m", "step07_share_energy.fixed_shares", "--host-dir", f"data/host/{tag}_{s}", "--neighbours-dir",
+             f"data/neighbours/{tag}_base_legal", "--prices-dir", f"data/prices/{tag}_2025", "--host-kind", sk,
+             "--shares-from", f"data/sharing/{tag}_base_hourly/fixed_share_summary.json",
+             "--out", f"data/sharing/{tag}_{s}_hourly"], log)
     for s in SCENARIOS if wired else ():
         run(["-m", "step07_share_energy.battery_agent", "--host-dir", f"data/host/{tag}_{s}", "--neighbours-dir",
              f"data/neighbours/{tag}_{s}", "--prices-dir", f"data/prices/{tag}_2025", "--out", f"data/sharing/{tag}_{s}"], log)
@@ -332,6 +347,8 @@ def money_steps(pid, did, tag, solar, kwp, kind, dataset, cand, prop, lat, lon, 
                      "--out", f"data/roi/{tag}_{s}_legal"], log)
         run(legal + ["--sharing-dir", f"data/sharing/{tag}_{s}_fixed", "--connection", "legal",
                      "--manager-fee-eur-per-member", "0", "--out", f"data/roi/{tag}_{s}_legal_fee0"], log)
+        run(legal + ["--sharing-dir", f"data/sharing/{tag}_{s}_hourly", "--connection", "legal",
+                     "--manager-fee-eur-per-member", "0", "--out", f"data/roi/{tag}_{s}_legal_hourly"], log)
         if wired:
             run(c + ["--sharing-dir", f"data/sharing/{tag}_{s}", "--connection", "wired",
                      "--out", f"data/roi/{tag}_{s}_wired"], log)
@@ -339,7 +356,7 @@ def money_steps(pid, did, tag, solar, kwp, kind, dataset, cand, prop, lat, lon, 
 
 # ---------- one building ----------
 
-def run_building(prop, cand, from_step, log, layouts=(), routes="both"):
+def run_building(prop, cand, from_step, log, layouts=(), routes="both", schedules=tuple(SCHEDULE_SUFFIX)):
     pid, did = prop["id"], prop["dataset_id"]
     kind = prop.get("kind", "office")
     dataset = DATASET if kind == "office" else HOST_DATASET
@@ -425,6 +442,13 @@ def run_building(prop, cand, from_step, log, layouts=(), routes="both"):
             upsert_demand_row(did, m2, f"Catastro Consulta_DNPRC {'+'.join(prop['plots'])}, units OFICINA (3 Dec 2026)",
                               prop["plots"])
             run(["-m", "step05_forecast_demand.office_demand"], log)
+        # the owner's schedule (step 05, 4 Dec 2026): the host's synthetic year closed at weekends, yearly kWh kept
+        sched_data = {"typical": dataset}
+        if "closed_weekends" in schedules:
+            sched_data["closed_weekends"] = f"{SCHED_DIR}/{did}_closed_weekends.csv"
+            if from_step < 7 or not (HERE / sched_data["closed_weekends"]).exists():
+                run(["-m", "step05_forecast_demand.owner_schedule", "--dataset", dataset, "--building-id", did,
+                     "--kind", kind, "--out", sched_data["closed_weekends"]], log)
         info["steps"].append("05 demand")
 
         # ----- 04-08 for each layout the owner can pick (main first; the others with --layouts) -----
@@ -444,10 +468,13 @@ def run_building(prop, cand, from_step, log, layouts=(), routes="both"):
                 if not on_disk:
                     continue   # not asked for and never run: left off the website
             else:
-                money_steps(pid, did, tag, f"{pv}_hourly_{key}.csv", v["kwp"], kind, dataset, cand, prop, lat, lon,
-                            log, info if key == main_key else {}, from_step, host_fp, routes)
+                for sch in schedules:
+                    money_steps(pid, did, tag + SCHEDULE_SUFFIX[sch], f"{pv}_hourly_{key}.csv", v["kwp"], kind, dataset,
+                                cand, prop, lat, lon, log, info if key == main_key and sch == "typical" else {},
+                                from_step, host_fp, routes, sched_data[sch])
             info["layouts"][key] = {"fits": True, "tag": tag, "panels": v["panels"], "kwp": v["kwp"],
-                                    "yearly_kwh": v["yearly_kwh"], **summarise(tag)}
+                                    "yearly_kwh": v["yearly_kwh"], **summarise(tag),
+                                    "schedules": {sch: summarise(tag + SCHEDULE_SUFFIX[sch]) for sch in schedules}}
         info["steps"].append("04-08 layouts " + ", ".join(k for k, x in info["layouts"].items() if x["fits"]))
 
         # ----- 09: website -----
@@ -457,7 +484,9 @@ def run_building(prop, cand, from_step, log, layouts=(), routes="both"):
              "--main-option", main_key.split("_")[1]], log)
         lay_args = [a for k, x in info["layouts"].items() for a in ("--layout", f"{k}={x['tag'] if x['fits'] else ''}")]
         # municipal schools and sports centres open on "legal, no fee" (CEP9 precedent); offices keep the EUR 25 fee
-        conn = [] if kind == "office" else ["--default-conn", "legal_fee0"]
+        # 4 Dec 2026: every building but CEP9 opens on "Closed at weekends" + "Legal, hourly coefficients"
+        conn = ["--default-conn", "legal_hourly", "--schedules", *schedules,
+                "--default-schedule", "closed_weekends" if "closed_weekends" in schedules else "typical"]
         run(["-m", "step09_publish_report.update_roi", "--case", pid, "--scenarios", *SCENARIOS, "--default-scenario",
              "base", "--building", pid, "--text", str(text_path.relative_to(HERE)), *conn,
              *(lay_args if len(info["layouts"]) > 1 else [])], log)
@@ -527,6 +556,8 @@ def main():
     ap.add_argument("--layouts", nargs="+", default=[], choices=["all", *LAYOUTS],
                     help="also run steps 04-08 for these layouts (all = the 4: 540/420 W neat and fill); "
                          "default: the main layout only")
+    ap.add_argument("--schedules", nargs="+", choices=list(SCHEDULE_SUFFIX), default=list(SCHEDULE_SUFFIX),
+                    help="owner schedules to run (step05 owner_schedule.py; default both, the website shows the switch)")
     ap.add_argument("--routes", choices=["both", "legal"], default="both",
                     help="legal = rerun only the legal route's steps 07-08 (with --from-step 7)")
     a = ap.parse_args()
@@ -550,7 +581,7 @@ def main():
         log = {"file": RUN_DIR / prop["id"] / "log.txt", "commands": []}
         log["file"].write_text("", encoding="utf-8")
         info = run_building(prop, cands[prop["id"]], a.from_step, log,
-                            LAYOUTS if "all" in a.layouts else a.layouts, a.routes)
+                            LAYOUTS if "all" in a.layouts else a.layouts, a.routes, tuple(a.schedules))
         info["minutes"] = round((time.time() - t0) / 60, 1)
         (RUN_DIR / prop["id"] / "commands.txt").write_text("\n".join(log["commands"]) + "\n", encoding="utf-8")
         status[prop["id"]] = info

@@ -50,6 +50,18 @@ With few buildings, every combination is tried (exhaustive). With many, it start
 
 In both modes the best group is all 4 members (fire station, Maria Espinalt, Can Felipa, 30 homes). Only 4 buildings were in the list, so every one of the 16 groups was tried: the search is built for dozens of candidates and has not yet been run on a full Catastro search around a roof. The fire station adds the most (about 6,300 kWh used a year). Note that the legal mode here is *our* simple fixed-share rule; CEP9's real shares are not published.
 
+## Hourly coefficients on the legal route (4 Dec 2026)
+
+`fixed_shares.py --rule host_first_hourly --host-kind office` works out the host-first shares for each day type
+(open / closed day of the host's schedule) and hour: 2 x 24 coefficients per member, each hour adding up to 1,
+frozen on the base scenario (`--shares-from` repeats the table in low and high). Allowed by RD 244/2019 Anexo I as
+amended by Orden TED/1247/2021 (BOE-A-2021-18706, quoted in SOURCES.md); our proposed table, not a signed agreement.
+It writes `hourly_coefficients.csv` next to `fixed_share_summary.json`; step 09 copies the base table to
+`UI/data/coefficients/`. The distributor's `.txt` (CAU_year.txt: CUPS;hour 1-8760;coefficient) is not written.
+
+    py -m step07_share_energy.fixed_shares --host-dir data\host\p180__closed_base --neighbours-dir data
+eighbours\p180__closed_base_legal --prices-dir data\prices\p180__closed_2025 --rule host_first_hourly --host-kind office --grow-until 0.05 --out data\sharing\p180__closed_base_hourly
+
 ## After the group is chosen
 
 1. **`battery_agent.py`**: runs the battery for the host and its guests (wired mode). How it decides is in [step 06's README](../step06_prices_and_battery/README.md#how-the-battery-controller-decides). Every day it plans 48 hours ahead, carries out 24 and plans again. Goals in order: waste no solar, most money for the owner, no guest pays more than the grid.

@@ -46,11 +46,22 @@
   const layoutKey = () => `${state.wp}_${state.option}`;
   const layoutEntry = () => siteData && siteData.layouts ? siteData.layouts[layoutKey()] : null;
   const layoutFits = () => !(layoutEntry() && layoutEntry().fits === false);
-  function layoutCase() {
-    const L = layoutEntry();
-    return L && L.fits && !L.main && L.scenarios ? {...siteData, buildings: L.buildings, scenarios: L.scenarios} : siteData;
+  // owner schedule (4 Dec 2026): the top level is the default schedule; siteData.schedules[k] holds the others
+  function scheduleCase() {
+    const S = siteData && siteData.schedules && state.schedule ? siteData.schedules[state.schedule] : null;
+    return S && S.scenarios ? {...siteData, buildings: S.buildings, scenarios: S.scenarios, layouts: S.layouts || siteData.layouts} : siteData;
   }
-  const view = () => { const C = layoutCase(); return C && C.scenarios ? {...C, ...C.scenarios[state.scenario]} : C; };
+  function layoutCase() {
+    const C = scheduleCase();
+    const L = C && C.layouts ? C.layouts[layoutKey()] : null;
+    return L && L.fits && !L.main && L.scenarios ? {...C, buildings: L.buildings, scenarios: L.scenarios} : C;
+  }
+  // the hourly-coefficient route shows its own sharing result (agreed_hourly) in every tab
+  const view = () => {
+    const C = layoutCase();
+    const V = C && C.scenarios ? {...C, ...C.scenarios[state.scenario]} : C;
+    return V && state.conn === 'legal_hourly' && V.agreed_hourly ? {...V, agreed: V.agreed_hourly, guests: V.guests_hourly || V.guests} : V;
+  };
   const text = () => (siteData && siteData.text) || {};
   // fill {members}, {kwp}, ... in a sentence from the case's text block
   const fill = (s, vars) => (s || '').replace(/\{(\w+)\}/g, (m, k) => vars[k] != null ? vars[k] : m);
@@ -75,7 +86,36 @@
     document.querySelectorAll('[data-scen-seg] button').forEach(x => x.setAttribute('aria-pressed', String(x.dataset.scen === k)));
     renderSharing(); renderInvestment(); renderResearch();
   }
+  function setSchedule(k) {
+    state.schedule = k;
+    document.querySelectorAll('[data-sched-seg] button').forEach(x => x.setAttribute('aria-pressed', String(x.dataset.sched === k)));
+    renderSharing(); renderInvestment(); renderResearch();
+  }
+  // "Typical (synthetic shape as is)" / "Closed at weekends" (step05 owner_schedule.py), next to the demand scenario
+  function scheduleSwitch() {
+    const has = !!(siteData && siteData.schedules);
+    for (const id of ['scen-box-s', 'scen-box-i']) {
+      const anchor = $(id);
+      let box = anchor.parentNode.querySelector(`[data-sched-for="${id}"]`);
+      if (!box) {
+        box = el('div', {class: 'control', 'data-sched-for': id});
+        el('span', {text: 'OPENING SCHEDULE'}, box);
+        el('div', {class: 'seg', role: 'group', 'aria-label': 'Opening schedule', 'data-sched-seg': ''}, box);
+        anchor.after(box);
+      }
+      box.hidden = !has;
+      const seg = box.querySelector('[data-sched-seg]');
+      seg.replaceChildren();
+      if (!has) continue;
+      for (const k of siteData.schedule_order || Object.keys(siteData.schedules)) {
+        const b = el('button', {type: 'button', 'data-sched': k, 'aria-pressed': String(k === state.schedule),
+          text: siteData.schedules[k].label + (k === siteData.default_schedule ? ' (default)' : '')}, seg);
+        b.addEventListener('click', () => setSchedule(k));
+      }
+    }
+  }
   function scenarioSwitch() {
+    scheduleSwitch();
     const has = !!(siteData && siteData.scenarios);
     for (const id of ['scen-box-s', 'scen-box-i']) $(id).hidden = !has;
     document.querySelectorAll('[data-scen-seg]').forEach(seg => {
@@ -240,6 +280,7 @@
       neighbourGeoJSON = neighbours;
       state.scenario = details && details.scenarios ? (details.default_scenario || Object.keys(details.scenarios)[0]) : null;
       state.conn = (details && details.default_conn) || 'legal';   // CEP9 pays no manager fee: legal_fee0
+      state.schedule = details && details.schedules ? (details.default_schedule || Object.keys(details.schedules)[0]) : null;
       state.roof = 'free';
       state.option = owner.main_option || 'neat';   // 'max' where no neat block fits (run_all_properties.py)
       state.wp = 540;                                // every building opens on 540 W (the main layout)
@@ -540,7 +581,7 @@
   const NAMES = {A: ['Sell the surplus to the grid', 'Own use, exports compensated'], B: ['Share with neighbours', 'Guests pay for what they use'],
     C: ['Add a battery', 'Store the surplus for the evening'], 'B+C': ['Neighbours and a battery', 'Both together'],
     REF: ['CEP9\'s real terms', 'Power given to members for free']};
-  const CONN = {legal: 'Legal, €25 fee', legal_fee0: 'Legal, no fee', wired: 'Own cables'};
+  const CONN = {legal_hourly: 'Legal, hourly coefficients', legal: 'Legal, €25 fee', legal_fee0: 'Legal, no fee', wired: 'Own cables'};
   function renderInvestment() {
     // Historical ROI files can mix fixed coefficients and flexible wired
     // dispatch. Do not show their recommendation until the energy-flow
@@ -569,6 +610,17 @@
     }
     const R = V.roi[state.conn] || V.roi[Object.keys(V.roi)[0]];
     const rec = R.options[R.recommended];
+    // hourly coefficients: say what they are and offer the proposed table (4 Dec 2026)
+    let cn = $('conn-note');
+    if (!cn) { cn = el('p', {id: 'conn-note', class: 'scen-note'}); seg.closest('.controls').after(cn); }
+    const H = state.conn === 'legal_hourly' && V.agreed && V.agreed.coefficients ? V.agreed : null;
+    cn.hidden = !H;
+    cn.replaceChildren();
+    if (H) {
+      cn.append(document.createTextNode((R.sharing_allocation_label || H.coefficients.label) + '. One coefficient per member for each hour, on open and closed days; each hour adds up to 1. '));
+      if (H.csv) el('a', {href: H.csv, download: '', text: 'Download the table (CSV)'}, cn);
+      cn.append(document.createTextNode(' The distributor needs a .txt file (CUPS;hour 1-8760;coefficient) that this tool does not write.'));
+    }
     $('i-rate').textContent = pct(R.costs.discount_rate.value);
     $('i-label').textContent = `RECOMMENDED · ${NAMES[R.recommended][0].toUpperCase()}`;
     $('i-npv').textContent = fmt(rec.npv_eur) + S;

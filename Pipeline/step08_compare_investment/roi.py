@@ -182,6 +182,7 @@ def read_inputs(host_dir, battery_dir, sharing_dir, match_dir, prices_dir, kwp, 
         sh = json.loads((Path(sharing_dir) / name).read_text(encoding="utf-8"))
         inputs["sharing_allocation_method"] = sh.get("allocation_method", "legacy_unknown_or_dynamic")
         inputs["sharing_shares_source"] = sh.get("shares_source")
+        inputs["sharing_allocation_label"] = (sh.get("coefficients") or {}).get("label")
         inputs["sharing_fixed"] = fixed
         res = sh["price_years"][str(year)]
         inputs["B"] = _money_row(res["without_battery"], name)
@@ -209,7 +210,10 @@ def read_inputs(host_dir, battery_dir, sharing_dir, match_dir, prices_dir, kwp, 
 
 
 LEGAL_ALLOCATIONS = ('verified_fixed_coefficients',   # sourced fixed shares (CEP9's agreed split)
-                     'assumed_fixed_coefficients')    # rule-based fixed shares, an ASSUMPTION (A160: host first)
+                     'assumed_fixed_coefficients',    # rule-based fixed shares, an ASSUMPTION (A160: host first)
+                     # hourly coefficients set in advance, per day type and hour (4 Dec 2026): allowed by RD 244/2019
+                     # Anexo I as amended by Orden TED/1247/2021; our proposed table, not a signed agreement
+                     'hourly_coefficients')
 
 
 def validate_allocation_compatibility(connection, inputs):
@@ -493,6 +497,7 @@ def run(inputs, costs, connection="legal", cable_m=None):
         "connection": connection, "kwp": inputs["kwp"], "price_year": inputs["price_year"],
         "sharing_allocation_method": inputs.get("sharing_allocation_method"),
         "sharing_shares_source": inputs.get("sharing_shares_source"),
+        **({"sharing_allocation_label": inputs["sharing_allocation_label"]} if inputs.get("sharing_allocation_label") else {}),
         "guest_discount": inputs["guest_discount"], "guests": inputs["guests"],
         "cable_m": cable_m, "cable_m_source": cable_source,
         "host": {"generation_kwh": inputs["host_generation_kwh"], "self_consumed_kwh": inputs["host_self_consumed_kwh"],

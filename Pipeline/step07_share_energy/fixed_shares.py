@@ -51,6 +51,19 @@ WHERE THE SHARES COME FROM (exactly one of):
                             the demand is known, so A160's low and high scenarios reuse the
                             shares frozen on the base scenario.
 
+  --rule host_first_hourly  HOURLY coefficients set in advance (team decision, Breno, 4 Dec 2026): the host-first
+                            rule above worked out separately for each day type (open / closed, from the host's
+                            schedule, step05 owner_schedule.py, --host-kind) and each hour of the day: 2 x 24
+                            columns of coefficients, each adding up to 1, frozen on the base scenario and repeated on
+                            every day of that type. Night hours (no solar) give the host 1. Allowed by RD 244/2019
+                            Anexo I as amended by Orden TED/1247/2021 (BOE-A-2021-18706, read 4 Dec 2026): the
+                            coefficient beta_h,i "podra ser distinto para cada hora del periodo de facturacion",
+                            adding up to 1 in every hour, agreed in advance, changeable at most every four months.
+                            allocation_method "hourly_coefficients"; this is our proposed table, not a signed
+                            agreement. Writes hourly_coefficients.csv (day_type, hour, one column per member) next to
+                            the summary. The distributor's file is a .txt (CAU_year.txt; CUPS;hour 1-8760;coefficient)
+                            that we do not write: we have no CUPS.
+
 NO MEMBER CAP on the legal route (4 Dec 2026): the law sets none (CEP9 has 34 members). With
   --grow-until 0.05 and --rule host_first, guests are added in the order of --neighbours-dir's list (step 07
   --shortlist 0 --rank fit: best fit first) until the solar sent to the grid (every member's unused share) is
@@ -76,6 +89,11 @@ from step02_pv_capacity.roof_source import roof_source_of_host
 
 VERIFIED = "verified_fixed_coefficients"
 ASSUMED = "assumed_fixed_coefficients"
+HOURLY = "hourly_coefficients"
+HOURLY_LABEL = ("Hourly coefficients set in advance (allowed by RD 244/2019 + Orden TED/1247/2021; "
+                "our proposed table, not a signed agreement)")
+HOURLY_NOTE = ("ASSUMPTION (team decision, 4 Dec 2026): host-first rule worked out for each day type (open / closed "
+               "day of the host's schedule) and hour; coefficients frozen in advance, each hour adding up to 1.")
 UNSOURCED = "fixed_coefficients_unsourced"
 HOST_FIRST_NOTE = ("ASSUMPTION (team decision, 2 Dec 2026): host-first rule. Host share = the part of the solar "
                    "the host can use itself; the rest split among the guests in proportion to their use in sunny hours.")
@@ -90,7 +108,7 @@ def host_first(gen, demands):
     if total <= 0:
         raise ValueError("no solar: shares can't be worked out")
     sunny = np.minimum(demands, gen[None, :]).sum(1)
-    host = sunny[0] / total
+    host = min(sunny[0] / total, 1.0)      # rounding can push it a hair above 1 when the host uses it all
     guests = sunny[1:]
     out = np.zeros(len(demands))
     if guests.sum() > 0:
@@ -101,15 +119,49 @@ def host_first(gen, demands):
     return out
 
 
-def grow_members(gen, demands, target):
+def host_first_hourly(gen, demands, day_type, hour):
+    """Hourly coefficients: host_first() on the hours of each (day type, hour of day) slot.
+    -> (table {day type: array [24, members]}, beta [members, hours]). Each hour adds up to 1."""
+    gen = np.asarray(gen, dtype=float)
+    demands = np.atleast_2d(np.asarray(demands, dtype=float))
+    day_type, hour = np.asarray(day_type), np.asarray(hour)
+    table = {}
+    for t in sorted(set(day_type.tolist())):
+        rows = np.zeros((24, len(demands)))
+        for h in range(24):
+            k = (day_type == t) & (hour == h)
+            if gen[k].sum() > 0:
+                rows[h] = host_first(gen[k], demands[:, k])
+            else:
+                rows[h, 0] = 1.0             # no solar in this slot: the host keeps the (zero) output
+        table[t] = rows
+    return table, expand(table, day_type, hour)
+
+
+def expand(table, day_type, hour):
+    """{day type: [24, members]} -> beta [members, hours] for these hours."""
+    day_type, hour = np.asarray(day_type), np.asarray(hour)
+    missing = set(day_type.tolist()) - set(table)
+    if missing:
+        raise ValueError(f"no coefficients for day types {sorted(missing)}")
+    n = len(next(iter(table.values()))[0])
+    beta = np.zeros((n, len(hour)))
+    for t, rows in table.items():
+        k = day_type == t
+        beta[:, k] = np.asarray(rows, dtype=float)[hour[k]].T
+    return beta
+
+
+def grow_members(gen, demands, target, slots=None):
     """Legal route, no member cap: add guests in the given order (best fit first) until what goes to the grid
     (host's and guests' unused shares) is under target x generation, or the guests run out. Shares by the
-    host-first rule each time. demands[0] is the host. -> (number of guests kept, shares, grid share)."""
+    host-first rule each time (slots = (day_type, hour): the hourly version). demands[0] is the host.
+    -> (number of guests kept, shares or beta, grid share)."""
     gen = np.asarray(gen, dtype=float)
     demands = np.atleast_2d(np.asarray(demands, dtype=float))
     total = gen.sum()
     for k in range(len(demands)):
-        shares = host_first(gen, demands[:k + 1])
+        shares = host_first(gen, demands[:k + 1]) if slots is None else host_first_hourly(gen, demands[:k + 1], *slots)[1]
         _, _, excess = flows(gen, demands[:k + 1], shares)
         left = float(excess.sum()) / total
         if left < target:
@@ -118,15 +170,23 @@ def grow_members(gen, demands, target):
 
 
 def flows(gen, demands, shares):
-    """Fixed shares -> (allocated, used, excess), each [members, hours]. Raises on bad shares."""
+    """Fixed shares (one per member) or hourly coefficients ([members, hours]) -> (allocated, used, excess),
+    each [members, hours]. Raises on bad shares."""
     gen = np.asarray(gen, dtype=float)
     demands = np.asarray(demands, dtype=float)
     shares = np.asarray(shares, dtype=float)
-    if shares.ndim != 1 or demands.shape != (len(shares), len(gen)):
+    if shares.ndim == 2:
+        if shares.shape != demands.shape or demands.shape[1] != len(gen):
+            raise ValueError("hourly coefficients: one row per member and one column per hour")
+        if not np.isfinite(shares).all() or (shares < 0).any() or not np.allclose(shares.sum(0), 1.0, atol=1e-9):
+            raise ValueError("hourly coefficients must be at least 0 and add up to 1 in every hour")
+        beta = shares
+    elif shares.ndim != 1 or demands.shape != (len(shares), len(gen)):
         raise ValueError("one share per member, and one demand row per member over the same hours")
-    if not np.isfinite(shares).all() or (shares < 0).any() or not np.isclose(shares.sum(), 1.0, atol=1e-9):
+    elif not np.isfinite(shares).all() or (shares < 0).any() or not np.isclose(shares.sum(), 1.0, atol=1e-9):
         raise ValueError(f"shares must be at least 0 and add up to 1 (they add up to {shares.sum():.6f})")
-    beta = np.repeat(shares[:, None], len(gen), axis=1)
+    else:
+        beta = np.repeat(shares[:, None], len(gen), axis=1)
     check(beta, gen)
     allocated, used, excess = account(beta, gen, demands)
     if not np.allclose(used.sum(0) + excess.sum(0), gen, atol=1e-6, rtol=0):
@@ -156,7 +216,9 @@ def money(gen, demands, shares, pvpc, spot, months, guest_price, ids, dwellings=
     for k, i in enumerate(ids):
         value = float((used[k] * pvpc).sum())
         saving = value if k == 0 else (1.0 - guest_price) * value
-        row = {"share": round(float(shares[k]), 4), "use_kwh": round(float(np.sum(demands[k]))),
+        # hourly coefficients: "share" = the member's part of the year's solar (allocated / generated)
+        share = float(shares[k]) if np.ndim(shares) == 1 else float(allocated[k].sum() / total) if total else 0.0
+        row = {"share": round(share, 4), "use_kwh": round(float(np.sum(demands[k]))),
                "allocated_kwh": round(float(allocated[k].sum())), "used_kwh": round(float(used[k].sum())),
                "excess_kwh": round(float(excess[k].sum())), "saving_eur": round(saving),
                "saving_with_taxes_eur": round(saving * TAX_FACTOR)}
@@ -188,15 +250,43 @@ def run(gen, ids, demands, shares, sy, months, guest_price, shares_source="", me
     source = (shares_source or "").strip()
     if method is None:
         method = VERIFIED if source else UNSOURCED
-    if method not in (VERIFIED, ASSUMED, UNSOURCED) or (method == VERIFIED and not source):
+    if method not in (VERIFIED, ASSUMED, UNSOURCED, HOURLY) or (method == VERIFIED and not source):
         raise ValueError(f"allocation method {method!r} needs a source for verified shares")
     return {"allocation_method": method, "shares_source": source, "share_rule": rule,
             "shares_frozen_from": frozen_from,
-            "shares": {i: float(s) for i, s in zip(ids, shares)}, "buildings": list(ids),
+            "shares": {i: float(s) for i, s in zip(ids, shares)} if np.ndim(shares) == 1 else
+                      {i: years["typical"]["without_battery"]["per_building"][i]["share"] for i in ids},
+            "buildings": list(ids),
             "guest_price_share_of_grid": guest_price, "guest_discount": round(1.0 - guest_price, 6),
             "battery_kwh": 0.0, "sizing_with_guests": [], "price_years": years,
-            "note": "Fixed shares every hour; no battery (no B+C on the legal route). "
+            "note": ("Fixed shares every hour" if np.ndim(shares) == 1 else
+                     "Hourly coefficients set in advance (one table per day type, frozen)") +
+                    "; no battery (no B+C on the legal route). "
                     "A guest's unused share is credited on its own bill, not the owner's (ASSUMPTION)."}
+
+
+def table_json(table, ids):
+    """{day type: [24, members]} -> {day type: {member: [24 coefficients]}} for the summary file."""
+    return {t: {i: [round(float(x), 6) for x in np.asarray(rows)[:, k]] for k, i in enumerate(ids)}
+            for t, rows in table.items()}
+
+
+def table_from_json(tj, ids):
+    """The frozen table back (stored to 6 decimals): each hour renormalised so it adds up to exactly 1."""
+    out = {}
+    for t, cols in tj.items():
+        rows = np.array([cols[i] for i in ids], dtype=float).T
+        out[t] = rows / rows.sum(1, keepdims=True)
+    return out
+
+
+def write_table_csv(path, table, ids):
+    """hourly_coefficients.csv: day_type, hour (0-23, Barcelona time), one column per member; rows add up to 1."""
+    lines = [",".join(["day_type", "hour"] + list(ids))]
+    for t, rows in table.items():
+        for h, r in enumerate(np.asarray(rows)):
+            lines.append(",".join([t, str(h)] + [f"{x:.6f}" for x in r]))
+    Path(path).write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
 def main():
@@ -206,7 +296,9 @@ def main():
     ap.add_argument("--prices-dir", default="data/prices")
     how = ap.add_mutually_exclusive_group(required=True)
     how.add_argument("--shares", help="building_id=share pairs; members not listed split the rest")
-    how.add_argument("--rule", choices=["host_first"], help="default rule where no agreement exists (ASSUMPTION)")
+    how.add_argument("--rule", choices=["host_first", "host_first_hourly"],
+                     help="default rule where no agreement exists (ASSUMPTION); _hourly: coefficients per day type and hour")
+    ap.add_argument("--host-kind", default="office", help="host schedule for the hourly day types (step05 owner_schedule)")
     how.add_argument("--shares-from", help="another run's fixed_share_summary.json: reuse its (frozen) shares")
     ap.add_argument("--shares-source", default="", help="where --shares come from (needed for the legal ROI)")
     ap.add_argument("--grow-until", type=float,
@@ -228,7 +320,13 @@ def main():
     demands = np.vstack([host["host_demand_kwh"]] + [others[i] for i in others])
     sy = read_solar_year_prices(Path(args.prices_dir) / "prices_hourly_solar_year.csv")
     check_clock(sy, host["times"], f"{args.prices_dir}/prices_hourly_solar_year.csv")
-    _, _, months = local_hours(host["times"])
+    hours, _, months = local_hours(host["times"])
+    hourly = args.rule == "host_first_hourly" or bool(base and base.get("allocation_method") == HOURLY)
+    slots = None
+    if hourly:
+        from step05_forecast_demand.owner_schedule import day_types, schedule_for
+        slots = (day_types(host["times"], schedule_for(args.host_kind)), hours)
+    table = None
     source, method, rule, frozen = args.shares_source, None, None, None
     grown = None
     if args.grow_until is not None and not args.rule:
@@ -236,20 +334,30 @@ def main():
     if args.shares:
         shares = parse_shares(args.shares, ids)
     elif args.rule and args.grow_until is not None:
-        k, shares, left = grow_members(host["generation_kwh"], demands, args.grow_until)
+        k, shares, left = grow_members(host["generation_kwh"], demands, args.grow_until, slots)
         grown = {"target_grid_share": args.grow_until, "candidates": len(ids) - 1, "kept": k,
                  "grid_share": round(left, 4), "order": "best fit first (step 07 --rank fit)",
                  "note": f"guests added until under {args.grow_until:.0%} of the solar goes to the grid, "
                          "or the candidates run out (ASSUMPTION; the law has no member cap)"}
         ids, demands = ids[:k + 1], demands[:k + 1]
         method, rule, source = ASSUMED, "host_first", source or HOST_FIRST_NOTE
+        if hourly:
+            table, shares = host_first_hourly(host["generation_kwh"], demands, *slots)
+            method, rule, source = HOURLY, "host_first_hourly", args.shares_source or HOURLY_NOTE
+    elif args.rule == "host_first_hourly":
+        table, shares = host_first_hourly(host["generation_kwh"], demands, *slots)
+        method, rule, source = HOURLY, "host_first_hourly", source or HOURLY_NOTE
     elif args.rule:
         shares, method, rule = host_first(host["generation_kwh"], demands), ASSUMED, "host_first"
         source = source or HOST_FIRST_NOTE
     else:
         if list(base["shares"]) != ids:
             raise SystemExit(f"--shares-from has members {list(base['shares'])}, this run has {ids}")
-        shares = np.array([base["shares"][i] for i in ids])
+        if hourly:          # the frozen table, repeated on this run's days
+            table = table_from_json(base["coefficients"]["table"], ids)
+            shares = expand(table, *slots)
+        else:
+            shares = np.array([base["shares"][i] for i in ids])
         method, rule, source = base["allocation_method"], base.get("share_rule"), base.get("shares_source", "")
         frozen = str(args.shares_from)
     geo = Path(args.neighbours_dir) / "candidate_buildings.geojson"
@@ -266,6 +374,13 @@ def main():
     out.mkdir(parents=True, exist_ok=True)
     res["roof_source"] = roof_source_of_host(args.host_dir)
     res["members_grown"] = grown or (base or {}).get("members_grown")
+    if table is not None:
+        res["coefficients"] = {"label": HOURLY_LABEL, "day_types": list(table), "host_kind": args.host_kind,
+                               "hour_clock": "Barcelona local time, 0-23", "table": table_json(table, ids),
+                               "legal_basis": "RD 244/2019 Anexo I as amended by Orden TED/1247/2021 (BOE-A-2021-18706)",
+                               "txt_format_note": "The distributor's .txt (CAU_year.txt: CUPS;hour 1-8760;coefficient) is "
+                                                  "not written: no CUPS. The CSV is our proposed table."}
+        write_table_csv(out / "hourly_coefficients.csv", table, ids)
     if grown:
         print(f"Kept {grown['kept']} of {grown['candidates']} guests; {grown['grid_share']:.1%} of the solar goes to the grid")
     (out / "fixed_share_summary.json").write_text(json.dumps(res, indent=2), encoding="utf-8")

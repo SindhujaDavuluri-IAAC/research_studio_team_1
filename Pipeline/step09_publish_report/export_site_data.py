@@ -118,11 +118,12 @@ ROI_KEYS = ("capex_eur", "capex_parts", "cash_in", "cash_out", "cumulative_cash"
             "shares")
 
 
-ROI_RUNS = ("legal", "legal_fee0", "wired")     # the step 08 folders data/roi/<case>_<run> the website shows
+# the step 08 folders data/roi/<case>_<run> the website shows; legal_hourly = hourly coefficients (4 Dec 2026)
+ROI_RUNS = ("legal", "legal_fee0", "wired", "legal_hourly")
 
 # How option B's kWh must be shared for each route before the owner view shows the investment tab:
 # legal = sourced fixed shares (step 07 fixed_shares.py), wired = the battery agent's hourly split.
-ALLOCATION_FOR_CONNECTION = {"legal": ("verified_fixed_coefficients", "assumed_fixed_coefficients"),
+ALLOCATION_FOR_CONNECTION = {"legal": ("verified_fixed_coefficients", "assumed_fixed_coefficients", "hourly_coefficients"),
                              "wired": ("dynamic_wired_dispatch",)}
 
 
@@ -152,6 +153,8 @@ def roi_block(summary):
     return {"connection": summary["connection"], "kwp": summary["kwp"], "price_year": summary["price_year"],
             "sharing_allocation_method": summary.get("sharing_allocation_method"),
             "sharing_shares_source": summary.get("sharing_shares_source"),
+            **({"sharing_allocation_label": summary["sharing_allocation_label"]}
+               if summary.get("sharing_allocation_label") else {}),
             "cable_m": summary["cable_m"], "cable_m_source": summary["cable_m_source"],
             "options": {k: {kk: o[kk] for kk in ROI_KEYS if kk in o} | {"grid_lost_to_cap_eur": o["grid"]["lost_to_cap_eur"],
                                                                      "grid_rule": o["grid"]["rule"]}
