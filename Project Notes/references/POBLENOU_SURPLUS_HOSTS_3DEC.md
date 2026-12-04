@@ -1,5 +1,7 @@
 # Poblenou schools and sports centres: which could make more solar than they use? (3 Dec 2026)
 
+> **Superseded on 4 Dec 2026 (history only).** Since then: no manager fee (€0 default; "an owner may charge members a fee; the tool doesn't assume one"), no 40% join rate (every flat of a home building counts), the "Closed at weekends" schedule and hourly sharing coefficients (default route "Legal, hourly coefficients"), neighbours ranked by kWh absorbed with a top-N community. The €25-fee and join-rate numbers below are kept as history. Current results: [SHOWCASE_RESULTS_4DEC.md](SHOWCASE_RESULTS_4DEC.md).
+
 Screening of the 25 candidates in `Pipeline/examples/poblenou_host_candidates.csv`, then the full pipeline (steps 01-09)
 for the best 5. **Screening estimate: synthetic demand, hypothetical panels, not measured.** Every number's source is in
 `SOURCES.md` ("Schools and sports centres as hosts" and the assumption rows for sports), or it is marked ASSUMPTION here.

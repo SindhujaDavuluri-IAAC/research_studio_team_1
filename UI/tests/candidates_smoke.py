@@ -55,10 +55,9 @@ def main():
                     # each case opens on its own default route (4 Dec 2026: legal_hourly once rerun with hourly coefficients)
                     conn = json.loads((WEB / 'data' / f'{bid}_case.json').read_text(encoding='utf-8')).get('default_conn')
                     expect(page.locator('#seg-conn button[aria-pressed="true"]')).to_have_text(
-                        {'legal_hourly': 'Legal, hourly coefficients', 'legal_fee0': 'Legal, no fee'}[conn])
-                    if conn == 'legal_fee0':
-                        expect(page.locator('#seg-conn')).to_contain_text('Legal, €25 fee (ASSUMPTION)')
-                    else:
+                        {'legal_hourly': 'Legal, hourly coefficients', 'legal_fee0': 'Legal, fixed'}[conn])
+                    expect(page.locator('#seg-conn')).not_to_contain_text('€25')
+                    if conn == 'legal_hourly':
                         expect(page.locator('#conn-note')).to_contain_text('our proposed table, not a signed agreement')
                     expect(page.locator('#lc-body tr')).to_have_count(4)
                     expect(page.locator('#lc-body')).not_to_contain_text('ecommended')
@@ -143,7 +142,8 @@ def main():
                 expect(page.locator('#profile-day-options button[aria-pressed="true"]')).to_have_text('Summer weekday')
                 page.get_by_role('tab', name='Investment').click()
                 expect(page.locator('#invest-full')).to_be_visible()
-                expect(page.locator('#seg-conn button[aria-pressed="true"]')).to_have_text('Legal, no fee')   # CEP9 pays no fee
+                expect(page.locator('#seg-conn button[aria-pressed="true"]')).to_have_text('Legal, fixed')   # CEP9: real fixed shares
+                expect(page.locator('#seg-conn')).to_contain_text('What if: Legal, hourly coefficients')
                 expect(page.locator('#i-npv')).not_to_have_text('—')
                 assert not errors, errors
                 assert page.evaluate('document.documentElement.scrollWidth <= window.innerWidth')

@@ -264,7 +264,7 @@ def test_update_roi_writes_a_case_file_per_scenario_and_points_the_building_at_i
     assert case["buildings"][1]["dwellings"] == 18
     assert case["shares_same_in_every_scenario"] is True
     blk = case["scenarios"]["low"]
-    assert set(blk["roi"]) == {"legal", "legal_fee0", "wired"} and blk["roi_allocation_verified"] is True
+    assert set(blk["roi"]) == {"legal", "wired"} and blk["roi_allocation_verified"] is True   # no fee0 run since 4 Dec
     assert blk["agreed"]["to_grid_kwh"] == 20 and blk["facts"]["shared_used_share"]["v"] == 0.95
     assert json.loads((web / "buildings.json").read_text(encoding="utf-8"))["buildings"][0]["full"] == "x_case.json"
 

@@ -1,5 +1,7 @@
 # All properties: roof, sharing and investment results (3 Dec 2026, v2)
 
+> **Superseded on 4 Dec 2026 (history only).** Since then: no manager fee (€0 default; "an owner may charge members a fee; the tool doesn't assume one"), no 40% join rate (every flat of a home building counts), the "Closed at weekends" schedule and hourly sharing coefficients (default route "Legal, hourly coefficients"), neighbours ranked by kWh absorbed with a top-N community. The €25-fee and join-rate numbers below are kept as history. Current results: [SHOWCASE_RESULTS_4DEC.md](SHOWCASE_RESULTS_4DEC.md).
+
 Screening results for the 10 office properties on the owner website (UI/index.html), plus the 5 schools and sports centres added as surplus hosts (see the section below), with the team's decisions of
 3 Dec 2026 (v2):
 - Every roof except CEP9's is **treated as empty**: existing panels are not looked for or shown (ASSUMPTION).

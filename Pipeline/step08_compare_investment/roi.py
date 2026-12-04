@@ -3,7 +3,8 @@
     python -m step08_compare_investment.roi --host-dir data\\host\\cep9 --battery-dir data\\battery\\cep9 ^
         --match-dir data\\neighbours\\cep9 --sharing-dir data\\sharing\\cep9_fixed --agreed-dir data\\agreed\\cep9 ^
         --prices-dir data\\prices --kwp 58.32 --connection legal --out data\\roi\\cep9_legal
-    add --manager-fee-eur-per-member 0 for CEP9's real case (no manager fee)
+    no manager fee by default (costs.csv 0, 4 Dec 2026: an owner may charge members a fee; the tool doesn't assume
+    one); --manager-fee-eur-per-member sets one
     wired: --sharing-dir data\\sharing\\cep9 (the battery agent) --connection wired
 
 The owner pays for the panels and keeps them. The host uses what it can (the same in every option).

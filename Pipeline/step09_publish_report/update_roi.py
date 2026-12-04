@@ -84,6 +84,16 @@ def update_roi(name, data_dir="data", site_data=SITE_DATA, roi_dirs=None, text=N
     data = _read(site_data)
     data["roi"] = roi
     data["roi_allocation_verified"] = roi_allocation_verified(roi)
+    # hourly coefficients as a "What if" (CEP9, 4 Dec 2026): the sharing result and the table, new fields only
+    hourly = Path(data_dir) / "sharing" / f"{name}_hourly" / "fixed_share_summary.json"
+    if "legal_hourly" in roi and hourly.exists():
+        data["agreed_hourly"] = agreed_block(_read(hourly))
+        src = hourly.parent / "hourly_coefficients.csv"
+        if src.exists():
+            dest = site_data.parent / "coefficients" / f"{name}_hourly_coefficients.csv"
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(src, dest)
+            data["agreed_hourly"]["csv"] = f"data/coefficients/{dest.name}"
     if text:
         data["text"] = text
     _write(site_data, data)

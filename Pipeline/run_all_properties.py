@@ -24,7 +24,7 @@ Per building (team rules, 3 Dec 2026; Project Notes/references/SOURCES.md):
   07  guests within 100 m (Catastro), edge to edge from the host's Catastro outline to each plot's building
       outlines (4 Dec 2026); legal = fixed shares, host-first rule (ASSUMPTION).
       --from-step 7 reuses steps 04-06 on disk and reruns the neighbour scoring and everything after it.
-  08  25-year return: legal (EUR 25 fee and no fee) and wired.
+  08  25-year return: legal fixed shares, legal hourly coefficients and wired (no manager fee: costs.csv default 0).
   09  website: <id>_owner.json + <id>_case.json.
 
 A building that fails is recorded with the step and the reason in data/run_all/status.json and shown on the
@@ -348,8 +348,6 @@ def money_steps(pid, did, tag, solar, kwp, kind, dataset, cand, prop, lat, lon, 
         c = c + ["--match-dir", f"data/neighbours/{tag}_{s}"]
         run(legal + ["--sharing-dir", f"data/sharing/{tag}_{s}_fixed", "--connection", "legal",
                      "--out", f"data/roi/{tag}_{s}_legal"], log)
-        run(legal + ["--sharing-dir", f"data/sharing/{tag}_{s}_fixed", "--connection", "legal",
-                     "--manager-fee-eur-per-member", "0", "--out", f"data/roi/{tag}_{s}_legal_fee0"], log)
         run(legal + ["--sharing-dir", f"data/sharing/{tag}_{s}_hourly", "--connection", "legal",
                      "--manager-fee-eur-per-member", "0", "--out", f"data/roi/{tag}_{s}_legal_hourly"], log)
         if wired:
@@ -486,7 +484,6 @@ def run_building(prop, cand, from_step, log, layouts=(), routes="both", schedule
         run(["-m", "step09_publish_report.export_owner_data", *owner_args(pid, cand, pv, map_path, usable, terraces),
              "--main-option", main_key.split("_")[1]], log)
         lay_args = [a for k, x in info["layouts"].items() for a in ("--layout", f"{k}={x['tag'] if x['fits'] else ''}")]
-        # municipal schools and sports centres open on "legal, no fee" (CEP9 precedent); offices keep the EUR 25 fee
         # 4 Dec 2026: every building but CEP9 opens on "Closed at weekends" + "Legal, hourly coefficients"
         # every schedule with results on disk stays on the website (a run with --schedules closed_weekends keeps typical)
         on_web = [k for k, sx in SCHEDULE_SUFFIX.items() if k in schedules or (HERE / "data" / "roi" / f"{pid}{sx}_base_legal").exists()]
@@ -537,7 +534,7 @@ def summarise(pid):
               "legal_shared_kwh": round(sum(v["used_kwh"] for k, v in ftyp["per_building"].items() if k != "host")),
               "legal_left_kwh": round(ftyp["host_excess_kwh"] + ftyp["guests_excess_kwh"])}
     roi = {}
-    for run_ in ("legal", "legal_fee0", "wired"):
+    for run_ in ("legal", "legal_hourly", "wired"):
         r = json.loads((d / "roi" / f"{pid}_base_{run_}" / "roi_summary.json").read_text(encoding="utf-8"))
         roi[run_] = {"recommended": r["recommended"],
                      "options": {k: {"npv_eur": round(v["npv_eur"]), "payback_y": v.get("simple_payback_y")}

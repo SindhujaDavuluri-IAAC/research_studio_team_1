@@ -118,7 +118,7 @@ def test_the_roi_and_website_accept_hourly_coefficients_on_the_legal_route():
     from step08_compare_investment.roi import LEGAL_ALLOCATIONS
     from step09_publish_report.export_site_data import ALLOCATION_FOR_CONNECTION, ROI_RUNS
     assert fs.HOURLY in LEGAL_ALLOCATIONS and fs.HOURLY in ALLOCATION_FOR_CONNECTION["legal"]
-    assert ROI_RUNS[:3] == ("legal", "legal_fee0", "wired") and "legal_hourly" in ROI_RUNS
+    assert ROI_RUNS == ("legal", "wired", "legal_hourly")              # no separate no-fee run (4 Dec 2026)
     assert fs.HOURLY_LABEL == ("Hourly coefficients set in advance (allowed by RD 244/2019 + Orden TED/1247/2021; "
                                "our proposed table, not a signed agreement)")
 
@@ -126,8 +126,10 @@ def test_the_roi_and_website_accept_hourly_coefficients_on_the_legal_route():
 def test_cep9_keeps_its_real_fixed_shares_by_default():
     from step09_publish_report.cep9_real_blocks import WEB
     site = json.loads((WEB / "site_data.json").read_text(encoding="utf-8"))
-    assert site["roi"]["legal"]["sharing_allocation_method"] == "verified_fixed_coefficients"
-    assert site.get("default_conn", "legal") != "legal_hourly"
+    assert site["roi"]["legal_fee0"]["sharing_allocation_method"] == "verified_fixed_coefficients"
+    assert site["default_conn"] == "legal_fee0"                        # fixed by default
+    assert site["roi"]["legal_hourly"]["sharing_allocation_method"] == fs.HOURLY   # hourly only as a "What if"
+    assert site["agreed"]["per_building"]["host"]["share"] == 0.3
 
 
 def test_a_frozen_table_read_back_adds_up_to_exactly_1_every_hour():
@@ -199,3 +201,16 @@ def test_default_community_stops_when_the_next_neighbour_adds_under_5_percent():
     assert [x["n"] for x in comms] == list(range(1, len(order) + 1))
     for x in comms:
         assert x["shared_kwh"] + x["host_used_kwh"] + x["to_grid_kwh"] == pytest.approx(gen.sum(), abs=2)
+
+
+def test_no_manager_fee_by_default():
+    """4 Dec 2026: an owner may charge members a fee; the tool doesn't assume one (costs.csv 0, low 0, high 50)."""
+    import csv
+    from pathlib import Path
+    rows = {r["key"]: r for r in csv.DictReader(open(Path(fs.__file__).parents[1] / "step08_compare_investment" / "costs.csv",
+                                                       encoding="utf-8"))}
+    fee = rows["legal_manager_eur_per_member_yr"]
+    assert (float(fee["value"]), float(fee["low"]), float(fee["high"])) == (0.0, 0.0, 50.0)
+    from step08_compare_investment import roi
+    c = {"legal_net_meter_eur": 500.0, "legal_manager_eur_per_member_yr": 0.0}
+    assert roi.connection_terms("legal", [{"id": "h", "count": 120}], c, 0)["yearly_eur"] == 0

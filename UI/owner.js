@@ -620,7 +620,8 @@
   const NAMES = {A: ['Sell the surplus to the grid', 'Own use, exports compensated'], B: ['Share with neighbours', 'Guests pay for what they use'],
     C: ['Add a battery', 'Store the surplus for the evening'], 'B+C': ['Neighbours and a battery', 'Both together'],
     REF: ['CEP9\'s real terms', 'Power given to members for free']};
-  const CONN = {legal_hourly: 'Legal, hourly coefficients', legal: 'Legal, €25 fee', legal_fee0: 'Legal, no fee', wired: 'Own cables'};
+  // 4 Dec 2026: no manager fee (an owner may charge one; the tool doesn't assume it): legal = legal_fee0 = fixed shares
+  const CONN = {legal_hourly: 'Legal, hourly coefficients', legal: 'Legal, fixed', legal_fee0: 'Legal, fixed', wired: 'Own cables'};
   function renderInvestment() {
     // Historical ROI files can mix fixed coefficients and flexible wired
     // dispatch. Do not show their recommendation until the energy-flow
@@ -638,8 +639,9 @@
     const seg = $('seg-conn');
     if (!seg.childElementCount) {
       for (const k of Object.keys(CONN).filter(k => V.roi[k])) {
-        // municipal buildings open on "legal, no fee" (CEP9 precedent): the EUR 25 fee is then the ASSUMPTION
-        const label = k === 'legal' && siteData.default_conn === 'legal_fee0' ? `${CONN[k]} (ASSUMPTION)` : CONN[k];
+        // CEP9 keeps its real fixed shares as the default; hourly coefficients are a "What if" there
+        if (k === 'legal' && V.roi.legal_fee0) continue;     // an older file with both: one "Legal, fixed" button
+        const label = k === 'legal_hourly' && siteData.default_conn && siteData.default_conn !== 'legal_hourly' ? `What if: ${CONN[k]}` : CONN[k];
         const b = el('button', {type: 'button', 'data-conn': k, 'aria-pressed': String(k === state.conn), text: label}, seg);
         b.addEventListener('click', () => {
           seg.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
@@ -704,8 +706,11 @@
       ? `Legal route: neighbours get fixed shares every hour (${R.sharing_shares_source}); ${unused}`
       : R.sharing_allocation_method === 'assumed_fixed_coefficients'
         ? `Legal route: neighbours get fixed shares every hour, the ${T.shares_label || 'assumed shares'}: an ASSUMPTION, not an agreement; ${unused}`
-        : 'Own cables: the split between host and neighbours can change every hour. ';
-    $('i-small').textContent = `${split}${R.warnings.join(' ')} ${fill(T.invest_note, textVars())}`.trim();
+        : R.sharing_allocation_method === 'hourly_coefficients'
+          ? `Legal route: ${R.sharing_allocation_label || 'hourly coefficients set in advance'}; ${unused}`
+          : 'Own cables: the split between host and neighbours can change every hour. ';
+    const fee = R.connection === 'legal' ? "An owner may charge members a fee; the tool doesn't assume one. " : '';
+    $('i-small').textContent = `${split}${fee}${R.warnings.join(' ')} ${fill(T.invest_note, textVars())}`.trim();
     renderInvestmentMap();
   }
 

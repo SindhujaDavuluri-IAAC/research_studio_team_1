@@ -37,7 +37,7 @@ def test_cep9_real_results_are_unchanged():
     assert (v["panels"], v["kwp"], v["yearly_kwh"], v["blocks"], v["blocks_not_in_use"]) == (108, 58.32, 73750, 3, 1)
     shares = {"host": 0.3, "homes_30": 0.3, "can_felipa": 0.13, "bombers_llevant": 0.14, "maria_espinalt": 0.13}
     assert {k: x["share"] for k, x in site["agreed"]["per_building"].items()} == shares
-    assert site["roi"]["legal"]["options"]["REF"]["shares"] == shares
+    assert site["roi"]["legal_fee0"]["options"]["REF"]["shares"] == shares      # the EUR 25 "legal" run is gone (4 Dec)
     o = _load(OWNER)["real"]
     assert (o["panels"], o["kwp"], o["yearly_kwh"]) == (108, 58.32, 73750)
     grey = [f["properties"] for f in o["outline"]["features"] if f["properties"]["in_use"] is False]

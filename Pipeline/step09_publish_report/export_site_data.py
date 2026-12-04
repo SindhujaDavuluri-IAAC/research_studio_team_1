@@ -119,7 +119,7 @@ ROI_KEYS = ("capex_eur", "capex_parts", "cash_in", "cash_out", "cumulative_cash"
 
 
 # the step 08 folders data/roi/<case>_<run> the website shows; legal_hourly = hourly coefficients (4 Dec 2026)
-ROI_RUNS = ("legal", "legal_fee0", "wired", "legal_hourly")
+ROI_RUNS = ("legal", "wired", "legal_hourly")   # 4 Dec 2026: no manager fee, so no separate legal_fee0 run
 
 # How option B's kWh must be shared for each route before the owner view shows the investment tab:
 # legal = sourced fixed shares (step 07 fixed_shares.py), wired = the battery agent's hourly split.
