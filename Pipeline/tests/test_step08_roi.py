@@ -211,3 +211,10 @@ def test_battery_with_no_surplus_is_not_useful_not_a_loss(costs):
     from step09_publish_report.export_site_data import roi_block
     assert roi_block(s)["not_useful"]["C"].startswith("not useful")
     assert roi.run(_case(), costs, "legal")["not_useful"] == {}      # with surplus, C is still worked out
+
+def test_sell_to_grid_price_is_0_05_with_0_03_to_0_07_and_the_caps_unchanged():
+    """4 Dec 2026 (Breno): retailer surplus prices 2026, sourced; monthly cap and 100 kW market rule unchanged."""
+    r = load_costs()["grid_compensation_eur_per_kwh"]
+    assert (r["value"], r["low"], r["high"], r["status"]) == (0.05, 0.03, 0.07, "sourced")
+    assert "alianzaenergetica.com" in r["source"] and "Pexapark" in r["source"]
+    assert values(load_costs())["simplified_compensation_max_kw"] == 100
