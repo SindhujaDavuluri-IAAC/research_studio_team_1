@@ -46,6 +46,7 @@ import numpy as np
 
 from step04_read_host_demand.host_table import read_host_table, read_metered
 from step05_forecast_demand import baseline_profiles as dm
+from step05_forecast_demand import owner_schedule as osch
 
 MAX_DISTANCE_M = 100.0      # team decision 15 Nov 2026: direct wiring, about 100 m
 DISTANCE_MARGIN_M = 0.0
@@ -195,10 +196,12 @@ def from_catastro(host_lat, host_lon, max_distance, cache_path, host_outline=Non
 
 def shortlist(host, candidates, host_latlon, max_distance=MAX_DISTANCE_M, n=SHORTLIST, join_rate=JOIN_RATE,
               exclude=(), margin=DISTANCE_MARGIN_M, rank="distance", dataset=None, scenario="base",
-              allow_ineligible=False, all_members=False):
+              allow_ineligible=False, all_members=False, guest_schedule=None):
     """Score every candidate within reach; return (all rows, shortlisted rows, {id: hourly demand}).
     all_members: every candidate within reach is kept, even one with no fit (a fixed member list, e.g. A160's).
-    n = 0: no limit (the legal route, 4 Dec 2026: the law has no member cap; fixed_shares --grow-until picks)."""
+    n = 0: no limit (the legal route, 4 Dec 2026: the law has no member cap; fixed_shares --grow-until picks).
+    guest_schedule "closed_weekends" (4 Dec 2026): guests typed office or school follow step05 owner_schedule's
+    closed-at-weekends year (closed-day share of `scenario`, yearly kWh kept); homes and others stay typical."""
     times, surplus = host["times"], host["surplus_kwh"]
     shapes = dm.profile_shapes(times)
     reach = max_distance - margin
@@ -208,6 +211,10 @@ def shortlist(host, candidates, host_latlon, max_distance=MAX_DISTANCE_M, n=SHOR
             continue
         d, how = candidate_distance(row, host_latlon)
         use, source = demand_for(row, times, shapes, join_rate, dataset, scenario, allow_ineligible)
+        if guest_schedule == "closed_weekends" and (row.get("use_type") or "").lower() in osch.GUEST_KINDS:
+            kind = row["use_type"].lower()
+            use = osch.apply(use, times, osch.schedule_for(kind, scenario if scenario in osch.CLOSED_SHARE else "base"))
+            source = f"{source}+closed_weekends"
         status = "tentative: within distance" if d <= reach else "out of reach"
         scored.append({**row, "distance_m": round(d), "distance_source": how, "eligible_status": status,
                        "yearly_kwh": round(float(use.sum())), "fit_kwh": round(fit_kwh(surplus, use)),
@@ -292,6 +299,8 @@ def main():
     ap.add_argument("--dataset", help="team demand dataset (Project Notes/references/DEMAND_DATA_CONTRACT.md): candidates found in it "
                                       "(column dataset_id, or building_id) use it; the others keep the step 05 estimate")
     ap.add_argument("--dataset-scenario", default="base")
+    ap.add_argument("--guest-schedule", choices=["typical", "closed_weekends"], default="typical",
+                    help="closed_weekends: office and school guests follow step05 owner_schedule (homes, others typical)")
     ap.add_argument("--allow-ineligible-demand", action="store_true",
                     help="also use rows marked energy_sharing_eligible = false (what-ifs and tests only)")
     ap.add_argument("--out", default="data/neighbours")
@@ -324,7 +333,8 @@ def main():
     scored, best, demand = shortlist(host, candidates, (args.lat, args.lon), args.max_distance, args.shortlist,
                                      args.join_rate, exclude={x for x in [host_id, *args.exclude_refcat] if x}, margin=margin, rank=rank,
                                      dataset=dataset, scenario=args.dataset_scenario,
-                                     allow_ineligible=args.allow_ineligible_demand, all_members=args.all_members)
+                                     allow_ineligible=args.allow_ineligible_demand, all_members=args.all_members,
+                                     guest_schedule=args.guest_schedule)
     write_outputs(args.out, host["times"], scored, best, demand)
     print(f"{len(scored)} candidates, {len(best)} shortlisted -> {args.out}")
     for r in best:

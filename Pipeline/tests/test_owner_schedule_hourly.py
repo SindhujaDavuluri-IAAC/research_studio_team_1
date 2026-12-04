@@ -36,7 +36,10 @@ def test_closed_at_weekends_keeps_the_year_and_closes_weekends_and_holidays():
     assert np.ptp(sunday) == pytest.approx(0)                           # flat base load
     open_days = [out[_day(TIMES, f"2025-03-{x:02d}")].sum() for x in (3, 4, 5, 6, 7, 10, 11, 12, 13, 14, 17, 18, 19,
                                                                        20, 21, 24, 25, 26, 27, 28, 31)]
-    assert sunday.sum() == pytest.approx(0.25 * np.mean(open_days), rel=1e-6)   # 25% of an open day (ASSUMPTION)
+    assert sunday.sum() == pytest.approx(0.35 * np.mean(open_days), rel=1e-6)   # base: 35% of an open day (ASSUMPTION)
+    low = osch.apply(d, TIMES, osch.schedule_for("office", "low"))
+    high = osch.apply(d, TIMES, osch.schedule_for("office", "high"))
+    assert low[_day(TIMES, "2025-03-09")].sum() < sunday.sum() < high[_day(TIMES, "2025-03-09")].sum()
     assert monday.sum() > 2 * sunday.sum()
     assert np.ptp(out[_day(TIMES, "2025-09-24")]) == pytest.approx(0)  # La Mercè, a Wednesday: closed
     assert np.ptp(out[_day(TIMES, "2025-08-05")]) > 0                   # offices open in August
@@ -48,7 +51,7 @@ def test_schools_also_close_in_july_and_august():
     assert set(types[_day(TIMES, "2025-07-15")]) == {"closed"} and set(types[_day(TIMES, "2025-08-05")]) == {"closed"}
     assert set(types[_day(TIMES, "2025-06-17")]) == {"open"}
     assert set(osch.day_types(TIMES, osch.schedule_for("office"))[_day(TIMES, "2025-07-15")]) == {"open"}
-    assert osch.DEFAULT_SCHEDULE == "closed_weekends" and osch.CLOSED_SHARE == 0.25
+    assert osch.DEFAULT_SCHEDULE == "closed_weekends" and osch.CLOSED_SHARE == {"low": 0.25, "base": 0.35, "high": 0.45}
 
 
 def _members():
@@ -135,3 +138,22 @@ def test_a_frozen_table_read_back_adds_up_to_exactly_1_every_hour():
     beta = fs.expand(fs.table_from_json(fs.table_json(table, ids), ids), *slots)
     assert np.abs(beta.sum(0) - 1).max() < 1e-12
     fs.flows(gen * 50, demands, beta)                              # big plant: conservation still holds
+
+
+def test_office_and_school_guests_close_at_weekends_homes_and_shops_do_not():
+    from step07_share_energy import candidates as cd
+    host = {"times": TIMES, "surplus_kwh": _solar()}
+    rows = [{"building_id": b, "use_type": u, "lat": 41.4, "lon": 2.2, "floor_m2": 2000, "dwellings": 20}
+            for b, u in (("o", "office"), ("s", "school"), ("h", "home"), ("p", "shop"))]
+    kw = dict(host_latlon=(41.4, 2.2), n=0, all_members=True)
+    _, _, typical = cd.shortlist(host, rows, **kw)
+    scored, _, closed = cd.shortlist(host, rows, guest_schedule="closed_weekends", **kw)
+    sunday = _day(TIMES, "2025-03-09")
+    for b in ("o", "s"):
+        assert closed[b].sum() == pytest.approx(typical[b].sum()) and np.ptp(closed[b][sunday]) == pytest.approx(0)
+        march_open = [closed[b][_day(TIMES, f"2025-03-{x:02d}")].sum() for x in (10, 11, 12, 13, 14)]
+        assert closed[b][sunday].sum() == pytest.approx(0.35 * np.mean(march_open), rel=0.05)   # base 35%
+    for b in ("h", "p"):
+        assert np.array_equal(closed[b], typical[b])
+    assert {r["building_id"]: r["demand_source"].endswith("+closed_weekends") for r in scored} == \
+        {"o": True, "s": True, "h": False, "p": False}

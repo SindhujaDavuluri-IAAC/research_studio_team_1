@@ -276,7 +276,7 @@ def layout_tag(pid, key, main_key):
 
 
 def money_steps(pid, did, tag, solar, kwp, kind, dataset, cand, prop, lat, lon, log, info, from_step=1, host_fp=None,
-                routes="both", host_dataset=None):
+                routes="both", host_dataset=None, schedule="typical"):
     """Steps 04-08 of one layout (folders named after tag): replay, host tables, prices, guests within 100 m
     (Catastro search cached in CACHE, so another layout only rescores), battery, sharing, 25-year return.
     from_step 7: steps 04-06 are on disk; only the neighbours and what follows are run again.
@@ -304,7 +304,7 @@ def money_steps(pid, did, tag, solar, kwp, kind, dataset, cand, prop, lat, lon, 
         out = run(["-m", "step07_share_energy.candidates", "--host-dir", f"data/host/{tag}_{s}", "--lat", str(lat),
                    "--lon", str(lon), "--host-refcat", prop["plots"][0], *excl, "--catastro-cache", CACHE,
                    "--dataset", dataset, "--dataset-scenario", s, "--allow-ineligible-demand",
-                   "--out", f"data/neighbours/{tag}_{s}"], log)
+                   "--guest-schedule", schedule, "--out", f"data/neighbours/{tag}_{s}"], log)
         if s == "base":
             line = [x for x in out.splitlines() if "candidates," in x]
             info["guests_100m"] = line[-1].split(" ->")[0] if line else None
@@ -316,6 +316,7 @@ def money_steps(pid, did, tag, solar, kwp, kind, dataset, cand, prop, lat, lon, 
     run(["-m", "step07_share_energy.candidates", "--host-dir", f"data/host/{tag}_base", "--lat", str(lat),
          "--lon", str(lon), "--host-refcat", prop["plots"][0], *excl, "--catastro-cache", CACHE,
          "--dataset", dataset, "--dataset-scenario", "base", "--allow-ineligible-demand", "--shortlist", "0",
+         "--guest-schedule", schedule,
          "--rank", "fit", "--out", f"data/neighbours/{tag}_base_legal"], log)
     run(["-m", "step07_share_energy.fixed_shares", "--host-dir", f"data/host/{tag}_base", "--neighbours-dir",
          f"data/neighbours/{tag}_base_legal", "--prices-dir", f"data/prices/{tag}_2025", "--rule", "host_first",
@@ -471,7 +472,7 @@ def run_building(prop, cand, from_step, log, layouts=(), routes="both", schedule
                 for sch in schedules:
                     money_steps(pid, did, tag + SCHEDULE_SUFFIX[sch], f"{pv}_hourly_{key}.csv", v["kwp"], kind, dataset,
                                 cand, prop, lat, lon, log, info if key == main_key and sch == "typical" else {},
-                                from_step, host_fp, routes, sched_data[sch])
+                                from_step, host_fp, routes, sched_data[sch], sch)
             info["layouts"][key] = {"fits": True, "tag": tag, "panels": v["panels"], "kwp": v["kwp"],
                                     "yearly_kwh": v["yearly_kwh"], **summarise(tag),
                                     "schedules": {sch: summarise(tag + SCHEDULE_SUFFIX[sch]) for sch in schedules}}
@@ -485,8 +486,10 @@ def run_building(prop, cand, from_step, log, layouts=(), routes="both", schedule
         lay_args = [a for k, x in info["layouts"].items() for a in ("--layout", f"{k}={x['tag'] if x['fits'] else ''}")]
         # municipal schools and sports centres open on "legal, no fee" (CEP9 precedent); offices keep the EUR 25 fee
         # 4 Dec 2026: every building but CEP9 opens on "Closed at weekends" + "Legal, hourly coefficients"
-        conn = ["--default-conn", "legal_hourly", "--schedules", *schedules,
-                "--default-schedule", "closed_weekends" if "closed_weekends" in schedules else "typical"]
+        # every schedule with results on disk stays on the website (a run with --schedules closed_weekends keeps typical)
+        on_web = [k for k, sx in SCHEDULE_SUFFIX.items() if k in schedules or (HERE / "data" / "roi" / f"{pid}{sx}_base_legal").exists()]
+        conn = ["--default-conn", "legal_hourly", "--schedules", *on_web,
+                "--default-schedule", "closed_weekends" if "closed_weekends" in on_web else "typical"]
         run(["-m", "step09_publish_report.update_roi", "--case", pid, "--scenarios", *SCENARIOS, "--default-scenario",
              "base", "--building", pid, "--text", str(text_path.relative_to(HERE)), *conn,
              *(lay_args if len(info["layouts"]) > 1 else [])], log)

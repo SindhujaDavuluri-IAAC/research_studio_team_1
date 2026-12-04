@@ -16,11 +16,14 @@ The schedule (inputs):
   closed_months   whole months closed (1-12)
   holidays        closed on Barcelona's 2025 public holidays (barcelona_pseudo_demand.HOLIDAYS: Generalitat
                   calendar + the city's 9 Jun and 24 Sep)
-  closed_share    closed-day use as a share of an open day. 0.25 = ASSUMPTION: no sourced figure was found for
-                  Barcelona offices or schools (4 Dec 2026, SOURCES.md); the default for every building
+  closed_share    closed-day use as a share of an open day, following the demand scenario: low 25%, base 35%,
+                  high 45% (ASSUMPTION, Breno, 4 Dec 2026; supported by Price 2010 LBNL, CAIRNE 2026 and Energy
+                  Sparks, see SOURCES.md; none is a Barcelona meter)
 
 Defaults (Breno, 4 Dec 2026): offices closed Saturday, Sunday and holidays, open in August; schools also closed in
-July and August. CEP9 keeps its real case (not rescheduled).
+July and August. CEP9 keeps its real case (not rescheduled). The same schedule applies to GUEST buildings typed
+office or school (step 07 candidates --guest-schedule closed_weekends); homes and every other use keep their
+typical shape.
 
 Writes the same contract dataset (Project Notes/references/DEMAND_DATA_CONTRACT.md) with only that building's
 scenarios, data_origin + "_CLOSED_WEEKENDS", energy_sharing_eligible false (synthetic: research runs only).
@@ -34,25 +37,29 @@ import pandas as pd
 from step05_forecast_demand.barcelona_pseudo_demand import HOLIDAYS
 from step05_forecast_demand.baseline_profiles import local_hours
 
-CLOSED_SHARE = 0.25          # ASSUMPTION (4 Dec 2026), see the docstring
+# closed-day use / open day, by demand scenario: ASSUMPTION (Breno, 4 Dec 2026), see the docstring and SOURCES.md
+CLOSED_SHARE = {"low": 0.25, "base": 0.35, "high": 0.45}
+GUEST_KINDS = ("office", "school")      # guests that follow the closed-at-weekends schedule too
 SCHEDULES = {
     "typical": {"label": "Typical (synthetic shape as is)"},
     "closed_weekends": {"label": "Closed at weekends"},
 }
 DEFAULT_SCHEDULE = "closed_weekends"
 DEFAULTS = {
-    "office": {"open_weekdays": [0, 1, 2, 3, 4], "closed_months": [], "holidays": True, "closed_share": CLOSED_SHARE},
-    "school": {"open_weekdays": [0, 1, 2, 3, 4], "closed_months": [7, 8], "holidays": True, "closed_share": CLOSED_SHARE},
+    "office": {"open_weekdays": [0, 1, 2, 3, 4], "closed_months": [], "holidays": True},
+    "school": {"open_weekdays": [0, 1, 2, 3, 4], "closed_months": [7, 8], "holidays": True},
 }
 DEFAULTS["sports"] = DEFAULTS["office"]      # ASSUMPTION: no sports schedule was given; same as an office
 SUFFIX = "_CLOSED_WEEKENDS"
 
 
-def schedule_for(kind):
+def schedule_for(kind, scenario="base"):
+    """The default schedule of a use kind, with the closed-day share of the demand scenario."""
     try:
-        return dict(DEFAULTS[kind])
+        return {**DEFAULTS[kind], "closed_share": CLOSED_SHARE[scenario]}
     except KeyError:
-        raise SystemExit(f"no default schedule for kind {kind!r}; known: {sorted(DEFAULTS)}") from None
+        raise SystemExit(f"no default schedule for kind {kind!r} / scenario {scenario!r}; "
+                         f"known: {sorted(DEFAULTS)} / {sorted(CLOSED_SHARE)}") from None
 
 
 def local_dates(times_utc):
@@ -99,15 +106,19 @@ def apply(demand, times_utc, schedule):
     return out * (demand.sum() / out.sum())
 
 
-def reshape_dataset(dataset, building_id, schedule):
-    """The contract dataset's rows for one building, every scenario reshaped."""
+def reshape_dataset(dataset, building_id, kind, closed_share=None):
+    """The contract dataset's rows for one building, every scenario reshaped with its own closed-day share
+    (or closed_share for every scenario)."""
     d = pd.read_csv(dataset)
     d = d[d.building_id == building_id].copy()
     if d.empty:
         raise SystemExit(f"{building_id} is not in {dataset}")
     parts = []
-    for _, g in d.groupby("scenario", sort=False):
+    for scen, g in d.groupby("scenario", sort=False):
         g = g.copy()
+        schedule = schedule_for(kind, scen if scen in CLOSED_SHARE else "base")
+        if closed_share is not None:
+            schedule["closed_share"] = closed_share
         times = pd.to_datetime(g.timestamp_utc).dt.tz_convert(None).to_numpy()
         g["demand_kwh"] = np.round(apply(g.demand_kwh.to_numpy(), times, schedule), 4)
         g["data_origin"] = g["data_origin"].astype(str) + SUFFIX
@@ -120,13 +131,11 @@ def main():
     ap.add_argument("--dataset", required=True, help="contract dataset holding the building's synthetic year")
     ap.add_argument("--building-id", required=True)
     ap.add_argument("--kind", required=True, choices=sorted(DEFAULTS))
-    ap.add_argument("--closed-share", type=float, help=f"closed-day use / open day (default {CLOSED_SHARE}, ASSUMPTION)")
+    ap.add_argument("--closed-share", type=float,
+                    help=f"closed-day use / open day for every scenario (default by scenario {CLOSED_SHARE}, ASSUMPTION)")
     ap.add_argument("--out", required=True)
     a = ap.parse_args()
-    sched = schedule_for(a.kind)
-    if a.closed_share is not None:
-        sched["closed_share"] = a.closed_share
-    rows = reshape_dataset(a.dataset, a.building_id, sched)
+    rows = reshape_dataset(a.dataset, a.building_id, a.kind, a.closed_share)
     Path(a.out).parent.mkdir(parents=True, exist_ok=True)
     rows.to_csv(a.out, index=False)
     print(f"{a.building_id} ({a.kind}) closed at weekends: {len(rows):,} rows -> {a.out}")

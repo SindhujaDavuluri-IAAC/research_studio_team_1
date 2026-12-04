@@ -25,10 +25,10 @@ Training the historical daily-demand experiment requires the GoiEner metadata an
 ## Owner schedule: "Closed at weekends" (4 Dec 2026)
 
 `owner_schedule.py` reshapes one host's synthetic year to the owner's opening days, keeping the yearly kWh
-(modelled, still synthetic). Open days keep their shape; closed days become a flat base load of 25% of an open day
-of the same month (ASSUMPTION: no sourced figure found, see SOURCES.md); then the year is rescaled to its old total.
+(modelled, still synthetic). Open days keep their shape; closed days become a flat base load of 35% of an open day
+of the same month (low 25%, high 45%; ASSUMPTION, see SOURCES.md); then the year is rescaled to its old total.
 Defaults: offices closed Saturday, Sunday and Barcelona holidays, open in August; schools also closed in July and
-August; CEP9 is not rescheduled. Guests keep their typical shapes. `run_all_properties.py` writes the file to
+August; CEP9 is not rescheduled. Guests typed office or school follow the same schedule (step 07 `candidates.py --guest-schedule closed_weekends`); homes and others keep their typical shapes. `run_all_properties.py` writes the file to
 `..\Datasets\synthetic\schedules_bcn_2025\<ID>_closed_weekends.csv` and runs steps 04-08 on it in
 `<tag>__closed_<scenario>` folders.
 

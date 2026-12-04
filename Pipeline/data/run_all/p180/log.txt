@@ -4,647 +4,6 @@ P180 (office) closed at weekends: 26,280 rows -> ../Datasets/synthetic/schedules
 
 
 
-$ py -m step04_read_host_demand.research_solar_replay --solar data/pv/p180_empty_blocks_hourly_540_neat.csv --dataset ../Datasets/synthetic/offices_pseudo_demand_bcn_2025/offices_hourly_demand_scenarios.csv --building-id P180 --dest data/research/p180_2025_replay --case "Pallars 180 (P180) screening office; synthetic demand, hypothetical panels"
-Research-only replay: 8760 hours, 131,290.5 kWh -> data\research\p180_2025_replay\hypothetical_solar_2025_replay.csv
-
-
-
-$ py -m step04_read_host_demand.host_table --solar data/research/p180_2025_replay/hypothetical_solar_2025_replay.csv --host-kind office --building-id P180 --dataset ../Datasets/synthetic/offices_pseudo_demand_bcn_2025/offices_hourly_demand_scenarios.csv --dataset-id P180 --dataset-scenario low --allow-ineligible-demand --out data/host/p180_low
-{
-  "building_id": "P180",
-  "solar_file": "data/research/p180_2025_replay/hypothetical_solar_2025_replay.csv",
-  "demand_source": "dataset:SYNTHETIC_GOIENER_BCN2025_FIT:low",
-  "dataset_file": "../Datasets/synthetic/offices_pseudo_demand_bcn_2025/offices_hourly_demand_scenarios.csv",
-  "metered_file": null,
-  "roof_source": "lidar",
-  "generation_kwh": 131290,
-  "host_demand_kwh": 738729,
-  "self_consumed_kwh": 130704,
-  "self_consumption_ratio": 0.996,
-  "surplus_kwh": 587,
-  "surplus_share": 0.004,
-  "hours_with_surplus": 59,
-  "surplus_weekday_kwh": 104,
-  "surplus_weekend_kwh": 483,
-  "surplus_by_month_kwh": {
-    "Jan": 0,
-    "Feb": 0,
-    "Mar": 0,
-    "Apr": 301,
-    "May": 225,
-    "Jun": 34,
-    "Jul": 22,
-    "Aug": 5,
-    "Sep": 0,
-    "Oct": 0,
-    "Nov": 0,
-    "Dec": 0
-  }
-}
--> data/host/p180_low
-
-
-
-$ py -m step04_read_host_demand.host_table --solar data/research/p180_2025_replay/hypothetical_solar_2025_replay.csv --host-kind office --building-id P180 --dataset ../Datasets/synthetic/offices_pseudo_demand_bcn_2025/offices_hourly_demand_scenarios.csv --dataset-id P180 --dataset-scenario base --allow-ineligible-demand --out data/host/p180_base
-{
-  "building_id": "P180",
-  "solar_file": "data/research/p180_2025_replay/hypothetical_solar_2025_replay.csv",
-  "demand_source": "dataset:SYNTHETIC_GOIENER_BCN2025_FIT:base",
-  "dataset_file": "../Datasets/synthetic/offices_pseudo_demand_bcn_2025/offices_hourly_demand_scenarios.csv",
-  "metered_file": null,
-  "roof_source": "lidar",
-  "generation_kwh": 131290,
-  "host_demand_kwh": 907047,
-  "self_consumed_kwh": 131153,
-  "self_consumption_ratio": 0.999,
-  "surplus_kwh": 137,
-  "surplus_share": 0.001,
-  "hours_with_surplus": 22,
-  "surplus_weekday_kwh": 36,
-  "surplus_weekend_kwh": 101,
-  "surplus_by_month_kwh": {
-    "Jan": 0,
-    "Feb": 0,
-    "Mar": 0,
-    "Apr": 82,
-    "May": 55,
-    "Jun": 0,
-    "Jul": 0,
-    "Aug": 0,
-    "Sep": 0,
-    "Oct": 0,
-    "Nov": 0,
-    "Dec": 0
-  }
-}
--> data/host/p180_base
-
-
-
-$ py -m step04_read_host_demand.host_table --solar data/research/p180_2025_replay/hypothetical_solar_2025_replay.csv --host-kind office --building-id P180 --dataset ../Datasets/synthetic/offices_pseudo_demand_bcn_2025/offices_hourly_demand_scenarios.csv --dataset-id P180 --dataset-scenario high --allow-ineligible-demand --out data/host/p180_high
-{
-  "building_id": "P180",
-  "solar_file": "data/research/p180_2025_replay/hypothetical_solar_2025_replay.csv",
-  "demand_source": "dataset:SYNTHETIC_GOIENER_BCN2025_FIT:high",
-  "dataset_file": "../Datasets/synthetic/offices_pseudo_demand_bcn_2025/offices_hourly_demand_scenarios.csv",
-  "metered_file": null,
-  "roof_source": "lidar",
-  "generation_kwh": 131290,
-  "host_demand_kwh": 1075365,
-  "self_consumed_kwh": 131278,
-  "self_consumption_ratio": 1.0,
-  "surplus_kwh": 13,
-  "surplus_share": 0.0,
-  "hours_with_surplus": 3,
-  "surplus_weekday_kwh": 12,
-  "surplus_weekend_kwh": 0,
-  "surplus_by_month_kwh": {
-    "Jan": 0,
-    "Feb": 0,
-    "Mar": 0,
-    "Apr": 13,
-    "May": 0,
-    "Jun": 0,
-    "Jul": 0,
-    "Aug": 0,
-    "Sep": 0,
-    "Oct": 0,
-    "Nov": 0,
-    "Dec": 0
-  }
-}
--> data/host/p180_high
-
-
-
-$ py -m step06_prices_and_battery.replay_prices --host-dir data/host/p180_base --out data/prices/p180_2025
-8760 hours from 2024-12-31T23:30 UTC, ree_rebuild_whole_week_shift:
-      2023: PVPC mean 0.146 EUR/kWh, spot mean 0.087
-      2024: PVPC mean 0.128 EUR/kWh, spot mean 0.063
-      2025: PVPC mean 0.136 EUR/kWh, spot mean 0.065
-   typical: PVPC mean 0.137 EUR/kWh, spot mean 0.072
--> data/prices/p180_2025
-
-
-
-$ py -m step07_share_energy.candidates --host-dir data/host/p180_low --lat 41.40027897 --lon 2.19680451 --host-refcat 2936566DF3823F --host-footprint data/neighbours/p180_host_outline.geojson --catastro-cache data/neighbours/catastro_cache.json --dataset ../Datasets/synthetic/offices_pseudo_demand_bcn_2025/offices_hourly_demand_scenarios.csv --dataset-scenario low --allow-ineligible-demand --out data/neighbours/p180_low
-skip 2937220DF3823F: No building with a footprint found on plot 2937220DF3823F
-skip 2936558DF3823F: No building with a footprint found on plot 2936558DF3823F
-skip 2936559DF3823F: No building with a footprint found on plot 2936559DF3823F
-skip 2936561DF3823F: No building with a footprint found on plot 2936561DF3823F
-skip 3037614DF3833G: No building with a footprint found on plot 3037614DF3833G
-119 candidates, 5 shortlisted -> data/neighbours/p180_low
-  2936540DF3823F: home, 2 m, could take 6 kWh of surplus a year
-  2936539DF3823F: home, 3 m, could take 7 kWh of surplus a year
-  2936541DF3823F: home, 6 m, could take 6 kWh of surplus a year
-  2936505DF3823F: home, 7 m, could take 9 kWh of surplus a year
-  2936560DF3823F: office, 8 m, could take 587 kWh of surplus a year
-
-
-
-$ py -m step07_share_energy.candidates --host-dir data/host/p180_base --lat 41.40027897 --lon 2.19680451 --host-refcat 2936566DF3823F --host-footprint data/neighbours/p180_host_outline.geojson --catastro-cache data/neighbours/catastro_cache.json --dataset ../Datasets/synthetic/offices_pseudo_demand_bcn_2025/offices_hourly_demand_scenarios.csv --dataset-scenario base --allow-ineligible-demand --out data/neighbours/p180_base
-skip 2937220DF3823F: No building with a footprint found on plot 2937220DF3823F
-skip 2936558DF3823F: No building with a footprint found on plot 2936558DF3823F
-skip 2936559DF3823F: No building with a footprint found on plot 2936559DF3823F
-skip 2936561DF3823F: No building with a footprint found on plot 2936561DF3823F
-skip 3037614DF3833G: No building with a footprint found on plot 3037614DF3833G
-119 candidates, 5 shortlisted -> data/neighbours/p180_base
-  2936540DF3823F: home, 2 m, could take 2 kWh of surplus a year
-  2936539DF3823F: home, 3 m, could take 2 kWh of surplus a year
-  2936541DF3823F: home, 6 m, could take 2 kWh of surplus a year
-  2936505DF3823F: home, 7 m, could take 3 kWh of surplus a year
-  2936560DF3823F: office, 8 m, could take 137 kWh of surplus a year
-
-
-
-$ py -m step07_share_energy.candidates --host-dir data/host/p180_high --lat 41.40027897 --lon 2.19680451 --host-refcat 2936566DF3823F --host-footprint data/neighbours/p180_host_outline.geojson --catastro-cache data/neighbours/catastro_cache.json --dataset ../Datasets/synthetic/offices_pseudo_demand_bcn_2025/offices_hourly_demand_scenarios.csv --dataset-scenario high --allow-ineligible-demand --out data/neighbours/p180_high
-skip 2937220DF3823F: No building with a footprint found on plot 2937220DF3823F
-skip 2936558DF3823F: No building with a footprint found on plot 2936558DF3823F
-skip 2936559DF3823F: No building with a footprint found on plot 2936559DF3823F
-skip 2936561DF3823F: No building with a footprint found on plot 2936561DF3823F
-skip 3037614DF3833G: No building with a footprint found on plot 3037614DF3833G
-119 candidates, 5 shortlisted -> data/neighbours/p180_high
-  2936560DF3823F: office, 8 m, could take 13 kWh of surplus a year
-  2936529DF3823F: shop, 13 m, could take 13 kWh of surplus a year
-  2936511DF3823F: home, 15 m, could take 6 kWh of surplus a year
-  2937223DF3823F: office, 20 m, could take 13 kWh of surplus a year
-  3037611DF3833G: office, 20 m, could take 13 kWh of surplus a year
-
-
-
-$ py -m step06_prices_and_battery.battery_size --host-dir data/host/p180_low --prices-dir data/prices/p180_2025 --compare-types --out data/battery/p180_low
-Screen: 587 kWh surplus a year; at most 587 kWh could be moved to the host's own later use (21 days with more than 1 kWh).
-  type             kWh  used  wasted kWh  cycles/yr  gain EUR/yr  cost EUR/yr  net EUR/yr  payback  break-even EUR/kWh
-  lfp                0  100%         587        0.0            0            0           0        -  -
-  lfp                5  100%         513       24.9           14          270        -256        -  31
-  lfp               10  100%         446       23.7           25          541        -516        -  27
-  lfp               20  100%         347       20.6           43        1,082      -1,039        -  23
-  lfp               30  100%         270       18.5           56        1,622      -1,566        -  20
-  lfp               50  100%         164       14.5           76        2,704      -2,628        -  17
-  lfp               75  100%          89        8.3           91        4,056      -3,965        -  13
-  lfp              100  100%          88        6.2           97        5,408      -5,311        -  11
-  lfp              150  100%          88        4.2           97        8,112      -8,016        -  7
-  lfp              200  100%          88        3.1           97       10,817     -10,720        -  5
-  nmc                0  100%         587        0.0            0            0           0        -  -
-  nmc                5  100%         513       24.9           14          340        -326        -  27
-  nmc               10  100%         446       23.7           25          679        -654        -  25
-  nmc               20  100%         347       20.6           43        1,359      -1,316        -  21
-  nmc               30  100%         270       18.5           56        2,038      -1,982        -  18
-  nmc               50  100%         164       14.5           76        3,397      -3,321        -  15
-  nmc               75  100%          89        8.3           91        5,096      -5,005        -  12
-  nmc              100  100%          88        6.2           97        6,794      -6,697        -  10
-  nmc              150  100%          88        4.2           97       10,192     -10,095        -  6
-  nmc              200  100%          88        3.1           97       13,589     -13,492        -  5
-lfp: no size pays for itself for the host alone (check again with guests in step 07)
-nmc: no size pays for itself for the host alone (check again with guests in step 07)
--> data\battery\p180_low
-
-
-
-$ py -m step06_prices_and_battery.battery_size --host-dir data/host/p180_base --prices-dir data/prices/p180_2025 --compare-types --out data/battery/p180_base
-Screen: 137 kWh surplus a year; at most 137 kWh could be moved to the host's own later use (11 days with more than 1 kWh).
-  type             kWh  used  wasted kWh  cycles/yr  gain EUR/yr  cost EUR/yr  net EUR/yr  payback  break-even EUR/kWh
-  lfp                0  100%         137        0.0            0            0           0        -  -
-  lfp                5  100%         105        9.8            6          270        -264        -  13
-  lfp               10  100%          75        9.4           11          541        -530        -  12
-  lfp               20  100%          35        7.2           18        1,082      -1,064        -  10
-  lfp               30  100%          25        4.7           21        1,622      -1,602        -  8
-  lfp               50  100%          21        2.9           22        2,704      -2,682        -  5
-  lfp               75  100%          21        1.9           22        4,056      -4,034        -  3
-  lfp              100  100%          21        1.5           22        5,408      -5,386        -  2
-  lfp              150  100%          21        1.0           22        8,112      -8,090        -  2
-  lfp              200  100%          21        0.7           22       10,817     -10,795        -  1
-  nmc                0  100%         137        0.0            0            0           0        -  -
-  nmc                5  100%         105        9.8            6          340        -334        -  12
-  nmc               10  100%          75        9.4           11          679        -668        -  11
-  nmc               20  100%          35        7.2           18        1,359      -1,341        -  9
-  nmc               30  100%          25        4.7           21        2,038      -2,017        -  7
-  nmc               50  100%          21        2.9           22        3,397      -3,375        -  4
-  nmc               75  100%          21        1.9           22        5,096      -5,074        -  3
-  nmc              100  100%          21        1.5           22        6,794      -6,772        -  2
-  nmc              150  100%          21        1.0           22       10,192     -10,170        -  1
-  nmc              200  100%          21        0.7           22       13,589     -13,567        -  1
-lfp: no size pays for itself for the host alone (check again with guests in step 07)
-nmc: no size pays for itself for the host alone (check again with guests in step 07)
--> data\battery\p180_base
-
-
-
-$ py -m step06_prices_and_battery.battery_size --host-dir data/host/p180_high --prices-dir data/prices/p180_2025 --compare-types --out data/battery/p180_high
-Screen: 13 kWh surplus a year; at most 13 kWh could be moved to the host's own later use (1 days with more than 1 kWh).
-  type             kWh  used  wasted kWh  cycles/yr  gain EUR/yr  cost EUR/yr  net EUR/yr  payback  break-even EUR/kWh
-  lfp                0  100%          13        0.0            0            0           0        -  -
-  lfp                5  100%           9        1.0            1          270        -269        -  2
-  lfp               10  100%           6        0.8            2          541        -539        -  2
-  lfp               20  100%           2        0.7            2        1,082      -1,080        -  1
-  lfp               30  100%           2        0.4            2        1,622      -1,620        -  1
-  lfp               50  100%           2        0.3            2        2,704      -2,702        -  -
-  lfp               75  100%           2        0.2            2        4,056      -4,054        -  -
-  lfp              100  100%           2        0.1            2        5,408      -5,406        -  -
-  lfp              150  100%           2        0.1            2        8,112      -8,110        -  -
-  lfp              200  100%           2        0.1            2       10,817     -10,815        -  -
-  nmc                0  100%          13        0.0            0            0           0        -  -
-  nmc                5  100%           9        1.0            1          340        -339        -  2
-  nmc               10  100%           6        0.8            2          679        -677        -  2
-  nmc               20  100%           2        0.7            2        1,359      -1,357        -  1
-  nmc               30  100%           2        0.4            2        2,038      -2,036        -  1
-  nmc               50  100%           2        0.3            2        3,397      -3,395        -  -
-  nmc               75  100%           2        0.2            2        5,096      -5,094        -  -
-  nmc              100  100%           2        0.1            2        6,794      -6,792        -  -
-  nmc              150  100%           2        0.1            2       10,192     -10,190        -  -
-  nmc              200  100%           2        0.1            2       13,589     -13,587        -  -
-lfp: no size pays for itself for the host alone (check again with guests in step 07)
-nmc: no size pays for itself for the host alone (check again with guests in step 07)
--> data\battery\p180_high
-
-
-
-$ py -m step07_share_energy.candidates --host-dir data/host/p180_base --lat 41.40027897 --lon 2.19680451 --host-refcat 2936566DF3823F --host-footprint data/neighbours/p180_host_outline.geojson --catastro-cache data/neighbours/catastro_cache.json --dataset ../Datasets/synthetic/offices_pseudo_demand_bcn_2025/offices_hourly_demand_scenarios.csv --dataset-scenario base --allow-ineligible-demand --shortlist 0 --rank fit --out data/neighbours/p180_base_legal
-skip 2937220DF3823F: No building with a footprint found on plot 2937220DF3823F
-skip 2936558DF3823F: No building with a footprint found on plot 2936558DF3823F
-skip 2936559DF3823F: No building with a footprint found on plot 2936559DF3823F
-skip 2936561DF3823F: No building with a footprint found on plot 2936561DF3823F
-skip 3037614DF3833G: No building with a footprint found on plot 3037614DF3833G
-119 candidates, 119 shortlisted -> data/neighbours/p180_base_legal
-  2936560DF3823F: office, 8 m, could take 137 kWh of surplus a year
-  2937204DF3823F: office, 41 m, could take 137 kWh of surplus a year
-  2937219DF3823F: office, 23 m, could take 137 kWh of surplus a year
-  2937223DF3823F: office, 20 m, could take 137 kWh of surplus a year
-  3038435DF3833G: office, 48 m, could take 137 kWh of surplus a year
-  3035918DF3833E: shop, 86 m, could take 137 kWh of surplus a year
-  3037608DF3833G: shop, 57 m, could take 137 kWh of surplus a year
-  3037611DF3833G: office, 20 m, could take 137 kWh of surplus a year
-  3037612DF3833G: office, 80 m, could take 137 kWh of surplus a year
-  3037613DF3833G: office, 44 m, could take 137 kWh of surplus a year
-  3038447DF3833G: office, 65 m, could take 137 kWh of surplus a year
-  2936529DF3823F: shop, 13 m, could take 134 kWh of surplus a year
-  3037615DF3833G: home, 89 m, could take 132 kWh of surplus a year
-  3035901DF3833E: shop, 100 m, could take 124 kWh of surplus a year
-  2837507DF3823H: shop, 94 m, could take 122 kWh of surplus a year
-  2937214DF3823F: shop, 26 m, could take 108 kWh of surplus a year
-  3038431DF3833G: shop, 39 m, could take 106 kWh of surplus a year
-  2936562DF3823F: shop, 41 m, could take 99 kWh of surplus a year
-  3135302DF3833E: shop, 84 m, could take 94 kWh of surplus a year
-  2835608DF3823F: shop, 83 m, could take 82 kWh of surplus a year
-  2937203DF3823F: shop, 42 m, could take 81 kWh of surplus a year
-  2936528DF3823F: shop, 22 m, could take 76 kWh of surplus a year
-  2837504DF3823H: shop, 86 m, could take 71 kWh of surplus a year
-  2937201DF3823F: home, 46 m, could take 69 kWh of surplus a year
-  2936526DF3823F: shop, 50 m, could take 68 kWh of surplus a year
-  2837508DF3823H: shop, 89 m, could take 67 kWh of surplus a year
-  2836806DF3823F: shop, 94 m, could take 66 kWh of surplus a year
-  2936527DF3823F: shop, 28 m, could take 64 kWh of surplus a year
-  2936511DF3823F: home, 15 m, could take 58 kWh of surplus a year
-  3037610DF3833G: home, 36 m, could take 56 kWh of surplus a year
-  2835616DF3823F: shop, 73 m, could take 50 kWh of surplus a year
-  2936512DF3823F: shop, 22 m, could take 49 kWh of surplus a year
-  3037609DF3833G: shop, 46 m, could take 49 kWh of surplus a year
-  2937218DF3823F: shop, 39 m, could take 48 kWh of surplus a year
-  3135322DF3833E: home, 87 m, could take 48 kWh of surplus a year
-  2835615DF3823F: shop, 71 m, could take 47 kWh of surplus a year
-  2835617DF3823F: office, 76 m, could take 47 kWh of surplus a year
-  2836809DF3823F: shop, 70 m, could take 46 kWh of surplus a year
-  3135319DF3833E: shop, 99 m, could take 45 kWh of surplus a year
-  2936521DF3823F: shop, 46 m, could take 42 kWh of surplus a year
-  2937213DF3823F: home, 20 m, could take 40 kWh of surplus a year
-  2837512DF3823H: shop, 86 m, could take 40 kWh of surplus a year
-  2835620DF3823F: shop, 87 m, could take 38 kWh of surplus a year
-  3038434DF3833G: home, 89 m, could take 38 kWh of surplus a year
-  3038401DF3833G: home, 78 m, could take 37 kWh of surplus a year
-  2936520DF3823F: shop, 42 m, could take 37 kWh of surplus a year
-  2837511DF3823H: shop, 86 m, could take 34 kWh of surplus a year
-  2837510DF3823H: home, 85 m, could take 31 kWh of surplus a year
-  2936519DF3823F: shop, 42 m, could take 31 kWh of surplus a year
-  3037603DF3833G: home, 88 m, could take 30 kWh of surplus a year
-  3037605DF3833G: home, 80 m, could take 29 kWh of surplus a year
-  2835612DF3823F: shop, 65 m, could take 28 kWh of surplus a year
-  3037604DF3833G: home, 84 m, could take 28 kWh of surplus a year
-  2836810DF3823F: shop, 75 m, could take 27 kWh of surplus a year
-  2936513DF3823F: shop, 31 m, could take 27 kWh of surplus a year
-  2835607DF3823F: home, 92 m, could take 26 kWh of surplus a year
-  2835618DF3823F: home, 81 m, could take 26 kWh of surplus a year
-  2835619DF3823F: shop, 84 m, could take 26 kWh of surplus a year
-  2937212DF3823F: shop, 20 m, could take 26 kWh of surplus a year
-  3037606DF3833G: shop, 78 m, could take 26 kWh of surplus a year
-  3135303DF3833E: home, 86 m, could take 26 kWh of surplus a year
-  2937202DF3823F: shop, 44 m, could take 25 kWh of surplus a year
-  2936522DF3823F: shop, 65 m, could take 25 kWh of surplus a year
-  2937215DF3823F: home, 38 m, could take 24 kWh of surplus a year
-  2936502DF3823F: shop, 42 m, could take 24 kWh of surplus a year
-  2936523DF3823F: shop, 70 m, could take 24 kWh of surplus a year
-  3035903DF3833E: shop, 92 m, could take 24 kWh of surplus a year
-  2835613DF3823F: home, 66 m, could take 23 kWh of surplus a year
-  3037607DF3833G: shop, 69 m, could take 23 kWh of surplus a year
-  2936518DF3823F: shop, 51 m, could take 22 kWh of surplus a year
-  2936525DF3823F: shop, 59 m, could take 21 kWh of surplus a year
-  3038433DF3833G: home, 84 m, could take 21 kWh of surplus a year
-  2936504DF3823F: shop, 34 m, could take 21 kWh of surplus a year
-  3135301DF3833E: home, 84 m, could take 21 kWh of surplus a year
-  2837509DF3823H: shop, 86 m, could take 20 kWh of surplus a year
-  2936517DF3823F: home, 48 m, could take 20 kWh of surplus a year
-  2835609DF3823F: home, 73 m, could take 18 kWh of surplus a year
-  2835614DF3823F: home, 68 m, could take 18 kWh of surplus a year
-  2936516DF3823F: shop, 47 m, could take 18 kWh of surplus a year
-  2836811DF3823F: shop, 78 m, could take 15 kWh of surplus a year
-  2835610DF3823F: home, 67 m, could take 14 kWh of surplus a year
-  2937211DF3823F: home, 20 m, could take 14 kWh of surplus a year
-  2936514DF3823F: home, 38 m, could take 14 kWh of surplus a year
-  2835611DF3823F: shop, 64 m, could take 13 kWh of surplus a year
-  2936531DF3823F: shop, 36 m, could take 12 kWh of surplus a year
-  2836808DF3823F: home, 87 m, could take 11 kWh of surplus a year
-  2936530DF3823F: home, 31 m, could take 11 kWh of surplus a year
-  2836807DF3823F: home, 84 m, could take 7 kWh of surplus a year
-  2936524DF3823F: home, 65 m, could take 7 kWh of surplus a year
-  2936515DF3823F: home, 49 m, could take 7 kWh of surplus a year
-  3035902DF3833E: home, 96 m, could take 6 kWh of surplus a year
-  2936557DF3823F: shop, 48 m, could take 4 kWh of surplus a year
-  2736506DF3823F: home, 99 m, could take 3 kWh of surplus a year
-  2936565DF3823F: home, 44 m, could take 3 kWh of surplus a year
-  2936505DF3823F: home, 7 m, could take 3 kWh of surplus a year
-  2936533DF3823F: home, 36 m, could take 2 kWh of surplus a year
-  2936534DF3823F: home, 30 m, could take 2 kWh of surplus a year
-  2936535DF3823F: home, 25 m, could take 2 kWh of surplus a year
-  2936536DF3823F: home, 19 m, could take 2 kWh of surplus a year
-  2936537DF3823F: home, 14 m, could take 2 kWh of surplus a year
-  2936538DF3823F: home, 9 m, could take 2 kWh of surplus a year
-  2936539DF3823F: home, 3 m, could take 2 kWh of surplus a year
-  2936540DF3823F: home, 2 m, could take 2 kWh of surplus a year
-  2936541DF3823F: home, 6 m, could take 2 kWh of surplus a year
-  2936542DF3823F: home, 10 m, could take 2 kWh of surplus a year
-  2936543DF3823F: home, 15 m, could take 2 kWh of surplus a year
-  2936544DF3823F: home, 15 m, could take 2 kWh of surplus a year
-  2936545DF3823F: home, 16 m, could take 2 kWh of surplus a year
-  2936546DF3823F: home, 17 m, could take 2 kWh of surplus a year
-  2936547DF3823F: home, 23 m, could take 2 kWh of surplus a year
-  2936548DF3823F: home, 23 m, could take 2 kWh of surplus a year
-  2936549DF3823F: home, 24 m, could take 2 kWh of surplus a year
-  2936550DF3823F: home, 25 m, could take 2 kWh of surplus a year
-  2936551DF3823F: home, 32 m, could take 2 kWh of surplus a year
-  2936552DF3823F: home, 32 m, could take 2 kWh of surplus a year
-  2936553DF3823F: home, 33 m, could take 2 kWh of surplus a year
-  2936554DF3823F: home, 38 m, could take 2 kWh of surplus a year
-  2936555DF3823F: home, 39 m, could take 2 kWh of surplus a year
-  2936556DF3823F: home, 39 m, could take 2 kWh of surplus a year
-
-
-
-$ py -m step07_share_energy.fixed_shares --host-dir data/host/p180_base --neighbours-dir data/neighbours/p180_base_legal --prices-dir data/prices/p180_2025 --rule host_first --grow-until 0.05 --out data/sharing/p180_base_fixed
-Shares: host 1.0000
-Kept 0 of 119 guests; 0.1% of the solar goes to the grid
-Fixed shares (assumed_fixed_coefficients): 100% of the solar used; host excess 137 kWh, guests' excess 0 kWh
-  owner, typical-year prices: own use EUR 15,537, guest sales EUR 0
--> data\sharing\p180_base_fixed
-
-
-
-$ py -m step07_share_energy.fixed_shares --host-dir data/host/p180_low --neighbours-dir data/neighbours/p180_base_legal --prices-dir data/prices/p180_2025 --shares-from data/sharing/p180_base_fixed/fixed_share_summary.json --out data/sharing/p180_low_fixed
-Shares: host 1.0000
-Fixed shares (assumed_fixed_coefficients): 100% of the solar used; host excess 587 kWh, guests' excess 0 kWh
-  owner, typical-year prices: own use EUR 15,508, guest sales EUR 0
--> data\sharing\p180_low_fixed
-
-
-
-$ py -m step07_share_energy.fixed_shares --host-dir data/host/p180_high --neighbours-dir data/neighbours/p180_base_legal --prices-dir data/prices/p180_2025 --shares-from data/sharing/p180_base_fixed/fixed_share_summary.json --out data/sharing/p180_high_fixed
-Shares: host 1.0000
-Fixed shares (assumed_fixed_coefficients): 100% of the solar used; host excess 13 kWh, guests' excess 0 kWh
-  owner, typical-year prices: own use EUR 15,545, guest sales EUR 0
--> data\sharing\p180_high_fixed
-
-
-
-$ py -m step07_share_energy.fixed_shares --host-dir data/host/p180_base --neighbours-dir data/neighbours/p180_base_legal --prices-dir data/prices/p180_2025 --rule host_first_hourly --host-kind office --grow-until 0.05 --out data/sharing/p180_base_hourly
-Shares: host 1.0000
-Kept 0 of 119 guests; 0.1% of the solar goes to the grid
-Fixed shares (hourly_coefficients): 100% of the solar used; host excess 137 kWh, guests' excess 0 kWh
-  owner, typical-year prices: own use EUR 15,537, guest sales EUR 0
--> data\sharing\p180_base_hourly
-
-
-
-$ py -m step07_share_energy.fixed_shares --host-dir data/host/p180_low --neighbours-dir data/neighbours/p180_base_legal --prices-dir data/prices/p180_2025 --host-kind office --shares-from data/sharing/p180_base_hourly/fixed_share_summary.json --out data/sharing/p180_low_hourly
-Shares: host 1.0000
-Fixed shares (hourly_coefficients): 100% of the solar used; host excess 587 kWh, guests' excess 0 kWh
-  owner, typical-year prices: own use EUR 15,508, guest sales EUR 0
--> data\sharing\p180_low_hourly
-
-
-
-$ py -m step07_share_energy.fixed_shares --host-dir data/host/p180_high --neighbours-dir data/neighbours/p180_base_legal --prices-dir data/prices/p180_2025 --host-kind office --shares-from data/sharing/p180_base_hourly/fixed_share_summary.json --out data/sharing/p180_high_hourly
-Shares: host 1.0000
-Fixed shares (hourly_coefficients): 100% of the solar used; host excess 13 kWh, guests' excess 0 kWh
-  owner, typical-year prices: own use EUR 15,545, guest sales EUR 0
--> data\sharing\p180_high_hourly
-
-
-
-$ py -m step07_share_energy.battery_agent --host-dir data/host/p180_low --neighbours-dir data/neighbours/p180_low --prices-dir data/prices/p180_2025 --out data/sharing/p180_low
-Re-checking the battery size with 5 guests ...
-Battery: 0 kWh lfp. Typical-year prices:
-  without battery: 100% of solar used, 0 kWh wasted, owner 15,543 EUR/yr, guests save 4 EUR/yr
-  with battery   : 100% of solar used, 0 kWh wasted, owner 15,543 EUR/yr, guests save 4 EUR/yr
-  battery gain per price year: typical +0 EUR, 2023 +0 EUR, 2024 +0 EUR, 2025 +0 EUR
-  with a 10 kWh battery, a perfect price forecast would add at most 0 EUR in 2025 over the typical-year forecast
--> data\sharing\p180_low
-
-
-
-$ py -m step07_share_energy.battery_agent --host-dir data/host/p180_base --neighbours-dir data/neighbours/p180_base --prices-dir data/prices/p180_2025 --out data/sharing/p180_base
-Re-checking the battery size with 5 guests ...
-Battery: 0 kWh lfp. Typical-year prices:
-  without battery: 100% of solar used, 0 kWh wasted, owner 15,546 EUR/yr, guests save 1 EUR/yr
-  with battery   : 100% of solar used, 0 kWh wasted, owner 15,546 EUR/yr, guests save 1 EUR/yr
-  battery gain per price year: typical +0 EUR, 2023 +0 EUR, 2024 +0 EUR, 2025 +0 EUR
-  with a 10 kWh battery, a perfect price forecast would add at most 0 EUR in 2025 over the typical-year forecast
--> data\sharing\p180_base
-
-
-
-$ py -m step07_share_energy.battery_agent --host-dir data/host/p180_high --neighbours-dir data/neighbours/p180_high --prices-dir data/prices/p180_2025 --out data/sharing/p180_high
-Re-checking the battery size with 5 guests ...
-Battery: 0 kWh lfp. Typical-year prices:
-  without battery: 100% of solar used, 0 kWh wasted, owner 15,547 EUR/yr, guests save 0 EUR/yr
-  with battery   : 100% of solar used, 0 kWh wasted, owner 15,547 EUR/yr, guests save 0 EUR/yr
-  battery gain per price year: typical +0 EUR, 2023 +0 EUR, 2024 +0 EUR, 2025 +0 EUR
-  with a 10 kWh battery, a perfect price forecast would add at most 0 EUR in 2025 over the typical-year forecast
--> data\sharing\p180_high
-
-
-
-$ py -m step08_compare_investment.roi --host-dir data/host/p180_low --battery-dir data/battery/p180_low --prices-dir data/prices/p180_2025 --kwp 97.2 --match-dir data/neighbours/p180_base_legal --sharing-dir data/sharing/p180_low_fixed --connection legal --out data/roi/p180_low_legal
-Connection: legal, 97.2 kWp, prices: typical year, cable 0 m
-  option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
-  A        103,129    15,508        0       35         0     80,144   210%      7.3       10  
-  C        106,079    15,522        0       17         0     74,678   197%      7.6       11  5 kWh
-  EUR; own use, guests, grid and lost cap are year 1. *ROI over the life, NOT discounted.
-  Recommended: sell the surplus to the grid. Payback 7.3 years, NPV EUR 80,144, ROI 210% over 25 years. A battery pays only below EUR 7/kWh installed.
-  Moves the answer most: battery_installed_eur_per_kwh (margin swings EUR 2,383), discount_rate (margin swings EUR 1,487), grid_compensation_eur_per_kwh (margin swings EUR 247)
-  NOTE: 97.2 kWp is at most 100 kW: exports earn compensation, capped each month at the host's grid energy bill.
-  NOTE: Prices are PVPC for every building; supplies over 15 kW really pay the 3.0TD tariff (step 06).
--> data/roi/p180_low_legal
-
-
-
-$ py -m step08_compare_investment.roi --host-dir data/host/p180_low --battery-dir data/battery/p180_low --prices-dir data/prices/p180_2025 --kwp 97.2 --match-dir data/neighbours/p180_base_legal --sharing-dir data/sharing/p180_low_fixed --connection legal --manager-fee-eur-per-member 0 --out data/roi/p180_low_legal_fee0
-Connection: legal, 97.2 kWp, prices: typical year, cable 0 m
-  option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
-  A        103,129    15,508        0       35         0     80,144   210%      7.3       10  
-  C        106,079    15,522        0       17         0     74,678   197%      7.6       11  5 kWh
-  EUR; own use, guests, grid and lost cap are year 1. *ROI over the life, NOT discounted.
-  Recommended: sell the surplus to the grid. Payback 7.3 years, NPV EUR 80,144, ROI 210% over 25 years. A battery pays only below EUR 7/kWh installed.
-  Moves the answer most: battery_installed_eur_per_kwh (margin swings EUR 2,383), discount_rate (margin swings EUR 1,487), grid_compensation_eur_per_kwh (margin swings EUR 247)
-  NOTE: 97.2 kWp is at most 100 kW: exports earn compensation, capped each month at the host's grid energy bill.
-  NOTE: Prices are PVPC for every building; supplies over 15 kW really pay the 3.0TD tariff (step 06).
--> data/roi/p180_low_legal_fee0
-
-
-
-$ py -m step08_compare_investment.roi --host-dir data/host/p180_low --battery-dir data/battery/p180_low --prices-dir data/prices/p180_2025 --kwp 97.2 --match-dir data/neighbours/p180_base_legal --sharing-dir data/sharing/p180_low_hourly --connection legal --manager-fee-eur-per-member 0 --out data/roi/p180_low_legal_hourly
-Connection: legal, 97.2 kWp, prices: typical year, cable 0 m
-  option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
-  A        103,129    15,508        0       35         0     80,144   210%      7.3       10  
-  C        106,079    15,522        0       17         0     74,678   197%      7.6       11  5 kWh
-  EUR; own use, guests, grid and lost cap are year 1. *ROI over the life, NOT discounted.
-  Recommended: sell the surplus to the grid. Payback 7.3 years, NPV EUR 80,144, ROI 210% over 25 years. A battery pays only below EUR 7/kWh installed.
-  Moves the answer most: battery_installed_eur_per_kwh (margin swings EUR 2,383), discount_rate (margin swings EUR 1,487), grid_compensation_eur_per_kwh (margin swings EUR 247)
-  NOTE: 97.2 kWp is at most 100 kW: exports earn compensation, capped each month at the host's grid energy bill.
-  NOTE: Prices are PVPC for every building; supplies over 15 kW really pay the 3.0TD tariff (step 06).
--> data/roi/p180_low_legal_hourly
-
-
-
-$ py -m step08_compare_investment.roi --host-dir data/host/p180_low --battery-dir data/battery/p180_low --prices-dir data/prices/p180_2025 --kwp 97.2 --match-dir data/neighbours/p180_low --sharing-dir data/sharing/p180_low --connection wired --out data/roi/p180_low_wired
-Connection: wired, 97.2 kWp, prices: typical year, cable 34 m
-  option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
-  A        103,129    15,508        0       35         0     80,144   210%      7.3       10  
-  B        116,526    15,508       35        0         0     66,747   175%      8.3       12  
-  C        106,079    15,522        0       17         0     74,678   197%      7.6       11  5 kWh
-  B+C      122,426    15,508       35        0         0     55,930   154%      8.8       14  10 kWh
-  EUR; own use, guests, grid and lost cap are year 1. *ROI over the life, NOT discounted.
-  Recommended: sell the surplus to the grid. Payback 7.3 years, NPV EUR 80,144, ROI 210% over 25 years. A battery pays only below EUR 7/kWh installed. Wires never beat selling to the grid.
-  Moves the answer most: battery_installed_eur_per_kwh (margin swings EUR 2,383), discount_rate (margin swings EUR 1,487), grid_compensation_eur_per_kwh (margin swings EUR 247)
-  NOTE: 97.2 kWp is at most 100 kW: exports earn compensation, capped each month at the host's grid energy bill.
-  NOTE: Prices are PVPC for every building; supplies over 15 kW really pay the 3.0TD tariff (step 06).
--> data/roi/p180_low_wired
-
-
-
-$ py -m step08_compare_investment.roi --host-dir data/host/p180_base --battery-dir data/battery/p180_base --prices-dir data/prices/p180_2025 --kwp 97.2 --match-dir data/neighbours/p180_base_legal --sharing-dir data/sharing/p180_base_fixed --connection legal --out data/roi/p180_base_legal
-Connection: legal, 97.2 kWp, prices: typical year, cable 0 m
-  option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
-  A        103,129    15,537        0        8         0     80,171   210%      7.3       10  
-  C        106,079    15,543        0        3         0     74,769   197%      7.6       11  5 kWh
-  EUR; own use, guests, grid and lost cap are year 1. *ROI over the life, NOT discounted.
-  Recommended: sell the surplus to the grid. Payback 7.3 years, NPV EUR 80,171, ROI 210% over 25 years. A battery pays only below EUR 4/kWh installed.
-  Moves the answer most: battery_installed_eur_per_kwh (margin swings EUR 2,383), discount_rate (margin swings EUR 1,457), grid_compensation_eur_per_kwh (margin swings EUR 77)
-  NOTE: 97.2 kWp is at most 100 kW: exports earn compensation, capped each month at the host's grid energy bill.
-  NOTE: Prices are PVPC for every building; supplies over 15 kW really pay the 3.0TD tariff (step 06).
--> data/roi/p180_base_legal
-
-
-
-$ py -m step08_compare_investment.roi --host-dir data/host/p180_base --battery-dir data/battery/p180_base --prices-dir data/prices/p180_2025 --kwp 97.2 --match-dir data/neighbours/p180_base_legal --sharing-dir data/sharing/p180_base_fixed --connection legal --manager-fee-eur-per-member 0 --out data/roi/p180_base_legal_fee0
-Connection: legal, 97.2 kWp, prices: typical year, cable 0 m
-  option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
-  A        103,129    15,537        0        8         0     80,171   210%      7.3       10  
-  C        106,079    15,543        0        3         0     74,769   197%      7.6       11  5 kWh
-  EUR; own use, guests, grid and lost cap are year 1. *ROI over the life, NOT discounted.
-  Recommended: sell the surplus to the grid. Payback 7.3 years, NPV EUR 80,171, ROI 210% over 25 years. A battery pays only below EUR 4/kWh installed.
-  Moves the answer most: battery_installed_eur_per_kwh (margin swings EUR 2,383), discount_rate (margin swings EUR 1,457), grid_compensation_eur_per_kwh (margin swings EUR 77)
-  NOTE: 97.2 kWp is at most 100 kW: exports earn compensation, capped each month at the host's grid energy bill.
-  NOTE: Prices are PVPC for every building; supplies over 15 kW really pay the 3.0TD tariff (step 06).
--> data/roi/p180_base_legal_fee0
-
-
-
-$ py -m step08_compare_investment.roi --host-dir data/host/p180_base --battery-dir data/battery/p180_base --prices-dir data/prices/p180_2025 --kwp 97.2 --match-dir data/neighbours/p180_base_legal --sharing-dir data/sharing/p180_base_hourly --connection legal --manager-fee-eur-per-member 0 --out data/roi/p180_base_legal_hourly
-Connection: legal, 97.2 kWp, prices: typical year, cable 0 m
-  option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
-  A        103,129    15,537        0        8         0     80,171   210%      7.3       10  
-  C        106,079    15,543        0        3         0     74,769   197%      7.6       11  5 kWh
-  EUR; own use, guests, grid and lost cap are year 1. *ROI over the life, NOT discounted.
-  Recommended: sell the surplus to the grid. Payback 7.3 years, NPV EUR 80,171, ROI 210% over 25 years. A battery pays only below EUR 4/kWh installed.
-  Moves the answer most: battery_installed_eur_per_kwh (margin swings EUR 2,383), discount_rate (margin swings EUR 1,457), grid_compensation_eur_per_kwh (margin swings EUR 77)
-  NOTE: 97.2 kWp is at most 100 kW: exports earn compensation, capped each month at the host's grid energy bill.
-  NOTE: Prices are PVPC for every building; supplies over 15 kW really pay the 3.0TD tariff (step 06).
--> data/roi/p180_base_legal_hourly
-
-
-
-$ py -m step08_compare_investment.roi --host-dir data/host/p180_base --battery-dir data/battery/p180_base --prices-dir data/prices/p180_2025 --kwp 97.2 --match-dir data/neighbours/p180_base --sharing-dir data/sharing/p180_base --connection wired --out data/roi/p180_base_wired
-Connection: wired, 97.2 kWp, prices: typical year, cable 34 m
-  option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
-  A        103,129    15,537        0        8         0     80,171   210%      7.3       10  
-  B        116,526    15,537        9        0         0     66,787   175%      8.3       12  
-  C        106,079    15,543        0        3         0     74,769   197%      7.6       11  5 kWh
-  B+C      122,426    15,537        9        0         0     55,970   154%      8.8       14  10 kWh
-  EUR; own use, guests, grid and lost cap are year 1. *ROI over the life, NOT discounted.
-  Recommended: sell the surplus to the grid. Payback 7.3 years, NPV EUR 80,171, ROI 210% over 25 years. A battery pays only below EUR 4/kWh installed. Wires never beat selling to the grid.
-  Moves the answer most: battery_installed_eur_per_kwh (margin swings EUR 2,383), discount_rate (margin swings EUR 1,457), grid_compensation_eur_per_kwh (margin swings EUR 77)
-  NOTE: 97.2 kWp is at most 100 kW: exports earn compensation, capped each month at the host's grid energy bill.
-  NOTE: Prices are PVPC for every building; supplies over 15 kW really pay the 3.0TD tariff (step 06).
--> data/roi/p180_base_wired
-
-
-
-$ py -m step08_compare_investment.roi --host-dir data/host/p180_high --battery-dir data/battery/p180_high --prices-dir data/prices/p180_2025 --kwp 97.2 --match-dir data/neighbours/p180_base_legal --sharing-dir data/sharing/p180_high_fixed --connection legal --out data/roi/p180_high_legal
-Connection: legal, 97.2 kWp, prices: typical year, cable 0 m
-  option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
-  A        103,129    15,545        0        1         0     80,183   210%      7.3       10  
-  C        106,079    15,546        0        0         0     74,782   197%      7.6       11  5 kWh
-  EUR; own use, guests, grid and lost cap are year 1. *ROI over the life, NOT discounted.
-  Recommended: sell the surplus to the grid. Payback 7.3 years, NPV EUR 80,183, ROI 210% over 25 years. A battery pays only below EUR 1/kWh installed.
-  Moves the answer most: battery_installed_eur_per_kwh (margin swings EUR 2,383), discount_rate (margin swings EUR 1,457), grid_compensation_eur_per_kwh (margin swings EUR 4)
-  NOTE: 97.2 kWp is at most 100 kW: exports earn compensation, capped each month at the host's grid energy bill.
-  NOTE: Prices are PVPC for every building; supplies over 15 kW really pay the 3.0TD tariff (step 06).
--> data/roi/p180_high_legal
-
-
-
-$ py -m step08_compare_investment.roi --host-dir data/host/p180_high --battery-dir data/battery/p180_high --prices-dir data/prices/p180_2025 --kwp 97.2 --match-dir data/neighbours/p180_base_legal --sharing-dir data/sharing/p180_high_fixed --connection legal --manager-fee-eur-per-member 0 --out data/roi/p180_high_legal_fee0
-Connection: legal, 97.2 kWp, prices: typical year, cable 0 m
-  option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
-  A        103,129    15,545        0        1         0     80,183   210%      7.3       10  
-  C        106,079    15,546        0        0         0     74,782   197%      7.6       11  5 kWh
-  EUR; own use, guests, grid and lost cap are year 1. *ROI over the life, NOT discounted.
-  Recommended: sell the surplus to the grid. Payback 7.3 years, NPV EUR 80,183, ROI 210% over 25 years. A battery pays only below EUR 1/kWh installed.
-  Moves the answer most: battery_installed_eur_per_kwh (margin swings EUR 2,383), discount_rate (margin swings EUR 1,457), grid_compensation_eur_per_kwh (margin swings EUR 4)
-  NOTE: 97.2 kWp is at most 100 kW: exports earn compensation, capped each month at the host's grid energy bill.
-  NOTE: Prices are PVPC for every building; supplies over 15 kW really pay the 3.0TD tariff (step 06).
--> data/roi/p180_high_legal_fee0
-
-
-
-$ py -m step08_compare_investment.roi --host-dir data/host/p180_high --battery-dir data/battery/p180_high --prices-dir data/prices/p180_2025 --kwp 97.2 --match-dir data/neighbours/p180_base_legal --sharing-dir data/sharing/p180_high_hourly --connection legal --manager-fee-eur-per-member 0 --out data/roi/p180_high_legal_hourly
-Connection: legal, 97.2 kWp, prices: typical year, cable 0 m
-  option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
-  A        103,129    15,545        0        1         0     80,183   210%      7.3       10  
-  C        106,079    15,546        0        0         0     74,782   197%      7.6       11  5 kWh
-  EUR; own use, guests, grid and lost cap are year 1. *ROI over the life, NOT discounted.
-  Recommended: sell the surplus to the grid. Payback 7.3 years, NPV EUR 80,183, ROI 210% over 25 years. A battery pays only below EUR 1/kWh installed.
-  Moves the answer most: battery_installed_eur_per_kwh (margin swings EUR 2,383), discount_rate (margin swings EUR 1,457), grid_compensation_eur_per_kwh (margin swings EUR 4)
-  NOTE: 97.2 kWp is at most 100 kW: exports earn compensation, capped each month at the host's grid energy bill.
-  NOTE: Prices are PVPC for every building; supplies over 15 kW really pay the 3.0TD tariff (step 06).
--> data/roi/p180_high_legal_hourly
-
-
-
-$ py -m step08_compare_investment.roi --host-dir data/host/p180_high --battery-dir data/battery/p180_high --prices-dir data/prices/p180_2025 --kwp 97.2 --match-dir data/neighbours/p180_high --sharing-dir data/sharing/p180_high --connection wired --out data/roi/p180_high_wired
-Connection: wired, 97.2 kWp, prices: typical year, cable 99 m
-  option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
-  A        103,129    15,545        0        1         0     80,183   210%      7.3       10  
-  B        127,866    15,545        2        0         0     55,461   150%      9.1       14  
-  C        106,079    15,546        0        0         0     74,782   197%      7.6       11  5 kWh
-  B+C      133,766    15,545        2        0         0     44,644   132%      9.6       16  10 kWh
-  EUR; own use, guests, grid and lost cap are year 1. *ROI over the life, NOT discounted.
-  Recommended: sell the surplus to the grid. Payback 7.3 years, NPV EUR 80,183, ROI 210% over 25 years. A battery pays only below EUR 1/kWh installed. Wires never beat selling to the grid.
-  Moves the answer most: battery_installed_eur_per_kwh (margin swings EUR 2,383), discount_rate (margin swings EUR 1,457), grid_compensation_eur_per_kwh (margin swings EUR 4)
-  NOTE: 97.2 kWp is at most 100 kW: exports earn compensation, capped each month at the host's grid energy bill.
-  NOTE: Prices are PVPC for every building; supplies over 15 kW really pay the 3.0TD tariff (step 06).
--> data/roi/p180_high_wired
-
-
-
 $ py -m step04_read_host_demand.research_solar_replay --solar data/pv/p180_empty_blocks_hourly_540_neat.csv --dataset ../Datasets/synthetic/schedules_bcn_2025/P180_closed_weekends.csv --building-id P180 --dest data/research/p180__closed_2025_replay --case "Pallars 180 (P180) screening office; synthetic demand, hypothetical panels"
 Research-only replay: 8760 hours, 131,290.5 kWh -> data\research\p180__closed_2025_replay\hypothetical_solar_2025_replay.csv
 
@@ -696,25 +55,25 @@ $ py -m step04_read_host_demand.host_table --solar data/research/p180__closed_20
   "roof_source": "lidar",
   "generation_kwh": 131290,
   "host_demand_kwh": 907047,
-  "self_consumed_kwh": 120356,
-  "self_consumption_ratio": 0.917,
-  "surplus_kwh": 10934,
-  "surplus_share": 0.083,
-  "hours_with_surplus": 567,
-  "surplus_weekday_kwh": 1280,
-  "surplus_weekend_kwh": 9654,
+  "self_consumed_kwh": 125559,
+  "self_consumption_ratio": 0.956,
+  "surplus_kwh": 5731,
+  "surplus_share": 0.044,
+  "hours_with_surplus": 391,
+  "surplus_weekday_kwh": 697,
+  "surplus_weekend_kwh": 5035,
   "surplus_by_month_kwh": {
     "Jan": 0,
-    "Feb": 96,
-    "Mar": 794,
-    "Apr": 1641,
-    "May": 1734,
-    "Jun": 2088,
-    "Jul": 1371,
-    "Aug": 2239,
-    "Sep": 795,
-    "Oct": 152,
-    "Nov": 24,
+    "Feb": 2,
+    "Mar": 280,
+    "Apr": 916,
+    "May": 1083,
+    "Jun": 1088,
+    "Jul": 665,
+    "Aug": 1395,
+    "Sep": 272,
+    "Oct": 30,
+    "Nov": 0,
     "Dec": 0
   }
 }
@@ -732,24 +91,24 @@ $ py -m step04_read_host_demand.host_table --solar data/research/p180__closed_20
   "roof_source": "lidar",
   "generation_kwh": 131290,
   "host_demand_kwh": 1075365,
-  "self_consumed_kwh": 123412,
-  "self_consumption_ratio": 0.94,
-  "surplus_kwh": 7879,
-  "surplus_share": 0.06,
-  "hours_with_surplus": 457,
-  "surplus_weekday_kwh": 952,
-  "surplus_weekend_kwh": 6927,
+  "self_consumed_kwh": 130623,
+  "self_consumption_ratio": 0.995,
+  "surplus_kwh": 668,
+  "surplus_share": 0.005,
+  "hours_with_surplus": 114,
+  "surplus_weekday_kwh": 59,
+  "surplus_weekend_kwh": 609,
   "surplus_by_month_kwh": {
     "Jan": 0,
-    "Feb": 17,
-    "Mar": 476,
-    "Apr": 1239,
-    "May": 1353,
-    "Jun": 1510,
-    "Jul": 970,
-    "Aug": 1762,
-    "Sep": 479,
-    "Oct": 73,
+    "Feb": 0,
+    "Mar": 0,
+    "Apr": 77,
+    "May": 261,
+    "Jun": 39,
+    "Jul": 0,
+    "Aug": 291,
+    "Sep": 0,
+    "Oct": 0,
     "Nov": 0,
     "Dec": 0
   }
@@ -768,7 +127,7 @@ $ py -m step06_prices_and_battery.replay_prices --host-dir data/host/p180__close
 
 
 
-$ py -m step07_share_energy.candidates --host-dir data/host/p180__closed_low --lat 41.40027897 --lon 2.19680451 --host-refcat 2936566DF3823F --host-footprint data/neighbours/p180_host_outline.geojson --catastro-cache data/neighbours/catastro_cache.json --dataset ../Datasets/synthetic/offices_pseudo_demand_bcn_2025/offices_hourly_demand_scenarios.csv --dataset-scenario low --allow-ineligible-demand --out data/neighbours/p180__closed_low
+$ py -m step07_share_energy.candidates --host-dir data/host/p180__closed_low --lat 41.40027897 --lon 2.19680451 --host-refcat 2936566DF3823F --host-footprint data/neighbours/p180_host_outline.geojson --catastro-cache data/neighbours/catastro_cache.json --dataset ../Datasets/synthetic/offices_pseudo_demand_bcn_2025/offices_hourly_demand_scenarios.csv --dataset-scenario low --allow-ineligible-demand --guest-schedule closed_weekends --out data/neighbours/p180__closed_low
 skip 2937220DF3823F: No building with a footprint found on plot 2937220DF3823F
 skip 2936558DF3823F: No building with a footprint found on plot 2936558DF3823F
 skip 2936559DF3823F: No building with a footprint found on plot 2936559DF3823F
@@ -779,37 +138,37 @@ skip 3037614DF3833G: No building with a footprint found on plot 3037614DF3833G
   2936539DF3823F: home, 3 m, could take 72 kWh of surplus a year
   2936541DF3823F: home, 6 m, could take 64 kWh of surplus a year
   2936505DF3823F: home, 7 m, could take 97 kWh of surplus a year
-  2936560DF3823F: office, 8 m, could take 12,768 kWh of surplus a year
+  2936560DF3823F: office, 8 m, could take 11,683 kWh of surplus a year
 
 
 
-$ py -m step07_share_energy.candidates --host-dir data/host/p180__closed_base --lat 41.40027897 --lon 2.19680451 --host-refcat 2936566DF3823F --host-footprint data/neighbours/p180_host_outline.geojson --catastro-cache data/neighbours/catastro_cache.json --dataset ../Datasets/synthetic/offices_pseudo_demand_bcn_2025/offices_hourly_demand_scenarios.csv --dataset-scenario base --allow-ineligible-demand --out data/neighbours/p180__closed_base
+$ py -m step07_share_energy.candidates --host-dir data/host/p180__closed_base --lat 41.40027897 --lon 2.19680451 --host-refcat 2936566DF3823F --host-footprint data/neighbours/p180_host_outline.geojson --catastro-cache data/neighbours/catastro_cache.json --dataset ../Datasets/synthetic/offices_pseudo_demand_bcn_2025/offices_hourly_demand_scenarios.csv --dataset-scenario base --allow-ineligible-demand --guest-schedule closed_weekends --out data/neighbours/p180__closed_base
 skip 2937220DF3823F: No building with a footprint found on plot 2937220DF3823F
 skip 2936558DF3823F: No building with a footprint found on plot 2936558DF3823F
 skip 2936559DF3823F: No building with a footprint found on plot 2936559DF3823F
 skip 2936561DF3823F: No building with a footprint found on plot 2936561DF3823F
 skip 3037614DF3833G: No building with a footprint found on plot 3037614DF3833G
 119 candidates, 5 shortlisted -> data/neighbours/p180__closed_base
-  2936540DF3823F: home, 2 m, could take 57 kWh of surplus a year
-  2936539DF3823F: home, 3 m, could take 60 kWh of surplus a year
-  2936541DF3823F: home, 6 m, could take 53 kWh of surplus a year
-  2936505DF3823F: home, 7 m, could take 80 kWh of surplus a year
-  2936560DF3823F: office, 8 m, could take 9,922 kWh of surplus a year
+  2936540DF3823F: home, 2 m, could take 40 kWh of surplus a year
+  2936539DF3823F: home, 3 m, could take 42 kWh of surplus a year
+  2936541DF3823F: home, 6 m, could take 37 kWh of surplus a year
+  2936505DF3823F: home, 7 m, could take 56 kWh of surplus a year
+  2936560DF3823F: office, 8 m, could take 5,591 kWh of surplus a year
 
 
 
-$ py -m step07_share_energy.candidates --host-dir data/host/p180__closed_high --lat 41.40027897 --lon 2.19680451 --host-refcat 2936566DF3823F --host-footprint data/neighbours/p180_host_outline.geojson --catastro-cache data/neighbours/catastro_cache.json --dataset ../Datasets/synthetic/offices_pseudo_demand_bcn_2025/offices_hourly_demand_scenarios.csv --dataset-scenario high --allow-ineligible-demand --out data/neighbours/p180__closed_high
+$ py -m step07_share_energy.candidates --host-dir data/host/p180__closed_high --lat 41.40027897 --lon 2.19680451 --host-refcat 2936566DF3823F --host-footprint data/neighbours/p180_host_outline.geojson --catastro-cache data/neighbours/catastro_cache.json --dataset ../Datasets/synthetic/offices_pseudo_demand_bcn_2025/offices_hourly_demand_scenarios.csv --dataset-scenario high --allow-ineligible-demand --guest-schedule closed_weekends --out data/neighbours/p180__closed_high
 skip 2937220DF3823F: No building with a footprint found on plot 2937220DF3823F
 skip 2936558DF3823F: No building with a footprint found on plot 2936558DF3823F
 skip 2936559DF3823F: No building with a footprint found on plot 2936559DF3823F
 skip 2936561DF3823F: No building with a footprint found on plot 2936561DF3823F
 skip 3037614DF3833G: No building with a footprint found on plot 3037614DF3833G
 119 candidates, 5 shortlisted -> data/neighbours/p180__closed_high
-  2936540DF3823F: home, 2 m, could take 46 kWh of surplus a year
-  2936539DF3823F: home, 3 m, could take 48 kWh of surplus a year
-  2936541DF3823F: home, 6 m, could take 43 kWh of surplus a year
-  2936505DF3823F: home, 7 m, could take 65 kWh of surplus a year
-  2936560DF3823F: office, 8 m, could take 7,403 kWh of surplus a year
+  2936540DF3823F: home, 2 m, could take 11 kWh of surplus a year
+  2936539DF3823F: home, 3 m, could take 11 kWh of surplus a year
+  2936541DF3823F: home, 6 m, could take 10 kWh of surplus a year
+  2936505DF3823F: home, 7 m, could take 15 kWh of surplus a year
+  2936560DF3823F: office, 8 m, could take 668 kWh of surplus a year
 
 
 
@@ -843,28 +202,28 @@ nmc: no size pays for itself for the host alone (check again with guests in step
 
 
 $ py -m step06_prices_and_battery.battery_size --host-dir data/host/p180__closed_base --prices-dir data/prices/p180__closed_2025 --compare-types --out data/battery/p180__closed_base
-Screen: 10,934 kWh surplus a year; at most 10,934 kWh could be moved to the host's own later use (82 days with more than 1 kWh).
+Screen: 5,731 kWh surplus a year; at most 5,731 kWh could be moved to the host's own later use (69 days with more than 1 kWh).
   type             kWh  used  wasted kWh  cycles/yr  gain EUR/yr  cost EUR/yr  net EUR/yr  payback  break-even EUR/kWh
-  lfp                0  92%      10,934        0.0            0            0           0        -  -
-  lfp                5  92%      10,624      101.4           54          270        -216        -  118
-  lfp               10  92%      10,328       99.6          107          541        -434        -  117
-  lfp               20  93%       9,773       96.4          206        1,082        -876        -  112
-  lfp               30  93%       9,245       94.0          302        1,622      -1,320        -  110
-  lfp               50  94%       8,246       89.7          483        2,704      -2,221        -  105
-  lfp               75  95%       7,072       84.8          695        4,056      -3,361        -  101
-  lfp              100  95%       5,979       76.5          889        5,408      -4,519        -  97
-  lfp              150  97%       4,207       63.3        1,203        8,112      -6,910        -  87
-  lfp              200  98%       2,792       54.0        1,456       10,817      -9,361        -  79
-  nmc                0  92%      10,934        0.0            0            0           0        -  -
-  nmc                5  92%      10,624      101.4           54          340        -286        -  106
-  nmc               10  92%      10,328       99.6          107          679        -572        -  105
-  nmc               20  93%       9,773       96.4          206        1,359      -1,153        -  101
-  nmc               30  93%       9,245       94.0          302        2,038      -1,736        -  99
-  nmc               50  94%       8,246       89.7          483        3,397      -2,914        -  95
-  nmc               75  95%       7,072       84.8          695        5,096      -4,401        -  91
-  nmc              100  95%       5,979       76.5          889        6,794      -5,905        -  87
-  nmc              150  97%       4,207       63.3        1,203       10,192      -8,989        -  79
-  nmc              200  98%       2,792       54.0        1,456       13,589     -12,133        -  71
+  lfp                0  96%       5,731        0.0            0            0           0        -  -
+  lfp                5  96%       5,472       83.3           46          270        -224        -  100
+  lfp               10  96%       5,225       81.1           89          541        -452        -  97
+  lfp               20  96%       4,753       78.3          174        1,082        -908        -  95
+  lfp               30  97%       4,308       76.2          255        1,622      -1,368        -  93
+  lfp               50  97%       3,551       69.9          396        2,704      -2,308        -  86
+  lfp               75  98%       2,701       63.0          549        4,056      -3,507        -  80
+  lfp              100  98%       1,981       56.8          681        5,408      -4,727        -  74
+  lfp              150  99%       1,157       41.8          835        8,112      -7,278        -  61
+  lfp              200  99%         873       30.4          903       10,817      -9,914        -  49
+  nmc                0  96%       5,731        0.0            0            0           0        -  -
+  nmc                5  96%       5,472       83.3           46          340        -294        -  90
+  nmc               10  96%       5,225       81.1           89          679        -590        -  87
+  nmc               20  96%       4,753       78.3          174        1,359      -1,185        -  85
+  nmc               30  97%       4,308       76.2          255        2,038      -1,783        -  83
+  nmc               50  97%       3,551       69.9          396        3,397      -3,001        -  78
+  nmc               75  98%       2,701       63.0          549        5,096      -4,547        -  72
+  nmc              100  98%       1,981       56.8          681        6,794      -6,113        -  67
+  nmc              150  99%       1,157       41.8          835       10,192      -9,357        -  55
+  nmc              200  99%         873       30.4          903       13,589     -12,686        -  44
 lfp: no size pays for itself for the host alone (check again with guests in step 07)
 nmc: no size pays for itself for the host alone (check again with guests in step 07)
 -> data\battery\p180__closed_base
@@ -872,209 +231,209 @@ nmc: no size pays for itself for the host alone (check again with guests in step
 
 
 $ py -m step06_prices_and_battery.battery_size --host-dir data/host/p180__closed_high --prices-dir data/prices/p180__closed_2025 --compare-types --out data/battery/p180__closed_high
-Screen: 7,879 kWh surplus a year; at most 7,879 kWh could be moved to the host's own later use (74 days with more than 1 kWh).
+Screen: 668 kWh surplus a year; at most 668 kWh could be moved to the host's own later use (35 days with more than 1 kWh).
   type             kWh  used  wasted kWh  cycles/yr  gain EUR/yr  cost EUR/yr  net EUR/yr  payback  break-even EUR/kWh
-  lfp                0  94%       7,879        0.0            0            0           0        -  -
-  lfp                5  94%       7,603       92.1           48          270        -222        -  105
-  lfp               10  94%       7,341       90.4           94          541        -447        -  103
-  lfp               20  95%       6,843       86.9          185        1,082        -897        -  101
-  lfp               30  95%       6,359       84.7          274        1,622      -1,348        -  100
-  lfp               50  96%       5,445       80.7          439        2,704      -2,265        -  96
-  lfp               75  97%       4,452       72.7          621        4,056      -3,435        -  90
-  lfp              100  97%       3,579       66.1          777        5,408      -4,631        -  85
-  lfp              150  98%       2,160       53.0        1,030        8,112      -7,082        -  75
-  lfp              200  99%       1,404       42.7        1,174       10,817      -9,643        -  64
-  nmc                0  94%       7,879        0.0            0            0           0        -  -
-  nmc                5  94%       7,603       92.1           48          340        -292        -  94
-  nmc               10  94%       7,341       90.4           94          679        -585        -  92
-  nmc               20  95%       6,843       86.9          185        1,359      -1,174        -  91
-  nmc               30  95%       6,359       84.7          274        2,038      -1,764        -  90
-  nmc               50  96%       5,445       80.7          439        3,397      -2,958        -  86
-  nmc               75  97%       4,452       72.7          621        5,096      -4,475        -  81
-  nmc              100  97%       3,579       66.1          777        6,794      -6,017        -  76
-  nmc              150  98%       2,160       53.0        1,030       10,192      -9,162        -  67
-  nmc              200  99%       1,404       42.7        1,174       13,589     -12,415        -  58
+  lfp                0  100%         668        0.0            0            0           0        -  -
+  lfp                5  100%         549       36.5           21          270        -249        -  46
+  lfp               10  100%         463       32.1           37          541        -504        -  40
+  lfp               20  100%         348       26.3           59        1,082      -1,023        -  32
+  lfp               30  100%         249       23.2           78        1,622      -1,544        -  28
+  lfp               50  100%         128       14.6           99        2,704      -2,605        -  22
+  lfp               75  100%         100        9.5          107        4,056      -3,949        -  16
+  lfp              100  100%         100        7.1          111        5,408      -5,297        -  12
+  lfp              150  100%         100        4.7          113        8,112      -8,000        -  8
+  lfp              200  100%         100        3.5          113       10,817     -10,704        -  6
+  nmc                0  100%         668        0.0            0            0           0        -  -
+  nmc                5  100%         549       36.5           21          340        -319        -  41
+  nmc               10  100%         463       32.1           37          679        -642        -  36
+  nmc               20  100%         348       26.3           59        1,359      -1,300        -  29
+  nmc               30  100%         249       23.2           78        2,038      -1,960        -  26
+  nmc               50  100%         128       14.6           99        3,397      -3,298        -  19
+  nmc               75  100%         100        9.5          107        5,096      -4,989        -  14
+  nmc              100  100%         100        7.1          111        6,794      -6,683        -  11
+  nmc              150  100%         100        4.7          113       10,192     -10,079        -  7
+  nmc              200  100%         100        3.5          113       13,589     -13,476        -  6
 lfp: no size pays for itself for the host alone (check again with guests in step 07)
 nmc: no size pays for itself for the host alone (check again with guests in step 07)
 -> data\battery\p180__closed_high
 
 
 
-$ py -m step07_share_energy.candidates --host-dir data/host/p180__closed_base --lat 41.40027897 --lon 2.19680451 --host-refcat 2936566DF3823F --host-footprint data/neighbours/p180_host_outline.geojson --catastro-cache data/neighbours/catastro_cache.json --dataset ../Datasets/synthetic/offices_pseudo_demand_bcn_2025/offices_hourly_demand_scenarios.csv --dataset-scenario base --allow-ineligible-demand --shortlist 0 --rank fit --out data/neighbours/p180__closed_base_legal
+$ py -m step07_share_energy.candidates --host-dir data/host/p180__closed_base --lat 41.40027897 --lon 2.19680451 --host-refcat 2936566DF3823F --host-footprint data/neighbours/p180_host_outline.geojson --catastro-cache data/neighbours/catastro_cache.json --dataset ../Datasets/synthetic/offices_pseudo_demand_bcn_2025/offices_hourly_demand_scenarios.csv --dataset-scenario base --allow-ineligible-demand --shortlist 0 --guest-schedule closed_weekends --rank fit --out data/neighbours/p180__closed_base_legal
 skip 2937220DF3823F: No building with a footprint found on plot 2937220DF3823F
 skip 2936558DF3823F: No building with a footprint found on plot 2936558DF3823F
 skip 2936559DF3823F: No building with a footprint found on plot 2936559DF3823F
 skip 2936561DF3823F: No building with a footprint found on plot 2936561DF3823F
 skip 3037614DF3833G: No building with a footprint found on plot 3037614DF3833G
 119 candidates, 119 shortlisted -> data/neighbours/p180__closed_base_legal
-  3037612DF3833G: office, 80 m, could take 10,934 kWh of surplus a year
-  3037613DF3833G: office, 44 m, could take 10,934 kWh of surplus a year
-  3038447DF3833G: office, 65 m, could take 10,934 kWh of surplus a year
-  2937219DF3823F: office, 23 m, could take 10,878 kWh of surplus a year
-  3037611DF3833G: office, 20 m, could take 10,118 kWh of surplus a year
-  2936560DF3823F: office, 8 m, could take 9,922 kWh of surplus a year
-  3035918DF3833E: shop, 86 m, could take 8,868 kWh of surplus a year
-  3037608DF3833G: shop, 57 m, could take 8,558 kWh of surplus a year
-  3038435DF3833G: office, 48 m, could take 8,241 kWh of surplus a year
-  2936529DF3823F: shop, 13 m, could take 8,060 kWh of surplus a year
-  2937223DF3823F: office, 20 m, could take 8,030 kWh of surplus a year
-  3035901DF3833E: shop, 100 m, could take 7,476 kWh of surplus a year
-  2837507DF3823H: shop, 94 m, could take 7,346 kWh of surplus a year
-  2937214DF3823F: shop, 26 m, could take 6,081 kWh of surplus a year
-  3037615DF3833G: home, 89 m, could take 5,960 kWh of surplus a year
-  3038431DF3833G: shop, 39 m, could take 5,937 kWh of surplus a year
-  2937204DF3823F: office, 41 m, could take 5,564 kWh of surplus a year
-  2936562DF3823F: shop, 41 m, could take 5,490 kWh of surplus a year
-  3135302DF3833E: shop, 84 m, could take 5,152 kWh of surplus a year
-  2835608DF3823F: shop, 83 m, could take 4,332 kWh of surplus a year
-  2937203DF3823F: shop, 42 m, could take 4,290 kWh of surplus a year
-  2936528DF3823F: shop, 22 m, could take 3,913 kWh of surplus a year
-  2837504DF3823H: shop, 86 m, could take 3,539 kWh of surplus a year
-  2936526DF3823F: shop, 50 m, could take 3,324 kWh of surplus a year
-  2837508DF3823H: shop, 89 m, could take 3,269 kWh of surplus a year
-  2836806DF3823F: shop, 94 m, could take 3,168 kWh of surplus a year
-  2936527DF3823F: shop, 28 m, could take 3,073 kWh of surplus a year
-  2835616DF3823F: shop, 73 m, could take 2,136 kWh of surplus a year
-  2936512DF3823F: shop, 22 m, could take 2,126 kWh of surplus a year
-  3037609DF3833G: shop, 46 m, could take 2,100 kWh of surplus a year
-  2937218DF3823F: shop, 39 m, could take 2,069 kWh of surplus a year
-  2835615DF3823F: shop, 71 m, could take 2,010 kWh of surplus a year
-  2836809DF3823F: shop, 70 m, could take 1,933 kWh of surplus a year
-  3135319DF3833E: shop, 99 m, could take 1,909 kWh of surplus a year
-  2937201DF3823F: home, 46 m, could take 1,898 kWh of surplus a year
-  2936521DF3823F: shop, 46 m, could take 1,773 kWh of surplus a year
-  2837512DF3823H: shop, 86 m, could take 1,687 kWh of surplus a year
-  2835620DF3823F: shop, 87 m, could take 1,604 kWh of surplus a year
-  2936511DF3823F: home, 15 m, could take 1,587 kWh of surplus a year
-  2936520DF3823F: shop, 42 m, could take 1,548 kWh of surplus a year
-  3037610DF3833G: home, 36 m, could take 1,544 kWh of surplus a year
-  2837511DF3823H: shop, 86 m, could take 1,406 kWh of surplus a year
-  3135322DF3833E: home, 87 m, could take 1,328 kWh of surplus a year
-  2936519DF3823F: shop, 42 m, could take 1,319 kWh of surplus a year
-  2835612DF3823F: shop, 65 m, could take 1,169 kWh of surplus a year
-  2836810DF3823F: shop, 75 m, could take 1,145 kWh of surplus a year
-  2936513DF3823F: shop, 31 m, could take 1,116 kWh of surplus a year
-  3037606DF3833G: shop, 78 m, could take 1,108 kWh of surplus a year
-  2835617DF3823F: office, 76 m, could take 1,107 kWh of surplus a year
-  2937213DF3823F: home, 20 m, could take 1,094 kWh of surplus a year
-  2937212DF3823F: shop, 20 m, could take 1,093 kWh of surplus a year
-  2835619DF3823F: shop, 84 m, could take 1,078 kWh of surplus a year
-  2937202DF3823F: shop, 44 m, could take 1,066 kWh of surplus a year
-  2936522DF3823F: shop, 65 m, could take 1,050 kWh of surplus a year
-  3038434DF3833G: home, 89 m, could take 1,049 kWh of surplus a year
-  3035903DF3833E: shop, 92 m, could take 1,027 kWh of surplus a year
-  2936523DF3823F: shop, 70 m, could take 1,012 kWh of surplus a year
-  3038401DF3833G: home, 78 m, could take 1,007 kWh of surplus a year
-  2936502DF3823F: shop, 42 m, could take 999 kWh of surplus a year
-  3037607DF3833G: shop, 69 m, could take 972 kWh of surplus a year
-  2936518DF3823F: shop, 51 m, could take 936 kWh of surplus a year
-  2936525DF3823F: shop, 59 m, could take 894 kWh of surplus a year
-  2936504DF3823F: shop, 34 m, could take 870 kWh of surplus a year
-  2837509DF3823H: shop, 86 m, could take 832 kWh of surplus a year
-  2837510DF3823H: home, 85 m, could take 831 kWh of surplus a year
-  3037603DF3833G: home, 88 m, could take 822 kWh of surplus a year
-  3037605DF3833G: home, 80 m, could take 780 kWh of surplus a year
-  2936516DF3823F: shop, 47 m, could take 754 kWh of surplus a year
-  3037604DF3833G: home, 84 m, could take 743 kWh of surplus a year
-  2835607DF3823F: home, 92 m, could take 704 kWh of surplus a year
-  3135303DF3833E: home, 86 m, could take 702 kWh of surplus a year
-  2835618DF3823F: home, 81 m, could take 694 kWh of surplus a year
-  2937215DF3823F: home, 38 m, could take 635 kWh of surplus a year
-  2836811DF3823F: shop, 78 m, could take 616 kWh of surplus a year
-  2835613DF3823F: home, 66 m, could take 610 kWh of surplus a year
-  3038433DF3833G: home, 84 m, could take 570 kWh of surplus a year
-  3135301DF3833E: home, 84 m, could take 569 kWh of surplus a year
-  2835611DF3823F: shop, 64 m, could take 551 kWh of surplus a year
-  2936517DF3823F: home, 48 m, could take 545 kWh of surplus a year
-  2936531DF3823F: shop, 36 m, could take 493 kWh of surplus a year
-  2835614DF3823F: home, 68 m, could take 479 kWh of surplus a year
-  2835609DF3823F: home, 73 m, could take 468 kWh of surplus a year
-  2835610DF3823F: home, 67 m, could take 380 kWh of surplus a year
-  2936514DF3823F: home, 38 m, could take 372 kWh of surplus a year
-  2937211DF3823F: home, 20 m, could take 368 kWh of surplus a year
-  2836808DF3823F: home, 87 m, could take 298 kWh of surplus a year
-  2936530DF3823F: home, 31 m, could take 289 kWh of surplus a year
-  2836807DF3823F: home, 84 m, could take 173 kWh of surplus a year
-  2936524DF3823F: home, 65 m, could take 173 kWh of surplus a year
-  2936515DF3823F: home, 49 m, could take 173 kWh of surplus a year
-  2936557DF3823F: shop, 48 m, could take 153 kWh of surplus a year
-  3035902DF3833E: home, 96 m, could take 148 kWh of surplus a year
-  2736506DF3823F: home, 99 m, could take 80 kWh of surplus a year
-  2936565DF3823F: home, 44 m, could take 80 kWh of surplus a year
-  2936505DF3823F: home, 7 m, could take 80 kWh of surplus a year
-  2936539DF3823F: home, 3 m, could take 60 kWh of surplus a year
-  2936538DF3823F: home, 9 m, could take 58 kWh of surplus a year
-  2936553DF3823F: home, 33 m, could take 58 kWh of surplus a year
-  2936540DF3823F: home, 2 m, could take 57 kWh of surplus a year
-  2936542DF3823F: home, 10 m, could take 57 kWh of surplus a year
-  2936546DF3823F: home, 17 m, could take 56 kWh of surplus a year
-  2936556DF3823F: home, 39 m, could take 54 kWh of surplus a year
-  2936541DF3823F: home, 6 m, could take 53 kWh of surplus a year
-  2936550DF3823F: home, 25 m, could take 52 kWh of surplus a year
-  2936552DF3823F: home, 32 m, could take 52 kWh of surplus a year
-  2936555DF3823F: home, 39 m, could take 52 kWh of surplus a year
-  2936534DF3823F: home, 30 m, could take 51 kWh of surplus a year
-  2936544DF3823F: home, 15 m, could take 51 kWh of surplus a year
-  2936548DF3823F: home, 23 m, could take 51 kWh of surplus a year
-  2936551DF3823F: home, 32 m, could take 51 kWh of surplus a year
-  2936554DF3823F: home, 38 m, could take 51 kWh of surplus a year
-  2936533DF3823F: home, 36 m, could take 50 kWh of surplus a year
-  2936535DF3823F: home, 25 m, could take 50 kWh of surplus a year
-  2936536DF3823F: home, 19 m, could take 50 kWh of surplus a year
-  2936537DF3823F: home, 14 m, could take 50 kWh of surplus a year
-  2936545DF3823F: home, 16 m, could take 50 kWh of surplus a year
-  2936549DF3823F: home, 24 m, could take 50 kWh of surplus a year
-  2936543DF3823F: home, 15 m, could take 49 kWh of surplus a year
-  2936547DF3823F: home, 23 m, could take 49 kWh of surplus a year
+  2937219DF3823F: office, 23 m, could take 5,731 kWh of surplus a year
+  3037612DF3833G: office, 80 m, could take 5,731 kWh of surplus a year
+  3037613DF3833G: office, 44 m, could take 5,731 kWh of surplus a year
+  3038447DF3833G: office, 65 m, could take 5,731 kWh of surplus a year
+  3037611DF3833G: office, 20 m, could take 5,632 kWh of surplus a year
+  2936560DF3823F: office, 8 m, could take 5,591 kWh of surplus a year
+  3038435DF3833G: office, 48 m, could take 5,226 kWh of surplus a year
+  2937223DF3823F: office, 20 m, could take 5,152 kWh of surplus a year
+  3035918DF3833E: shop, 86 m, could take 5,046 kWh of surplus a year
+  3037608DF3833G: shop, 57 m, could take 4,867 kWh of surplus a year
+  2936529DF3823F: shop, 13 m, could take 4,571 kWh of surplus a year
+  3035901DF3833E: shop, 100 m, could take 4,277 kWh of surplus a year
+  2837507DF3823H: shop, 94 m, could take 4,225 kWh of surplus a year
+  3037615DF3833G: home, 89 m, could take 4,005 kWh of surplus a year
+  2937214DF3823F: shop, 26 m, could take 3,708 kWh of surplus a year
+  2937204DF3823F: office, 41 m, could take 3,689 kWh of surplus a year
+  3038431DF3833G: shop, 39 m, could take 3,641 kWh of surplus a year
+  2936562DF3823F: shop, 41 m, could take 3,429 kWh of surplus a year
+  3135302DF3833E: shop, 84 m, could take 3,259 kWh of surplus a year
+  2835608DF3823F: shop, 83 m, could take 2,796 kWh of surplus a year
+  2937203DF3823F: shop, 42 m, could take 2,771 kWh of surplus a year
+  2936528DF3823F: shop, 22 m, could take 2,547 kWh of surplus a year
+  2837504DF3823H: shop, 86 m, could take 2,318 kWh of surplus a year
+  2936526DF3823F: shop, 50 m, could take 2,185 kWh of surplus a year
+  2837508DF3823H: shop, 89 m, could take 2,150 kWh of surplus a year
+  2836806DF3823F: shop, 94 m, could take 2,088 kWh of surplus a year
+  2936527DF3823F: shop, 28 m, could take 2,030 kWh of surplus a year
+  2835616DF3823F: shop, 73 m, could take 1,427 kWh of surplus a year
+  2936512DF3823F: shop, 22 m, could take 1,420 kWh of surplus a year
+  3037609DF3833G: shop, 46 m, could take 1,404 kWh of surplus a year
+  2937218DF3823F: shop, 39 m, could take 1,383 kWh of surplus a year
+  2835615DF3823F: shop, 71 m, could take 1,343 kWh of surplus a year
+  2937201DF3823F: home, 46 m, could take 1,316 kWh of surplus a year
+  2836809DF3823F: shop, 70 m, could take 1,291 kWh of surplus a year
+  3135319DF3833E: shop, 99 m, could take 1,275 kWh of surplus a year
+  2936521DF3823F: shop, 46 m, could take 1,184 kWh of surplus a year
+  2837512DF3823H: shop, 86 m, could take 1,127 kWh of surplus a year
+  2936511DF3823F: home, 15 m, could take 1,104 kWh of surplus a year
+  3037610DF3833G: home, 36 m, could take 1,074 kWh of surplus a year
+  2835620DF3823F: shop, 87 m, could take 1,072 kWh of surplus a year
+  2936520DF3823F: shop, 42 m, could take 1,035 kWh of surplus a year
+  2837511DF3823H: shop, 86 m, could take 941 kWh of surplus a year
+  3135322DF3833E: home, 87 m, could take 923 kWh of surplus a year
+  2936519DF3823F: shop, 42 m, could take 883 kWh of surplus a year
+  2835612DF3823F: shop, 65 m, could take 783 kWh of surplus a year
+  2836810DF3823F: shop, 75 m, could take 767 kWh of surplus a year
+  2937213DF3823F: home, 20 m, could take 760 kWh of surplus a year
+  2936513DF3823F: shop, 31 m, could take 747 kWh of surplus a year
+  3037606DF3833G: shop, 78 m, could take 742 kWh of surplus a year
+  2937212DF3823F: shop, 20 m, could take 732 kWh of surplus a year
+  3038434DF3833G: home, 89 m, could take 729 kWh of surplus a year
+  2835619DF3823F: shop, 84 m, could take 722 kWh of surplus a year
+  2937202DF3823F: shop, 44 m, could take 714 kWh of surplus a year
+  2936522DF3823F: shop, 65 m, could take 703 kWh of surplus a year
+  3038401DF3833G: home, 78 m, could take 700 kWh of surplus a year
+  3035903DF3833E: shop, 92 m, could take 688 kWh of surplus a year
+  2936523DF3823F: shop, 70 m, could take 678 kWh of surplus a year
+  2936502DF3823F: shop, 42 m, could take 669 kWh of surplus a year
+  3037607DF3833G: shop, 69 m, could take 651 kWh of surplus a year
+  2936518DF3823F: shop, 51 m, could take 627 kWh of surplus a year
+  2936525DF3823F: shop, 59 m, could take 599 kWh of surplus a year
+  2936504DF3823F: shop, 34 m, could take 582 kWh of surplus a year
+  2835617DF3823F: office, 76 m, could take 580 kWh of surplus a year
+  2837510DF3823H: home, 85 m, could take 578 kWh of surplus a year
+  3037603DF3833G: home, 88 m, could take 572 kWh of surplus a year
+  2837509DF3823H: shop, 86 m, could take 557 kWh of surplus a year
+  3037605DF3833G: home, 80 m, could take 543 kWh of surplus a year
+  3037604DF3833G: home, 84 m, could take 517 kWh of surplus a year
+  2936516DF3823F: shop, 47 m, could take 504 kWh of surplus a year
+  2835607DF3823F: home, 92 m, could take 490 kWh of surplus a year
+  3135303DF3833E: home, 86 m, could take 488 kWh of surplus a year
+  2835618DF3823F: home, 81 m, could take 483 kWh of surplus a year
+  2937215DF3823F: home, 38 m, could take 442 kWh of surplus a year
+  2835613DF3823F: home, 66 m, could take 425 kWh of surplus a year
+  2836811DF3823F: shop, 78 m, could take 410 kWh of surplus a year
+  3038433DF3833G: home, 84 m, could take 397 kWh of surplus a year
+  3135301DF3833E: home, 84 m, could take 397 kWh of surplus a year
+  2936517DF3823F: home, 48 m, could take 380 kWh of surplus a year
+  2835611DF3823F: shop, 64 m, could take 366 kWh of surplus a year
+  2835614DF3823F: home, 68 m, could take 335 kWh of surplus a year
+  2835609DF3823F: home, 73 m, could take 327 kWh of surplus a year
+  2936531DF3823F: shop, 36 m, could take 327 kWh of surplus a year
+  2835610DF3823F: home, 67 m, could take 266 kWh of surplus a year
+  2936514DF3823F: home, 38 m, could take 261 kWh of surplus a year
+  2937211DF3823F: home, 20 m, could take 258 kWh of surplus a year
+  2836808DF3823F: home, 87 m, could take 210 kWh of surplus a year
+  2936530DF3823F: home, 31 m, could take 203 kWh of surplus a year
+  2836807DF3823F: home, 84 m, could take 122 kWh of surplus a year
+  2936524DF3823F: home, 65 m, could take 122 kWh of surplus a year
+  2936515DF3823F: home, 49 m, could take 122 kWh of surplus a year
+  3035902DF3833E: home, 96 m, could take 104 kWh of surplus a year
+  2936557DF3823F: shop, 48 m, could take 101 kWh of surplus a year
+  2736506DF3823F: home, 99 m, could take 56 kWh of surplus a year
+  2936565DF3823F: home, 44 m, could take 56 kWh of surplus a year
+  2936505DF3823F: home, 7 m, could take 56 kWh of surplus a year
+  2936539DF3823F: home, 3 m, could take 42 kWh of surplus a year
+  2936538DF3823F: home, 9 m, could take 41 kWh of surplus a year
+  2936540DF3823F: home, 2 m, could take 40 kWh of surplus a year
+  2936542DF3823F: home, 10 m, could take 40 kWh of surplus a year
+  2936553DF3823F: home, 33 m, could take 40 kWh of surplus a year
+  2936546DF3823F: home, 17 m, could take 39 kWh of surplus a year
+  2936556DF3823F: home, 39 m, could take 38 kWh of surplus a year
+  2936541DF3823F: home, 6 m, could take 37 kWh of surplus a year
+  2936550DF3823F: home, 25 m, could take 37 kWh of surplus a year
+  2936544DF3823F: home, 15 m, could take 36 kWh of surplus a year
+  2936548DF3823F: home, 23 m, could take 36 kWh of surplus a year
+  2936551DF3823F: home, 32 m, could take 36 kWh of surplus a year
+  2936552DF3823F: home, 32 m, could take 36 kWh of surplus a year
+  2936554DF3823F: home, 38 m, could take 36 kWh of surplus a year
+  2936555DF3823F: home, 39 m, could take 36 kWh of surplus a year
+  2936533DF3823F: home, 36 m, could take 35 kWh of surplus a year
+  2936534DF3823F: home, 30 m, could take 35 kWh of surplus a year
+  2936535DF3823F: home, 25 m, could take 35 kWh of surplus a year
+  2936536DF3823F: home, 19 m, could take 35 kWh of surplus a year
+  2936537DF3823F: home, 14 m, could take 35 kWh of surplus a year
+  2936545DF3823F: home, 16 m, could take 35 kWh of surplus a year
+  2936549DF3823F: home, 24 m, could take 35 kWh of surplus a year
+  2936543DF3823F: home, 15 m, could take 34 kWh of surplus a year
+  2936547DF3823F: home, 23 m, could take 34 kWh of surplus a year
 
 
 
 $ py -m step07_share_energy.fixed_shares --host-dir data/host/p180__closed_base --neighbours-dir data/neighbours/p180__closed_base_legal --prices-dir data/prices/p180__closed_2025 --rule host_first --grow-until 0.05 --out data/sharing/p180__closed_base_fixed
-Shares: host 0.9167, 3037612DF3833G 0.0041, 3037613DF3833G 0.0041, 3038447DF3833G 0.0041, 2937219DF3823F 0.0040, 3037611DF3833G 0.0037, 2936560DF3823F 0.0037, 3035918DF3833E 0.0035, 3037608DF3833G 0.0033, 3038435DF3833G 0.0035, 2936529DF3823F 0.0030, 2937223DF3823F 0.0034, 3035901DF3833E 0.0026, 2837507DF3823H 0.0025, 2937214DF3823F 0.0020, 3037615DF3833G 0.0014, 3038431DF3833G 0.0019, 2937204DF3823F 0.0031, 2936562DF3823F 0.0017, 3135302DF3833E 0.0016, 2835608DF3823F 0.0013, 2937203DF3823F 0.0013, 2936528DF3823F 0.0012, 2837504DF3823H 0.0010, 2936526DF3823F 0.0010, 2837508DF3823H 0.0010, 2836806DF3823F 0.0009, 2936527DF3823F 0.0009, 2835616DF3823F 0.0006, 2936512DF3823F 0.0006, 3037609DF3833G 0.0006, 2937218DF3823F 0.0006, 2835615DF3823F 0.0006, 2836809DF3823F 0.0005, 3135319DF3833E 0.0005, 2937201DF3823F 0.0004, 2936521DF3823F 0.0005, 2837512DF3823H 0.0005, 2835620DF3823F 0.0004, 2936511DF3823F 0.0004, 2936520DF3823F 0.0004, 3037610DF3833G 0.0004, 2837511DF3823H 0.0004, 3135322DF3833E 0.0003, 2936519DF3823F 0.0004, 2835612DF3823F 0.0003, 2836810DF3823F 0.0003, 2936513DF3823F 0.0003, 3037606DF3833G 0.0003, 2835617DF3823F 0.0007, 2937213DF3823F 0.0002, 2937212DF3823F 0.0003, 2835619DF3823F 0.0003, 2937202DF3823F 0.0003, 2936522DF3823F 0.0003, 3038434DF3833G 0.0002, 3035903DF3833E 0.0003, 2936523DF3823F 0.0003, 3038401DF3833G 0.0002, 2936502DF3823F 0.0003, 3037607DF3833G 0.0003, 2936518DF3823F 0.0003, 2936525DF3823F 0.0002, 2936504DF3823F 0.0002, 2837509DF3823H 0.0002, 2837510DF3823H 0.0002, 3037603DF3833G 0.0002, 3037605DF3833G 0.0002, 2936516DF3823F 0.0002, 3037604DF3833G 0.0002, 2835607DF3823F 0.0002, 3135303DF3833E 0.0002, 2835618DF3823F 0.0002, 2937215DF3823F 0.0001, 2836811DF3823F 0.0002, 2835613DF3823F 0.0001, 3038433DF3833G 0.0001, 3135301DF3833E 0.0001, 2835611DF3823F 0.0001, 2936517DF3823F 0.0001, 2936531DF3823F 0.0001, 2835614DF3823F 0.0001, 2835609DF3823F 0.0001, 2835610DF3823F 0.0001, 2936514DF3823F 0.0001, 2937211DF3823F 0.0001, 2836808DF3823F 0.0001, 2936530DF3823F 0.0001, 2836807DF3823F 0.0000, 2936524DF3823F 0.0000, 2936515DF3823F 0.0000, 2936557DF3823F 0.0000, 3035902DF3833E 0.0000, 2736506DF3823F 0.0000, 2936565DF3823F 0.0000, 2936505DF3823F 0.0000, 2936539DF3823F 0.0000, 2936538DF3823F 0.0000, 2936553DF3823F 0.0000, 2936540DF3823F 0.0000, 2936542DF3823F 0.0000, 2936546DF3823F 0.0000, 2936556DF3823F 0.0000, 2936541DF3823F 0.0000, 2936550DF3823F 0.0000, 2936552DF3823F 0.0000, 2936555DF3823F 0.0000, 2936534DF3823F 0.0000, 2936544DF3823F 0.0000, 2936548DF3823F 0.0000, 2936551DF3823F 0.0000, 2936554DF3823F 0.0000, 2936533DF3823F 0.0000, 2936535DF3823F 0.0000, 2936536DF3823F 0.0000, 2936537DF3823F 0.0000, 2936545DF3823F 0.0000, 2936549DF3823F 0.0000, 2936543DF3823F 0.0000, 2936547DF3823F 0.0000
-Kept 119 of 119 guests; 6.7% of the solar goes to the grid
-Fixed shares (assumed_fixed_coefficients): 93% of the solar used; host excess 8,578 kWh, guests' excess 264 kWh
-  owner, typical-year prices: own use EUR 13,735, guest sales EUR 1,131
+Shares: host 1.0000
+Kept 0 of 119 guests; 4.4% of the solar goes to the grid
+Fixed shares (assumed_fixed_coefficients): 96% of the solar used; host excess 5,731 kWh, guests' excess 0 kWh
+  owner, typical-year prices: own use EUR 15,206, guest sales EUR 0
 -> data\sharing\p180__closed_base_fixed
 
 
 
 $ py -m step07_share_energy.fixed_shares --host-dir data/host/p180__closed_low --neighbours-dir data/neighbours/p180__closed_base_legal --prices-dir data/prices/p180__closed_2025 --shares-from data/sharing/p180__closed_base_fixed/fixed_share_summary.json --out data/sharing/p180__closed_low_fixed
-Shares: host 0.9167, 3037612DF3833G 0.0041, 3037613DF3833G 0.0041, 3038447DF3833G 0.0041, 2937219DF3823F 0.0040, 3037611DF3833G 0.0037, 2936560DF3823F 0.0037, 3035918DF3833E 0.0035, 3037608DF3833G 0.0033, 3038435DF3833G 0.0035, 2936529DF3823F 0.0030, 2937223DF3823F 0.0034, 3035901DF3833E 0.0026, 2837507DF3823H 0.0025, 2937214DF3823F 0.0020, 3037615DF3833G 0.0014, 3038431DF3833G 0.0019, 2937204DF3823F 0.0031, 2936562DF3823F 0.0017, 3135302DF3833E 0.0016, 2835608DF3823F 0.0013, 2937203DF3823F 0.0013, 2936528DF3823F 0.0012, 2837504DF3823H 0.0010, 2936526DF3823F 0.0010, 2837508DF3823H 0.0010, 2836806DF3823F 0.0009, 2936527DF3823F 0.0009, 2835616DF3823F 0.0006, 2936512DF3823F 0.0006, 3037609DF3833G 0.0006, 2937218DF3823F 0.0006, 2835615DF3823F 0.0006, 2836809DF3823F 0.0005, 3135319DF3833E 0.0005, 2937201DF3823F 0.0004, 2936521DF3823F 0.0005, 2837512DF3823H 0.0005, 2835620DF3823F 0.0004, 2936511DF3823F 0.0004, 2936520DF3823F 0.0004, 3037610DF3833G 0.0004, 2837511DF3823H 0.0004, 3135322DF3833E 0.0003, 2936519DF3823F 0.0004, 2835612DF3823F 0.0003, 2836810DF3823F 0.0003, 2936513DF3823F 0.0003, 3037606DF3833G 0.0003, 2835617DF3823F 0.0007, 2937213DF3823F 0.0002, 2937212DF3823F 0.0003, 2835619DF3823F 0.0003, 2937202DF3823F 0.0003, 2936522DF3823F 0.0003, 3038434DF3833G 0.0002, 3035903DF3833E 0.0003, 2936523DF3823F 0.0003, 3038401DF3833G 0.0002, 2936502DF3823F 0.0003, 3037607DF3833G 0.0003, 2936518DF3823F 0.0003, 2936525DF3823F 0.0002, 2936504DF3823F 0.0002, 2837509DF3823H 0.0002, 2837510DF3823H 0.0002, 3037603DF3833G 0.0002, 3037605DF3833G 0.0002, 2936516DF3823F 0.0002, 3037604DF3833G 0.0002, 2835607DF3823F 0.0002, 3135303DF3833E 0.0002, 2835618DF3823F 0.0002, 2937215DF3823F 0.0001, 2836811DF3823F 0.0002, 2835613DF3823F 0.0001, 3038433DF3833G 0.0001, 3135301DF3833E 0.0001, 2835611DF3823F 0.0001, 2936517DF3823F 0.0001, 2936531DF3823F 0.0001, 2835614DF3823F 0.0001, 2835609DF3823F 0.0001, 2835610DF3823F 0.0001, 2936514DF3823F 0.0001, 2937211DF3823F 0.0001, 2836808DF3823F 0.0001, 2936530DF3823F 0.0001, 2836807DF3823F 0.0000, 2936524DF3823F 0.0000, 2936515DF3823F 0.0000, 2936557DF3823F 0.0000, 3035902DF3833E 0.0000, 2736506DF3823F 0.0000, 2936565DF3823F 0.0000, 2936505DF3823F 0.0000, 2936539DF3823F 0.0000, 2936538DF3823F 0.0000, 2936553DF3823F 0.0000, 2936540DF3823F 0.0000, 2936542DF3823F 0.0000, 2936546DF3823F 0.0000, 2936556DF3823F 0.0000, 2936541DF3823F 0.0000, 2936550DF3823F 0.0000, 2936552DF3823F 0.0000, 2936555DF3823F 0.0000, 2936534DF3823F 0.0000, 2936544DF3823F 0.0000, 2936548DF3823F 0.0000, 2936551DF3823F 0.0000, 2936554DF3823F 0.0000, 2936533DF3823F 0.0000, 2936535DF3823F 0.0000, 2936536DF3823F 0.0000, 2936537DF3823F 0.0000, 2936545DF3823F 0.0000, 2936549DF3823F 0.0000, 2936543DF3823F 0.0000, 2936547DF3823F 0.0000
-Fixed shares (assumed_fixed_coefficients): 91% of the solar used; host excess 12,043 kWh, guests' excess 264 kWh
-  owner, typical-year prices: own use EUR 13,510, guest sales EUR 1,131
+Shares: host 1.0000
+Fixed shares (assumed_fixed_coefficients): 89% of the solar used; host excess 14,796 kWh, guests' excess 0 kWh
+  owner, typical-year prices: own use EUR 14,625, guest sales EUR 0
 -> data\sharing\p180__closed_low_fixed
 
 
 
 $ py -m step07_share_energy.fixed_shares --host-dir data/host/p180__closed_high --neighbours-dir data/neighbours/p180__closed_base_legal --prices-dir data/prices/p180__closed_2025 --shares-from data/sharing/p180__closed_base_fixed/fixed_share_summary.json --out data/sharing/p180__closed_high_fixed
-Shares: host 0.9167, 3037612DF3833G 0.0041, 3037613DF3833G 0.0041, 3038447DF3833G 0.0041, 2937219DF3823F 0.0040, 3037611DF3833G 0.0037, 2936560DF3823F 0.0037, 3035918DF3833E 0.0035, 3037608DF3833G 0.0033, 3038435DF3833G 0.0035, 2936529DF3823F 0.0030, 2937223DF3823F 0.0034, 3035901DF3833E 0.0026, 2837507DF3823H 0.0025, 2937214DF3823F 0.0020, 3037615DF3833G 0.0014, 3038431DF3833G 0.0019, 2937204DF3823F 0.0031, 2936562DF3823F 0.0017, 3135302DF3833E 0.0016, 2835608DF3823F 0.0013, 2937203DF3823F 0.0013, 2936528DF3823F 0.0012, 2837504DF3823H 0.0010, 2936526DF3823F 0.0010, 2837508DF3823H 0.0010, 2836806DF3823F 0.0009, 2936527DF3823F 0.0009, 2835616DF3823F 0.0006, 2936512DF3823F 0.0006, 3037609DF3833G 0.0006, 2937218DF3823F 0.0006, 2835615DF3823F 0.0006, 2836809DF3823F 0.0005, 3135319DF3833E 0.0005, 2937201DF3823F 0.0004, 2936521DF3823F 0.0005, 2837512DF3823H 0.0005, 2835620DF3823F 0.0004, 2936511DF3823F 0.0004, 2936520DF3823F 0.0004, 3037610DF3833G 0.0004, 2837511DF3823H 0.0004, 3135322DF3833E 0.0003, 2936519DF3823F 0.0004, 2835612DF3823F 0.0003, 2836810DF3823F 0.0003, 2936513DF3823F 0.0003, 3037606DF3833G 0.0003, 2835617DF3823F 0.0007, 2937213DF3823F 0.0002, 2937212DF3823F 0.0003, 2835619DF3823F 0.0003, 2937202DF3823F 0.0003, 2936522DF3823F 0.0003, 3038434DF3833G 0.0002, 3035903DF3833E 0.0003, 2936523DF3823F 0.0003, 3038401DF3833G 0.0002, 2936502DF3823F 0.0003, 3037607DF3833G 0.0003, 2936518DF3823F 0.0003, 2936525DF3823F 0.0002, 2936504DF3823F 0.0002, 2837509DF3823H 0.0002, 2837510DF3823H 0.0002, 3037603DF3833G 0.0002, 3037605DF3833G 0.0002, 2936516DF3823F 0.0002, 3037604DF3833G 0.0002, 2835607DF3823F 0.0002, 3135303DF3833E 0.0002, 2835618DF3823F 0.0002, 2937215DF3823F 0.0001, 2836811DF3823F 0.0002, 2835613DF3823F 0.0001, 3038433DF3833G 0.0001, 3135301DF3833E 0.0001, 2835611DF3823F 0.0001, 2936517DF3823F 0.0001, 2936531DF3823F 0.0001, 2835614DF3823F 0.0001, 2835609DF3823F 0.0001, 2835610DF3823F 0.0001, 2936514DF3823F 0.0001, 2937211DF3823F 0.0001, 2836808DF3823F 0.0001, 2936530DF3823F 0.0001, 2836807DF3823F 0.0000, 2936524DF3823F 0.0000, 2936515DF3823F 0.0000, 2936557DF3823F 0.0000, 3035902DF3833E 0.0000, 2736506DF3823F 0.0000, 2936565DF3823F 0.0000, 2936505DF3823F 0.0000, 2936539DF3823F 0.0000, 2936538DF3823F 0.0000, 2936553DF3823F 0.0000, 2936540DF3823F 0.0000, 2936542DF3823F 0.0000, 2936546DF3823F 0.0000, 2936556DF3823F 0.0000, 2936541DF3823F 0.0000, 2936550DF3823F 0.0000, 2936552DF3823F 0.0000, 2936555DF3823F 0.0000, 2936534DF3823F 0.0000, 2936544DF3823F 0.0000, 2936548DF3823F 0.0000, 2936551DF3823F 0.0000, 2936554DF3823F 0.0000, 2936533DF3823F 0.0000, 2936535DF3823F 0.0000, 2936536DF3823F 0.0000, 2936537DF3823F 0.0000, 2936545DF3823F 0.0000, 2936549DF3823F 0.0000, 2936543DF3823F 0.0000, 2936547DF3823F 0.0000
-Fixed shares (assumed_fixed_coefficients): 95% of the solar used; host excess 5,842 kWh, guests' excess 264 kWh
-  owner, typical-year prices: own use EUR 13,903, guest sales EUR 1,131
+Shares: host 1.0000
+Fixed shares (assumed_fixed_coefficients): 100% of the solar used; host excess 668 kWh, guests' excess 0 kWh
+  owner, typical-year prices: own use EUR 15,509, guest sales EUR 0
 -> data\sharing\p180__closed_high_fixed
 
 
 
 $ py -m step07_share_energy.fixed_shares --host-dir data/host/p180__closed_base --neighbours-dir data/neighbours/p180__closed_base_legal --prices-dir data/prices/p180__closed_2025 --rule host_first_hourly --host-kind office --grow-until 0.05 --out data/sharing/p180__closed_base_hourly
-Shares: host 0.9167, 3037612DF3833G 0.0833
-Kept 1 of 119 guests; 2.5% of the solar goes to the grid
-Fixed shares (hourly_coefficients): 98% of the solar used; host excess 3,240 kWh, guests' excess 0 kWh
-  owner, typical-year prices: own use EUR 14,613, guest sales EUR 663
+Shares: host 1.0000
+Kept 0 of 119 guests; 4.4% of the solar goes to the grid
+Fixed shares (hourly_coefficients): 96% of the solar used; host excess 5,731 kWh, guests' excess 0 kWh
+  owner, typical-year prices: own use EUR 15,206, guest sales EUR 0
 -> data\sharing\p180__closed_base_hourly
 
 
 
 $ py -m step07_share_energy.fixed_shares --host-dir data/host/p180__closed_low --neighbours-dir data/neighbours/p180__closed_base_legal --prices-dir data/prices/p180__closed_2025 --host-kind office --shares-from data/sharing/p180__closed_base_hourly/fixed_share_summary.json --out data/sharing/p180__closed_low_hourly
-Shares: host 0.9167, 3037612DF3833G 0.0833
-Fixed shares (hourly_coefficients): 95% of the solar used; host excess 6,130 kWh, guests' excess 0 kWh
-  owner, typical-year prices: own use EUR 14,427, guest sales EUR 663
+Shares: host 1.0000
+Fixed shares (hourly_coefficients): 89% of the solar used; host excess 14,796 kWh, guests' excess 0 kWh
+  owner, typical-year prices: own use EUR 14,625, guest sales EUR 0
 -> data\sharing\p180__closed_low_hourly
 
 
 
 $ py -m step07_share_energy.fixed_shares --host-dir data/host/p180__closed_high --neighbours-dir data/neighbours/p180__closed_base_legal --prices-dir data/prices/p180__closed_2025 --host-kind office --shares-from data/sharing/p180__closed_base_hourly/fixed_share_summary.json --out data/sharing/p180__closed_high_hourly
-Shares: host 0.9167, 3037612DF3833G 0.0833
-Fixed shares (hourly_coefficients): 99% of the solar used; host excess 1,233 kWh, guests' excess 0 kWh
-  owner, typical-year prices: own use EUR 14,738, guest sales EUR 663
+Shares: host 1.0000
+Fixed shares (hourly_coefficients): 100% of the solar used; host excess 668 kWh, guests' excess 0 kWh
+  owner, typical-year prices: own use EUR 15,509, guest sales EUR 0
 -> data\sharing\p180__closed_high_hourly
 
 
@@ -1082,10 +441,10 @@ Fixed shares (hourly_coefficients): 99% of the solar used; host excess 1,233 kWh
 $ py -m step07_share_energy.battery_agent --host-dir data/host/p180__closed_low --neighbours-dir data/neighbours/p180__closed_low --prices-dir data/prices/p180__closed_2025 --out data/sharing/p180__closed_low
 Re-checking the battery size with 5 guests ...
 Battery: 0 kWh lfp. Typical-year prices:
-  without battery: 98% of solar used, 1,937 kWh wasted, owner 15,395 EUR/yr, guests save 82 EUR/yr
-  with battery   : 98% of solar used, 1,937 kWh wasted, owner 15,395 EUR/yr, guests save 82 EUR/yr
+  without battery: 98% of solar used, 2,987 kWh wasted, owner 15,348 EUR/yr, guests save 74 EUR/yr
+  with battery   : 98% of solar used, 2,987 kWh wasted, owner 15,348 EUR/yr, guests save 74 EUR/yr
   battery gain per price year: typical +0 EUR, 2023 +0 EUR, 2024 +0 EUR, 2025 +0 EUR
-  with a 10 kWh battery, a perfect price forecast would add at most 2 EUR in 2025 over the typical-year forecast
+  with a 10 kWh battery, a perfect price forecast would add at most 3 EUR in 2025 over the typical-year forecast
 -> data\sharing\p180__closed_low
 
 
@@ -1093,8 +452,8 @@ Battery: 0 kWh lfp. Typical-year prices:
 $ py -m step07_share_energy.battery_agent --host-dir data/host/p180__closed_base --neighbours-dir data/neighbours/p180__closed_base --prices-dir data/prices/p180__closed_2025 --out data/sharing/p180__closed_base
 Re-checking the battery size with 5 guests ...
 Battery: 0 kWh lfp. Typical-year prices:
-  without battery: 99% of solar used, 955 kWh wasted, owner 15,452 EUR/yr, guests save 61 EUR/yr
-  with battery   : 99% of solar used, 955 kWh wasted, owner 15,452 EUR/yr, guests save 61 EUR/yr
+  without battery: 100% of solar used, 132 kWh wasted, owner 15,509 EUR/yr, guests save 33 EUR/yr
+  with battery   : 100% of solar used, 132 kWh wasted, owner 15,509 EUR/yr, guests save 33 EUR/yr
   battery gain per price year: typical +0 EUR, 2023 +0 EUR, 2024 +0 EUR, 2025 +0 EUR
   with a 10 kWh battery, a perfect price forecast would add at most 0 EUR in 2025 over the typical-year forecast
 -> data\sharing\p180__closed_base
@@ -1104,8 +463,8 @@ Battery: 0 kWh lfp. Typical-year prices:
 $ py -m step07_share_energy.battery_agent --host-dir data/host/p180__closed_high --neighbours-dir data/neighbours/p180__closed_high --prices-dir data/prices/p180__closed_2025 --out data/sharing/p180__closed_high
 Re-checking the battery size with 5 guests ...
 Battery: 0 kWh lfp. Typical-year prices:
-  without battery: 100% of solar used, 456 kWh wasted, owner 15,487 EUR/yr, guests save 45 EUR/yr
-  with battery   : 100% of solar used, 456 kWh wasted, owner 15,487 EUR/yr, guests save 45 EUR/yr
+  without battery: 100% of solar used, 0 kWh wasted, owner 15,543 EUR/yr, guests save 4 EUR/yr
+  with battery   : 100% of solar used, 0 kWh wasted, owner 15,543 EUR/yr, guests save 4 EUR/yr
   battery gain per price year: typical +0 EUR, 2023 +0 EUR, 2024 +0 EUR, 2025 +0 EUR
   with a 10 kWh battery, a perfect price forecast would add at most 0 EUR in 2025 over the typical-year forecast
 -> data\sharing\p180__closed_high
@@ -1113,14 +472,13 @@ Battery: 0 kWh lfp. Typical-year prices:
 
 
 $ py -m step08_compare_investment.roi --host-dir data/host/p180__closed_low --battery-dir data/battery/p180__closed_low --prices-dir data/prices/p180__closed_2025 --kwp 97.2 --match-dir data/neighbours/p180__closed_base_legal --sharing-dir data/sharing/p180__closed_low_fixed --connection legal --out data/roi/p180__closed_low_legal
-Connection: legal, 97.2 kWp, prices: typical year, cable 8,106 m
+Connection: legal, 97.2 kWp, prices: typical year, cable 0 m
   option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
   A        103,129    14,625        0      888         0     79,742   210%      7.3       10  
-  B        103,629    13,510    1,131      723         0       -987    71%     12.4        -  
   C        106,079    14,705        0      748         0     73,519   195%      7.6       11  5 kWh
   EUR; own use, guests, grid and lost cap are year 1. *ROI over the life, NOT discounted.
   Recommended: sell the surplus to the grid. Payback 7.3 years, NPV EUR 79,742, ROI 210% over 25 years. A battery pays only below EUR 50/kWh installed.
-  Moves the answer most: legal_manager_eur_per_member_yr (margin swings EUR 3,716), battery_installed_eur_per_kwh (margin swings EUR 2,384), grid_compensation_eur_per_kwh (margin swings EUR 1,886)
+  Moves the answer most: battery_installed_eur_per_kwh (margin swings EUR 2,384), grid_compensation_eur_per_kwh (margin swings EUR 1,886), discount_rate (margin swings EUR 1,841)
   NOTE: 97.2 kWp is at most 100 kW: exports earn compensation, capped each month at the host's grid energy bill.
   NOTE: Prices are PVPC for every building; supplies over 15 kW really pay the 3.0TD tariff (step 06).
 -> data/roi/p180__closed_low_legal
@@ -1128,14 +486,13 @@ Connection: legal, 97.2 kWp, prices: typical year, cable 8,106 m
 
 
 $ py -m step08_compare_investment.roi --host-dir data/host/p180__closed_low --battery-dir data/battery/p180__closed_low --prices-dir data/prices/p180__closed_2025 --kwp 97.2 --match-dir data/neighbours/p180__closed_base_legal --sharing-dir data/sharing/p180__closed_low_fixed --connection legal --manager-fee-eur-per-member 0 --out data/roi/p180__closed_low_legal_fee0
-Connection: legal, 97.2 kWp, prices: typical year, cable 8,106 m
+Connection: legal, 97.2 kWp, prices: typical year, cable 0 m
   option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
   A        103,129    14,625        0      888         0     79,742   210%      7.3       10  
-  B        103,629    13,510    1,131      723         0     77,234   205%      7.5       10  
   C        106,079    14,705        0      748         0     73,519   195%      7.6       11  5 kWh
   EUR; own use, guests, grid and lost cap are year 1. *ROI over the life, NOT discounted.
   Recommended: sell the surplus to the grid. Payback 7.3 years, NPV EUR 79,742, ROI 210% over 25 years. A battery pays only below EUR 50/kWh installed.
-  Moves the answer most: legal_manager_eur_per_member_yr (margin swings EUR 3,716), grid_compensation_eur_per_kwh (margin swings EUR 2,221), discount_rate (margin swings EUR 938)
+  Moves the answer most: battery_installed_eur_per_kwh (margin swings EUR 2,384), grid_compensation_eur_per_kwh (margin swings EUR 1,886), discount_rate (margin swings EUR 1,841)
   NOTE: 97.2 kWp is at most 100 kW: exports earn compensation, capped each month at the host's grid energy bill.
   NOTE: Prices are PVPC for every building; supplies over 15 kW really pay the 3.0TD tariff (step 06).
 -> data/roi/p180__closed_low_legal_fee0
@@ -1143,14 +500,13 @@ Connection: legal, 97.2 kWp, prices: typical year, cable 8,106 m
 
 
 $ py -m step08_compare_investment.roi --host-dir data/host/p180__closed_low --battery-dir data/battery/p180__closed_low --prices-dir data/prices/p180__closed_2025 --kwp 97.2 --match-dir data/neighbours/p180__closed_base_legal --sharing-dir data/sharing/p180__closed_low_hourly --connection legal --manager-fee-eur-per-member 0 --out data/roi/p180__closed_low_legal_hourly
-Connection: legal, 97.2 kWp, prices: typical year, cable 104 m
+Connection: legal, 97.2 kWp, prices: typical year, cable 0 m
   option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
   A        103,129    14,625        0      888         0     79,742   210%      7.3       10  
-  B        103,629    14,427      663      368         0     78,492   207%      7.4       10  
   C        106,079    14,705        0      748         0     73,519   195%      7.6       11  5 kWh
   EUR; own use, guests, grid and lost cap are year 1. *ROI over the life, NOT discounted.
   Recommended: sell the surplus to the grid. Payback 7.3 years, NPV EUR 79,742, ROI 210% over 25 years. A battery pays only below EUR 50/kWh installed.
-  Moves the answer most: grid_compensation_eur_per_kwh (FLIPS it), legal_manager_eur_per_member_yr (margin swings EUR 1,410), discount_rate (margin swings EUR 351)
+  Moves the answer most: battery_installed_eur_per_kwh (margin swings EUR 2,384), grid_compensation_eur_per_kwh (margin swings EUR 1,886), discount_rate (margin swings EUR 1,841)
   NOTE: 97.2 kWp is at most 100 kW: exports earn compensation, capped each month at the host's grid energy bill.
   NOTE: Prices are PVPC for every building; supplies over 15 kW really pay the 3.0TD tariff (step 06).
 -> data/roi/p180__closed_low_legal_hourly
@@ -1161,9 +517,9 @@ $ py -m step08_compare_investment.roi --host-dir data/host/p180__closed_low --ba
 Connection: wired, 97.2 kWp, prices: typical year, cable 34 m
   option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
   A        103,129    14,625        0      888         0     79,742   210%      7.3       10  
-  B        116,526    14,625      741       94         0     65,632   173%      8.3       12  
+  B        116,526    14,625      672      149         0     65,444   173%      8.3       12  
   C        106,079    14,705        0      748         0     73,519   195%      7.6       11  5 kWh
-  B+C      122,426    14,689      742       76         0     55,449   153%      8.8       14  10 kWh
+  B+C      122,426    14,701      674      126         0     55,372   153%      8.8       14  10 kWh
   EUR; own use, guests, grid and lost cap are year 1. *ROI over the life, NOT discounted.
   Recommended: sell the surplus to the grid. Payback 7.3 years, NPV EUR 79,742, ROI 210% over 25 years. A battery pays only below EUR 50/kWh installed. Wires never beat selling to the grid.
   Moves the answer most: battery_installed_eur_per_kwh (margin swings EUR 2,384), grid_compensation_eur_per_kwh (margin swings EUR 1,886), discount_rate (margin swings EUR 1,841)
@@ -1174,14 +530,13 @@ Connection: wired, 97.2 kWp, prices: typical year, cable 34 m
 
 
 $ py -m step08_compare_investment.roi --host-dir data/host/p180__closed_base --battery-dir data/battery/p180__closed_base --prices-dir data/prices/p180__closed_2025 --kwp 97.2 --match-dir data/neighbours/p180__closed_base_legal --sharing-dir data/sharing/p180__closed_base_fixed --connection legal --out data/roi/p180__closed_base_legal
-Connection: legal, 97.2 kWp, prices: typical year, cable 8,106 m
+Connection: legal, 97.2 kWp, prices: typical year, cable 0 m
   option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
-  A        103,129    14,882        0      656         0     80,078   210%      7.3       10  
-  B        103,629    13,735    1,131      515         0       -768    71%     12.4        -  
-  C        106,079    14,942        0      543         0     73,957   196%      7.6       11  5 kWh
+  A        103,129    15,206        0      344         0     80,235   210%      7.3       10  
+  C        106,079    15,256        0      270         0     74,501   197%      7.6       11  5 kWh
   EUR; own use, guests, grid and lost cap are year 1. *ROI over the life, NOT discounted.
-  Recommended: sell the surplus to the grid. Payback 7.3 years, NPV EUR 80,078, ROI 210% over 25 years. A battery pays only below EUR 44/kWh installed.
-  Moves the answer most: legal_manager_eur_per_member_yr (margin swings EUR 3,496), battery_installed_eur_per_kwh (margin swings EUR 2,384), discount_rate (margin swings EUR 1,793)
+  Recommended: sell the surplus to the grid. Payback 7.3 years, NPV EUR 80,235, ROI 210% over 25 years. A battery pays only below EUR 36/kWh installed.
+  Moves the answer most: battery_installed_eur_per_kwh (margin swings EUR 2,384), discount_rate (margin swings EUR 1,613), grid_compensation_eur_per_kwh (margin swings EUR 999)
   NOTE: 97.2 kWp is at most 100 kW: exports earn compensation, capped each month at the host's grid energy bill.
   NOTE: Prices are PVPC for every building; supplies over 15 kW really pay the 3.0TD tariff (step 06).
 -> data/roi/p180__closed_base_legal
@@ -1189,14 +544,13 @@ Connection: legal, 97.2 kWp, prices: typical year, cable 8,106 m
 
 
 $ py -m step08_compare_investment.roi --host-dir data/host/p180__closed_base --battery-dir data/battery/p180__closed_base --prices-dir data/prices/p180__closed_2025 --kwp 97.2 --match-dir data/neighbours/p180__closed_base_legal --sharing-dir data/sharing/p180__closed_base_fixed --connection legal --manager-fee-eur-per-member 0 --out data/roi/p180__closed_base_legal_fee0
-Connection: legal, 97.2 kWp, prices: typical year, cable 8,106 m
+Connection: legal, 97.2 kWp, prices: typical year, cable 0 m
   option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
-  A        103,129    14,882        0      656         0     80,078   210%      7.3       10  
-  B        103,629    13,735    1,131      515         0     77,453   205%      7.4       10  
-  C        106,079    14,942        0      543         0     73,957   196%      7.6       11  5 kWh
+  A        103,129    15,206        0      344         0     80,235   210%      7.3       10  
+  C        106,079    15,256        0      270         0     74,501   197%      7.6       11  5 kWh
   EUR; own use, guests, grid and lost cap are year 1. *ROI over the life, NOT discounted.
-  Recommended: sell the surplus to the grid. Payback 7.3 years, NPV EUR 80,078, ROI 210% over 25 years. A battery pays only below EUR 44/kWh installed.
-  Moves the answer most: legal_manager_eur_per_member_yr (margin swings EUR 3,496), grid_compensation_eur_per_kwh (margin swings EUR 1,901), discount_rate (margin swings EUR 993)
+  Recommended: sell the surplus to the grid. Payback 7.3 years, NPV EUR 80,235, ROI 210% over 25 years. A battery pays only below EUR 36/kWh installed.
+  Moves the answer most: battery_installed_eur_per_kwh (margin swings EUR 2,384), discount_rate (margin swings EUR 1,613), grid_compensation_eur_per_kwh (margin swings EUR 999)
   NOTE: 97.2 kWp is at most 100 kW: exports earn compensation, capped each month at the host's grid energy bill.
   NOTE: Prices are PVPC for every building; supplies over 15 kW really pay the 3.0TD tariff (step 06).
 -> data/roi/p180__closed_base_legal_fee0
@@ -1204,14 +558,13 @@ Connection: legal, 97.2 kWp, prices: typical year, cable 8,106 m
 
 
 $ py -m step08_compare_investment.roi --host-dir data/host/p180__closed_base --battery-dir data/battery/p180__closed_base --prices-dir data/prices/p180__closed_2025 --kwp 97.2 --match-dir data/neighbours/p180__closed_base_legal --sharing-dir data/sharing/p180__closed_base_hourly --connection legal --manager-fee-eur-per-member 0 --out data/roi/p180__closed_base_legal_hourly
-Connection: legal, 97.2 kWp, prices: typical year, cable 104 m
+Connection: legal, 97.2 kWp, prices: typical year, cable 0 m
   option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
-  A        103,129    14,882        0      656         0     80,078   210%      7.3       10  
-  B        103,629    14,613      663      194         0     78,666   207%      7.4       10  
-  C        106,079    14,942        0      543         0     73,957   196%      7.6       11  5 kWh
+  A        103,129    15,206        0      344         0     80,235   210%      7.3       10  
+  C        106,079    15,256        0      270         0     74,501   197%      7.6       11  5 kWh
   EUR; own use, guests, grid and lost cap are year 1. *ROI over the life, NOT discounted.
-  Recommended: sell the surplus to the grid. Payback 7.3 years, NPV EUR 80,078, ROI 210% over 25 years. A battery pays only below EUR 44/kWh installed.
-  Moves the answer most: grid_compensation_eur_per_kwh (FLIPS it), legal_manager_eur_per_member_yr (margin swings EUR 1,410), discount_rate (margin swings EUR 426)
+  Recommended: sell the surplus to the grid. Payback 7.3 years, NPV EUR 80,235, ROI 210% over 25 years. A battery pays only below EUR 36/kWh installed.
+  Moves the answer most: battery_installed_eur_per_kwh (margin swings EUR 2,384), discount_rate (margin swings EUR 1,613), grid_compensation_eur_per_kwh (margin swings EUR 999)
   NOTE: 97.2 kWp is at most 100 kW: exports earn compensation, capped each month at the host's grid energy bill.
   NOTE: Prices are PVPC for every building; supplies over 15 kW really pay the 3.0TD tariff (step 06).
 -> data/roi/p180__closed_base_legal_hourly
@@ -1221,13 +574,13 @@ Connection: legal, 97.2 kWp, prices: typical year, cable 104 m
 $ py -m step08_compare_investment.roi --host-dir data/host/p180__closed_base --battery-dir data/battery/p180__closed_base --prices-dir data/prices/p180__closed_2025 --kwp 97.2 --match-dir data/neighbours/p180__closed_base --sharing-dir data/sharing/p180__closed_base --connection wired --out data/roi/p180__closed_base_wired
 Connection: wired, 97.2 kWp, prices: typical year, cable 34 m
   option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
-  A        103,129    14,882        0      656         0     80,078   210%      7.3       10  
-  B        116,526    14,882      555       46         0     65,945   173%      8.3       12  
-  C        106,079    14,942        0      543         0     73,957   196%      7.6       11  5 kWh
-  B+C      122,426    14,925      555       35         0     55,556   153%      8.8       14  10 kWh
+  A        103,129    15,206        0      344         0     80,235   210%      7.3       10  
+  B        116,526    15,206      301        7         0     66,357   174%      8.3       12  
+  C        106,079    15,256        0      270         0     74,501   197%      7.6       11  5 kWh
+  B+C      122,426    15,218      301        4         0     55,657   153%      8.8       14  10 kWh
   EUR; own use, guests, grid and lost cap are year 1. *ROI over the life, NOT discounted.
-  Recommended: sell the surplus to the grid. Payback 7.3 years, NPV EUR 80,078, ROI 210% over 25 years. A battery pays only below EUR 44/kWh installed. Wires never beat selling to the grid.
-  Moves the answer most: battery_installed_eur_per_kwh (margin swings EUR 2,384), discount_rate (margin swings EUR 1,793), grid_compensation_eur_per_kwh (margin swings EUR 1,518)
+  Recommended: sell the surplus to the grid. Payback 7.3 years, NPV EUR 80,235, ROI 210% over 25 years. A battery pays only below EUR 36/kWh installed. Wires never beat selling to the grid.
+  Moves the answer most: battery_installed_eur_per_kwh (margin swings EUR 2,384), discount_rate (margin swings EUR 1,613), grid_compensation_eur_per_kwh (margin swings EUR 999)
   NOTE: 97.2 kWp is at most 100 kW: exports earn compensation, capped each month at the host's grid energy bill.
   NOTE: Prices are PVPC for every building; supplies over 15 kW really pay the 3.0TD tariff (step 06).
 -> data/roi/p180__closed_base_wired
@@ -1235,14 +588,13 @@ Connection: wired, 97.2 kWp, prices: typical year, cable 34 m
 
 
 $ py -m step08_compare_investment.roi --host-dir data/host/p180__closed_high --battery-dir data/battery/p180__closed_high --prices-dir data/prices/p180__closed_2025 --kwp 97.2 --match-dir data/neighbours/p180__closed_base_legal --sharing-dir data/sharing/p180__closed_high_fixed --connection legal --out data/roi/p180__closed_high_legal
-Connection: legal, 97.2 kWp, prices: typical year, cable 8,106 m
+Connection: legal, 97.2 kWp, prices: typical year, cable 0 m
   option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
-  A        103,129    15,074        0      473         0     80,195   210%      7.3       10  
-  B        103,629    13,903    1,131      351         0       -705    71%     12.4        -  
-  C        106,079    15,127        0      382         0     74,274   196%      7.6       11  5 kWh
+  A        103,129    15,509        0       40         0     80,230   210%      7.3       10  
+  C        106,079    15,532        0       22         0     74,888   197%      7.6       11  5 kWh
   EUR; own use, guests, grid and lost cap are year 1. *ROI over the life, NOT discounted.
-  Recommended: sell the surplus to the grid. Payback 7.3 years, NPV EUR 80,195, ROI 210% over 25 years. A battery pays only below EUR 40/kWh installed.
-  Moves the answer most: legal_manager_eur_per_member_yr (margin swings EUR 3,242), battery_installed_eur_per_kwh (margin swings EUR 2,383), discount_rate (margin swings EUR 1,700)
+  Recommended: sell the surplus to the grid. Payback 7.3 years, NPV EUR 80,230, ROI 210% over 25 years. A battery pays only below EUR 13/kWh installed.
+  Moves the answer most: battery_installed_eur_per_kwh (margin swings EUR 2,383), discount_rate (margin swings EUR 1,429), grid_compensation_eur_per_kwh (margin swings EUR 238)
   NOTE: 97.2 kWp is at most 100 kW: exports earn compensation, capped each month at the host's grid energy bill.
   NOTE: Prices are PVPC for every building; supplies over 15 kW really pay the 3.0TD tariff (step 06).
 -> data/roi/p180__closed_high_legal
@@ -1250,14 +602,13 @@ Connection: legal, 97.2 kWp, prices: typical year, cable 8,106 m
 
 
 $ py -m step08_compare_investment.roi --host-dir data/host/p180__closed_high --battery-dir data/battery/p180__closed_high --prices-dir data/prices/p180__closed_2025 --kwp 97.2 --match-dir data/neighbours/p180__closed_base_legal --sharing-dir data/sharing/p180__closed_high_fixed --connection legal --manager-fee-eur-per-member 0 --out data/roi/p180__closed_high_legal_fee0
-Connection: legal, 97.2 kWp, prices: typical year, cable 8,106 m
+Connection: legal, 97.2 kWp, prices: typical year, cable 0 m
   option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
-  A        103,129    15,074        0      473         0     80,195   210%      7.3       10  
-  B        103,629    13,903    1,131      351         0     77,517   205%      7.4       10  
-  C        106,079    15,127        0      382         0     74,274   196%      7.6       11  5 kWh
+  A        103,129    15,509        0       40         0     80,230   210%      7.3       10  
+  C        106,079    15,532        0       22         0     74,888   197%      7.6       11  5 kWh
   EUR; own use, guests, grid and lost cap are year 1. *ROI over the life, NOT discounted.
-  Recommended: sell the surplus to the grid. Payback 7.3 years, NPV EUR 80,195, ROI 210% over 25 years. A battery pays only below EUR 40/kWh installed.
-  Moves the answer most: legal_manager_eur_per_member_yr (margin swings EUR 3,242), grid_compensation_eur_per_kwh (margin swings EUR 1,643), discount_rate (margin swings EUR 1,018)
+  Recommended: sell the surplus to the grid. Payback 7.3 years, NPV EUR 80,230, ROI 210% over 25 years. A battery pays only below EUR 13/kWh installed.
+  Moves the answer most: battery_installed_eur_per_kwh (margin swings EUR 2,383), discount_rate (margin swings EUR 1,429), grid_compensation_eur_per_kwh (margin swings EUR 238)
   NOTE: 97.2 kWp is at most 100 kW: exports earn compensation, capped each month at the host's grid energy bill.
   NOTE: Prices are PVPC for every building; supplies over 15 kW really pay the 3.0TD tariff (step 06).
 -> data/roi/p180__closed_high_legal_fee0
@@ -1265,14 +616,13 @@ Connection: legal, 97.2 kWp, prices: typical year, cable 8,106 m
 
 
 $ py -m step08_compare_investment.roi --host-dir data/host/p180__closed_high --battery-dir data/battery/p180__closed_high --prices-dir data/prices/p180__closed_2025 --kwp 97.2 --match-dir data/neighbours/p180__closed_base_legal --sharing-dir data/sharing/p180__closed_high_hourly --connection legal --manager-fee-eur-per-member 0 --out data/roi/p180__closed_high_legal_hourly
-Connection: legal, 97.2 kWp, prices: typical year, cable 104 m
+Connection: legal, 97.2 kWp, prices: typical year, cable 0 m
   option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
-  A        103,129    15,074        0      473         0     80,195   210%      7.3       10  
-  B        103,629    14,738      663       74         0     78,719   207%      7.4       10  
-  C        106,079    15,127        0      382         0     74,274   196%      7.6       11  5 kWh
+  A        103,129    15,509        0       40         0     80,230   210%      7.3       10  
+  C        106,079    15,532        0       22         0     74,888   197%      7.6       11  5 kWh
   EUR; own use, guests, grid and lost cap are year 1. *ROI over the life, NOT discounted.
-  Recommended: sell the surplus to the grid. Payback 7.3 years, NPV EUR 80,195, ROI 210% over 25 years. A battery pays only below EUR 40/kWh installed.
-  Moves the answer most: grid_compensation_eur_per_kwh (FLIPS it), legal_manager_eur_per_member_yr (margin swings EUR 1,410), discount_rate (margin swings EUR 456)
+  Recommended: sell the surplus to the grid. Payback 7.3 years, NPV EUR 80,230, ROI 210% over 25 years. A battery pays only below EUR 13/kWh installed.
+  Moves the answer most: battery_installed_eur_per_kwh (margin swings EUR 2,383), discount_rate (margin swings EUR 1,429), grid_compensation_eur_per_kwh (margin swings EUR 238)
   NOTE: 97.2 kWp is at most 100 kW: exports earn compensation, capped each month at the host's grid energy bill.
   NOTE: Prices are PVPC for every building; supplies over 15 kW really pay the 3.0TD tariff (step 06).
 -> data/roi/p180__closed_high_legal_hourly
@@ -1282,13 +632,13 @@ Connection: legal, 97.2 kWp, prices: typical year, cable 104 m
 $ py -m step08_compare_investment.roi --host-dir data/host/p180__closed_high --battery-dir data/battery/p180__closed_high --prices-dir data/prices/p180__closed_2025 --kwp 97.2 --match-dir data/neighbours/p180__closed_high --sharing-dir data/sharing/p180__closed_high --connection wired --out data/roi/p180__closed_high_wired
 Connection: wired, 97.2 kWp, prices: typical year, cable 34 m
   option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
-  A        103,129    15,074        0      473         0     80,195   210%      7.3       10  
-  B        116,526    15,074      405       22         0     66,189   174%      8.3       12  
-  C        106,079    15,127        0      382         0     74,274   196%      7.6       11  5 kWh
-  B+C      122,426    15,093      405       18         0     55,572   153%      8.8       14  10 kWh
+  A        103,129    15,509        0       40         0     80,230   210%      7.3       10  
+  B        116,526    15,509       34        0         0     66,747   175%      8.3       12  
+  C        106,079    15,532        0       22         0     74,888   197%      7.6       11  5 kWh
+  B+C      122,426    15,509       34        0         0     55,930   154%      8.8       14  10 kWh
   EUR; own use, guests, grid and lost cap are year 1. *ROI over the life, NOT discounted.
-  Recommended: sell the surplus to the grid. Payback 7.3 years, NPV EUR 80,195, ROI 210% over 25 years. A battery pays only below EUR 40/kWh installed. Wires never beat selling to the grid.
-  Moves the answer most: battery_installed_eur_per_kwh (margin swings EUR 2,383), discount_rate (margin swings EUR 1,700), grid_compensation_eur_per_kwh (margin swings EUR 1,224)
+  Recommended: sell the surplus to the grid. Payback 7.3 years, NPV EUR 80,230, ROI 210% over 25 years. A battery pays only below EUR 13/kWh installed. Wires never beat selling to the grid.
+  Moves the answer most: battery_installed_eur_per_kwh (margin swings EUR 2,383), discount_rate (margin swings EUR 1,429), grid_compensation_eur_per_kwh (margin swings EUR 238)
   NOTE: 97.2 kWp is at most 100 kW: exports earn compensation, capped each month at the host's grid energy bill.
   NOTE: Prices are PVPC for every building; supplies over 15 kW really pay the 3.0TD tariff (step 06).
 -> data/roi/p180__closed_high_wired
@@ -1296,7 +646,7 @@ Connection: wired, 97.2 kWp, prices: typical year, cable 34 m
 
 
 $ py -m step09_publish_report.export_owner_data --id p180 --name "Pallars 180 (P180)" --address "Carrer de Pallars 180, Barcelona" --kind "Office · screening candidate" --lat 41.40027897 --lon 2.19680451 --yield data/pv/p180_empty_blocks_yield.json --footprints step01_select_host\cases\p180_map.geojson --usable data/roof/p180_empty_usable.geojson --terraces-m2 507.2 --treated-empty --note "Screening estimate: synthetic demand, hypothetical panels, not measured. Neighbours searched within 100 m only (both routes)." --main-option neat
-C:\Users\breno\rooftops_repowered_v2\UI\data\buildings.json: ['cep9', 'a160', 'incubadora_165', 'cem_marbella', 'cem_bogatell', 'esc_bogatell', 'esc_pereiv', 'esc_marbella', 'sa65', 'atrium_22', 'smart22', 'one_parc', 'mediatic', 'p180']; layouts ['420_max', '420_neat', '540_max', '540_neat']; real plant no
+C:\Users\breno\rooftops_repowered_v2\UI\data\buildings.json: ['cep9', 'a160', 'incubadora_165', 'cem_marbella', 'cem_bogatell', 'esc_bogatell', 'esc_marbella', 'sa65', 'atrium_22', 'smart22', 'one_parc', 'mediatic', 'esc_pereiv', 'p180']; layouts ['420_max', '420_neat', '540_max', '540_neat']; real plant no
 
 
 
