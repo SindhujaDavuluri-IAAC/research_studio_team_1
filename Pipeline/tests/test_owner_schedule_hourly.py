@@ -178,29 +178,42 @@ def test_the_closed_day_share_is_a_ceiling_only_reduce_never_raise():
             assert np.ptp(out[sunday]) > 0                             # and its own hourly shape
 
 
-def test_neighbours_are_ranked_by_kwh_absorbed_closer_first_on_ties():
+def test_partners_are_picked_greedily_by_solar_added_closer_first_on_ties():
+    """4 Dec 2026: each step adds the neighbour that raises the solar used the most; same whole kWh -> the closer one."""
     gen, demands, slots = _members()
     twin = np.vstack([demands, demands[1]])                       # member 3 = a copy of member 1, further away
-    order, solo = fs.rank_neighbours(gen, twin, slots, distances=[50, 20, 90])
+    chosen, added, solo = fs.greedy_partners(gen, twin, slots, distances=[50, 20, 90], min_gain=0)
     assert solo[0] == pytest.approx(solo[2])
-    assert order.index(0) < order.index(2)                         # same kWh: the closer one first
-    assert [solo[i] for i in order] == sorted(solo, reverse=True)
-    none = np.vstack([demands[0], np.zeros_like(demands[0])])
-    assert fs.rank_neighbours(gen, none, slots, [10])[0] == []     # absorbs nothing: not ranked
+    assert 2 not in chosen or chosen.index(0) < chosen.index(2)   # same kWh alone: the closer one first
+    first = max(range(3), key=lambda i: (round(solo[i]), -[50, 20, 90][i]))
+    assert chosen[0] == first and added[0] == pytest.approx(solo[first])
+    for n in range(1, len(chosen) + 1):                            # what they added = the community's solar used
+        used, _ = fs._community(gen, twin, slots, [0] + [c + 1 for c in chosen[:n]])
+        assert used.sum() == pytest.approx(np.minimum(twin[0], gen).sum() + sum(added[:n]))
 
 
-def test_default_community_stops_when_the_next_neighbour_adds_under_5_percent():
-    c = [{"n": 1, "shared_kwh": 1000}, {"n": 2, "shared_kwh": 1200}, {"n": 3, "shared_kwh": 1240},
-         {"n": 4, "shared_kwh": 1500}]
-    assert fs.default_n(c) == 2                                    # 1240 - 1200 < 5% of 1200
-    assert fs.default_n([{"n": 1, "shared_kwh": 0}]) == 0
-    assert fs.default_n(c[:2]) == 2 and fs.DEFAULT_N_GAIN == 0.05
+def test_partner_search_stops_at_5_or_under_250_kwh():
     gen, demands, slots = _members()
-    order, _ = fs.rank_neighbours(gen, demands, slots, [10, 20])
-    comms = fs.communities(gen, demands, slots, order)
-    assert [x["n"] for x in comms] == list(range(1, len(order) + 1))
-    for x in comms:
-        assert x["shared_kwh"] + x["host_used_kwh"] + x["to_grid_kwh"] == pytest.approx(gen.sum(), abs=2)
+    many = np.vstack([demands] + [demands[1] * (0.3 + 0.1 * k) for k in range(6)])    # 8 guests
+    chosen, added, _ = fs.greedy_partners(gen, many, slots, distances=list(range(8)), min_gain=0)
+    assert len(chosen) == fs.TOP_N == 5
+    assert fs.MIN_GAIN_KWH == 250
+    big = fs.greedy_partners(gen, many, slots, list(range(8)), min_gain=1e12)
+    assert big[0] == [] and big[1] == []                           # nobody adds enough: no partner
+    none = np.vstack([demands[0], np.zeros_like(demands[0])])
+    assert fs.greedy_partners(gen, none, slots, [10])[0] == []     # absorbs nothing: not chosen
+
+
+def test_all_31_subsets_of_5_partners_are_worked_out():
+    gen, demands, slots = _members()
+    many = np.vstack([demands] + [demands[1] * (0.3 + 0.1 * k) for k in range(6)])
+    chosen, _, _ = fs.greedy_partners(gen, many, slots, list(range(8)), min_gain=0)
+    subs = fs.subsets(gen, many, slots, chosen, pvpc=np.full(len(gen), 0.2), guest_price=0.9)
+    assert len(subs) == 31 and len({tuple(s["members"]) for s in subs}) == 31
+    assert [sum(s["n"] == n for s in subs) for n in range(1, 6)] == [5, 10, 10, 5, 1]
+    for s in subs:
+        assert s["shared_kwh"] + s["host_used_kwh"] + s["to_grid_kwh"] == pytest.approx(gen.sum(), abs=3)
+        assert s["owner_sales_eur"] == pytest.approx(0.9 * 0.2 * s["shared_kwh"], abs=1 + 0.002 * s["shared_kwh"])
 
 
 def test_no_manager_fee_by_default():

@@ -326,8 +326,8 @@ def money_steps(pid, did, tag, solar, kwp, kind, dataset, cand, prop, lat, lon, 
         run(["-m", "step07_share_energy.fixed_shares", "--host-dir", f"data/host/{tag}_{s}", "--neighbours-dir",
              f"data/neighbours/{tag}_base_legal", "--prices-dir", f"data/prices/{tag}_2025", "--shares-from",
              f"data/sharing/{tag}_base_fixed/fixed_share_summary.json", "--out", f"data/sharing/{tag}_{s}_fixed"], log)
-    # hourly coefficients (4 Dec 2026): guests ranked by kWh absorbed, top-N communities, default N where the next
-    # neighbour adds < 5% shared kWh; coefficients per day type x hour, frozen on base. The fixed route keeps its
+    # hourly coefficients (4 Dec 2026): every neighbour within 100 m counted, up to 5 partners picked greedily (stop under
+    # 250 kWh a year), the 31 subsets of them, default N = all chosen; coefficients per day type x hour, frozen on base. The fixed route keeps its
     # own rule (best fit first until < 5% of the solar goes to the grid): both rules coexist, one per route
     sk = "school" if kind == "school" else "office"
     run(["-m", "step07_share_energy.fixed_shares", "--host-dir", f"data/host/{tag}_base", "--neighbours-dir",
@@ -456,16 +456,18 @@ def run_building(prop, cand, from_step, log, layouts=(), routes="both", schedule
         lat, lon = cand["lat"], cand["lon"]
         host_fp = host_outline_file(prop)
         info["layouts"] = {}
-        # with --layouts every layout is listed (in LAYOUTS order, the website's): run the ones asked for (and the
-        # main one), reuse the others' results already on disk, mark the ones with no panel "does not fit"
-        for key in (LAYOUTS if layouts else [main_key]):
+        # every layout is listed (in LAYOUTS order, the website's): run the ones asked for (default: the main one only,
+        # 4 Dec 2026; --all-layouts = all 4), reuse the others' results already on disk (so a main-only run keeps the
+        # website's layout switch), mark the ones with no panel "does not fit"
+        wanted = list(layouts) or [main_key]
+        for key in (LAYOUTS if main_key in LAYOUTS else [main_key]):
             v = variants.get(key)
             if not v or not v.get("panels"):
                 info["layouts"][key] = {"fits": False}
                 continue
             tag = layout_tag(pid, key, main_key)
             on_disk = (HERE / "data" / "roi" / f"{tag}_base_wired").exists()
-            if layouts and key not in layouts and (key != main_key or on_disk):
+            if key not in wanted and (key != main_key or on_disk):
                 if not on_disk:
                     continue   # not asked for and never run: left off the website
             else:
@@ -559,17 +561,21 @@ def main():
     ap.add_argument("--layouts", nargs="+", default=[], choices=["all", *LAYOUTS],
                     help="also run steps 04-08 for these layouts (all = the 4: 540/420 W neat and fill); "
                          "default: the main layout only")
+    ap.add_argument("--all-layouts", action="store_true", help="the full grid: same as --layouts all")
     ap.add_argument("--schedules", nargs="+", choices=list(SCHEDULE_SUFFIX), default=list(SCHEDULE_SUFFIX),
                     help="owner schedules to run (step05 owner_schedule.py; default both, the website shows the switch)")
     ap.add_argument("--routes", choices=["both", "legal"], default="both",
                     help="legal = rerun only the legal route's steps 07-08 (with --from-step 7)")
     a = ap.parse_args()
+    if a.all_layouts:
+        a.layouts = ["all"]
     props = json.loads(Path(a.config).read_text(encoding="utf-8"))["properties"]
     cands = {b["id"]: b for b in json.loads(CANDIDATES.read_text(encoding="utf-8"))["buildings"]}
     for b in json.loads((WEB / "buildings.json").read_text(encoding="utf-8"))["buildings"]:
         cands.setdefault(b["id"], b)     # A160 is not a screening pin: its name, address and pin are in buildings.json
     if a.only:
-        props = [p for p in props if p["id"] in a.only]
+        only = {x.lower() for x in a.only}          # --only P180 = --only p180
+        props = [p for p in props if p["id"].lower() in only]
     if a.showcase:
         props = [p for p in props if p.get("showcase")]
     for p in [p for p in props if p.get("real_case")]:

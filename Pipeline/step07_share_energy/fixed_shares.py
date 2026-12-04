@@ -85,7 +85,7 @@ from step06_prices_and_battery.prices import check_clock, read_solar_year_prices
 from step07_share_energy.agreed_shares import TAX_FACTOR, parse_shares
 from step07_share_energy.allocation import account, check
 from step07_share_energy.battery_agent import GUEST_DISCOUNT, PRICE_YEARS
-from step07_share_energy.candidates import read_demand
+from step07_share_energy.candidates import MAX_DISTANCE_M, read_demand
 from step02_pv_capacity.roof_source import roof_source_of_host
 
 VERIFIED = "verified_fixed_coefficients"
@@ -170,49 +170,64 @@ def grow_members(gen, demands, target, slots=None):
     return k, shares, left
 
 
-DEFAULT_N_GAIN = 0.05   # ASSUMPTION (4 Dec 2026): default community = stop when the next neighbour adds < 5% shared kWh
+TOP_N = 5                # ASSUMPTION (team decision, Breno, 4 Dec 2026): at most 5 partners chosen and shown
+MIN_GAIN_KWH = 250.0     # ASSUMPTION (team decision, Breno, 4 Dec 2026): stop when the best next partner adds < 250 kWh a year
 
 
-def rank_neighbours(gen, demands, slots, distances):
-    """Hourly route, no join rate, no guest cap (4 Dec 2026): each guest's kWh absorbed when it alone shares with the
-    host (hourly host-first coefficients). -> (order of guest indices 0.. by kWh absorbed, closer first on ties,
-    leaving out guests that absorb nothing; the kWh of every guest)."""
+def _community(gen, demands, slots, idx):
+    """Hourly host-first coefficients worked out for the members idx (0 = host) -> (used, excess), each [members, hours]."""
+    _, beta = host_first_hourly(gen, demands[idx], *slots)
+    _, used, excess = flows(gen, demands[idx], beta)
+    return used, excess
+
+
+def greedy_partners(gen, demands, slots, distances, top=TOP_N, min_gain=MIN_GAIN_KWH):
+    """Hourly route partner search (4 Dec 2026): start from the host alone and repeatedly add the neighbour that
+    raises the solar used (host + guests, kWh a year, hourly coefficients worked out again each time) the most,
+    until `top` are chosen or the best one adds less than `min_gain` kWh. Ties (same whole kWh) go to the closer one.
+    demands[0] is the host; distances[i] is guest i's (demands row i + 1).
+    -> (chosen guest indices 0.. in the order added, kWh each one added, kWh every guest absorbs alone with the host)."""
+    gen = np.asarray(gen, dtype=float)
     demands = np.atleast_2d(np.asarray(demands, dtype=float))
-    solo = []
-    for j in range(1, len(demands)):
-        pair = demands[[0, j]]
-        _, beta = host_first_hourly(gen, pair, *slots)
-        _, used, _ = flows(gen, pair, beta)
-        solo.append(float(used[1].sum()))
-    order = sorted((i for i in range(len(solo)) if solo[i] > 0.5), key=lambda i: (-solo[i], distances[i]))
-    return order, solo
+    used_now = float(np.minimum(demands[0], gen).sum())     # host alone takes all the solar it can use
+    chosen, added, solo = [], [], None
+    while len(chosen) < top:
+        gains = {}
+        for i in range(len(demands) - 1):
+            if i not in chosen:
+                used, _ = _community(gen, demands, slots, [0] + [c + 1 for c in chosen] + [i + 1])
+                gains[i] = float(used.sum()) - used_now
+        if solo is None:
+            solo = [gains[i] for i in range(len(demands) - 1)]
+        if not gains:
+            break
+        best = min(gains, key=lambda i: (-round(gains[i]), distances[i]))
+        if gains[best] < min_gain:
+            break
+        chosen.append(best)
+        added.append(gains[best])
+        used_now += gains[best]
+    return chosen, added, solo or []
 
 
-def communities(gen, demands, slots, order, pvpc=None, guest_price=1.0):
-    """The top-N community for N = 1 .. len(order): hourly coefficients worked out again for each N.
-    -> [{n, shared_kwh, host_used_kwh, to_grid_kwh, guests_saving_eur}] (guests' saving at the pvpc prices given)."""
+def subsets(gen, demands, slots, chosen, pvpc=None, guest_price=1.0):
+    """Every non-empty subset of the chosen partners (31 for 5; no local search), each with its own hourly
+    coefficients. -> [{members (guest indices), n, shared_kwh, host_used_kwh, to_grid_kwh, owner_sales_eur,
+    guests_saving_eur}] (money at the pvpc prices given)."""
+    from itertools import combinations
     demands = np.atleast_2d(np.asarray(demands, dtype=float))
     out = []
-    for n in range(1, len(order) + 1):
-        idx = [0] + [o + 1 for o in order[:n]]
-        _, beta = host_first_hourly(gen, demands[idx], *slots)
-        _, used, excess = flows(gen, demands[idx], beta)
-        row = {"n": n, "shared_kwh": round(float(used[1:].sum())), "host_used_kwh": round(float(used[0].sum())),
-               "to_grid_kwh": round(float(excess.sum()))}
-        if pvpc is not None:
-            row["guests_saving_eur"] = round(float((1.0 - guest_price) * (used[1:] * np.asarray(pvpc)).sum()))
-        out.append(row)
+    for n in range(1, len(chosen) + 1):
+        for sub in combinations(chosen, n):
+            used, excess = _community(gen, demands, slots, [0] + [c + 1 for c in sub])
+            row = {"members": list(sub), "n": n, "shared_kwh": round(float(used[1:].sum())),
+                   "host_used_kwh": round(float(used[0].sum())), "to_grid_kwh": round(float(excess.sum()))}
+            if pvpc is not None:
+                value = float((used[1:] * np.asarray(pvpc)).sum())
+                row["owner_sales_eur"] = round(guest_price * value)
+                row["guests_saving_eur"] = round((1.0 - guest_price) * value)
+            out.append(row)
     return out
-
-
-def default_n(comms, gain=DEFAULT_N_GAIN):
-    """The smallest N after which the next neighbour adds less than `gain` more shared kWh (0 = nobody shares)."""
-    if not comms or comms[0]["shared_kwh"] <= 0:
-        return 0
-    for a, b in zip(comms, comms[1:]):
-        if b["shared_kwh"] - a["shared_kwh"] < gain * a["shared_kwh"]:
-            return a["n"]
-    return comms[-1]["n"]
 
 
 def flows(gen, demands, shares):
@@ -320,6 +335,40 @@ def _distances(neighbours_dir, ids):
     return {i: out.get(i, (0.0, "")) for i in ids}
 
 
+def search_partners(gen, demands, slots, ids, neighbours_dir, pvpc, guest_price, max_distance_m=MAX_DISTANCE_M):
+    """The hourly route's partner search -> the summary's "community" block (and its printout): every neighbour within
+    the distance limit counted, up to TOP_N partners picked greedily, the 31 subsets of them, default N = all chosen.
+    Kept fields the website reads: ranking (building_id, use_type, distance_m, absorbed_alone_kwh), communities (the
+    top 1 .. N, n-th at index n - 1), default_n, candidates."""
+    dist = _distances(neighbours_dir, ids[1:])
+    chosen, added, solo = greedy_partners(gen, demands, slots, [dist[i][0] for i in ids[1:]])
+    subs = subsets(gen, demands, slots, chosen, pvpc, guest_price)
+    named = [dict(s, members=[ids[m + 1] for m in s["members"]]) for s in subs]
+    comms = [next(dict(s) for s in named if s["members"] == [ids[c + 1] for c in chosen[:n]])
+             for n in range(1, len(chosen) + 1)]
+    used = _community(gen, demands, slots, [0] + [c + 1 for c in chosen])[0] if chosen else None
+    ranking = []
+    for r, c in enumerate(chosen):
+        value = float((used[r + 1] * np.asarray(pvpc)).sum())
+        ranking.append({"rank": r + 1, "building_id": ids[c + 1], "use_type": dist[ids[c + 1]][1],
+                        "distance_m": dist[ids[c + 1]][0], "absorbed_alone_kwh": round(solo[c]),
+                        "added_kwh": round(added[r]), "used_kwh": round(float(used[r + 1].sum())),
+                        "owner_sales_eur": round(guest_price * value), "guest_saving_eur": round((1.0 - guest_price) * value)})
+    found = len(ids) - 1
+    headline = f"{found} found within {max_distance_m:.0f} m, top {len(chosen)} shown"
+    print(headline)
+    for x in ranking:
+        print(f"  {x['rank']}. {x['building_id']} ({x['use_type'] or 'building'}), {x['distance_m']:.0f} m: "
+              f"{x['used_kwh']:,} kWh used, owner sells EUR {x['owner_sales_eur']:,}, guest saves EUR {x['guest_saving_eur']:,} a year")
+    return {"ranking": ranking, "communities": comms, "subsets": named, "default_n": len(chosen),
+            "candidates": found, "found": found, "max_distance_m": max_distance_m, "headline": headline,
+            "top_n": TOP_N, "min_gain_kwh": MIN_GAIN_KWH,
+            "rule": f"every neighbour within {max_distance_m:.0f} m counted; partners added greedily, each time the one "
+                    f"that raises the solar used (host + guests, hourly coefficients) the most, until {TOP_N} are chosen "
+                    f"or the next adds under {MIN_GAIN_KWH:.0f} kWh a year (closer first on ties); all subsets of them "
+                    f"worked out (no local search); default N = all chosen (ASSUMPTION). Money at typical-year PVPC."}
+
+
 def table_json(table, ids):
     """{day type: [24, members]} -> {day type: {member: [24 coefficients]}} for the summary file."""
     return {t: {i: [round(float(x), 6) for x in np.asarray(rows)[:, k]] for k, i in enumerate(ids)}
@@ -357,8 +406,11 @@ def main():
     how.add_argument("--shares-from", help="another run's fixed_share_summary.json: reuse its (frozen) shares")
     ap.add_argument("--shares-source", default="", help="where --shares come from (needed for the legal ROI)")
     ap.add_argument("--communities", action="store_true",
-                    help="with --rule host_first_hourly: rank the guests by kWh absorbed (closer first on ties), work out the "
-                         "top-N community for every N and keep the default N (next neighbour adds < 5%% shared kWh, ASSUMPTION)")
+                    help="with --rule host_first_hourly: count every neighbour within the distance limit, pick up to 5 "
+                         "partners greedily (each time the one that adds the most solar used; stop under 250 kWh a year; "
+                         "closer first on ties), work out all 31 subsets of them and keep the 5 (ASSUMPTION)")
+    ap.add_argument("--max-distance-m", type=float, default=MAX_DISTANCE_M,
+                    help="the neighbours dir's search distance, for the 'found within' line (default 100)")
     ap.add_argument("--grow-until", type=float,
                     help="with --rule host_first: add guests (best fit first) until the solar sent to the grid is under "
                          "this share of the generation, e.g. 0.05 (ASSUMPTION); default: every listed guest")
@@ -395,18 +447,9 @@ def main():
     if args.shares:
         shares = parse_shares(args.shares, ids)
     elif args.communities:
-        dist = _distances(args.neighbours_dir, ids[1:])
-        order, solo = rank_neighbours(host["generation_kwh"], demands, slots, [dist[i][0] for i in ids[1:]])
-        comms = communities(host["generation_kwh"], demands, slots, order, sy["pvpc"]["typical"], args.guest_price)
-        n = default_n(comms)
-        ranking = {"ranking": [{"rank": r + 1, "building_id": ids[o + 1], "use_type": dist[ids[o + 1]][1],
-                                "distance_m": dist[ids[o + 1]][0], "absorbed_alone_kwh": round(solo[o])}
-                               for r, o in enumerate(order)],
-                   "communities": comms, "default_n": n, "candidates": len(ids) - 1,
-                   "rule": "guests ranked by kWh absorbed alone with the host (hourly coefficients), closer first on "
-                           "ties; no join rate, no guest cap; default N = the community after which the next "
-                           f"neighbour adds less than {DEFAULT_N_GAIN:.0%} more shared kWh (ASSUMPTION)"}
-        keep = [0] + [o + 1 for o in order[:n]]
+        ranking = search_partners(host["generation_kwh"], demands, slots, ids, args.neighbours_dir,
+                                  sy["pvpc"]["typical"], args.guest_price, args.max_distance_m)
+        keep = [0] + [ids.index(r["building_id"]) for r in ranking["ranking"]]
         ids, demands = [ids[k] for k in keep], demands[keep]
         table, shares = host_first_hourly(host["generation_kwh"], demands, *slots)
         method, rule, source = HOURLY, "host_first_hourly", args.shares_source or HOURLY_NOTE

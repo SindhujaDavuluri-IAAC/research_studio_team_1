@@ -59,8 +59,28 @@ amended by Orden TED/1247/2021 (BOE-A-2021-18706, quoted in SOURCES.md); our pro
 It writes `hourly_coefficients.csv` next to `fixed_share_summary.json`; step 09 copies the base table to
 `UI/data/coefficients/`. The distributor's `.txt` (CAU_year.txt: CUPS;hour 1-8760;coefficient) is not written.
 
-    py -m step07_share_energy.fixed_shares --host-dir data\host\p180__closed_base --neighbours-dir data
-eighbours\p180__closed_base_legal --prices-dir data\prices\p180__closed_2025 --rule host_first_hourly --host-kind office --grow-until 0.05 --out data\sharing\p180__closed_base_hourly
+    py -m step07_share_energy.fixed_shares --host-dir data\host\p180__closed_base --neighbours-dir data\neighbours\p180__closed_base_legal --prices-dir data\prices\p180__closed_2025 --rule host_first_hourly --host-kind office --communities --out data\sharing\p180__closed_base_hourly
+
+### Partner search on the hourly route (`--communities`, 4 Dec 2026)
+
+1. **Count** every eligible neighbour within the distance limit (100 m; `--max-distance-m` only sets the printed
+   number) and keep that total (`community.candidates` and `community.found`).
+2. **Rank greedily.** Start from the host alone. Each round, try every neighbour not yet chosen, work out the hourly
+   host-first coefficients again for the host + chosen + that neighbour, and add the one that raises the solar used
+   (host + guests, kWh a year) the most. Stop when 5 are chosen or the best next one adds under 250 kWh a year. Ties
+   (same whole kWh) go to the closer building. Both 5 and 250 kWh are ASSUMPTIONS (SOURCES.md).
+3. **Evaluate the subsets** of the chosen partners only: 31 for 5 (2^5 - 1), no local search
+   (`community.subsets`: members, shared kWh, host's own use, to the grid, owner's sales and guests' saving at
+   typical-year prices).
+4. **Default N = 5** (all chosen); fewer if the search stopped early. The investment tab uses it.
+
+It prints `N found within X m, top 5 shown` and the top 5 with distance, kWh used and money. This is a direct
+hourly-absorption calculation on synthetic demand, not a prediction model; the shared kWh are modelled, not measured.
+The fields the website already reads are kept: `ranking` (now the greedy order, plus `added_kwh`, `used_kwh`,
+`owner_sales_eur`, `guest_saving_eur`), `communities` (top 1 ... N), `default_n`, `candidates`.
+
+`run_all_properties.py` runs this for the main layout (540_neat) with the typical and closed-weekends schedules;
+`--all-layouts` (or `--layouts all`) runs the full grid of 4 layouts.
 
 ## After the group is chosen
 
