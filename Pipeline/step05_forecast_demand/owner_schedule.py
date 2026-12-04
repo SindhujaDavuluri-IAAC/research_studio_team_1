@@ -7,8 +7,9 @@ Sunday is 74% of a weekday, Escola Pere IV's 53%. "Closed at weekends" reshapes 
 follows the owner's schedule, and keeps its yearly kWh unchanged (modelled, still synthetic, not a meter):
 
   open day    the synthetic day as it is (its own hourly shape)
-  closed day  a flat base load: closed_share x the mean open day of that month (all open days of the year if the
-              month has none), spread evenly over 24 h (ASSUMPTION: a closed building's base load is flat)
+  closed day  at most closed_share x the mean open day of that month (all open days of the year if the month
+              has none): a CEILING. A day already below it keeps its own hours (only reduce, never raise); a day
+              above it becomes a flat base load at the ceiling, spread evenly over 24 h (ASSUMPTION: flat)
   then        every hour x (yearly kWh before / yearly kWh after), so the year's total is unchanged
 
 The schedule (inputs):
@@ -87,7 +88,10 @@ def day_types(times_utc, schedule):
 
 
 def apply(demand, times_utc, schedule):
-    """Hourly demand -> the same year on the owner's schedule (yearly kWh unchanged)."""
+    """Hourly demand -> the same year on the owner's schedule (yearly kWh unchanged).
+    The closed-day share is a CEILING (Breno, 4 Dec 2026): a closed day whose own use is already at or below
+    closed_share x the open-day level keeps its own hours (only reduce, never raise); a day above it becomes the
+    flat base load at the ceiling."""
     demand = np.asarray(demand, dtype=float)
     is_open = open_hours(times_utc, schedule)
     if not is_open.any():
@@ -102,7 +106,9 @@ def apply(demand, times_utc, schedule):
     out = demand.copy()
     closed = ~is_open
     level = np.array([month_open_mean.get(m, year_open_mean) for m in month[closed]])
-    out[closed] = schedule["closed_share"] * level / 24.0
+    ceiling = schedule["closed_share"] * level                   # kWh for the whole closed day
+    own_day = daily.reindex(days[closed]).to_numpy()
+    out[closed] = np.where(own_day <= ceiling, demand[closed], ceiling / 24.0)
     return out * (demand.sum() / out.sum())
 
 

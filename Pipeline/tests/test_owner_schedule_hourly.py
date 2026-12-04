@@ -150,10 +150,27 @@ def test_office_and_school_guests_close_at_weekends_homes_and_shops_do_not():
     scored, _, closed = cd.shortlist(host, rows, guest_schedule="closed_weekends", **kw)
     sunday = _day(TIMES, "2025-03-09")
     for b in ("o", "s"):
-        assert closed[b].sum() == pytest.approx(typical[b].sum()) and np.ptp(closed[b][sunday]) == pytest.approx(0)
-        march_open = [closed[b][_day(TIMES, f"2025-03-{x:02d}")].sum() for x in (10, 11, 12, 13, 14)]
-        assert closed[b][sunday].sum() == pytest.approx(0.35 * np.mean(march_open), rel=0.05)   # base 35%
+        assert closed[b].sum() == pytest.approx(typical[b].sum())
+        # the proxy shapes' Sunday (~30% / 28% of a weekday) is already under the 35% ceiling: kept, not raised
+        k = typical[b][sunday].sum() / closed[b][sunday].sum()
+        assert np.allclose(closed[b][sunday] * k, typical[b][sunday])
     for b in ("h", "p"):
         assert np.array_equal(closed[b], typical[b])
     assert {r["building_id"]: r["demand_source"].endswith("+closed_weekends") for r in scored} == \
         {"o": True, "s": True, "h": False, "p": False}
+
+
+def test_the_closed_day_share_is_a_ceiling_only_reduce_never_raise():
+    hour, weekday, _ = local_hours(TIMES)
+    base = np.where((hour >= 8) & (hour < 19), 3.0, 1.0)
+    for sunday_level, expect_flat in ((0.2, False), (0.9, True)):     # 20% of a weekday: kept; 90%: cut to 35%
+        d = base * np.where(weekday == 6, sunday_level, 1.0)
+        out = osch.apply(d, TIMES, osch.schedule_for("office"))
+        sunday, monday = _day(TIMES, "2025-03-09"), _day(TIMES, "2025-03-10")
+        ratio = out[sunday].sum() / out[monday].sum()
+        assert ratio <= 0.35 + 1e-9                                    # never above the ceiling
+        if expect_flat:
+            assert np.ptp(out[sunday]) == pytest.approx(0) and ratio == pytest.approx(0.35, rel=0.02)
+        else:
+            assert ratio == pytest.approx(sunday_level, rel=1e-6)         # own lower value kept, not raised
+            assert np.ptp(out[sunday]) > 0                             # and its own hourly shape
