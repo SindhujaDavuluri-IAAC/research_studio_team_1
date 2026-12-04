@@ -154,6 +154,8 @@ def agreed_block(fixed):
            "per_building": typ["per_building"]}
     if fixed.get("coefficients"):
         out["coefficients"] = fixed["coefficients"]
+    if fixed.get("community"):        # ranked neighbours, top-N communities and the default N (4 Dec 2026)
+        out["community"] = fixed["community"]
     return out
 
 

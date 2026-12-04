@@ -34,7 +34,7 @@ Outputs in --out:
 
 eligible_status is always "tentative": distance is the only rule checked. A direct cable,
 metering and the signed agreement need a professional check (see the roadmap's guardrails).
-Participation: only a share of the flats in a building will sign up (--join-rate, ASSUMPTION 40%).
+Participation: no join rate (removed 4 Dec 2026, Breno): a home building is counted whole, every flat a member.
 """
 import argparse
 import csv
@@ -53,7 +53,6 @@ DISTANCE_MARGIN_M = 0.0
 LEGAL_MAX_DISTANCE_M = 500.0   # RD 244/2019 strictest rule (5 km now allowed for solar up to 5 MW, RDL 7/2026)
 LEGAL_MARGIN_M = 50.0          # the law measures between meters; we only know plot centres
 SHORTLIST = 5
-JOIN_RATE = 0.4             # ASSUMPTION: share of a building's flats that sign up
 
 
 def distance_m(a, b):
@@ -75,19 +74,15 @@ def candidate_distance(row, host_latlon):
     return distance_m(host_latlon, (float(row["lat"]), float(row["lon"]))), "between the two points"
 
 
-def members(row, join_rate=JOIN_RATE):
-    """Supply points (members) of one guest building for the legal route's per-member fee. A home building whose
-    demand was estimated with the join rate (demand_source proxy_home) counts the same share of its flats:
-    round(dwellings x join_rate), at least 1 (4 Dec 2026, ASSUMPTION). A real member list (dwellings with a known
-    demand, e.g. CEP9's 30 homes) counts every flat; any other building is 1 member."""
+def members(row):
+    """Supply points (members) of one guest building: a home building counts every flat (no join rate since
+    4 Dec 2026); any other building is 1 member."""
     try:
         flats = int(float(row.get("dwellings") or 0))
     except ValueError:
         flats = 0
     if (row.get("use_type") or "").lower() != "home" or flats <= 0:
         return 1
-    if row.get("demand_source") == "proxy_home":
-        return max(1, math.floor(flats * join_rate + 0.5))
     return flats
 
 
@@ -96,10 +91,10 @@ def fit_kwh(surplus, demand):
     return float(np.minimum(surplus, demand).sum())
 
 
-def demand_for(row, times, shapes, join_rate=JOIN_RATE, dataset=None, scenario="base", allow_ineligible=False):
+def demand_for(row, times, shapes, dataset=None, scenario="base", allow_ineligible=False):
     """Hourly use of one candidate (dict with use_type and yearly_kwh / floor_m2 / dwellings / metered).
     With a loaded team dataset (step05 demand_dataset), a row whose dataset_id (or building_id) is in it takes its
-    hourly values as they are (no join rate: the dataset is the building's real or modelled total)."""
+    hourly values as they are (the dataset is the building's real or modelled total)."""
     kind = (row.get("use_type") or "home").lower()
     if dataset is not None:
         from step05_forecast_demand import demand_dataset as dd
@@ -119,8 +114,6 @@ def demand_for(row, times, shapes, join_rate=JOIN_RATE, dataset=None, scenario="
         yearly = dwellings * (dm.FLAT_BASE_KWH + dm.FLAT_KWH_PER_M2 * flat_m2)
     else:
         yearly = float(row.get("floor_m2") or 0) * dm.KIND_PER_M2.get(kind, dm.COMMERCIAL_KWH_PER_M2)
-    if kind == "home":
-        yearly *= join_rate
     return yearly * shapes.get(kind, shapes["home"]), f"proxy_{kind}"
 
 
@@ -194,7 +187,7 @@ def from_catastro(host_lat, host_lon, max_distance, cache_path, host_outline=Non
     return rows
 
 
-def shortlist(host, candidates, host_latlon, max_distance=MAX_DISTANCE_M, n=SHORTLIST, join_rate=JOIN_RATE,
+def shortlist(host, candidates, host_latlon, max_distance=MAX_DISTANCE_M, n=SHORTLIST,
               exclude=(), margin=DISTANCE_MARGIN_M, rank="distance", dataset=None, scenario="base",
               allow_ineligible=False, all_members=False, guest_schedule=None):
     """Score every candidate within reach; return (all rows, shortlisted rows, {id: hourly demand}).
@@ -210,7 +203,7 @@ def shortlist(host, candidates, host_latlon, max_distance=MAX_DISTANCE_M, n=SHOR
         if row["building_id"] in exclude:
             continue
         d, how = candidate_distance(row, host_latlon)
-        use, source = demand_for(row, times, shapes, join_rate, dataset, scenario, allow_ineligible)
+        use, source = demand_for(row, times, shapes, dataset, scenario, allow_ineligible)
         if guest_schedule == "closed_weekends" and (row.get("use_type") or "").lower() in osch.GUEST_KINDS:
             kind = row["use_type"].lower()
             use = osch.apply(use, times, osch.schedule_for(kind, scenario if scenario in osch.CLOSED_SHARE else "base"))
@@ -219,7 +212,7 @@ def shortlist(host, candidates, host_latlon, max_distance=MAX_DISTANCE_M, n=SHOR
         scored.append({**row, "distance_m": round(d), "distance_source": how, "eligible_status": status,
                        "yearly_kwh": round(float(use.sum())), "fit_kwh": round(fit_kwh(surplus, use)),
                        "demand_source": source})
-        scored[-1]["members"] = members(scored[-1], join_rate)
+        scored[-1]["members"] = members(scored[-1])
         demand[row["building_id"]] = use
     if rank == "distance":
         scored.sort(key=lambda r: (r["distance_m"], -r["fit_kwh"]))   # closest first
@@ -293,7 +286,6 @@ def main():
     ap.add_argument("--shortlist", type=int, default=SHORTLIST, help="how many to keep (0 = every one with a fit)")
     ap.add_argument("--rank", choices=["distance", "fit"],
                     help="order of the shortlist (default: distance; fit with --legal-mode)")
-    ap.add_argument("--join-rate", type=float, default=JOIN_RATE)
     ap.add_argument("--all-members", action="store_true",
                     help="a fixed member list: keep every candidate within reach, even with no fit (A160)")
     ap.add_argument("--dataset", help="team demand dataset (Project Notes/references/DEMAND_DATA_CONTRACT.md): candidates found in it "
@@ -331,7 +323,7 @@ def main():
         outline = load_outline(args.host_footprint) if args.host_footprint else None
         candidates = from_catastro(args.lat, args.lon, args.max_distance, cache_path, outline)
     scored, best, demand = shortlist(host, candidates, (args.lat, args.lon), args.max_distance, args.shortlist,
-                                     args.join_rate, exclude={x for x in [host_id, *args.exclude_refcat] if x}, margin=margin, rank=rank,
+                                     exclude={x for x in [host_id, *args.exclude_refcat] if x}, margin=margin, rank=rank,
                                      dataset=dataset, scenario=args.dataset_scenario,
                                      allow_ineligible=args.allow_ineligible_demand, all_members=args.all_members,
                                      guest_schedule=args.guest_schedule)

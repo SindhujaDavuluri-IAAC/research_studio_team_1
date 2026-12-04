@@ -86,8 +86,43 @@
     document.querySelectorAll('[data-scen-seg] button').forEach(x => x.setAttribute('aria-pressed', String(x.dataset.scen === k)));
     renderSharing(); renderInvestment(); renderResearch();
   }
+  // ranked neighbours and the N slider (hourly route, 4 Dec 2026): direct hourly absorption, not a prediction model
+  function renderCommunity(A, S) {
+    let box = $('s-community');
+    if (!box) { box = el('div', {id: 's-community', class: 'community'}); $('s-fixed-why').after(box); }
+    const C = A && A.community;
+    box.hidden = !(C && C.ranking && C.ranking.length);
+    box.replaceChildren();
+    if (box.hidden) return;
+    const comms = C.communities, n0 = C.default_n || 0;
+    if (state.communityN == null || state.communityN > comms.length) state.communityN = n0 || 1;
+    el('div', {class: 'sharing-flow-title', text: 'NEIGHBOURS RANKED BY THE SOLAR THEY CAN TAKE'}, box);
+    const lab = el('label', {class: 'community-n'}, box);
+    const out = el('span', {}, lab);
+    const slider = el('input', {type: 'range', min: '1', max: String(comms.length), step: '1', value: String(state.communityN),
+      'aria-label': 'Number of neighbours in the community'}, lab);
+    const sum = el('p', {class: 'scen-note'}, box);
+    el('p', {class: 'smallprint', text: `Default: ${n0 ? 'the top ' + n0 : 'nobody'}, the point after which the next neighbour adds less than 5% more shared kWh (ASSUMPTION). The investment tab uses the default. Ranked by the kWh each building takes alone with the host (closer first on ties), on hourly coefficients; a direct hourly calculation on synthetic demand, not a prediction model.`}, box);
+    const ol = el('ol', {class: 'community-list'}, box);
+    for (const r of C.ranking) {
+      const m = A.per_building[r.building_id];
+      const d = m && m.used_kwh_by_day_type;
+      const extra = m ? ` · in the default community: ${fmt(d ? d.open : 0)} kWh on open days, ${fmt(d ? d.closed : 0)} on closed days, ${pct(m.own_use_covered_share || 0)} of its own use, saves ${eur(m.saving_eur)} a year` : '';
+      el('li', {text: `${r.use_type || 'building'} · ${fmt(r.distance_m)} m · takes ${fmt(r.absorbed_alone_kwh)}${S} kWh a year alone${extra}`}, ol);
+    }
+    const show = () => {
+      const c = comms[state.communityN - 1];
+      out.textContent = `Top ${c.n} of ${fmt(C.candidates)} buildings within 100 m${c.n === n0 ? ' (default)' : ''} `;
+      sum.textContent = `Shared: ${fmt(c.shared_kwh)}${S} kWh a year · the building uses ${fmt(c.host_used_kwh)}${S} kWh · to the grid ${fmt(c.to_grid_kwh)}${S} kWh` +
+        (c.guests_saving_eur != null ? ` · guests save ${eur(c.guests_saving_eur)} a year` : '') + ' (modelled).';
+      [...ol.children].forEach((li, i) => li.classList.toggle('in', i < c.n));
+    };
+    slider.addEventListener('input', () => { state.communityN = Number(slider.value); show(); });
+    show();
+  }
   function setSchedule(k) {
     state.schedule = k;
+    state.communityN = null;
     document.querySelectorAll('[data-sched-seg] button').forEach(x => x.setAttribute('aria-pressed', String(x.dataset.sched === k)));
     renderSharing(); renderInvestment(); renderResearch();
   }
@@ -281,6 +316,7 @@
       state.scenario = details && details.scenarios ? (details.default_scenario || Object.keys(details.scenarios)[0]) : null;
       state.conn = (details && details.default_conn) || 'legal';   // CEP9 pays no manager fee: legal_fee0
       state.schedule = details && details.schedules ? (details.default_schedule || Object.keys(details.schedules)[0]) : null;
+      state.communityN = null;
       state.roof = 'free';
       state.option = owner.main_option || 'neat';   // 'max' where no neat block fits (run_all_properties.py)
       state.wp = 540;                                // every building opens on 540 W (the main layout)
@@ -442,11 +478,14 @@
     $('s-fixed-why').hidden = !(G && G.sharing > 0);
     if (G) $('s-guests').textContent = !G.found_100m
       ? `No buildings within 100 m to share with: all ${fmt(G.surplus_kwh)}${S} kWh of spare solar goes to the grid.`
+      : !G.sharing && A.community
+      ? `${fmt(G.found_100m)} buildings found within 100 m; on the hourly route none of them can take spare solar. ${fmt(G.left_kwh)}${S} kWh goes to the grid.`
       : !G.sharing
       ? `${fmt(G.found_100m)} buildings found within 100 m; none is added on the legal route: without them less than 5%` +
         ` of the solar goes to the grid (ASSUMPTION), or they could not use the spare solar. ${fmt(G.left_kwh)}${S} kWh goes to the grid.`
       : `${fmt(G.found_100m)} buildings found within 100 m; ${fmt(G.sharing)} share the solar. Of the ${fmt(G.surplus_kwh)}${S} kWh` +
         ` of spare solar, ${pct(G.kept_share)} is now used nearby; ${fmt(G.left_kwh)}${S} kWh is left over and goes to the grid.`;
+    renderCommunity(A, S);
     const list = $('member-list');
     list.replaceChildren();
     const icons = {school: '▤', sports: '▤', office: '▥', hotel: '▥', home: '⌂', shop: '▧'};

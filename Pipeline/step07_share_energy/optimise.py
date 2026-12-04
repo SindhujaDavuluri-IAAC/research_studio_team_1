@@ -178,11 +178,11 @@ def summarise(case, seen, exhaustive, ids_meta, top=10):
 
 
 def run(host, candidates, host_latlon, prices_dir, mode="wired", max_distance=None, max_guests=MAX_GUESTS,
-        min_gain=MIN_GAIN_KWH, discount=DISCOUNT, join_rate=nb.JOIN_RATE, exclude=(),
+        min_gain=MIN_GAIN_KWH, discount=DISCOUNT, exclude=(),
         dataset=None, dataset_scenario="base", allow_ineligible=False):
     cfg = MODES[mode]
     reach = max_distance or cfg["reach_m"]
-    scored, inside, demand = nb.shortlist(host, candidates, host_latlon, reach, n=10 ** 6, join_rate=join_rate,
+    scored, inside, demand = nb.shortlist(host, candidates, host_latlon, reach, n=10 ** 6,
                                           exclude=exclude, margin=cfg["margin_m"], rank=cfg["rank"],
                                           dataset=dataset, scenario=dataset_scenario, allow_ineligible=allow_ineligible)
     sy = read_solar_year_prices(Path(prices_dir) / "prices_hourly_solar_year.csv")
@@ -214,7 +214,6 @@ def main():
     ap.add_argument("--max-guests", type=int, default=MAX_GUESTS)
     ap.add_argument("--min-gain-kwh", type=float, default=MIN_GAIN_KWH)
     ap.add_argument("--guest-discount", type=float, default=DISCOUNT)
-    ap.add_argument("--join-rate", type=float, default=nb.JOIN_RATE)
     ap.add_argument("--prices-dir", default="data/prices")
     ap.add_argument("--dataset", help="contract-format hourly demand for mapped candidate IDs")
     ap.add_argument("--dataset-scenario", default="base")
@@ -242,7 +241,7 @@ def main():
     else:
         dataset = None
     scored, inside, demand, res = run(host, cands, (args.lat, args.lon), args.prices_dir, args.mode, args.max_distance,
-                                      args.max_guests, args.min_gain_kwh, args.guest_discount, args.join_rate,
+                                      args.max_guests, args.min_gain_kwh, args.guest_discount,
                                       {host_id} if host_id else (), dataset, args.dataset_scenario, args.allow_ineligible_demand)
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)

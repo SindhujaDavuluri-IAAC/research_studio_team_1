@@ -174,3 +174,28 @@ def test_the_closed_day_share_is_a_ceiling_only_reduce_never_raise():
         else:
             assert ratio == pytest.approx(sunday_level, rel=1e-6)         # own lower value kept, not raised
             assert np.ptp(out[sunday]) > 0                             # and its own hourly shape
+
+
+def test_neighbours_are_ranked_by_kwh_absorbed_closer_first_on_ties():
+    gen, demands, slots = _members()
+    twin = np.vstack([demands, demands[1]])                       # member 3 = a copy of member 1, further away
+    order, solo = fs.rank_neighbours(gen, twin, slots, distances=[50, 20, 90])
+    assert solo[0] == pytest.approx(solo[2])
+    assert order.index(0) < order.index(2)                         # same kWh: the closer one first
+    assert [solo[i] for i in order] == sorted(solo, reverse=True)
+    none = np.vstack([demands[0], np.zeros_like(demands[0])])
+    assert fs.rank_neighbours(gen, none, slots, [10])[0] == []     # absorbs nothing: not ranked
+
+
+def test_default_community_stops_when_the_next_neighbour_adds_under_5_percent():
+    c = [{"n": 1, "shared_kwh": 1000}, {"n": 2, "shared_kwh": 1200}, {"n": 3, "shared_kwh": 1240},
+         {"n": 4, "shared_kwh": 1500}]
+    assert fs.default_n(c) == 2                                    # 1240 - 1200 < 5% of 1200
+    assert fs.default_n([{"n": 1, "shared_kwh": 0}]) == 0
+    assert fs.default_n(c[:2]) == 2 and fs.DEFAULT_N_GAIN == 0.05
+    gen, demands, slots = _members()
+    order, _ = fs.rank_neighbours(gen, demands, slots, [10, 20])
+    comms = fs.communities(gen, demands, slots, order)
+    assert [x["n"] for x in comms] == list(range(1, len(order) + 1))
+    for x in comms:
+        assert x["shared_kwh"] + x["host_used_kwh"] + x["to_grid_kwh"] == pytest.approx(gen.sum(), abs=2)

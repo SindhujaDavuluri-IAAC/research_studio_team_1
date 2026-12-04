@@ -209,12 +209,12 @@ def test_legal_route_keeps_adding_guests_until_under_5_percent_goes_to_the_grid(
     assert k == 0 and shares[0] == 1.0            # a host that uses everything needs no guest
 
 
-def test_fee_members_follow_the_join_rate_for_estimated_homes(tmp_path):
-    """4 Dec 2026: the EUR 25 fee counts the members the demand assumes: round(flats x 0.4) for a home building
-    whose demand was estimated with the join rate (at least 1); CEP9's real 30 homes stay 30; others are 1."""
+def test_members_count_every_flat_no_join_rate(tmp_path):
+    """4 Dec 2026 (later): no join rate. A home building is counted whole: every flat a member; others are 1."""
     from step07_share_energy import candidates as nb
+    assert not hasattr(nb, "JOIN_RATE")
     est = {"use_type": "home", "dwellings": "319", "demand_source": "proxy_home"}
-    assert nb.members(est) == 128                                            # 319 x 0.4 = 127.6
+    assert nb.members(est) == 319
     assert nb.members({**est, "dwellings": "1"}) == 1                        # a guest has at least 1 member
     assert nb.members({"use_type": "home", "dwellings": "30", "demand_source": "dataset"}) == 30
     assert nb.members({"use_type": "shop", "dwellings": "0", "demand_source": "proxy_shop"}) == 1

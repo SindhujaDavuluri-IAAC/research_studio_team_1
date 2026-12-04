@@ -73,6 +73,7 @@ NO MEMBER CAP on the legal route (4 Dec 2026): the law sets none (CEP9 has 34 me
 Writes fixed_share_summary.json in --out.
 """
 import argparse
+import csv
 import json
 from pathlib import Path
 
@@ -167,6 +168,51 @@ def grow_members(gen, demands, target, slots=None):
         if left < target:
             break
     return k, shares, left
+
+
+DEFAULT_N_GAIN = 0.05   # ASSUMPTION (4 Dec 2026): default community = stop when the next neighbour adds < 5% shared kWh
+
+
+def rank_neighbours(gen, demands, slots, distances):
+    """Hourly route, no join rate, no guest cap (4 Dec 2026): each guest's kWh absorbed when it alone shares with the
+    host (hourly host-first coefficients). -> (order of guest indices 0.. by kWh absorbed, closer first on ties,
+    leaving out guests that absorb nothing; the kWh of every guest)."""
+    demands = np.atleast_2d(np.asarray(demands, dtype=float))
+    solo = []
+    for j in range(1, len(demands)):
+        pair = demands[[0, j]]
+        _, beta = host_first_hourly(gen, pair, *slots)
+        _, used, _ = flows(gen, pair, beta)
+        solo.append(float(used[1].sum()))
+    order = sorted((i for i in range(len(solo)) if solo[i] > 0.5), key=lambda i: (-solo[i], distances[i]))
+    return order, solo
+
+
+def communities(gen, demands, slots, order, pvpc=None, guest_price=1.0):
+    """The top-N community for N = 1 .. len(order): hourly coefficients worked out again for each N.
+    -> [{n, shared_kwh, host_used_kwh, to_grid_kwh, guests_saving_eur}] (guests' saving at the pvpc prices given)."""
+    demands = np.atleast_2d(np.asarray(demands, dtype=float))
+    out = []
+    for n in range(1, len(order) + 1):
+        idx = [0] + [o + 1 for o in order[:n]]
+        _, beta = host_first_hourly(gen, demands[idx], *slots)
+        _, used, excess = flows(gen, demands[idx], beta)
+        row = {"n": n, "shared_kwh": round(float(used[1:].sum())), "host_used_kwh": round(float(used[0].sum())),
+               "to_grid_kwh": round(float(excess.sum()))}
+        if pvpc is not None:
+            row["guests_saving_eur"] = round(float((1.0 - guest_price) * (used[1:] * np.asarray(pvpc)).sum()))
+        out.append(row)
+    return out
+
+
+def default_n(comms, gain=DEFAULT_N_GAIN):
+    """The smallest N after which the next neighbour adds less than `gain` more shared kWh (0 = nobody shares)."""
+    if not comms or comms[0]["shared_kwh"] <= 0:
+        return 0
+    for a, b in zip(comms, comms[1:]):
+        if b["shared_kwh"] - a["shared_kwh"] < gain * a["shared_kwh"]:
+            return a["n"]
+    return comms[-1]["n"]
 
 
 def flows(gen, demands, shares):
@@ -265,6 +311,15 @@ def run(gen, ids, demands, shares, sy, months, guest_price, shares_source="", me
                     "A guest's unused share is credited on its own bill, not the owner's (ASSUMPTION)."}
 
 
+def _distances(neighbours_dir, ids):
+    """{building_id: (distance_m, use_type)} from step 07 candidates' shortlist.csv."""
+    out = {}
+    with open(Path(neighbours_dir) / "shortlist.csv", newline="", encoding="utf-8") as f:
+        for r in csv.DictReader(f):
+            out[r["building_id"]] = (float(r.get("distance_m") or 0), r.get("use_type") or "")
+    return {i: out.get(i, (0.0, "")) for i in ids}
+
+
 def table_json(table, ids):
     """{day type: [24, members]} -> {day type: {member: [24 coefficients]}} for the summary file."""
     return {t: {i: [round(float(x), 6) for x in np.asarray(rows)[:, k]] for k, i in enumerate(ids)}
@@ -301,6 +356,9 @@ def main():
     ap.add_argument("--host-kind", default="office", help="host schedule for the hourly day types (step05 owner_schedule)")
     how.add_argument("--shares-from", help="another run's fixed_share_summary.json: reuse its (frozen) shares")
     ap.add_argument("--shares-source", default="", help="where --shares come from (needed for the legal ROI)")
+    ap.add_argument("--communities", action="store_true",
+                    help="with --rule host_first_hourly: rank the guests by kWh absorbed (closer first on ties), work out the "
+                         "top-N community for every N and keep the default N (next neighbour adds < 5%% shared kWh, ASSUMPTION)")
     ap.add_argument("--grow-until", type=float,
                     help="with --rule host_first: add guests (best fit first) until the solar sent to the grid is under "
                          "this share of the generation, e.g. 0.05 (ASSUMPTION); default: every listed guest")
@@ -331,8 +389,27 @@ def main():
     grown = None
     if args.grow_until is not None and not args.rule:
         ap.error("--grow-until works with --rule host_first")
+    ranking = None
+    if args.communities and args.rule != "host_first_hourly":
+        ap.error("--communities works with --rule host_first_hourly")
     if args.shares:
         shares = parse_shares(args.shares, ids)
+    elif args.communities:
+        dist = _distances(args.neighbours_dir, ids[1:])
+        order, solo = rank_neighbours(host["generation_kwh"], demands, slots, [dist[i][0] for i in ids[1:]])
+        comms = communities(host["generation_kwh"], demands, slots, order, sy["pvpc"]["typical"], args.guest_price)
+        n = default_n(comms)
+        ranking = {"ranking": [{"rank": r + 1, "building_id": ids[o + 1], "use_type": dist[ids[o + 1]][1],
+                                "distance_m": dist[ids[o + 1]][0], "absorbed_alone_kwh": round(solo[o])}
+                               for r, o in enumerate(order)],
+                   "communities": comms, "default_n": n, "candidates": len(ids) - 1,
+                   "rule": "guests ranked by kWh absorbed alone with the host (hourly coefficients), closer first on "
+                           "ties; no join rate, no guest cap; default N = the community after which the next "
+                           f"neighbour adds less than {DEFAULT_N_GAIN:.0%} more shared kWh (ASSUMPTION)"}
+        keep = [0] + [o + 1 for o in order[:n]]
+        ids, demands = [ids[k] for k in keep], demands[keep]
+        table, shares = host_first_hourly(host["generation_kwh"], demands, *slots)
+        method, rule, source = HOURLY, "host_first_hourly", args.shares_source or HOURLY_NOTE
     elif args.rule and args.grow_until is not None:
         k, shares, left = grow_members(host["generation_kwh"], demands, args.grow_until, slots)
         grown = {"target_grid_share": args.grow_until, "candidates": len(ids) - 1, "kept": k,
@@ -374,6 +451,14 @@ def main():
     out.mkdir(parents=True, exist_ok=True)
     res["roof_source"] = roof_source_of_host(args.host_dir)
     res["members_grown"] = grown or (base or {}).get("members_grown")
+    res["community"] = ranking or (base or {}).get("community")
+    if slots is not None:       # per member: kWh absorbed on open and closed days, share of its own use covered
+        _, used, _ = flows(host["generation_kwh"], demands, shares)
+        for y in res["price_years"].values():
+            for k, i in enumerate(ids):
+                row = y["without_battery"]["per_building"][i]
+                row["used_kwh_by_day_type"] = {t: round(float(used[k][slots[0] == t].sum())) for t in ("open", "closed")}
+                row["own_use_covered_share"] = round(row["used_kwh"] / row["use_kwh"], 4) if row["use_kwh"] else None
     if table is not None:
         res["coefficients"] = {"label": HOURLY_LABEL, "day_types": list(table), "host_kind": args.host_kind,
                                "hour_clock": "Barcelona local time, 0-23", "table": table_json(table, ids),

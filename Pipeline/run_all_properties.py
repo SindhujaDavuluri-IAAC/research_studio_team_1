@@ -326,11 +326,13 @@ def money_steps(pid, did, tag, solar, kwp, kind, dataset, cand, prop, lat, lon, 
         run(["-m", "step07_share_energy.fixed_shares", "--host-dir", f"data/host/{tag}_{s}", "--neighbours-dir",
              f"data/neighbours/{tag}_base_legal", "--prices-dir", f"data/prices/{tag}_2025", "--shares-from",
              f"data/sharing/{tag}_base_fixed/fixed_share_summary.json", "--out", f"data/sharing/{tag}_{s}_fixed"], log)
-    # hourly coefficients (4 Dec 2026): the same members rule, coefficients per day type x hour, frozen on base
+    # hourly coefficients (4 Dec 2026): guests ranked by kWh absorbed, top-N communities, default N where the next
+    # neighbour adds < 5% shared kWh; coefficients per day type x hour, frozen on base. The fixed route keeps its
+    # own rule (best fit first until < 5% of the solar goes to the grid): both rules coexist, one per route
     sk = "school" if kind == "school" else "office"
     run(["-m", "step07_share_energy.fixed_shares", "--host-dir", f"data/host/{tag}_base", "--neighbours-dir",
          f"data/neighbours/{tag}_base_legal", "--prices-dir", f"data/prices/{tag}_2025", "--rule", "host_first_hourly",
-         "--host-kind", sk, "--grow-until", str(LEGAL_GRID_SHARE), "--out", f"data/sharing/{tag}_base_hourly"], log)
+         "--host-kind", sk, "--communities", "--out", f"data/sharing/{tag}_base_hourly"], log)
     for s in ("low", "high"):
         run(["-m", "step07_share_energy.fixed_shares", "--host-dir", f"data/host/{tag}_{s}", "--neighbours-dir",
              f"data/neighbours/{tag}_base_legal", "--prices-dir", f"data/prices/{tag}_2025", "--host-kind", sk,
