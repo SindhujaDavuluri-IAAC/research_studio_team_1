@@ -56,6 +56,17 @@ def main():
                     page.get_by_role('tab', name='Investment').click()
                     expect(page.locator('#invest-full')).to_be_visible()
                     expect(page.locator('#map-investment')).to_be_visible()
+                    # option cards (4 Dec 2026): gain / loss wording and colours, discounted payback
+                    expect(page.locator('#options-head h3')).to_have_text("What you'd gain or lose over 25 years")
+                    expect(page.locator('#options-head')).to_contain_text('future money discounted at 5% a year, ASSUMPTION')
+                    for v in page.locator('#options b.value').all():
+                        t, cls = v.inner_text(), v.get_attribute('class')
+                        if t.startswith('not useful'):
+                            continue
+                        assert (t.startswith('+€') and ' gain' in t and 'gain' in cls) or \
+                               (t.startswith('−€') and ' loss' in t and 'loss' in cls) or t.startswith('€0'), t
+                        if not t.startswith('+€'):
+                            assert "Doesn't pay back in 25 years" in t, t
                     # each case opens on its own default route (4 Dec 2026: legal_hourly once rerun with hourly coefficients)
                     conn = json.loads((WEB / 'data' / f'{bid}_case.json').read_text(encoding='utf-8')).get('default_conn')
                     expect(page.locator('#seg-conn button[aria-pressed="true"]')).to_have_text(

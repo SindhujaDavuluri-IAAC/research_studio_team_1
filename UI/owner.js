@@ -14,6 +14,10 @@
   const fmt = (x, d = 0) => (x == null || Number.isNaN(x)) ? '—' : Number(x).toLocaleString('en-GB', {maximumFractionDigits: d, minimumFractionDigits: d});
   const pct = x => x == null ? '—' : `${Math.round(x * 100)}%`;
   const eur = x => x == null ? '—' : `${x < 0 ? '−' : ''}€${fmt(Math.abs(x))}`;
+  // option cards (4 Dec 2026): NPV as "+€X gain" / "−€X loss"; payback = discounted, at the NPV's rate (roi.py)
+  const gainLoss = x => x == null ? '—' : x > 0 ? `+€${fmt(x)} gain` : x < 0 ? `−€${fmt(-x)} loss` : '€0';
+  const paybackYears = o => o.npv_eur > 0 ? (o.discounted_payback_years != null ? o.discounted_payback_years : o.discounted_payback_y) : null;
+  const paybackText = (o, n = 25) => { const y = paybackYears(o); return y != null ? `Pays back in ${fmt(y, 1)} years` : `Doesn't pay back in ${n} years`; };
   const el = (tag, attrs = {}, parent) => {
     const e = document.createElement(tag);
     for (const [k, v] of Object.entries(attrs)) {
@@ -683,8 +687,14 @@
     $('i-rate').textContent = pct(R.costs.discount_rate.value);
     $('i-label').textContent = `RECOMMENDED · ${NAMES[R.recommended][0].toUpperCase()}`;
     $('i-npv').textContent = fmt(rec.npv_eur) + S;
-    $('i-foot').textContent = `Net present value · pays back in ${fmt(rec.simple_payback_y, 1)} years · invest ${eur(rec.capex_eur)}`;
+    const years = R.costs.analysis_years ? R.costs.analysis_years.value : 25;
+    $('i-foot').textContent = `Net present value · ${paybackText(rec, years)} · invest ${eur(rec.capex_eur)}`;
     const box = $('options');
+    let head = $('options-head');
+    if (!head) { head = el('div', {id: 'options-head', class: 'options-head'}); box.before(head); }
+    head.replaceChildren();
+    el('h3', {text: `What you'd gain or lose over ${years} years`}, head);
+    el('p', {class: 'smallprint', text: `Total savings and income minus all costs (panels, maintenance, battery, sharing), in today's euros (future money discounted at ${pct(R.costs.discount_rate.value)} a year, ASSUMPTION). Payback = years until your money is back.`}, head);
     box.replaceChildren();
     const chart = document.querySelector('.investment-chart');
     chart.querySelectorAll('.investment-chart-row').forEach(row => row.remove());
@@ -705,8 +715,8 @@
       const c = el('div', {}, row);
       el('strong', {text: NAMES[k] ? NAMES[k][0] : k}, c);
       el('small', {text: NAMES[k] ? NAMES[k][1] : ''}, c);
-      const v = el('b', {class: 'value', text: eur(o.npv_eur) + S}, row);
-      el('small', {text: o.simple_payback_y && o.simple_payback_y < 25 ? `payback ${fmt(o.simple_payback_y, 1)} y` : 'no payback in 25 y'}, v);
+      const v = el('b', {class: `value ${o.npv_eur > 0 ? 'gain' : o.npv_eur < 0 ? 'loss' : ''}`, text: gainLoss(o.npv_eur) + S}, row);
+      el('small', {text: paybackText(o, years)}, v);
     });
     if (R.not_useful && R.not_useful.C && !R.options.C) {
       const row = el('div', {}, box);
@@ -831,7 +841,8 @@
           continue;
         }
         const td = el('td', {class: x.npv_eur < 0 ? 'neg' : '', text: eur(x.npv_eur) + S}, tr);
-        el('small', {text: x.simple_payback_y && x.simple_payback_y < 25 ? `${fmt(x.simple_payback_y, 1)} y` : 'no payback'}, td);
+        const y = paybackYears(x);
+        el('small', {text: y != null ? `pays back in ${fmt(y, 1)} y` : "doesn't pay back"}, td);
       }
     }
   }

@@ -113,7 +113,7 @@ def actual_variant(a, variants):
 
 
 ROI_KEYS = ("capex_eur", "capex_parts", "cash_in", "cash_out", "cumulative_cash", "npv_eur", "roi_lifetime",
-            "simple_payback_y", "discounted_payback_y", "money_breakdown", "year1", "battery_kwh",
+            "simple_payback_y", "discounted_payback_y", "discounted_payback_years", "money_breakdown", "year1", "battery_kwh",
             "battery_capex_eur", "battery_life_years", "connection", "connection_parts", "reference", "label",
             "shares")
 

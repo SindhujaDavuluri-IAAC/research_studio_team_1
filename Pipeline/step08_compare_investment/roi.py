@@ -52,9 +52,11 @@ CASH FLOW, YEAR t = 1 .. analysis_years
 METRICS
   NPV                  = sum over t of (cash_in_t - cash_out_t) / (1 + r)^t - capex
   ROI over the life    = (sum cash_in - sum cash_out - capex) / capex      (NOT discounted)
-  simple payback       = capex / (year-1 cash_in - year-1 cash_out)
-  discounted payback   = first year from which the discounted running total stays at or above 0
-                         (None if the NPV is below 0)
+  simple payback       = capex / (year-1 cash_in - year-1 cash_out)   (not discounted; kept for old readers)
+  discounted payback   = first year from which the discounted running total stays at or above 0, at the NPV's
+                         discount rate (None if the NPV is 0 or below: "Doesn't pay back in 25 years")
+                         discounted_payback_y = that whole year; discounted_payback_years = the same, to 0.1 year
+                         (straight line inside the year it turns positive). The website shows this one (4 Dec 2026)
 
 Every cost comes from step08_compare_investment/costs.csv (value, low, high, source, status).
 The choices made in this file (all ASSUMPTIONS, also listed in the README):
@@ -271,13 +273,15 @@ def metrics(rows, capex):
     total_in = sum(r["cash_in"] for r in years)
     total_out = sum(r["cash_out"] for r in years)
     net1 = years[0]["net"]
-    disc = None
-    if npv >= 0:
+    disc = disc_years = None
+    if npv > 0:                    # NPV 0 or below: it doesn't pay back within the analysis years (4 Dec 2026)
         cum = [r["cumulative_discounted"] for r in rows]
         below = [k for k, v in enumerate(cum) if v < 0]
         disc = (below[-1] + 1) if below else 0
+        disc_years = round(disc - 1 + -cum[disc - 1] / (cum[disc] - cum[disc - 1]), 1) if disc else 0.0
     return {"npv_eur": npv, "roi_lifetime": (total_in - total_out - capex) / capex if capex else None,
             "simple_payback_y": capex / net1 if net1 > 0 else None, "discounted_payback_y": disc,
+            "discounted_payback_years": disc_years,
             "lifetime_cash_in_eur": total_in, "lifetime_cash_out_eur": total_out}
 
 
@@ -431,7 +435,8 @@ def describe(name, o, inputs):
 def sentence(options, rec, inputs, c, break_even, cable):
     o = options[rec]
     n = int(c["analysis_years"])
-    pay = f"payback {o['simple_payback_y']:.1f} years" if o["simple_payback_y"] else "it never pays back"
+    pay = (f"discounted payback {o['discounted_payback_years']:.1f} years" if o.get("discounted_payback_years") is not None
+           else f"it doesn't pay back in {n} years")
     head = "Recommended" if o["npv_eur"] >= 0 else "Least bad (no option pays back)"
     s = (f"{head}: {describe(rec, o, inputs)}. {pay[0].upper() + pay[1:]}, NPV EUR {o['npv_eur']:,.0f}, "
          f"ROI {o['roi_lifetime']:.0%} over {n} years.")

@@ -537,7 +537,8 @@ def summarise(pid):
     for run_ in ("legal", "legal_hourly", "wired"):
         r = json.loads((d / "roi" / f"{pid}_base_{run_}" / "roi_summary.json").read_text(encoding="utf-8"))
         roi[run_] = {"recommended": r["recommended"],
-                     "options": {k: {"npv_eur": round(v["npv_eur"]), "payback_y": v.get("simple_payback_y")}
+                     "options": {k: {"npv_eur": round(v["npv_eur"]), "payback_y": v.get("simple_payback_y"),
+                                     "discounted_payback_years": v.get("discounted_payback_years")}
                                  for k, v in r["options"].items()}}
     return {"demand_kwh": demand, "self_share_base": hs["self_consumption_ratio"], "surplus_base_kwh": hs["surplus_kwh"],
             "guests_kept": [k for k in agent.get("buildings", []) if k != "host"] if isinstance(agent.get("buildings"), list) else None,
