@@ -53,7 +53,7 @@ Breno wrote this with Claude's help, at the end of 3 Dec. Everything below was t
 | 6 | A100 (newer than the LiDAR scan) and Incubadora 165 (no office m² in Catastro) | Pending on the site | Use PVGIS-only plus the owner website's m², labelled ASSUMPTION |
 | 7 | Smart 22@ and One Parc: existing arrays read as roof obstacles, so too few panels | Check if fixed | Clear the panel cells when the roof is treated as empty |
 | 8 | A160 demand uses an older method (your R13–R18 cases), not m² × EMAS like the other offices | Check if aligned | |
-| 9 | CEP9: real panel count (108 vs 130) and their monitoring data | Waiting on CEP9 | Breno to follow up |
+| 9 | CEP9: real panel count settled at 108 (block A not in use, ASSUMPTION; 4 Dec 2026); monitoring data | Panel count closed; no more follow-up with CEP9 planned | - |
 | 10 | Merge `dec3-all-properties` into the team's main repo | Not done | Pull request from Breno's fork |
 
 ### Item 1 in detail (why Breno proposes it)

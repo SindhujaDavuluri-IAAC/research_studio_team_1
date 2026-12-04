@@ -944,16 +944,21 @@
     ownerGraphics.removeAll();
     // Lift PV geometry slightly above the LiDAR-derived roof plane to avoid z-fighting with BCN meshes.
     ownerGraphics.elevationInfo = state.roofPhoto ? {mode:'on-the-ground'} : {mode:'relative-to-ground',offset:height + 4};
-    const polygonGraphics = (collection, symbolForFeature) => (collection?.features || []).map(feature => {
+    const polygonGraphics = (collection, symbolForFeature, extra) => (collection?.features || []).map(feature => {
       const geometry = feature.geometry;
       if (!geometry || geometry.type !== 'Polygon') return null;
-      return new Graphic({geometry:new Polygon({rings:geometry.coordinates,spatialReference:{wkid:4326}}),symbol:symbolForFeature(feature)});
+      return new Graphic({geometry:new Polygon({rings:geometry.coordinates,spatialReference:{wkid:4326}}),symbol:symbolForFeature(feature),...(extra ? extra(feature) : {})});
     }).filter(Boolean);
     ownerGraphics.addMany(polygonGraphics(o.outline, () => ({type:'simple-fill',color:[0,0,0,0],outline:{color:'#edb84c',width:2.5}})));
     ownerGraphics.addMany(polygonGraphics(v?.geojson, feature => ({type:'simple-fill',
       color:feature.properties?.half === 0 ? [244,112,32,1] : [255,202,45,1],outline:{color:'#173f34',width:1.25}})));
-    if (o.real && state.showReal) ownerGraphics.addMany(polygonGraphics(o.real.outline, () => ({type:'simple-fill',
-      color:[47,111,224,45],outline:{color:'#2f6fe0',width:2,style:'dash'}})));
+    // real blocks with in_use false (CEP9 block A, 4 Dec 2026) are greyed out: visible on the photo, not counted in the 108
+    if (o.real && state.showReal) ownerGraphics.addMany(polygonGraphics(o.real.outline, feature => feature.properties?.in_use === false
+      ? {type:'simple-fill',color:[140,140,140,70],outline:{color:'#8c8c8c',width:2,style:'dash'}}
+      : {type:'simple-fill',color:[47,111,224,45],outline:{color:'#2f6fe0',width:2,style:'dash'}},
+      feature => feature.properties?.in_use === false
+        ? {attributes:{name:'Not in use / not counted in the 108'},popupTemplate:{title:'{name}',content:feature.properties.note || ''}}
+        : {attributes:{name:'Real panel block'},popupTemplate:{title:'{name}',content:'Part of the 108-panel installation reported by CEP9.'}}));
     // panels already on the roof (CEP9 compare case only; every other roof is treated as empty)
     const ex = o.existing_pv && o.existing_pv.outline;
     if (ex && state.roof !== 'empty') ownerGraphics.addMany(polygonGraphics(ex, () => ({type:'simple-fill',

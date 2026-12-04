@@ -78,7 +78,9 @@ def actual_variant(a, variants):
     how close the model gets on the real spots. The real monthly split isn't published, so
     the months follow our model's shape, scaled to the reported yearly total."""
     from shapely.geometry import Point, Polygon
-    blocks = [Polygon(b["corners"]) for b in a["blocks"]]
+    # blocks marked "in_use": false (CEP9 block A, 4 Dec 2026) are drawn but are not part of the real plant
+    used = [b for b in a["blocks"] if b.get("in_use", True)]
+    blocks = [Polygon(b["corners"]) for b in used]
     same = next((v for v in variants if v["option"] == "max" and v["panel_wp"] == a["panel_wp"]), None)
     inside = []
     if same:
@@ -90,13 +92,16 @@ def actual_variant(a, variants):
     shape = np.array(same["monthly_kwh"], float) if same else None
     return {"option": "actual", "name": "Actual", "panel_wp": a["panel_wp"], "panel": f"{a['panel_wp']} W",
             "rule": f"the real system: {a['panels']} panels of {a['panel_wp']} W [{a['source']}]",
-            "blocks": len({b.get("group", b["name"]) for b in a["blocks"]}), "panels": a["panels"], "kwp": a["kwp"], "yearly_kwh": a["yearly_kwh"],
+            "blocks": len({b.get("group", b["name"]) for b in used}),
+            "blocks_not_in_use": len({b.get("group", b["name"]) for b in a["blocks"] if not b.get("in_use", True)}),
+            "panels": a["panels"], "kwp": a["kwp"], "yearly_kwh": a["yearly_kwh"],
             "kwh_per_kwp": round(a["yearly_kwh"] / a["kwp"]), "mean_shade_loss": None,
             "monthly_kwh": [round(x) for x in shape / shape.sum() * a["yearly_kwh"]] if shape is not None else None,
             "panel_list": [], "actual": True, "source": a["source"], "source_url": a.get("source_url"),
             "panel_wp_note": a.get("panel_wp_note"), "traced_by": a.get("traced_by"),
-            "traced": [{"name": b["name"], "c": b["corners"], "area_m2": round(Polygon(b["corners"]).area, 1)}
-                       for b in a["blocks"]],
+            "traced": [{"name": b["name"], "c": b["corners"], "area_m2": round(Polygon(b["corners"]).area, 1),
+                        "in_use": b.get("in_use", True), **({"block": b["block"]} if b.get("block") else {}),
+                        **({"note": b["note"]} if b.get("note") else {})} for b in a["blocks"]],
             "model_panels_on_blocks": len(inside),
             "model_kwh_per_kwp": round(model_per_kwp) if model_per_kwp else None,
             "model_yearly_kwh": round(model_per_kwp * a["kwp"]) if model_per_kwp else None,
