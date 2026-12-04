@@ -1,21 +1,41 @@
-{
-  "title": "Barcelona municipal 3D buildings",
-  "publisher": "Ajuntament de Barcelona",
-  "service_type": "ArcGIS SceneServer 3DObject layer",
-  "service_url": "https://geo.bcn.cat/agisserver/rest/services/Hosted/BCN_3DtoFeat/SceneServer/layers/0",
-  "street_basemap": "OpenStreetMap raster tiles",
-  "street_basemap_url": "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
-  "street_basemap_licence": "© OpenStreetMap contributors",
-  "viewer_url": "https://geo.bcn.cat/agisportal/apps/experiencebuilder/experience/?id=611fe63459e340e2bab037a23ba4f916&draft=true",
-  "catalogue_url": "https://portaldades.ajuntament.barcelona.cat/mapes/146",
-  "accessed": "2026-12-03",
-  "licence": "CC BY 4.0",
-  "coordinate_reference": "WGS 84 (EPSG:4326)",
+﻿{
+  "title": "Barcelona 3D building comparison and roof imagery",
+  "default_3d_source": "OpenStreetMap 3D Buildings (Esri hosted SceneLayer)",
+  "3d_sources": [
+    {
+      "name": "OpenStreetMap 3D Buildings",
+      "publisher": "OpenStreetMap contributors / Esri",
+      "service_type": "ArcGIS SceneServer SceneLayer",
+      "service_url": "https://basemaps3d.arcgis.com/arcgis/rest/services/OpenStreetMap3D_Buildings_v1/SceneServer/layers/0",
+      "role": "Visual comparison layer; building query support is unavailable in the tested service."
+    },
+    {
+      "name": "Barcelona municipal 3D buildings",
+      "publisher": "Ajuntament de Barcelona",
+      "service_type": "ArcGIS SceneServer 3DObject layer",
+      "service_url": "https://geo.bcn.cat/agisserver/rest/services/Hosted/BCN_3DtoFeat/SceneServer/layers/0",
+      "role": "Fallback visual layer and query source for roof heights and sharing highlights.",
+      "licence": "CC BY 4.0",
+      "viewer_url": "https://geo.bcn.cat/agisportal/apps/experiencebuilder/experience/?id=611fe63459e340e2bab037a23ba4f916&draft=true"
+    }
+  ],
+  "roof_reference": {
+    "name": "ICGC current territorial orthophoto",
+    "service_type": "OGC WMS",
+    "service_url": "https://geoserveis.icgc.cat/servei/catalunya/orto-territorial/wms",
+    "layer": "ortofoto_color_vigent",
+    "role": "Optional top-down photo reference with the same model-generated roof and panel polygons; this is not a roof image draped onto 3D surfaces.",
+    "catalogue_url": "https://www.icgc.cat/en/Geoinformation-and-Maps/Online-services-Geoservices/WMS-Orthoimages/WMS-Territorial-Orthophoto"
+  },
+  "basemap": {
+    "name": "Esri World Light Gray Canvas",
+    "service_url": "https://services.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer",
+    "role": "Neutral ground base beneath the 3D buildings."
+  },
   "notes": [
-    "The municipal 3D scene is streamed at runtime; it is not copied into this repository.",
-    "The street basemap uses OpenStreetMap tiles so the homepage does not depend on an ArcGIS API key.",
-    "The owner UI adds study rooftop geometry, proposed panel layouts, and the sharing members of each studied case (A160: its hand-checked candidate file; other cases: the members with a position in <case>_case.json, written by step 09 update_roi) as separate graphics overlays.",
-    "Neighbour and office candidate coordinates are indicative address positions, not verified parcel boundaries or proof of eligibility.",
-    "A 24 m relative roof-height fallback is used only if the municipal scene query cannot provide a building height."
+    "Google satellite tiles are not implemented. Google Maps Tile API availability for 2D satellite and Photorealistic 3D varies by billing-account region; review current EEA availability, API credentials, and attribution/policy requirements before considering integration.",
+    "The tested OpenStreetMap 3D SceneLayer loads for viewing but does not support SceneLayer feature queries in this app. Existing building-height queries, sharing selection and highlights continue to use Barcelona municipal data.",
+    "OSM is an alternative visual dataset and is not guaranteed to include every newer building or to be more current for every location.",
+    "The ICGC aerial reference is top-down and flat. The roof outline and modelled panel polygons are displayed at geographic coordinates for visual comparison; no model inputs or outputs are changed."
   ]
 }

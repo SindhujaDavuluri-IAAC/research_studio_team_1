@@ -6,9 +6,14 @@ Static HTML, CSS and JavaScript; there is no frontend build step.
 - `research.html` — methods and evidence, including the hourly solar-versus-demand comparison and the AI models section before Sources.
 - `latest-host-runs.js` / `latest-host-runs.css` — interactive comparison of the five Dec 3 public-building LiDAR runs, reading the generated owner and case JSON files.
 - `ai-models.html` — compatibility redirect to `research.html#ai-models`.
-- `data/` — pipeline-generated website inputs. Regenerate through step 09; do not edit the data by hand.
+- `data/` — pipeline-generated website inputs. Regenerate through step 09; do not edit generated results by hand. `cep9_sharing.geojson` is copied from `Pipeline/step01_select_host/cases/cep9_map.geojson` and supplies public host and participant footprints; the private homes group has no mapped footprint.
 - `design/stitch-export/` — current screenshots of the owner and research views, ready for manual Stitch import.
 - `design/export_stitch_previews.py` — regenerates those screenshots from the live pages.
+
+The owner view includes the CEP9 hourly sharing comparison, which overlays the
+available modelled weekday profiles; other buildings show it only when their
+published case data includes compatible 24-hour profiles. The chart is a view
+of stored model outputs, not a new prediction.
 
 The current website has two functional pages: `index.html` (owner view) and
 `research.html` (research view). `ai-models.html` is a small compatibility
@@ -21,7 +26,7 @@ From the project root, run:
 python -m http.server 8000 --directory UI
 ```
 
-Open `http://localhost:8000`. The owner view uses the Barcelona municipal 3D building scene service in an ArcGIS SceneView, with the rooftop, PV, sharing, and candidate overlays drawn by this app. The map needs an internet connection; the research charts work from local JSON data. See [`data/map_source.json`](data/map_source.json) for the service and attribution.
+Open `http://localhost:8000`. The owner view defaults to the OpenStreetMap 3D building scene, with Barcelona municipal buildings available as a comparison. Roof-height queries and sharing highlights use the Barcelona layer. The Roof potential tab also offers an ICGC orthophoto reference mode with the existing rooftop and panel overlays. Map services need an internet connection; research charts use local JSON data. See [`data/map_source.json`](data/map_source.json) for service roles, attribution, and limitations.
 
 ## Browser checks
 
@@ -35,3 +40,11 @@ Install the requirements and have Google Chrome available, then run from the pro
 These smoke checks cover desktop and mobile layouts, key building selections, the research chart, model tab, and fallback states. External fonts and maps are not required for the tests.
 
 Run the local URL and anchor check with `python -m pytest UI/tests/test_local_links.py` from the project root.
+
+### Map source experiment (4 Dec 2026)
+
+The owner map now opens on an OpenStreetMap 3D building scene with a control to compare it against Barcelona's municipal 3D buildings. Roof height queries and sharing highlights continue to use the Barcelona layer because the tested OSM scene supports viewing but not SceneLayer feature queries.
+
+The Roof potential tab has an optional **Aerial photo** mode using ICGC's current territorial orthophoto WMS. It turns the camera top-down and draws the same model-generated roof and panel polygons over the image. This is a flat geographic reference, not a Google image draped onto 3D building geometry, and it does not alter model outputs. Google imagery was not added because tile API availability and terms depend on billing region and supported integration.
+
+Map source metadata and limitations: [`data/map_source.json`](data/map_source.json).
