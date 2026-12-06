@@ -151,7 +151,7 @@ def main():
                 page.get_by_role('tab', name='Sharing').click()
                 expect(page.locator('#sharing-profile')).to_be_visible()
                 expect(page.locator('#sharing-profile-chart svg')).to_have_count(1)
-                expect(page.locator('#sharing-profile-chart svg')).to_have_attribute('aria-label', 'Summer weekday hourly comparison. Solar generated, host electricity use, nearby building use, solar used by the host and solar shared nearby.')
+                expect(page.locator('#sharing-profile-chart svg')).to_have_attribute('aria-label', 'Summer weekday hourly comparison. Production, Used by host and Shared nearby.')
                 page.get_by_role('button', name='Winter weekday').click()
                 expect(page.locator('#profile-day-options button[aria-pressed="true"]')).to_have_text('Winter weekday')
                 page.get_by_role('button', name='Summer weekday').click()
@@ -174,11 +174,26 @@ def main():
                     if not x.get('hourly'):
                         expect(page.locator('#hourly-not-run')).to_contain_text('Not run yet')
                         continue
-                    expect(page.locator('#hourly-day-chart svg')).to_have_count(1)
-                    expect(page.locator('#hourly-heatmap svg')).to_have_count(1)
+                    # one "Production vs consumption" chart, solid lines only: 3 for CEP9, 2 where no hourly guest use is exported
+                    expect(page.locator('#sharing-profile-title')).to_have_text('Production vs consumption')
+                    expect(page.locator('#hourly-day-chart')).to_have_count(0)
+                    expect(page.locator('#sharing-profile-chart polyline')).to_have_count(3 if x['id'] == 'cep9' else 2)
+                    expect(page.locator('#sharing-profile-chart polyline[stroke-dasharray]')).to_have_count(0)
+                    expect(page.locator('#sharing-profile-legend')).to_contain_text('Production')
+                    expect(page.locator('#sharing-profile-legend')).to_contain_text('Used by host')
+                    if x['id'] == 'cep9':
+                        expect(page.locator('#sharing-profile-legend')).to_contain_text('Shared nearby')
                     expect(page.locator('#hourly-layouts button.locked:disabled')).to_have_count(4 if x['id'] == 'cep9' else 3)
-                    expect(page.locator('#hourly-totals')).to_contain_text('kWh')
                     expect(page.locator('#hourly-label')).to_contain_text('Actual case study' if x['id'] == 'cep9' else 'modelled from synthetic demand')
+                    # the green button opens the 8,760-hour chart under the map; x closes it
+                    page.locator('#spare-toggle').click()
+                    expect(page.locator('#spare-stage')).to_be_visible()
+                    expect(page.locator('#spare-stage')).to_have_attribute('data-building', x['id'])
+                    expect(page.locator('#spare-heatmap svg')).to_have_count(1)
+                    expect(page.locator('#spare-totals')).to_contain_text('kWh')
+                    assert page.evaluate("document.body.classList.contains('spare-open')")
+                    page.locator('#spare-close').click()
+                    expect(page.locator('#spare-stage')).to_be_hidden()
                 assert not errors, errors
                 assert page.evaluate('document.documentElement.scrollWidth <= window.innerWidth')
                 page.close()

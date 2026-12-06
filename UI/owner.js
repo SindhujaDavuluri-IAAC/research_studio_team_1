@@ -474,7 +474,9 @@
   const NOFIT = 'Does not fit: no block of this layout fits on this roof, so there is nothing to share or invest in. Pick another layout on the Roof tab.';
   function renderSharing() {
     // hourly charts of the worked examples (hourly-charts.js, 6 Dec 2026), drawn once this tab's sections are set
-    queueMicrotask(() => window.HourlyCharts && window.HourlyCharts.render(current && current.b));
+    // the day chart (Production vs consumption) and the 8,760-hour spare chart, for every worked example
+    queueMicrotask(() => { let v = null; try { v = current && current.b.full ? view() : null; } catch (e) { v = null; }
+      window.HourlyCharts && window.HourlyCharts.render(current && current.b, {scenario: state.scenario, days: v && v.days}); });
     $('sharing-profile').hidden = true;
     const V = view();
     const full = !!(current.b.full && V && V.agreed) && layoutFits();
@@ -560,57 +562,6 @@
       el('small', {text: m.dwellings ? `a year · ${eur(m.per_dwelling_saving_with_taxes_eur)} per home` : 'a year'}, r);
     }
     $('s-small').textContent = fill(T.small_print, vars);
-    renderSharingProfile(V.days);
-  }
-
-  function renderSharingProfile(days) {
-    const section = $('sharing-profile'), dayOptions = $('profile-day-options');
-    const available = ['summer_weekday','winter_weekday'].filter(key => Array.isArray(days?.[key]?.solar) && days[key].solar.length === 24);
-    if (!available.length) { section.hidden = true; return; }
-    section.hidden = false;
-    const labels = {summer_weekday:'Summer weekday',winter_weekday:'Winter weekday'};
-    let active = available.includes(section.dataset.day) ? section.dataset.day : available[0];
-    section.dataset.day = active;
-    dayOptions.replaceChildren();
-    for (const key of available) {
-      const button = el('button',{type:'button',text:labels[key] || key,'aria-pressed':String(key === active)},dayOptions);
-      button.addEventListener('click',() => { section.dataset.day = key; renderSharingProfile(days); });
-    }
-    const day = days[active], svgNS = 'http://www.w3.org/2000/svg';
-    const series = [
-      {key:'solar',label:'Solar generated',color:'#d5a532'},
-      {key:'use_host',label:'Host use',color:'#183f35',dash:'6 4'},
-      {key:'use_guests',label:'Nearby use',color:'#4983a1',dash:'6 4'},
-      {key:'to_host',label:'Used by host',color:'#438766'},
-      {key:'to_guests',label:'Shared nearby',color:'#df8055'},
-    ].filter(item => Array.isArray(day[item.key]));
-    const W=520,H=210,L=42,R=12,T=12,B=30,plotW=W-L-R,plotH=H-T-B;
-    const peak=Math.max(1,...series.flatMap(item => day[item.key].map(Number).filter(Number.isFinite)));
-    const step=Math.max(1,Math.ceil(peak/4/10)*10), yMax=step*4;
-    const x=i => L+(i/(day.solar.length-1))*plotW, y=value => T+plotH-(value/yMax)*plotH;
-    const svg=document.createElementNS(svgNS,'svg');
-    svg.setAttribute('viewBox',`0 0 ${W} ${H}`); svg.setAttribute('role','img');
-    svg.setAttribute('aria-label',`${labels[active]} hourly comparison. Solar generated, host electricity use, nearby building use, solar used by the host and solar shared nearby.`);
-    for(let i=0;i<=4;i++){
-      const value=step*i, yy=y(value), grid=document.createElementNS(svgNS,'line');
-      grid.setAttribute('x1',L);grid.setAttribute('x2',W-R);grid.setAttribute('y1',yy);grid.setAttribute('y2',yy);grid.setAttribute('class','profile-gridline');svg.append(grid);
-      const tick=document.createElementNS(svgNS,'text');tick.setAttribute('x',L-7);tick.setAttribute('y',yy+3);tick.setAttribute('text-anchor','end');tick.setAttribute('class','profile-axis-label');tick.textContent=String(value);svg.append(tick);
-    }
-    [0,6,12,18,23].forEach(hour=>{
-      const tick=document.createElementNS(svgNS,'text');tick.setAttribute('x',x(hour));tick.setAttribute('y',H-8);tick.setAttribute('text-anchor','middle');tick.setAttribute('class','profile-axis-label');tick.textContent=String(hour).padStart(2,'0');svg.append(tick);
-    });
-    for(const item of series){
-      const vals=day[item.key].map(v=>Math.max(0,Number(v)||0));
-      const points=vals.map((value,i)=>`${x(i)},${y(value)}`).join(' ');
-      if(item.key==='solar'){
-        const area=document.createElementNS(svgNS,'polygon');area.setAttribute('points',`${L},${y(0)} ${points} ${x(vals.length-1)},${y(0)}`);area.setAttribute('class','profile-solar-area');svg.append(area);
-      }
-      const line=document.createElementNS(svgNS,'polyline');line.setAttribute('points',points);line.setAttribute('fill','none');line.setAttribute('stroke',item.color);line.setAttribute('stroke-width',item.key==='solar'?3:2);line.setAttribute('stroke-linecap','round');line.setAttribute('stroke-linejoin','round');if(item.dash)line.setAttribute('stroke-dasharray',item.dash);svg.append(line);
-      vals.forEach((value,i)=>{const dot=document.createElementNS(svgNS,'circle');dot.setAttribute('cx',x(i));dot.setAttribute('cy',y(value));dot.setAttribute('r','2');dot.setAttribute('fill',item.color);const title=document.createElementNS(svgNS,'title');title.textContent=`${String(i).padStart(2,'0')}:00 · ${item.label}: ${fmt(value,1)} kWh`;dot.append(title);svg.append(dot);});
-    }
-    $('sharing-profile-chart').replaceChildren(svg);
-    const legend=$('sharing-profile-legend');legend.replaceChildren();
-    for(const item of series){const entry=el('span',{},legend),swatch=el('i',{},entry);swatch.style.setProperty('--series-color',item.color);swatch.classList.toggle('dashed',!!item.dash);el('span',{text:item.label},entry);}
   }
 
   // candidate neighbours of a building whose sharing study is not run yet (A160), as in web2's case-study list,
