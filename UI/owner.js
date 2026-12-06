@@ -117,19 +117,26 @@
     if (box.hidden) return;
     const comms = C.communities, n0 = C.default_n || 0;
     if (state.communityN == null || state.communityN > comms.length) state.communityN = n0 || 1;
-    el('div', {class: 'sharing-flow-title', text: 'NEIGHBOURS RANKED BY THE SOLAR THEY CAN TAKE'}, box);
+    // 6 Dec 2026: greedy top-5 partner search (fixed_shares.py; min_gain_kwh marks it). Data from the earlier rule
+    // (ranked alone, default N where the next adds < 5%) may remain on layouts not rerun: keep its own wording.
+    const greedy = C.min_gain_kwh != null;
+    el('div', {class: 'sharing-flow-title', text: greedy ? 'PARTNERS PICKED BY THE SOLAR THEY ADD' : 'NEIGHBOURS RANKED BY THE SOLAR THEY CAN TAKE'}, box);
     const lab = el('label', {class: 'community-n'}, box);
     const out = el('span', {}, lab);
     const slider = el('input', {type: 'range', min: '1', max: String(comms.length), step: '1', value: String(state.communityN),
       'aria-label': 'Number of neighbours in the community'}, lab);
     const sum = el('p', {class: 'scen-note'}, box);
-    el('p', {class: 'smallprint', text: `Default: ${n0 ? 'the top ' + n0 : 'nobody'}, the point after which the next neighbour adds less than 5% more shared kWh (ASSUMPTION). The investment tab uses the default. Ranked by the kWh each building takes alone with the host (closer first on ties), on hourly coefficients; a direct hourly calculation on synthetic demand, not a prediction model.`}, box);
+    el('p', {class: 'smallprint', text: greedy
+      ? `${C.headline || `${fmt(C.candidates)} found within 100 m, top ${n0} shown`}. Partners are added one at a time, each time the building that adds the most solar used (closer first on ties), until ${C.top_n} are chosen or the next would add less than ${fmt(C.min_gain_kwh)} kWh a year (both ASSUMPTIONS). Default: ${!n0 ? 'nobody' : n0 === 1 ? 'the one partner chosen' : 'all ' + n0 + ' chosen'}; the investment tab uses it. Every combination of the chosen partners was worked out. On hourly coefficients: a direct hourly calculation on synthetic demand, not a prediction model.`
+      : `Default: ${n0 ? 'the top ' + n0 : 'nobody'}, the point after which the next neighbour adds less than 5% more shared kWh (ASSUMPTION). The investment tab uses the default. Ranked by the kWh each building takes alone with the host (closer first on ties), on hourly coefficients; a direct hourly calculation on synthetic demand, not a prediction model.`}, box);
     const ol = el('ol', {class: 'community-list'}, box);
     for (const r of C.ranking) {
       const m = A.per_building[r.building_id];
       const d = m && m.used_kwh_by_day_type;
       const extra = m ? ` · in the default community: ${fmt(d ? d.open : 0)} kWh on open days, ${fmt(d ? d.closed : 0)} on closed days, ${pct(m.own_use_covered_share || 0)} of its own use, saves ${eur(m.saving_eur)} a year` : '';
-      el('li', {text: `${r.use_type || 'building'} · ${fmt(r.distance_m)} m · takes ${fmt(r.absorbed_alone_kwh)}${S} kWh a year alone${extra}`}, ol);
+      el('li', {text: greedy && r.added_kwh != null
+        ? `${r.use_type || 'building'} · ${fmt(r.distance_m)} m · uses ${fmt(r.used_kwh)}${S} kWh a year; solar used overall rises by ${fmt(r.added_kwh)}${S} kWh (lower: with shares fixed for each hour, the host sometimes gets less than it needs)${extra}`
+        : `${r.use_type || 'building'} · ${fmt(r.distance_m)} m · takes ${fmt(r.absorbed_alone_kwh)}${S} kWh a year alone${extra}`}, ol);
     }
     const show = () => {
       const c = comms[state.communityN - 1];
@@ -500,7 +507,9 @@
     if (G) $('s-guests').textContent = !G.found_100m
       ? `No buildings within 100 m to share with: all ${fmt(G.surplus_kwh)}${S} kWh of spare solar goes to the grid.`
       : !G.sharing && A.community
-      ? `${fmt(G.found_100m)} buildings found within 100 m; on the hourly route none of them can take spare solar. ${fmt(G.left_kwh)}${S} kWh goes to the grid.`
+      ? (A.community.min_gain_kwh != null
+        ? `${fmt(G.found_100m)} buildings found within 100 m; on the hourly route none of them would add ${fmt(A.community.min_gain_kwh)} kWh a year or more of solar used (ASSUMPTION), so none is added. ${fmt(G.left_kwh)}${S} kWh goes to the grid.`
+        : `${fmt(G.found_100m)} buildings found within 100 m; on the hourly route none of them can take spare solar. ${fmt(G.left_kwh)}${S} kWh goes to the grid.`)
       : !G.sharing
       ? `${fmt(G.found_100m)} buildings found within 100 m; none is added on the legal route: without them less than 5%` +
         ` of the solar goes to the grid (ASSUMPTION), or they could not use the spare solar. ${fmt(G.left_kwh)}${S} kWh goes to the grid.`
