@@ -11,7 +11,9 @@ No field is renamed or removed (the website is edited in parallel).
 Nothing is simulated here. The numbers are the step 04 host tables (data/host/<tag>_<scenario>/host_table.csv),
 which hold step 03's hourly solar and step 05's hourly host demand on one UTC calendar:
   production_kwh       generation_kwh, 8,760 hours (the same in every demand scenario)
-  demand_kwh[s]        host_demand_kwh for the low, base and high demand scenarios
+  demand_kwh[s]        host_demand_kwh for the low, base and high demand scenarios: the host's whole hourly demand
+                       from step 05 (night hours included), drawn as "Host consumption"; each representative day is
+                       checked against step 05's demand_hourly.csv for that date
   spare_kwh[s]         max(production - demand[s], 0)
   hourly_host_used_kwh[s]  solar the host uses itself under its step 7 sharing result (default route)
   hourly_shared_kwh[s]     solar its sharing partners use, summed over them (default route, default partners)
@@ -93,6 +95,18 @@ def local_day(times, dates, hours, series, day):
         if d == day:
             out[h] += float(series[i])
     return out
+
+
+def step05_day_kwh(host_dir, day):
+    """Host demand of one local date summed straight from step 05's file (demand_hourly.csv, consumed_kwh), the file
+    step 04 copied into its run folder, to check the plotted day against."""
+    from step09_publish_report.site_views import local_parts as parts
+    t, v = [], []
+    with open(Path(host_dir) / "demand_hourly.csv", newline="", encoding="utf-8") as f:
+        for r in csv.DictReader(f):
+            t.append(r["timestamp_utc"].rstrip("Z")); v.append(float(r["consumed_kwh"]))
+    dates, _, _, _ = parts(np.array(t, dtype="datetime64[m]"))
+    return float(sum(x for d, x in zip(dates, v) if d == day))
 
 
 def utc_offsets(times):
@@ -250,6 +264,11 @@ def build(prop, web=WEB):
         days[key] = {"label": label, "date": day.isoformat(), "day": f"{day:%a} {day.day} {day:%b} {day.year}",
                      "production_kwh": r1(local_day(times, dates, hours, production, day)),
                      "demand_kwh": {s: r1(local_day(times, dates, hours, d, day)) for s, d in demand.items()}}
+        # the plotted host consumption must give step 05's demand for that day (24 values rounded to 0.1 kWh)
+        for s, p in have.items():
+            want, got = step05_day_kwh(p.parent, day), sum(days[key]["demand_kwh"][s])
+            if abs(want - got) > 24 * 0.05 + 1e-6:
+                return None, f"{key} {s}: plotted demand {got:.1f} kWh is not step 05's {want:.1f} kWh"
     # sharing, default route and partners (7 Dec 2026)
     host_used, shared, sharing_note, partners = {}, {}, {}, {}
     for s in demand:

@@ -151,7 +151,7 @@ def main():
                 page.get_by_role('tab', name='Sharing').click()
                 expect(page.locator('#sharing-profile')).to_be_visible()
                 expect(page.locator('#sharing-profile-chart svg')).to_have_count(1)
-                expect(page.locator('#sharing-profile-chart svg')).to_have_attribute('aria-label', 'Summer weekday hourly comparison. Production, Used by host and Shared nearby.')
+                expect(page.locator('#sharing-profile-chart svg')).to_have_attribute('aria-label', 'Summer weekday hourly comparison. Production, Host consumption and Shared nearby.')
                 page.get_by_role('button', name='Winter weekday').click()
                 expect(page.locator('#profile-day-options button[aria-pressed="true"]')).to_have_text('Winter weekday')
                 page.get_by_role('button', name='Summer weekday').click()
@@ -174,7 +174,7 @@ def main():
                     if not x.get('hourly'):
                         expect(page.locator('#hourly-not-run')).to_contain_text('Not run yet')
                         continue
-                    # one "Production vs consumption" chart, solid lines only: 3 for CEP9, 2 where no hourly guest use is exported
+                    # one "Production vs consumption" chart, solid lines only: Production, Host consumption, Shared nearby (2 if not rerun)
                     expect(page.locator('#sharing-profile-title')).to_have_text('Production vs consumption')
                     expect(page.locator('#hourly-day-chart')).to_have_count(0)
                     hd = json.loads((WEB / 'data' / x['hourly']).read_text(encoding='utf-8'))
@@ -184,7 +184,15 @@ def main():
                         expect(page.locator('#sharing-profile-gap')).to_contain_text('Sharing not rerun yet')
                     expect(page.locator('#sharing-profile-chart polyline[stroke-dasharray]')).to_have_count(0)
                     expect(page.locator('#sharing-profile-legend')).to_contain_text('Production')
-                    expect(page.locator('#sharing-profile-legend')).to_contain_text('Used by host')
+                    expect(page.locator('#sharing-profile-legend')).to_contain_text('Host consumption')
+                    expect(page.locator('#sharing-profile-legend')).to_contain_text('Spare solar')
+                    # 7 Dec 2026: host consumption is the host's demand, never a copy of production, on every day
+                    for btn in page.locator('#profile-day-options button').all():
+                        btn.click()
+                        lines = page.locator('#sharing-profile-chart polyline')
+                        assert lines.nth(0).get_attribute('points') != lines.nth(1).get_attribute('points'), (x['id'], btn.inner_text())
+                        assert page.locator('#sharing-profile-chart polygon').count() <= 1
+                        assert page.locator('#sharing-profile-chart polygon:not(.profile-spare-area)').count() == 0
                     if shared:
                         expect(page.locator('#sharing-profile-legend')).to_contain_text('Shared nearby')
                     expect(page.locator('#hourly-layouts button.locked:disabled')).to_have_count(4 if x['id'] == 'cep9' else 3)

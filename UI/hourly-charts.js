@@ -1,9 +1,11 @@
 // Sharing tab charts of the worked examples (6 Dec 2026). One set of chart functions for every building:
 // HourlyCharts.render(building, {scenario, days}) with the building's entry from data/buildings.json.
 //  1. "Production vs consumption" (#sharing-profile in index.html): one representative day, three solid lines
-//     (Production, Used by host, Shared nearby). CEP9 draws them from its site_data.json days; the other worked
-//     examples from data/hourly/<id>.json (step 09 export_hourly.py), which has no hourly figure for the
-//     neighbours' use, so they show Production and Used by host and say why the third line is missing.
+//     (Production, Host consumption = the host's whole hourly demand from step 05, Shared nearby = step 7's
+//     default route) and shades only where production is above host consumption ("Spare solar"). CEP9 draws them
+//     from its site_data.json days (use_host = its school proxy demand); the other worked examples from
+//     data/hourly/<id>.json (step 09 export_hourly.py: demand_kwh, hourly_shared_kwh). A building whose step 7
+//     result is not rerun shows Production and Host consumption and says why Shared nearby is missing.
 //  2. "Spare solar, every hour of the year": a green button in the Sharing tab opens the 8,760-hour chart large in
 //     the bottom two thirds of the map column (map shrinks to the top third); the button again or x closes it.
 // Data files are loaded only when the Sharing tab is drawn. Only the main layout is charted; the other 3 are locked.
@@ -32,7 +34,7 @@
   const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
   const CEP9_DAYS = {summer_weekday: 'Summer weekday', winter_weekday: 'Winter weekday'};
   // the CEP9 chart's colours for solar, solar used by the host and solar shared nearby
-  const LINES = {production: {label: 'Production', color: '#d5a532'}, host: {label: 'Used by host', color: '#438766'},
+  const LINES = {production: {label: 'Production', color: '#d5a532'}, host: {label: 'Host consumption', color: '#438766'},
     shared: {label: 'Shared nearby', color: '#df8055'}};
   // research page heatmap colours (styles.css --seq-0, --seq-2 ... --seq-5)
   const STEPS = ['#f1eee6', '#a3b89e', '#6d8b74', '#3f6656', '#1f3a33'];
@@ -75,7 +77,21 @@
     }
     [0, 6, 12, 18, 23].forEach(h => { svgEl('text', {x: x(h), y: H - 8, 'text-anchor': 'middle', class: 'profile-axis-label'}, svg).textContent = String(h).padStart(2, '0'); });
     const pts = vals => vals.map((v, i) => `${x(i)},${y(v)}`).join(' ');
-    svgEl('polygon', {points: `${L},${y(0)} ${pts(series[0].vals)} ${x(n - 1)},${y(0)}`, class: 'profile-solar-area'}, svg);
+    // "Spare solar": shaded only between production (series[0]) and host consumption (series[1]) where production is
+    // higher; the lines are straight between hours, so each crossing is placed where the two straight lines meet
+    const P = series[0].vals, C = series[1].vals, up = [], low = [];
+    for (let i = 0; i < n; i++) {
+      up.push([i, P[i]]); low.push([i, Math.min(P[i], C[i])]);
+      const a = P[i] - C[i], b2 = i + 1 < n ? P[i + 1] - C[i + 1] : a;
+      if ((a > 0 && b2 < 0) || (a < 0 && b2 > 0)) {
+        const t = a / (a - b2), v = P[i] + t * (P[i + 1] - P[i]);
+        up.push([i + t, v]); low.push([i + t, v]);
+      }
+    }
+    if (P.some((p, i) => p > C[i])) {
+      const xy = ([i, v]) => `${L + (i / (n - 1)) * plotW},${y(v)}`;
+      svgEl('polygon', {points: up.map(xy).concat(low.reverse().map(xy)).join(' '), class: 'profile-spare-area', 'data-series': 'spare'}, svg);
+    }
     for (const s of series) {
       svgEl('polyline', {points: pts(s.vals), fill: 'none', stroke: s.color, 'stroke-width': s === series[0] ? 3 : 2, 'stroke-linecap': 'round', 'stroke-linejoin': 'round'}, svg);
       s.vals.forEach((v, i) => {
@@ -91,9 +107,9 @@
     const days = opts.days;
     const cep9 = days ? Object.keys(CEP9_DAYS).filter(k => Array.isArray(days[k]?.solar) && days[k].solar.length === 24) : [];
     if (cep9.length) {
-      return {keys: cep9, label: k => CEP9_DAYS[k], note: '', get: k => [
+      return {keys: cep9, label: k => CEP9_DAYS[k], note: "Host consumption = CEP9's school proxy demand profile (modelled, not metered); shared nearby = its real fixed split.", get: k => [
         {...LINES.production, vals: days[k].solar.map(Number)},
-        {...LINES.host, vals: (days[k].to_host || []).map(Number)},
+        {...LINES.host, vals: (days[k].use_host || []).map(Number)},
         {...LINES.shared, vals: (days[k].to_guests || []).map(Number)}].filter(s => s.vals.length === 24)};
     }
     if (!D) return null;
@@ -104,13 +120,13 @@
       // step 7's default route and partners (export_hourly.py hourly_shared_kwh); none: "Sharing not rerun yet"
       note: sharing
         ? `${D.sharing_route} with ${n} partner${n === 1 ? '' : 's'} (step 7), ${SCEN_LABEL[scen].toLowerCase()} demand scenario; ${D.label}.`
-        : `${(D.sharing_note || {})[scen] || 'Sharing not rerun yet.'} Shared nearby is not drawn; used by host = the solar the building uses itself (${SCEN_LABEL[scen].toLowerCase()} demand scenario, ${D.label}).`,
+        : `${(D.sharing_note || {})[scen] || 'Sharing not rerun yet.'} Shared nearby is not drawn; host consumption = the building's hourly demand (step 05, ${SCEN_LABEL[scen].toLowerCase()} demand scenario, ${D.label}).`,
       gap: !sharing,
       get: k => {
         const d = D.days[k];
-        if (sharing) return [{...LINES.production, vals: d.production_kwh}, {...LINES.host, vals: d.host_used_kwh[scen]}, {...LINES.shared, vals: d.shared_kwh[scen]}];
-        const dem = d.demand_kwh[scen];
-        return [{...LINES.production, vals: d.production_kwh}, {...LINES.host, vals: d.production_kwh.map((p, i) => Math.min(p, dem[i]))}];
+        // host consumption = step 05's hourly host demand for this scenario and schedule, night hours included
+        const lines = [{...LINES.production, vals: d.production_kwh}, {...LINES.host, vals: d.demand_kwh[scen]}];
+        return sharing ? lines.concat({...LINES.shared, vals: d.shared_kwh[scen]}) : lines;
       }};
   }
 
@@ -133,6 +149,7 @@
     const lg = $('sharing-profile-legend');
     lg.replaceChildren();
     for (const s of series) { const e = el('span', {}, lg), i = el('i', {}, e); i.style.setProperty('--series-color', s.color); el('span', {text: s.label}, e); }
+    { const e = el('span', {class: 'profile-legend-spare'}, lg); el('i', {class: 'swatch'}, e); el('span', {text: 'Spare solar'}, e); }
     let gap = $('sharing-profile-gap');
     if (!gap) gap = el('p', {id: 'sharing-profile-gap', class: 'profile-note'});
     lg.after(gap);

@@ -104,3 +104,29 @@ def test_a_step7_result_from_before_4_dec_is_not_exported(tmp_path):
     assert "export price" in export_hourly.stale_reason(new, tmp_path / "roi.json")
     (tmp_path / "roi.json").write_text(json.dumps({"x": {"grid_compensation_eur_per_kwh": {"value": 0.05}}}))
     assert export_hourly.stale_reason(new, tmp_path / "roi.json") is None
+
+
+# ---- host consumption = step 05 demand (7 Dec 2026) ----
+@pytest.mark.parametrize("path", exported(), ids=lambda p: p.stem)
+def test_host_consumption_is_not_production(path):
+    """The chart's Host consumption line is the host's demand, never a copy of production."""
+    d = json.loads(path.read_text(encoding="utf-8"))
+    prod = np.array(d["production_kwh"])
+    for s in d["scenarios"]:
+        dem = np.array(d["demand_kwh"][s])
+        assert len(dem) == 8760 and not np.array_equal(dem, prod)
+        assert (dem[prod == 0] > 0).any()                       # night hours are in it
+        for day in d["days"].values():
+            assert day["demand_kwh"][s] != day["production_kwh"]
+
+
+@pytest.mark.parametrize("path", exported(), ids=lambda p: p.stem)
+def test_each_plotted_day_gives_step05s_demand_for_that_day(path):
+    from datetime import date
+    d = json.loads(path.read_text(encoding="utf-8"))
+    for src in d["sources"]:
+        folder = export_hourly.HERE / Path(src).parent
+        s = "base" if folder.name == d["id"] else folder.name.rsplit("_", 1)[1]
+        for day in d["days"].values():
+            want = export_hourly.step05_day_kwh(folder, date.fromisoformat(day["date"]))
+            assert abs(sum(day["demand_kwh"][s]) - want) <= 24 * 0.05 + 1e-6
