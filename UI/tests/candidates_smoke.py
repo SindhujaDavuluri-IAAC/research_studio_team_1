@@ -1,12 +1,87 @@
 """Owner interface checks for studied roofs and unassessed candidates."""
 import functools
 import json
+import re
 import http.server
 import threading
 from pathlib import Path
 from playwright.sync_api import expect, sync_playwright
 
 WEB = Path(__file__).resolve().parents[1]
+
+
+LOCK_NOTE = 'Wider ranges available on request as a service'
+
+
+def radar_checks(p, port):
+    """Sharing tab radar (sharing-radar.js, 6 Dec 2026). It needs the live ArcGIS map, so this part lets the page reach
+    the map service (the checks above block it); offline it says so and skips instead of failing."""
+    browser = p.chromium.launch(channel='chrome', headless=True, args=['--use-angle=swiftshader', '--enable-unsafe-swiftshader'])
+    showcase = [x for x in json.loads((WEB / 'data' / 'buildings.json').read_text(encoding='utf-8'))['buildings'] if x.get('showcase')]
+    try:
+        for viewport, ids in (({'width': 1440, 'height': 900}, [x['id'] for x in showcase]), ({'width': 390, 'height': 844}, ['cep9', 'esc_pereiv'])):
+            page = browser.new_page(viewport=viewport)
+            errors = []
+            page.on('pageerror', lambda error: errors.append(str(error)))
+            page.goto(f'http://127.0.0.1:{port}/', wait_until='domcontentloaded')
+            try:
+                page.wait_for_function("document.querySelector('#map canvas') !== null", timeout=30000)
+            except Exception:
+                print('Radar check skipped: the ArcGIS map did not start (no network?)')
+                page.close()
+                return
+            for bid in ids:
+                x = next(b for b in showcase if b['id'] == bid)
+                if page.get_by_role('button', name='Change building').is_visible():
+                    page.get_by_role('tab', name='Roof potential').click()
+                    page.get_by_role('button', name='Change building').click()
+                page.get_by_label('START WITH A BUILDING').fill(x['name'])
+                page.locator(f'[data-id="{bid}"]').click()
+                expect(page.locator('#case-name')).to_contain_text(x['name'])
+                page.get_by_role('tab', name='Sharing').click()
+                radar = page.locator('#radar-overlay')
+                expect(radar).to_have_attribute('data-building', bid, timeout=20000)
+                expect(radar).to_have_attribute('data-state', 'scanning')
+                # rings and locks: 100 m active, 500 m dashed and locked, 1 km and 2 km as locked chips with the range note
+                expect(page.locator('#radar-overlay .radar-ring-100')).to_have_count(1)
+                expect(page.locator('#radar-overlay .radar-ring-500.locked')).to_have_count(1)
+                page.wait_for_function("(document.querySelector('#radar-overlay .radar-ring-100').getAttribute('d') || '').length > 20", timeout=5000)
+                expect(page.locator('#radar-overlay .radar-chip.locked')).to_have_count(2)
+                for r in ('1 km', '2 km'):
+                    expect(page.locator(f'#radar-overlay .radar-chip[data-range="{r}"]')).to_have_attribute('title', re.compile(LOCK_NOTE))
+                expect(page.locator('#radar-overlay [data-ring="500-hit"] title')).to_contain_text(LOCK_NOTE)
+                expect(page.locator('#radar-count')).to_contain_text('Scanning')
+                # ends in the static state: beam gone, counter final, Scan again offered
+                expect(radar).to_have_attribute('data-state', 'done', timeout=15000)
+                expect(page.locator('#radar-count')).to_contain_text(re.compile(r'eligible neighbours? within 100 m|Not run yet'))
+                expect(page.locator('#radar-replay')).to_be_visible()
+                page.wait_for_function("getComputedStyle(document.querySelector('#radar-overlay .radar-beam')).opacity === '0'", timeout=3000)
+                if bid == 'esc_pereiv':
+                    expect(page.locator('#radar-status')).to_contain_text('Not run yet')
+                # leaving removes it; coming back shows the end state without scanning again
+                page.get_by_role('tab', name='Roof potential').click()
+                expect(radar).to_have_count(0)
+                page.get_by_role('tab', name='Sharing').click()
+                expect(radar).to_have_attribute('data-state', 'done', timeout=1500)
+                # with the spare-solar chart open the radar stays in the smaller map
+                page.locator('#spare-toggle').click()
+                expect(page.locator('#spare-stage')).to_be_visible()
+                expect(radar).to_be_attached()
+                page.locator('#spare-close').click()
+                page.locator('#radar-replay').click()
+                expect(radar).to_have_attribute('data-state', 'scanning')
+                expect(radar).to_have_attribute('data-state', 'done', timeout=15000)
+            assert not errors, errors
+            assert page.evaluate('document.documentElement.scrollWidth <= window.innerWidth')
+            page.close()
+        # prefers-reduced-motion: no sweep, the end state at once
+        page = browser.new_page(viewport={'width': 1440, 'height': 900}, reduced_motion='reduce')
+        page.goto(f'http://127.0.0.1:{port}/?building=cep9&tab=sharing', wait_until='domcontentloaded')
+        expect(page.locator('#radar-overlay')).to_have_attribute('data-state', 'done', timeout=30000)
+        page.close()
+        print('Sharing radar: desktop, mobile and reduced motion passed')
+    finally:
+        browser.close()
 
 
 def main():
@@ -210,6 +285,7 @@ def main():
                 assert page.evaluate('document.documentElement.scrollWidth <= window.innerWidth')
                 page.close()
             browser.close()
+            radar_checks(p, server.server_port)
     finally:
         server.shutdown()
         server.server_close()

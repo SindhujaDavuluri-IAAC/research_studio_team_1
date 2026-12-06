@@ -29,6 +29,8 @@
 
   let map = null, sceneView = null, bcnBuildings = null, osmBuildings = null, orthophotoLayer = null, ownerGraphics = null, sharingGraphics = null, sharingHaloGraphics = null, sharingFootprints = null, sharingLabels = null, buildingMarkers = null;
   let sharingSceneLayerView = null, sharingHighlightHandles = [], sharingRenderToken = 0;
+  // Sharing tab radar (sharing-radar.js, 6 Dec 2026): the tab the map last showed, the camera to restore, the 3D links
+  let mapTab = null, savedCamera = null, radarTargets = null;
   let homeDotLayer = null, homeDotNodes = [];
   let mapReady = false, buildings = [], current = null, siteData = null, neighbourGeoJSON = null;
   const cache = {};
@@ -816,6 +818,7 @@
       goHome();
       return;
     }
+    if (document.querySelector('[data-view][aria-selected="true"]')?.dataset.view === 'sharing') return radarCamera(b);
     if (!b.map) {
       sceneView.goTo({center:[b.lon, b.lat], zoom:17, tilt:58, heading:342}, {duration:reducedMotion ? 0 : 1500}).catch(() => {});
       return;
@@ -835,16 +838,129 @@
       {duration:reducedMotion ? 0 : 1600}).catch(() => {});
   }
   function syncMapView(name) {
+    const was = mapTab;
     if (!sceneView || !current) return;
+    mapTab = name;
     applyCitySource();
     $('map-source-control').hidden = name === 'sharing' || name === 'investment' || state.roofPhoto;
-    if (name === 'sharing' || name === 'investment') {
+    if (name === 'sharing') {
+      // the radar: top-down on the host, the camera before it kept so leaving the tab puts it back
+      if (was !== 'sharing' && mapReady) savedCamera = sceneView.camera.clone();
+      startRadar(flyTo(current.b));
+      drawSharingMap();
+      return;
+    }
+    stopRadar();
+    if (name === 'investment') {
       drawSharingMap();
       flyTo(current.b);
     } else {
       clearSharingMap();
-      flyTo(current.b);
+      if (was === 'sharing' && savedCamera) sceneView.goTo(savedCamera, {duration:reducedMotion ? 0 : 1200}).catch(() => {});
+      else flyTo(current.b);
     }
+    if (was === 'sharing') savedCamera = null;
+  }
+  // ---------- Sharing tab radar ----------
+  // a ring of `radius` metres around [lon, lat] (also the old 3D halos)
+  function geoRing(centre, radius, step = 5) {
+    const points = [], earth = 6371008.8, lat1 = centre[1] * Math.PI / 180, lon1 = centre[0] * Math.PI / 180;
+    for (let bearing = 0; bearing <= 360; bearing += step) {
+      const theta = bearing * Math.PI / 180, delta = radius / earth;
+      const lat2 = Math.asin(Math.sin(lat1) * Math.cos(delta) + Math.cos(lat1) * Math.sin(delta) * Math.cos(theta));
+      const lon2 = lon1 + Math.atan2(Math.sin(theta) * Math.sin(delta) * Math.cos(lat1), Math.cos(delta) - Math.sin(lat1) * Math.sin(lat2));
+      points.push([lon2 * 180 / Math.PI, lat2 * 180 / Math.PI]);
+    }
+    return new Polygon({rings:[points],spatialReference:{wkid:4326}});
+  }
+  // top-down (tilt 0, north up) on the host, framed so the 500 m ring fits the map panel with room for its label
+  const RADAR_FIT_M = 560;    // 500 m ring plus room for its label and the range chips
+  function radarCamera(b, ms = 1300) {
+    if (!sceneView || !Number.isFinite(b.lon) || !Number.isFinite(b.lat)) return Promise.resolve();
+    const host = new Point({longitude:b.lon, latitude:b.lat, spatialReference:{wkid:4326}});
+    const px = () => Math.max(120, Math.min(sceneView.width, sceneView.height) / 2);
+    // map scale = metres per pixel x 96 px per inch / 0.0254 m per inch; then measured on screen and corrected once
+    const scale = RADAR_FIT_M / px() * 96 / 0.0254;
+    return sceneView.goTo({target:host, tilt:0, heading:0, scale}, {duration:reducedMotion ? 0 : ms}).then(() => {
+      const c = sceneView.toScreen(host), e = sceneView.toScreen(new Point({longitude:b.lon, latitude:b.lat + RADAR_FIT_M / 110574, spatialReference:{wkid:4326}}));
+      const got = c && e ? Math.hypot(e.x - c.x, e.y - c.y) : 0;
+      if (got > 0 && Math.abs(got / px() - 1) > 0.04) return sceneView.goTo({target:host, tilt:0, heading:0, scale:sceneView.scale * got / px()}, {duration:0});
+    }).catch(() => {});
+  }
+  // what the radar reveals: only what the pipeline already chose (case data), never searched here
+  function radarData() {
+    const b = current.b, out = {partners: [], others: [], eligible: 0, unpositioned: 0, endText: '', status: ''};
+    const pos = x => Number.isFinite(x.lon) && Number.isFinite(x.lat);
+    let V = null;
+    try { V = siteData ? view() : null; } catch (e) { V = null; }
+    if (siteData && Array.isArray(siteData.candidates) && !siteData.scenarios) {
+      // CEP9, the actual case study: its candidate list and the members of its real fixed split
+      const C = siteData.candidates, near = C.filter(x => Number(x.distance_m) <= 100);
+      const joined = C.filter(x => x.joined === true || x.joined === 'yes');
+      const drawable = x => pos(x) && x.location_private !== 'yes';
+      out.partners = joined.filter(drawable).map(x => ({lon: x.lon, lat: x.lat, name: x.name}));
+      out.others = near.filter(x => !joined.includes(x) && drawable(x)).map(x => ({lon: x.lon, lat: x.lat, name: x.name}));
+      out.eligible = near.length;
+      out.unpositioned = near.filter(x => !drawable(x)).length;
+      out.endText = `${fmt(out.eligible)} eligible neighbour${out.eligible === 1 ? '' : 's'} within 100 m · ${joined.length} members in the real community`;
+      const far = joined.filter(x => Number(x.distance_m) > 100).length, hidden = joined.filter(x => !drawable(x)).length;
+      out.status = [far ? `${far} member${far === 1 ? '' : 's'} beyond 100 m (the real agreement)` : '',
+        hidden ? `${hidden} at a private location, not drawn` : ''].filter(Boolean).join(' · ');
+      return out;
+    }
+    if (!V || !V.agreed) {
+      out.endText = 'Not run yet';
+      out.status = 'Not run yet: no sharing results for this building.';
+      return out;
+    }
+    const G = V.guests || {}, A = V.agreed_hourly || V.agreed, C = A && A.community;
+    const near = (V.buildings || []).filter(x => x.id !== 'host' && pos(x) && !(Number(x.distance_m) > 100));
+    out.eligible = G.found_100m != null ? G.found_100m : near.length;
+    const greedy = C && C.min_gain_kwh != null && Array.isArray(C.ranking);
+    const top = greedy ? C.ranking.slice(0, C.default_n || 0).map(r => r.building_id) : [];
+    out.partners = near.filter(x => top.includes(x.id)).map(x => ({lon: x.lon, lat: x.lat, name: x.label}));
+    out.others = near.filter(x => !top.includes(x.id)).map(x => ({lon: x.lon, lat: x.lat, name: x.label}));
+    out.unpositioned = Math.max(0, out.eligible - near.length);
+    const N = `${fmt(out.eligible)} eligible neighbour${out.eligible === 1 ? '' : 's'} within 100 m`;
+    out.endText = greedy ? `${N} · top ${top.length} selected` : `${N} · top partners: Not run yet`;
+    const missing = top.length - out.partners.length;
+    out.status = [greedy ? '' : 'Not run yet: sharing not rerun with the top-5 partner rule.',
+      out.unpositioned ? `${fmt(out.unpositioned)} not drawn: no position in the published data${missing > 0 ? ` (${missing === top.length && missing === 1 ? 'the top partner' : missing + ' top partner' + (missing === 1 ? '' : 's')} included)` : ''}.` : ''].filter(Boolean).join(' ');
+    return out;
+  }
+  const sharingOverlayLayers = () => [sharingGraphics, sharingLabels, sharingFootprints].filter(Boolean);
+  function fadeSharingLayers(to, ms) {
+    const layers = sharingOverlayLayers();
+    if (!ms) { layers.forEach(l => { l.opacity = to; }); return; }
+    const from = layers.length ? layers[0].opacity : 0, t0 = performance.now();
+    const step = now => { const k = Math.min(1, (now - t0) / ms); layers.forEach(l => { l.opacity = from + (to - from) * k; }); if (k < 1) requestAnimationFrame(step); };
+    requestAnimationFrame(step);
+  }
+  function startRadar(ready) {
+    if (!window.SharingRadar || !mapReady || !current || !Number.isFinite(current.b.lon) || !Number.isFinite(current.b.lat)) return;
+    if (sharingHaloGraphics) sharingHaloGraphics.visible = false;      // the radar draws its own rings
+    window.SharingRadar.show({...radarData(), view: sceneView, Point, container: $('map'), ready,
+      buildingId: current.b.id, hostName: current.b.name, host: [current.b.lon, current.b.lat], lockNote: WIDER_RANGE_NOTE, reducedMotion,
+      // during the scan the 3D links, arrows, labels and guest highlights wait; the host stays highlighted
+      onStart: () => fadeSharingLayers(0, 0),
+      onEnd: animate => {
+        // more than 8 neighbours: their 3D name labels pile up over the rings, so the radar dots' tooltips carry the names
+        if (sharingLabels) sharingLabels.visible = !(radarTargets && radarTargets.neighbours.length > 8);
+        fadeSharingLayers(1, animate && !reducedMotion ? 600 : 0);
+        if (radarTargets && mapTab === 'sharing') highlightSharingBuildings(radarTargets.host, radarTargets.neighbours);
+      }});
+  }
+  // the map changes size (spare-solar chart opened or closed, window resized): frame the 500 m ring again
+  let radarFitTimer = 0;
+  window.addEventListener('resize', () => {
+    clearTimeout(radarFitTimer);
+    radarFitTimer = setTimeout(() => { if (mapTab === 'sharing' && current && document.getElementById('radar-overlay')) radarCamera(current.b, 500); }, 250);
+  });
+  function stopRadar() {
+    window.SharingRadar && window.SharingRadar.hide();
+    if (sharingHaloGraphics) sharingHaloGraphics.visible = true;
+    if (sharingLabels) sharingLabels.visible = true;
+    fadeSharingLayers(1, 0);
   }
   function applyCitySource() {
     if (!bcnBuildings || !osmBuildings) return;
@@ -927,16 +1043,7 @@
     clearSharingHighlights();
     const host = [current.b.lon, current.b.lat];
     // Elevated, translucent bands read as a halo above the 3D city instead of being hidden at ground level.
-    const ring = radius => {
-      const points = [], earth = 6371008.8, lat1 = host[1] * Math.PI / 180, lon1 = host[0] * Math.PI / 180;
-      for (let bearing = 0; bearing <= 360; bearing += 5) {
-        const theta = bearing * Math.PI / 180, delta = radius / earth;
-        const lat2 = Math.asin(Math.sin(lat1) * Math.cos(delta) + Math.cos(lat1) * Math.sin(delta) * Math.cos(theta));
-        const lon2 = lon1 + Math.atan2(Math.sin(theta) * Math.sin(delta) * Math.cos(lat1), Math.cos(delta) - Math.sin(lat1) * Math.sin(lat2));
-        points.push([lon2 * 180 / Math.PI, lat2 * 180 / Math.PI]);
-      }
-      return new Polygon({rings:[points],spatialReference:{wkid:4326}});
-    };
+    const ring = radius => geoRing(host, radius);
     sharingHaloGraphics.addMany([
       new Graphic({geometry:ring(500),symbol:{type:'simple-fill',color:[220,45,55,0.025],outline:{color:[190,28,42,0.9],width:2,style:'dash'}}}),
       new Graphic({geometry:ring(100),symbol:{type:'simple-fill',color:[220,45,55,0.055],outline:{color:[173,20,37,1],width:2.5,style:'solid'}}}),
@@ -980,7 +1087,9 @@
         attributes:{name,refcat:feature.properties.refcat || ''}}));
     }
     $('legend-sharing').hidden = false;
-    highlightSharingBuildings(host, neighbourFeatures);
+    // while the radar scans, only the host is highlighted; the guests follow when the scan ends
+    radarTargets = {host, neighbours: neighbourFeatures};
+    highlightSharingBuildings(host, window.SharingRadar && window.SharingRadar.scanning() ? [] : neighbourFeatures);
   }
   async function highlightSharingBuildings(host, neighbours) {
     const token = ++sharingRenderToken;
@@ -1125,6 +1234,7 @@
               flyTo(current.b);
               drawMap();
               const activeTab = document.querySelector('[data-view][aria-selected="true"]')?.dataset.view;
+              if (activeTab === 'sharing') { mapTab = 'sharing'; startRadar(radarCamera(current.b)); }
               if (activeTab === 'sharing' || activeTab === 'investment') drawSharingMap();
             } else goHome();
           }).catch(error => {

@@ -140,3 +140,30 @@ body[data-map-view="sharing"] .map-tint,body[data-map-view="investment"] .map-ti
 @media(min-width:901px){.topbar{position:sticky;top:0;z-index:20}}
 /* Production vs consumption: spare solar shaded where production > host consumption (7 Dec 2026) */
 .profile-spare-area{fill:#d7aa3b47;stroke:none}.profile-legend>span.profile-legend-spare i.swatch{width:12px;height:9px;border-top:0;border-radius:2px;background:#d7aa3b47}
+/* Sharing tab radar (sharing-radar.js, 6 Dec 2026): overlay on the top-down map, positions from the map's toScreen() */
+.radar-overlay{position:absolute;inset:0;z-index:5;pointer-events:none;overflow:hidden;font-family:'DM Sans',system-ui,sans-serif}
+.radar-overlay.off-screen .radar-svg{visibility:hidden}
+.radar-svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.radar-ring{fill:none;stroke:#173e34}
+.radar-ring-100{stroke-width:2.5;fill:#173e3414}
+.radar-ring-500{stroke-width:2;stroke-dasharray:9 7;opacity:.75}
+.radar-ring-hit{fill:none;stroke:transparent;stroke-width:14;pointer-events:stroke;cursor:help}
+.radar-ring-label{fill:#173e34;font-size:12px;font-weight:700;paint-order:stroke;stroke:#fff;stroke-width:3.5px;stroke-linejoin:round}
+.radar-ring-label.locked{fill:#56705f;pointer-events:all;cursor:help}
+.radar-slice{stroke:none}
+.radar-edge{stroke-width:2.5;stroke-linecap:round;filter:drop-shadow(0 0 4px #7fc8a4)}
+.radar-overlay[data-state=done] .radar-beam{opacity:0}
+.radar-overlay.fade .radar-beam{transition:opacity .6s ease}
+.radar-dot{stroke:#fff;stroke-width:1.5}.radar-dot.radar-partner{stroke-width:2.5}
+.radar-pulse{stroke-width:2}
+.radar-host{stroke:#fff;stroke-width:3}
+.radar-chips{position:absolute;right:12px;top:50%;transform:translateY(-50%);display:grid;gap:6px;pointer-events:auto}
+.radar-chip{display:inline-block;padding:5px 9px;border:1px dashed #a3b0a7;border-radius:14px;background:#ffffffe6;color:#6b8273;font-size:11px;font-weight:600;cursor:help;white-space:nowrap}
+.radar-panel{position:absolute;left:62px;top:52px;max-width:min(330px,calc(100% - 110px));padding:9px 12px;border-radius:8px;background:#ffffffeb;box-shadow:0 5px 20px #17372b22;color:#173e34;pointer-events:auto}
+.radar-count{margin:0;font-size:12px;font-weight:700}
+.radar-status{margin:4px 0 0;font-size:10.5px;color:#56705f}
+.radar-replay{margin-top:7px;padding:5px 10px;border:1px solid #173e34;border-radius:5px;background:#fff;color:#173e34;font-size:11px;font-weight:600;cursor:pointer}
+.radar-replay:hover{background:#173e34;color:#fff}
+@media(max-width:900px){.radar-panel{left:52px;top:40px;padding:7px 9px}.radar-count{font-size:11px}.radar-chips{right:8px}.radar-chip{font-size:10px;padding:4px 7px}}
+body.spare-open .radar-panel{top:8px;padding:6px 9px}body.spare-open .radar-count{font-size:11px}body.spare-open .radar-status{font-size:10px}
+@media(max-width:900px){body[data-map-view=sharing] .map-legend{display:none}}
