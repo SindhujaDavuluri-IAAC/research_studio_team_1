@@ -53,3 +53,54 @@ def test_cep9_is_labelled_the_actual_case_study():
     b = showcase.mark([{"id": "cep9"}, {"id": "p180"}, {"id": "sa65"}], {"cep9", "p180"}, {"cep9"})
     assert [x["example_label"] for x in b] == ["Actual case study", "Worked example",
                                                "Screening only, not a worked example"]
+
+
+# ---- sharing per hour (7 Dec 2026) ----
+@pytest.mark.parametrize("path", exported(), ids=lambda p: p.stem)
+def test_every_hour_shared_fits_in_what_the_host_leaves(path):
+    d = json.loads(path.read_text(encoding="utf-8"))
+    prod = np.array(d["production_kwh"])
+    for s, shared in d.get("hourly_shared_kwh", {}).items():
+        used, shared = np.array(d["hourly_host_used_kwh"][s]), np.array(shared)
+        assert len(used) == len(shared) == 8760
+        assert (used >= 0).all() and (shared >= 0).all()
+        assert (used <= prod + 1e-9).all()                       # used by host <= production
+        assert (shared <= prod - used + 1e-9).all()              # shared <= production - used by host
+        for day in d["days"].values():
+            u, sh, p = (np.array(day[k][s]) if k != "production_kwh" else np.array(day[k])
+                        for k in ("host_used_kwh", "shared_kwh", "production_kwh"))
+            assert (u <= p + 1e-9).all() and (sh <= p - u + 1e-9).all()
+    # a scenario without sharing says why, and nothing is drawn for it
+    for s in d["scenarios"]:
+        assert (s in d.get("hourly_shared_kwh", {})) != (s in d.get("sharing_note", {}))
+        if s in d.get("sharing_note", {}):
+            assert d["sharing_note"][s].startswith("Sharing not rerun yet")
+
+
+@pytest.mark.parametrize("path", [p for p in exported() if p.stem != "cep9"], ids=lambda p: p.stem)
+def test_shared_hours_add_up_to_step7s_guests(path):
+    d = json.loads(path.read_text(encoding="utf-8"))
+    for s, shared in d.get("hourly_shared_kwh", {}).items():
+        tag = d["id"] + export_hourly.SCHEDULE_SUFFIX[d["schedule"]]
+        summary = json.loads((export_hourly.HERE / "data" / "sharing" / f"{tag}_{s}_hourly" / "fixed_share_summary.json")
+                             .read_text(encoding="utf-8"))
+        pb = summary["price_years"]["typical"]["without_battery"]["per_building"]
+        guests = sum(v["used_kwh"] for k, v in pb.items() if k != "host")
+        assert abs(sum(shared) - guests) <= max(10, 0.001 * guests)
+        assert abs(sum(d["hourly_host_used_kwh"][s]) - pb["host"]["used_kwh"]) <= max(10, 0.001 * pb["host"]["used_kwh"])
+
+
+def test_rounding_keeps_the_limits_and_the_total():
+    used, shared = export_hourly.tenths([1.0, 0.3, 2.0], [0.66, 0.16, 1.0], [0.34, 0.16, 0.5])
+    assert used == [0.7, 0.2, 1.0] and shared == [0.3, 0.1, 0.5]
+
+
+def test_a_step7_result_from_before_4_dec_is_not_exported(tmp_path):
+    old = {"allocation_method": "hourly_coefficients", "coefficients": {}, "community": {"ranking": []}}
+    assert export_hourly.stale_reason(old, tmp_path / "roi.json") == "partners not picked by the top-5 rule"
+    assert export_hourly.stale_reason({"allocation_method": "host_first"}, tmp_path / "roi.json") == "no hourly coefficients"
+    new = {**old, "community": {"top_n": 5, "min_gain_kwh": 250.0}}
+    (tmp_path / "roi.json").write_text(json.dumps({"x": {"grid_compensation_eur_per_kwh": {"value": 0.06}}}))
+    assert "export price" in export_hourly.stale_reason(new, tmp_path / "roi.json")
+    (tmp_path / "roi.json").write_text(json.dumps({"x": {"grid_compensation_eur_per_kwh": {"value": 0.05}}}))
+    assert export_hourly.stale_reason(new, tmp_path / "roi.json") is None

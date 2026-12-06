@@ -177,11 +177,15 @@ def main():
                     # one "Production vs consumption" chart, solid lines only: 3 for CEP9, 2 where no hourly guest use is exported
                     expect(page.locator('#sharing-profile-title')).to_have_text('Production vs consumption')
                     expect(page.locator('#hourly-day-chart')).to_have_count(0)
-                    expect(page.locator('#sharing-profile-chart polyline')).to_have_count(3 if x['id'] == 'cep9' else 2)
+                    hd = json.loads((WEB / 'data' / x['hourly']).read_text(encoding='utf-8'))
+                    shared = x['id'] == 'cep9' or 'base' in hd.get('hourly_shared_kwh', {})   # step 7 current (7 Dec 2026)
+                    expect(page.locator('#sharing-profile-chart polyline')).to_have_count(3 if shared else 2)
+                    if not shared:
+                        expect(page.locator('#sharing-profile-gap')).to_contain_text('Sharing not rerun yet')
                     expect(page.locator('#sharing-profile-chart polyline[stroke-dasharray]')).to_have_count(0)
                     expect(page.locator('#sharing-profile-legend')).to_contain_text('Production')
                     expect(page.locator('#sharing-profile-legend')).to_contain_text('Used by host')
-                    if x['id'] == 'cep9':
+                    if shared:
                         expect(page.locator('#sharing-profile-legend')).to_contain_text('Shared nearby')
                     expect(page.locator('#hourly-layouts button.locked:disabled')).to_have_count(4 if x['id'] == 'cep9' else 3)
                     expect(page.locator('#hourly-label')).to_contain_text('Actual case study' if x['id'] == 'cep9' else 'modelled from synthetic demand')

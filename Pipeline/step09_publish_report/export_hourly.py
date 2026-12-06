@@ -13,7 +13,22 @@ which hold step 03's hourly solar and step 05's hourly host demand on one UTC ca
   production_kwh       generation_kwh, 8,760 hours (the same in every demand scenario)
   demand_kwh[s]        host_demand_kwh for the low, base and high demand scenarios
   spare_kwh[s]         max(production - demand[s], 0)
-Values are rounded to 0.1 kWh; spare is worked out before rounding, then rounded.
+  hourly_host_used_kwh[s]  solar the host uses itself under its step 7 sharing result (default route)
+  hourly_shared_kwh[s]     solar its sharing partners use, summed over them (default route, default partners)
+Values are rounded to 0.1 kWh; spare is worked out before rounding, then rounded. The two sharing series are
+rounded so that every hour keeps used by host <= production and shared <= production - used by host.
+
+Sharing (7 Dec 2026): step 7 writes no hourly flows, only its summary (members, frozen coefficients) and the
+inputs it read, so the hours are worked out again here with step 7's own functions (fixed_shares.flows / expand)
+on the same inputs, and kept only if they give step 7's yearly kWh for every member (within 1 kWh):
+  worked examples  data/sharing/<tag>_<s>_hourly/fixed_share_summary.json, the default route (legal, hourly
+                   coefficients, closed at weekends) with its default partners (all the chosen ones), guest
+                   demand from data/neighbours/<tag>_base_legal, as run_all_properties.py runs step 7.
+  CEP9             its real fixed split (shares as published in UI/data/site_data.json "agreed", from
+                   step07 agreed_shares.py), guest demand from data/neighbours/cep9.
+A step 7 result from before the 4 Dec 2026 changes is not exported (the chart says "Sharing not rerun yet"):
+no hourly coefficients, no top-5 partner rule in its partner search, or a money step whose export price is not
+costs.csv's grid_compensation_eur_per_kwh (0.05 since 4 Dec).
 
 Which run: the building's main layout (data/run_all/status.json main_layout; the other 3 layouts are not charted
 yet) and its default schedule (UI/data/<id>_case.json default_schedule: "closed_weekends" -> the "__closed" tags).
@@ -38,6 +53,7 @@ WEB = HERE.parent / "UI" / "data"
 SCENARIOS = ("low", "base", "high")
 LAYOUTS = ("540_neat", "540_max", "420_neat", "420_max")      # as run_all_properties.LAYOUTS
 SCHEDULE_SUFFIX = {"typical": "", "closed_weekends": "__closed"}
+SCHEDULE_TEXT = {"typical": "typical schedule", "closed_weekends": "closed at weekends"}
 # Representative days (ASSUMPTION, display choice, 6 Dec 2026): the Wednesday and the Sunday of the 3rd full week
 # of May (open weekday, closed weekend day) and the Wednesday of the 3rd full week of August (summer, schools shut).
 DAYS = (("open_weekday", "Open weekday", 5, 2), ("closed_weekend", "Closed weekend day", 5, 6),
@@ -103,6 +119,100 @@ def colour_steps(peak):
     return [0, step, 2 * step, 3 * step]
 
 
+def tenths(production, host_used, shared):
+    """Round to 0.1 kWh keeping, every hour, host_used <= production and shared <= production - host_used."""
+    hu, sh = np.asarray(host_used, float), np.asarray(shared, float)
+    P = np.round(np.asarray(production, float) * 10)
+    T = np.minimum(np.round((hu + sh) * 10), P)          # the total first, so the year's sums are not biased
+    # split each hour's total by largest remainder: floor both, the 0-2 tenths left go to the larger remainders
+    h10, s10 = np.maximum(hu * 10, 0), np.maximum(sh * 10, 0)
+    H, S = np.floor(h10), np.floor(s10)
+    left = T - H - S
+    give_h = (left >= 2) | ((left == 1) & (h10 - H >= s10 - S))
+    H = H + give_h
+    S = np.maximum(T - H, 0)
+    H = T - S
+    return [float(v) / 10 for v in H], [float(v) / 10 for v in S]
+
+
+def export_price():
+    from step08_compare_investment.costs import load_costs
+    v = load_costs()["grid_compensation_eur_per_kwh"]
+    return float(v["value"] if isinstance(v, dict) else v)
+
+
+def stale_reason(summary, roi):
+    """Why a worked example's step 7 result predates the 4 Dec 2026 changes, or None."""
+    if summary.get("allocation_method") != "hourly_coefficients" or "coefficients" not in summary:
+        return "no hourly coefficients"
+    c = summary.get("community") or {}
+    if c.get("top_n") is None or c.get("min_gain_kwh") is None:
+        return "partners not picked by the top-5 rule"
+    if not roi.exists():
+        return f"no money step ({roi.relative_to(HERE).as_posix()})"
+    g = json.loads(roi.read_text(encoding="utf-8"))
+    price = None
+    stack = [g]
+    while stack and price is None:             # the first grid_compensation_eur_per_kwh value in the ROI summary
+        o = stack.pop()
+        if isinstance(o, dict):
+            v = o.get("grid_compensation_eur_per_kwh")
+            if v is not None:
+                price = v["value"] if isinstance(v, dict) else v
+            stack.extend(o.values())
+        elif isinstance(o, list):
+            stack.extend(o)
+    if price is None or abs(float(price) - export_price()) > 1e-9:
+        return f"money step at an export price of EUR {price}/kWh, not {export_price()}"
+    return None
+
+
+def sharing_hours(pid, actual, schedule, s, web=WEB):
+    """-> (host used, shared) hourly arrays from the building's step 7 result for scenario s, or (None, reason)."""
+    from step04_read_host_demand.host_table import read_host_table
+    from step05_forecast_demand.baseline_profiles import local_hours
+    from step07_share_energy.candidates import read_demand
+    from step07_share_energy.fixed_shares import expand, flows, table_from_json
+    if actual:
+        site = web / "site_data.json"
+        agreed = json.loads(site.read_text(encoding="utf-8")).get("agreed") if site.exists() else None
+        if not agreed or s != "base":
+            return None, "no fixed-split result for this scenario"
+        host = read_host_table(HERE / "data" / "host" / pid)
+        others = read_demand(HERE / "data" / "neighbours" / pid / "demand_hourly.csv")
+        ids = list(agreed["per_building"])
+        shares = np.array([agreed["per_building"][i]["share"] for i in ids])
+        expected = {i: agreed["per_building"][i]["used_kwh"] for i in ids}
+    else:
+        tag = pid + SCHEDULE_SUFFIX[schedule]
+        sp = HERE / "data" / "sharing" / f"{tag}_{s}_hourly" / "fixed_share_summary.json"
+        if not sp.exists():
+            return None, f"no step 7 result ({sp.relative_to(HERE).as_posix()})"
+        summary = json.loads(sp.read_text(encoding="utf-8"))
+        why = stale_reason(summary, HERE / "data" / "roi" / f"{tag}_{s}_legal_hourly" / "roi_summary.json")
+        if why:
+            return None, why
+        host = read_host_table(HERE / "data" / "host" / f"{tag}_{s}")
+        others = read_demand(HERE / "data" / "neighbours" / f"{tag}_base_legal" / "demand_hourly.csv")
+        ids = list(summary["shares"])
+        from step05_forecast_demand.owner_schedule import day_types, schedule_for
+        hours, _, _ = local_hours(host["times"])
+        slots = (day_types(host["times"], schedule_for(summary["coefficients"]["host_kind"])), hours)
+        shares = expand(table_from_json(summary["coefficients"]["table"], ids), *slots)
+        pb = summary["price_years"]["typical"]["without_battery"]["per_building"]
+        expected = {i: pb[i]["used_kwh"] for i in ids}
+    missing = [i for i in ids[1:] if i not in others]
+    if ids[0] != "host" or missing:
+        return None, f"step 7 members not in the neighbour demand file: {missing}"
+    demands = np.vstack([host["host_demand_kwh"]] + [others[i] for i in ids[1:]])
+    _, used, _ = flows(host["generation_kwh"], demands, shares)
+    off = {i: round(float(used[k].sum())) - expected[i] for k, i in enumerate(ids)
+           if abs(float(used[k].sum()) - expected[i]) > 1}
+    if off:
+        return None, f"worked-out hours do not give step 7's yearly kWh ({off})"
+    return (used[0], used[1:].sum(0), len(ids) - 1), None
+
+
 def runs_for(pid, case_kind, schedule):
     """-> {scenario: host_table.csv path} for the runs that exist."""
     if case_kind == "actual":
@@ -140,6 +250,22 @@ def build(prop, web=WEB):
         days[key] = {"label": label, "date": day.isoformat(), "day": f"{day:%a} {day.day} {day:%b} {day.year}",
                      "production_kwh": r1(local_day(times, dates, hours, production, day)),
                      "demand_kwh": {s: r1(local_day(times, dates, hours, d, day)) for s, d in demand.items()}}
+    # sharing, default route and partners (7 Dec 2026)
+    host_used, shared, sharing_note, partners = {}, {}, {}, {}
+    for s in demand:
+        got, why = sharing_hours(pid, actual, schedule, s, web)
+        if got is None:
+            sharing_note[s] = f"Sharing not rerun yet: {why}."
+            continue
+        hu, sh, partners[s] = got
+        if len(hu) != len(times):
+            sharing_note[s] = "Sharing not rerun yet: step 7 ran on another calendar"
+            continue
+        host_used[s], shared[s] = tenths(r1(production), hu, sh)
+        for key, label, month, wd in DAYS:
+            day = day_of(year, month, wd)
+            days[key].setdefault("host_used_kwh", {})[s], days[key].setdefault("shared_kwh", {})[s] = tenths(
+                days[key]["production_kwh"], local_day(times, dates, hours, hu, day), local_day(times, dates, hours, sh, day))
     gen_total = float(production.sum())
     totals = {}
     for s, d in demand.items():
@@ -173,7 +299,16 @@ def build(prop, web=WEB):
         "demand_kwh": {s: r1(d) for s, d in demand.items()},
         "spare_kwh": {s: r1(spare(production, d)) for s, d in demand.items()},
         "sources": [p.relative_to(HERE).as_posix() for p in have.values()],
+        # sharing, new fields (7 Dec 2026): default route and default partners; absent scenarios -> sharing_note
+        "sharing_route": "Fixed split (CEP9's real shares)" if actual else "Legal route, hourly coefficients, " +
+                         SCHEDULE_TEXT.get(schedule, schedule.replace("_", " ")),
+        "sharing_partners": partners,
+        "hourly_host_used_kwh": host_used,
+        "hourly_shared_kwh": shared,
+        "sharing_note": sharing_note,
     }
+    for s in shared:
+        totals[s].update({"host_used_kwh": round(sum(host_used[s])), "shared_kwh": round(sum(shared[s]))})
     return out, None
 
 
@@ -204,6 +339,8 @@ def main(argv=None):
         path.write_text(json.dumps(data, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
         entries[prop["id"]] = {"hourly": f"hourly/{prop['id']}.json", "hourly_missing": None}
         t = data["totals"]
+        print(f"{prop['id']}: sharing " + (", ".join(f"{s} {sum(v):,.0f} kWh shared" for s, v in data["hourly_shared_kwh"].items())
+                                           or "none") + "".join(f"; {s}: {n}" for s, n in data["sharing_note"].items()))
         print(f"{prop['id']}: {path.stat().st_size / 1024:,.0f} KB, " + ", ".join(
             f"{s} spare {t[s]['spare_kwh']:,} kWh ({t[s]['share_of_solar']:.1%})" for s in data["scenarios"]))
     bpath = web / "buildings.json"

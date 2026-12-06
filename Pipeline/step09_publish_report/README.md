@@ -45,7 +45,7 @@ cd Pipeline
 py -m step09_publish_report.export_hourly
 ```
 
-For every building with `"showcase": true` in `examples/properties.json`, writes `UI/data/hourly/<id>.json` (8,760 hours: production, low/base/high host demand and spare = max(production - demand, 0), 0.1 kWh, from the step 04 host tables; no new simulation) and adds `hourly` / `hourly_missing` to its entry in `UI/data/buildings.json`. The Sharing tab loads the file only when it is opened. Main layout and default schedule only; CEP9 is the actual case study (base only, 2023 calendar). A building without step 04 host tables is listed as "Not run yet". `run_all_properties.py` runs it at the end.
+For every building with `"showcase": true` in `examples/properties.json`, writes `UI/data/hourly/<id>.json` (8,760 hours: production, low/base/high host demand and spare = max(production - demand, 0), 0.1 kWh, from the step 04 host tables; no new simulation) and adds `hourly` / `hourly_missing` to its entry in `UI/data/buildings.json`. The Sharing tab loads the file only when it is opened. Main layout and default schedule only; CEP9 is the actual case study (base only, 2023 calendar). A building without step 04 host tables is listed as "Not run yet". Since 7 Dec 2026 it also writes `hourly_shared_kwh` and `hourly_host_used_kwh` from the building's step 7 result (default route and partners, low/base/high), worked out again with step 7's `flows()` and checked against step 7's yearly kWh; a step 7 result from before 4 Dec (no hourly coefficients, no top-5 rule, export price not 0.05) is left out and the chart says "Sharing not rerun yet". `run_all_properties.py` runs it at the end.
 
 ## Sharing and investment for any case: `update_roi.py` (2 Dec 2026)
 

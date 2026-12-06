@@ -98,12 +98,18 @@
     }
     if (!D) return null;
     const scen = D.scenarios.includes(opts.scenario) ? opts.scenario : (D.scenarios.includes('base') ? 'base' : D.scenarios[0]);
-    return {keys: Object.keys(D.days), label: k => D.days[k].label,
-      note: `Shared nearby is not drawn for this building yet: the website data has the neighbours' yearly totals but no hourly figure for their use. ` +
-            `Used by host = the solar the building uses itself, each hour (${SCEN_LABEL[scen].toLowerCase()} demand scenario, ${D.label}).`,
-      sub: k => D.days[k].day,
+    const sharing = Array.isArray(D.days[Object.keys(D.days)[0]]?.shared_kwh?.[scen]);
+    const n = (D.sharing_partners || {})[scen];
+    return {keys: Object.keys(D.days), label: k => D.days[k].label, sub: k => D.days[k].day,
+      // step 7's default route and partners (export_hourly.py hourly_shared_kwh); none: "Sharing not rerun yet"
+      note: sharing
+        ? `${D.sharing_route} with ${n} partner${n === 1 ? '' : 's'} (step 7), ${SCEN_LABEL[scen].toLowerCase()} demand scenario; ${D.label}.`
+        : `${(D.sharing_note || {})[scen] || 'Sharing not rerun yet.'} Shared nearby is not drawn; used by host = the solar the building uses itself (${SCEN_LABEL[scen].toLowerCase()} demand scenario, ${D.label}).`,
+      gap: !sharing,
       get: k => {
-        const d = D.days[k], dem = d.demand_kwh[scen];
+        const d = D.days[k];
+        if (sharing) return [{...LINES.production, vals: d.production_kwh}, {...LINES.host, vals: d.host_used_kwh[scen]}, {...LINES.shared, vals: d.shared_kwh[scen]}];
+        const dem = d.demand_kwh[scen];
         return [{...LINES.production, vals: d.production_kwh}, {...LINES.host, vals: d.production_kwh.map((p, i) => Math.min(p, dem[i]))}];
       }};
   }
@@ -131,6 +137,7 @@
     if (!gap) gap = el('p', {id: 'sharing-profile-gap', class: 'profile-note'});
     lg.after(gap);
     gap.hidden = !src.note;
+    gap.dataset.sharing = src.gap ? 'not-rerun' : 'shown';
     gap.textContent = src.note ? `${src.sub ? src.sub(active) + '. ' : ''}${src.note}` : '';
   }
 
