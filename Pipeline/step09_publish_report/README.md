@@ -38,6 +38,15 @@ It needs these folders from the earlier steps: `data\host\<name>` (04), `data\pr
 
 What the website shows: the roof and its monthly solar, spare solar for every hour of the year, the buildings within 100 m and their daily use, real hourly prices and the forecast test, the battery sizes and types with an example day run by the battery agent, and the owner's money with a **guest-discount slider** (default 10%, team decision 15 Nov 2026). How to view and publish it: [`UI/README.md`](../../UI/README.md).
 
+## Hourly charts of the worked examples: `export_hourly.py` (6 Dec 2026)
+
+```powershell
+cd Pipeline
+py -m step09_publish_report.export_hourly
+```
+
+For every building with `"showcase": true` in `examples/properties.json`, writes `UI/data/hourly/<id>.json` (8,760 hours: production, low/base/high host demand and spare = max(production - demand, 0), 0.1 kWh, from the step 04 host tables; no new simulation) and adds `hourly` / `hourly_missing` to its entry in `UI/data/buildings.json`. The Sharing tab loads the file only when it is opened. Main layout and default schedule only; CEP9 is the actual case study (base only, 2023 calendar). A building without step 04 host tables is listed as "Not run yet". `run_all_properties.py` runs it at the end.
+
 ## Sharing and investment for any case: `update_roi.py` (2 Dec 2026)
 
 The owner view (`UI/owner.js`) no longer has CEP9's wording in its code. Each case's sentences are in a small

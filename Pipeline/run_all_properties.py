@@ -602,8 +602,9 @@ def main():
               + (f" - {info['pending']}" if info.get("pending") else
                  f" - {info['panels']} panels, {info['kwp']} kWp, left after 100 m guests {info['left_after_100m_kwh']:,} kWh"),
               flush=True)
-    from step09_publish_report import showcase
+    from step09_publish_report import export_hourly, showcase
     showcase.main(a.config)
+    export_hourly.main(["--config", str(a.config)])     # Sharing-tab hourly charts of the worked examples (6 Dec 2026)
 
 
 if __name__ == "__main__":
