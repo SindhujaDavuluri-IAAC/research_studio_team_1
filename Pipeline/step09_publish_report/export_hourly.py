@@ -43,7 +43,7 @@ SCHEDULE_SUFFIX = {"typical": "", "closed_weekends": "__closed"}
 DAYS = (("open_weekday", "Open weekday", 5, 2), ("closed_weekend", "Closed weekend day", 5, 6),
         ("august", "August weekday", 8, 2))
 SYNTHETIC = "modelled from synthetic demand"
-ACTUAL = "actual case study: installed panels; demand modelled (school proxy profile), not metered"
+ACTUAL = "installed panels; demand modelled (school proxy profile), not metered"
 
 
 def read_table(path):

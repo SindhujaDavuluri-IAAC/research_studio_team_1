@@ -161,6 +161,24 @@ def main():
                 expect(page.locator('#seg-conn button[aria-pressed="true"]')).to_have_text('Legal, fixed')   # CEP9: real fixed shares
                 expect(page.locator('#seg-conn')).to_contain_text('What if: Legal, hourly coefficients')
                 expect(page.locator('#i-npv')).not_to_have_text('—')
+                # 6 Dec 2026: every worked example shows the hourly day chart and the 8,760-hour spare chart in the
+                # Sharing tab (hourly-charts.js, data/hourly/<id>.json); one layout charted, the other 3 locked
+                showcase = [x for x in json.loads((WEB / 'data' / 'buildings.json').read_text(encoding='utf-8'))['buildings'] if x.get('showcase')]
+                for x in showcase:
+                    page.get_by_role('tab', name='Roof potential').click()
+                    page.get_by_role('button', name='Change building').click()
+                    page.get_by_label('START WITH A BUILDING').fill(x['name'])
+                    page.locator(f'[data-id="{x["id"]}"]').click()
+                    page.get_by_role('tab', name='Sharing').click()
+                    expect(page.locator('#hourly-charts')).to_have_attribute('data-building', x['id'])
+                    if not x.get('hourly'):
+                        expect(page.locator('#hourly-not-run')).to_contain_text('Not run yet')
+                        continue
+                    expect(page.locator('#hourly-day-chart svg')).to_have_count(1)
+                    expect(page.locator('#hourly-heatmap svg')).to_have_count(1)
+                    expect(page.locator('#hourly-layouts button.locked:disabled')).to_have_count(4 if x['id'] == 'cep9' else 3)
+                    expect(page.locator('#hourly-totals')).to_contain_text('kWh')
+                    expect(page.locator('#hourly-label')).to_contain_text('Actual case study' if x['id'] == 'cep9' else 'modelled from synthetic demand')
                 assert not errors, errors
                 assert page.evaluate('document.documentElement.scrollWidth <= window.innerWidth')
                 page.close()

@@ -473,6 +473,8 @@
   // ---------- sharing tab ----------
   const NOFIT = 'Does not fit: no block of this layout fits on this roof, so there is nothing to share or invest in. Pick another layout on the Roof tab.';
   function renderSharing() {
+    // hourly charts of the worked examples (hourly-charts.js, 6 Dec 2026), drawn once this tab's sections are set
+    queueMicrotask(() => window.HourlyCharts && window.HourlyCharts.render(current && current.b));
     $('sharing-profile').hidden = true;
     const V = view();
     const full = !!(current.b.full && V && V.agreed) && layoutFits();
