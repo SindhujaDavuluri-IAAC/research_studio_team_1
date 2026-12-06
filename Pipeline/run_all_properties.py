@@ -466,7 +466,10 @@ def run_building(prop, cand, from_step, log, layouts=(), routes="both", schedule
                 info["layouts"][key] = {"fits": False}
                 continue
             tag = layout_tag(pid, key, main_key)
-            on_disk = (HERE / "data" / "roi" / f"{tag}_base_wired").exists()
+            # on disk = the full current set for every schedule (legal, legal_hourly, wired); a layout run before the
+            # hourly route or the closed-weekends schedule is incomplete: not reused, left off the website (6 Dec 2026)
+            on_disk = all((HERE / "data" / "roi" / f"{tag}{SCHEDULE_SUFFIX[sch]}_base_{r}" / "roi_summary.json").exists()
+                          for sch in schedules for r in ("legal", "legal_hourly", "wired"))
             if key not in wanted and (key != main_key or on_disk):
                 if not on_disk:
                     continue   # not asked for and never run: left off the website
