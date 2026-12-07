@@ -332,6 +332,7 @@
       layoutChanged();
     }});
   }
+  $('lc-toggle').addEventListener('click', () => { lcTable = !lcTable; showLayoutView(); });
   tabs.forEach((tab, index) => {
     tab.addEventListener('click', () => showView(tab.dataset.view));
     tab.addEventListener('keydown', event => {
@@ -934,6 +935,29 @@
 
   // one row per layout: what it makes, how much the building uses itself, and A / B / C money on the chosen route
   // and scenario. Nothing here is marked recommended: the owner picks the layout (3 Dec 2026).
+  // the numbers behind both the layout chart and the table: one entry per layout in layout_order, with the route's
+  // money (the Sharing tab's partner subset swapped in) or fits: false. Same lookup the table always used.
+  const LC_PANEL = {540: 'Commercial Standard', 420: 'Residential Standard'};
+  const LC_FILL = {neat: 'Neat blocks', max: 'Fill the roof'};
+  const LC_OPTIONS = [['A', 'A · Sell'], ['B', 'B · Share'], ['C', 'C · Battery']];
+  const lcMissing = (roi, k) => k === 'C' && roi.not_useful && roi.not_useful.C ? 'not useful: no surplus to store' : k === 'B' ? 'no guests' : '—';
+  function layoutMoney() {
+    const o = current.owner;
+    return (siteData.layout_order || Object.keys(siteData.layouts)).map(key => {
+      const L = siteData.layouts[key], R = o.layouts[key];
+      const fill = LC_FILL[String(key).split('_')[1]];
+      const label = R && LC_PANEL[R.panel_wp] && fill ? `${LC_PANEL[R.panel_wp]} · ${fill}` : (R ? R.name : key);
+      const row = {key, L, R, label, shown: key === layoutKey(), fits: !!(L && L.fits && R && R.panels)};
+      if (!row.fits) return row;
+      row.blk = (L.main ? siteData.scenarios : L.scenarios)[state.scenario];
+      let roi = row.blk.roi[state.conn] || row.blk.roi[Object.keys(row.blk.roi)[0]];
+      const PC = clickablePartners() ? partnerChoice(row.blk) : null;     // the partners left on the Sharing tab, this layout's own top 5
+      if (PC && PC.changed && roi.subsets && roi.subsets[PC.key]) roi = {...roi, ...roi.subsets[PC.key]};
+      row.roi = roi;
+      return row;
+    });
+  }
+
   function renderLayoutCompare() {
     const box = $('layout-compare');
     const o = current.owner;
@@ -943,16 +967,12 @@
     const body = $('lc-body');
     body.replaceChildren();
     const S = star();
-    for (const key of siteData.layout_order || Object.keys(siteData.layouts)) {
-      const L = siteData.layouts[key], R = o.layouts[key];
-      const tr = el('tr', {class: key === layoutKey() ? 'shown' : ''}, body);
+    const rows = layoutMoney();
+    for (const {key, R, shown, fits, blk, roi} of rows) {
+      const tr = el('tr', {class: shown ? 'shown' : ''}, body);
       const name = el('td', {text: R ? R.name : key}, tr);
       if (R) el('small', {text: `${R.panel_wp} W panels`}, name);
-      if (!L || !L.fits || !R || !R.panels) { el('td', {class: 'nofit', colspan: '5', text: 'does not fit on this roof'}, tr); continue; }
-      const blk = (L.main ? siteData.scenarios : L.scenarios)[state.scenario];
-      let roi = blk.roi[state.conn] || blk.roi[Object.keys(blk.roi)[0]];
-      const PC = clickablePartners() ? partnerChoice(blk) : null;     // the partners left on the Sharing tab, this layout's own top 5
-      if (PC && PC.changed && roi.subsets && roi.subsets[PC.key]) roi = {...roi, ...roi.subsets[PC.key]};
+      if (!fits) { el('td', {class: 'nofit', colspan: '5', text: 'does not fit on this roof'}, tr); continue; }
       const out = el('td', {text: `${fmt(R.panels)}${S} panels`}, tr);
       el('small', {text: `${fmt(R.kwp, 1)}${S} kWp · ${fmt(R.yearly_kwh)}${S} kWh a year`}, out);
       const use = el('td', {text: `${pct(blk.facts.host_self_share.v)}${S} on site`}, tr);
@@ -960,7 +980,7 @@
       for (const k of ['A', 'B', 'C']) {
         const x = roi.options[k];
         if (!x) {
-          el('td', {class: 'nofit wrap', text: k === 'C' && roi.not_useful && roi.not_useful.C ? 'not useful: no surplus to store' : k === 'B' ? 'no guests' : '—'}, tr);
+          el('td', {class: 'nofit wrap', text: lcMissing(roi, k)}, tr);
           continue;
         }
         const td = el('td', {class: x.npv_eur < 0 ? 'neg' : '', text: eur(x.npv_eur) + S}, tr);
@@ -968,6 +988,158 @@
         el('small', {text: y != null ? `pays back in ${fmt(y, 1)} y` : "doesn't pay back"}, td);
       }
     }
+    lcRows = rows;
+    lcDrawnWidth = -1;
+    showLayoutView();
+  }
+
+  // ---------- layout chart (7 Dec 2026): gain / loss bars grouped by business model, one shared x-scale ----------
+  const LC_GREEN = '#2e7d4f', LC_RED = '#c0392b', LC_INK = '#173b35', LC_MUTED = '#7b8580', LC_BAND = '#efefeb';
+  let lcRows = null, lcDrawnWidth = -1, lcTable = false, lcObserver = null, lcCanvas = null;
+  function showLayoutView() {
+    $('lc-chart').hidden = lcTable;
+    $('lc-table').hidden = !lcTable;
+    $('lc-toggle').textContent = lcTable ? 'Show as chart' : 'Show as table';
+    $('lc-toggle').setAttribute('aria-pressed', String(lcTable));
+    if (!lcObserver && window.ResizeObserver) {
+      lcObserver = new ResizeObserver(() => { if (lcRows && $('lc-chart').clientWidth !== lcDrawnWidth) drawLayoutChart(); });
+      lcObserver.observe($('lc-chart'));
+    }
+    drawLayoutChart();
+  }
+  function textWidth(s, size, bold) {
+    lcCanvas = lcCanvas || document.createElement('canvas');
+    const c = lcCanvas.getContext('2d');
+    c.font = `${bold ? 700 : 400} ${size}px 'DM Sans', system-ui, sans-serif`;
+    return c.measureText(s).width;
+  }
+  const kEur = v => { const k = Math.round(v / 1000); return k === 0 ? '€0k' : `${k < 0 ? '−' : '+'}€${fmt(Math.abs(k))}k`; };
+  function niceStep(span) {
+    const raw = span / 4, mag = Math.pow(10, Math.floor(Math.log10(raw)));
+    return [1, 2, 2.5, 5, 10].map(m => m * mag).find(s => s >= raw) || 10 * mag;
+  }
+  function drawLayoutChart() {
+    const host = $('lc-chart');
+    if (!host || !lcRows || host.hidden) return;
+    const W = host.clientWidth;
+    lcDrawnWidth = W;
+    host.replaceChildren();
+    if (!W) return;                          // the tab is hidden: the resize observer draws it when it shows
+    const S = star(), narrow = W < 520;
+    const head = el('p', {class: 'lc-chart-title'}, host);
+    head.append('Which business model pays off? ');
+    el('strong', {text: 'TOTAL'}, head);
+    head.append(' over 25 years, not per year');
+
+    // one shared scale for every bar: the data range with 0, widened so each value label fits
+    const vals = [];
+    for (const r of lcRows) if (r.fits) for (const [k] of LC_OPTIONS) if (r.roi.options[k]) vals.push(r.roi.options[k].npv_eur);
+    const lo = Math.min(0, ...vals), hi = Math.max(0, ...vals);
+    const posLabel = x => `${kEur(x.npv_eur)}${S}` + (paybackYears(x) != null ? ` · pays back in ${fmt(paybackYears(x), 1)} yrs` : '');
+    const FS = narrow ? 10 : 11, pad = 6;
+    const labelW = narrow ? 0 : Math.round(W * 0.38);
+    const xa = labelW + (narrow ? 0 : 10), xb = W - 4;
+    // positives need room after their bar end; negatives whose label does not fit inside need room before theirs
+    let leftRoom = 0, k = 1, z = xa;
+    for (let pass = 0; pass < 3; pass++) {
+      const span = Math.max(hi - lo, 1);
+      k = (xb - xa - leftRoom) / span;
+      for (const r of lcRows) if (r.fits) for (const [o] of LC_OPTIONS) {
+        const x = r.roi.options[o];
+        if (x && x.npv_eur > 0) k = Math.min(k, (xb - xa - leftRoom - textWidth(posLabel(x), FS) - pad) / (x.npv_eur - lo));
+      }
+      k = Math.max(k, 1e-9);
+      z = xa + leftRoom + (-lo) * k;
+      let need = 0;
+      for (const v of vals) if (v < 0) {
+        const w = textWidth(kEur(v) + S, FS, true);
+        if (-v * k < w + 2 * pad) need = Math.max(need, w + pad - (z + v * k - xa) + leftRoom);
+      }
+      if (need <= leftRoom + 0.5) break;
+      leftRoom = need;
+    }
+    const X = v => z + v * k;
+
+    const rowH = 26, barH = Math.round(rowH * 0.7), labelH = narrow ? 14 : 0, headH = 22, bandPad = 4, gap = 8;
+    const rowsN = lcRows.length;
+    const bandH = headH + rowsN * (rowH + labelH) + bandPad;
+    const plotTop = 0, groupsH = LC_OPTIONS.length * bandH + (LC_OPTIONS.length - 1) * gap;
+    const H = plotTop + groupsH + 28 + 36 + 24;
+    const svg = svgNode('svg', {width: W, height: H, viewBox: `0 0 ${W} ${H}`, role: 'img', class: 'lc-svg',
+      'aria-label': 'Net present value over 25 years for each layout, grouped by business model: sell, share, battery. Green bars gain, red bars lose. Show as table gives the exact numbers.'}, host);
+    const tip = el('div', {class: 'lc-tip', role: 'tooltip', id: 'lc-tip'}, host);
+    tip.hidden = true;
+    const text = (x, y, s, attrs = {}, parent = svg) => { const t = svgNode('text', {x, y, 'font-size': FS, fill: LC_MUTED, ...attrs}, parent); t.textContent = s; return t; };
+
+    LC_OPTIONS.forEach(([o, title], gi) => {
+      const top = plotTop + gi * (bandH + gap);
+      svgNode('rect', {x: 0, y: top, width: W, height: bandH, fill: LC_BAND, rx: 3}, svg);
+      text(6, top + 15, title, {'font-size': 12, 'font-weight': 700, fill: LC_INK});
+      lcRows.forEach((r, ri) => {
+        const y0 = top + headH + ri * (rowH + labelH);
+        const g = svgNode('g', {class: 'lc-row', 'data-layout': r.key, 'data-option': o}, svg);
+        if (r.shown) svgNode('rect', {x: 2, y: y0 + 1, width: W - 4, height: rowH + labelH - 2, fill: 'none', stroke: LC_INK, 'stroke-width': 1, rx: 2, class: 'lc-shown'}, g);
+        const ly = narrow ? y0 + 11 : y0 + labelH + rowH / 2 + 4;
+        const lab = svgNode('text', {x: narrow ? 6 : 10, y: ly, 'font-size': FS, fill: LC_INK, 'font-weight': r.shown ? 700 : 400}, g);
+        lab.textContent = r.label;
+        const by = y0 + labelH + (rowH - barH) / 2, mid = y0 + labelH + rowH / 2 + 4;
+        const x = r.fits ? r.roi.options[o] : null;
+        if (!x) {
+          const note = r.fits ? lcMissing(r.roi, o) : 'does not fit on this roof';
+          text(narrow ? 6 : xa, mid, note, {'font-style': 'italic', class: 'lc-edge'}, g).setAttribute('data-edge', note);
+          return;
+        }
+        const v = x.npv_eur, x1 = X(v), w = Math.abs(x1 - z);
+        svgNode('rect', {x: Math.min(z, x1), y: by, width: Math.max(w, 0.5), height: barH, fill: v < 0 ? LC_RED : LC_GREEN, class: 'lc-bar', 'data-npv': v}, g);
+        if (v < 0) {
+          const s = kEur(v) + S, tw = textWidth(s, FS, true);
+          if (w >= tw + 2 * pad) text(x1 + pad, mid, s, {fill: '#fff', 'font-weight': 700, class: 'lc-value'}, g);
+          else text(x1 - pad, mid, s, {'text-anchor': 'end', 'font-weight': 700, class: 'lc-value'}, g);
+        } else text(x1 + pad, mid, posLabel(x), {class: 'lc-value'}, g);
+        // the hit area is the whole row: hover or keyboard focus shows the exact numbers
+        const y = paybackYears(x);
+        const tipText = `${title} · ${r.label}: NPV ${eur(v)}${S} over 25 years · ${y != null ? `pays back in ${fmt(y, 1)} years` : 'no payback within 25 years'} · ${fmt(r.R.panels)}${S} panels · ${fmt(r.R.kwp, 1)}${S} kWp · ${fmt(r.R.yearly_kwh)}${S} kWh a year`;
+        const hit = svgNode('rect', {x: 0, y: y0, width: W, height: rowH + labelH, fill: 'transparent', tabindex: 0, class: 'lc-hit', 'aria-label': tipText}, g);
+        const show = () => {
+          tip.textContent = tipText;
+          tip.hidden = false;
+          const tw = Math.min(260, W - 8);
+          tip.style.width = `${tw}px`;
+          tip.style.left = `${Math.max(4, Math.min(W - tw - 4, (v < 0 ? x1 : z) - 20))}px`;
+          tip.style.top = `${host.querySelector('.lc-svg').offsetTop + y0 + rowH + labelH + 2}px`;
+        };
+        const hide = () => { tip.hidden = true; };
+        hit.addEventListener('mouseenter', show); hit.addEventListener('focus', show);
+        hit.addEventListener('mouseleave', hide); hit.addEventListener('blur', hide);
+      });
+    });
+
+    // the zero line through all groups, the two sides named under it, then the €k axis
+    svgNode('line', {x1: z, x2: z, y1: plotTop, y2: plotTop + groupsH + 6, stroke: LC_INK, 'stroke-width': 1}, svg);
+    const sideY = plotTop + groupsH + 20;
+    const side = (s, anchor, colour) => {
+      const room = anchor === 'end' ? z - pad : W - z - pad;
+      const lines = textWidth(s, 9.5, true) > room ? (anchor === 'end' ? ['◀ NEGATIVE RETURN', 'ON INVESTMENT'] : ['POSITIVE RETURN', 'ON INVESTMENT ▶']) : [s];
+      const t = text(anchor === 'end' ? z - pad : z + pad, sideY, '', {'text-anchor': anchor, 'font-size': 9.5, 'font-weight': 700, fill: colour, 'letter-spacing': '.04em', class: 'lc-side'});
+      lines.forEach((line, i) => { const sp = svgNode('tspan', {x: t.getAttribute('x'), dy: i ? 11 : 0}, t); sp.textContent = line; });
+      // the zero line near an edge: keep the words inside the chart
+      const bb = t.getBBox ? t.getBBox() : null;
+      if (bb && bb.x < 0) t.setAttribute('transform', `translate(${-bb.x + 2},0)`);
+      if (bb && bb.x + bb.width > W) t.setAttribute('transform', `translate(${W - bb.x - bb.width - 2},0)`);
+    };
+    side('◀ NEGATIVE RETURN ON INVESTMENT', 'end', LC_RED);
+    side('POSITIVE RETURN ON INVESTMENT ▶', 'start', LC_GREEN);
+    const axisY = sideY + 26;
+    svgNode('line', {x1: X(lo), x2: X(hi), y1: axisY, y2: axisY, stroke: '#b9c2bc', 'stroke-width': 1}, svg);
+    if (hi > lo) {
+      const step = niceStep(hi - lo);
+      for (let t = Math.ceil(lo / step) * step; t <= hi + 1e-6; t += step) {
+        svgNode('line', {x1: X(t), x2: X(t), y1: axisY, y2: axisY + 4, stroke: '#b9c2bc'}, svg);
+        text(X(t), axisY + 15, Math.abs(t) < 1e-6 ? '0' : kEur(t), {'text-anchor': 'middle', 'font-size': 9.5, class: 'lc-tick'});
+      }
+    }
+    const axisTitle = el('p', {class: 'lc-axis-title', text: 'Total net present value (NPV) over the 25-year panel life, by layout'}, host);
+    axisTitle.dataset.min = lo; axisTitle.dataset.max = hi;
   }
 
   // ---------- map ----------
