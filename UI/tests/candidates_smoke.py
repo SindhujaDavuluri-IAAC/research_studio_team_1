@@ -500,7 +500,7 @@ def main():
                         expect(page.locator('#spare-plan-title')).to_have_text(f'Panel placement · {lab}')   # the plan follows
                         if k != 'as_installed':   # the plan and the map follow the layout picked here
                             expect(page.locator('#spare-plan-svg')).to_have_attribute('data-panel-shapes', str(len(owner['layouts'][k]['geojson']['features'])))
-                            expect(page.locator('#seg-wp button[aria-pressed="true"]')).to_contain_text(k[:3])
+                            expect(page.locator('#seg-wp button[aria-pressed="true"]')).to_have_attribute('data-wp', k[:3])
                             expect(page.locator(f'#seg-option button[data-option="{k[4:]}"]')).to_have_attribute('aria-pressed', 'true')
                     assert len(set(days)) == len(order), 'the day chart follows the layout'
                     if x['id'] == 'esc_pereiv':   # the brief's check (7 Dec 2026), base
