@@ -47,7 +47,9 @@ layout: the members of each route and each community size of the N slider):
   partners_default[s]              the default route's default partners
   partners_demand_kwh[s]           their summed demand, 8,760 hours (UTC, as the other series)
   days[k].partners_demand_kwh[s]   the same sum on the day's 24 Barcelona clock hours
-CEP9 is not exported here: its chart reads its members' demand from UI/data/site_data.json days (use_guests).
+CEP9 (7 Dec 2026, was its site_data.json summer/winter days): the same fields from its step 7 guest demand file
+data/neighbours/cep9/demand_hourly.csv (2023 calendar, the file sharing_hours reads), for its real members
+(site_data.json agreed.per_building), base scenario only, so its day charts use the same three days as the others.
 
 CEP9's other layouts (7 Dec 2026), for the Energy to spare tab: layouts[k] for 540_neat, 540_max, 420_neat, 420_max =
 step 03's hourly solar of that layout on CEP9's roof (data/pv/cep9_institut_blocks_hourly_<k>.csv, the run whose yearly
@@ -273,6 +275,24 @@ def partner_ids(case):
     return list(dict.fromkeys(ids)), default
 
 
+def actual_partner_demand(pid, times, web=WEB):
+    """CEP9: -> ({member id: hourly kWh}, {"base": member ids}, source path) or (None, None, reason)."""
+    from step07_share_energy.candidates import read_demand
+    site = web / "site_data.json"
+    agreed = json.loads(site.read_text(encoding="utf-8")).get("agreed") if site.exists() else None
+    if not agreed:
+        return None, None, "no fixed-split members in site_data.json"
+    ids = [i for i in agreed["per_building"] if i != "host"]
+    src = HERE / "data" / "neighbours" / pid / "demand_hourly.csv"
+    if not src.exists():
+        return None, None, f"no guest demand file ({src.relative_to(HERE).as_posix()})"
+    others = read_demand(src)
+    missing = [i for i in ids if i not in others or len(others[i]) != len(times)]
+    if missing:
+        return None, None, f"members missing from {src.relative_to(HERE).as_posix()}: {missing}"
+    return {i: others[i] for i in ids}, {"base": ids}, src.relative_to(HERE).as_posix()
+
+
 def partner_demand(pid, schedule, times, web=WEB):
     """-> ({partner id: hourly kWh}, {scenario: default partner ids}, source path) or (None, None, reason)."""
     from step07_share_energy.candidates import read_demand
@@ -448,7 +468,7 @@ def build(prop, web=WEB):
                 days[key]["production_kwh"], local_day(times, dates, hours, hu, day), local_day(times, dates, hours, sh, day))
     # partners' hourly demand (7 Dec 2026): the Sharing tab's purple line
     partners_demand, partners_default, partner_note, partner_src = {}, {}, None, None
-    pdem, pdefault, why = (None, None, "CEP9 reads its members' demand from site_data.json days") if actual else         partner_demand(pid, schedule, times, web)
+    pdem, pdefault, why = actual_partner_demand(pid, times, web) if actual else partner_demand(pid, schedule, times, web)
     if pdem is None:
         partner_note = f"Partners' hourly use not exported yet: {why}."
     else:

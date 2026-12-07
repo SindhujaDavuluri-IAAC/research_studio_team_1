@@ -11,6 +11,19 @@ WEB = Path(__file__).resolve().parents[1]
 
 
 LOCK_NOTE = 'Wider ranges available on request as a service'
+# 7 Dec 2026: the same three representative days on every day chart, both tabs, every worked example
+DAY_BUTTONS = ['Open weekday', 'Closed weekend day', 'August weekday']
+
+
+def fits(page, chart, bid):
+    """No line or dot of the day chart above its top gridline or below 0."""
+    svg = page.locator(f'{chart} svg')
+    top, base = float(svg.get_attribute('data-y-top')), float(svg.get_attribute('data-y-base'))
+    cys = [float(c) for c in page.eval_on_selector_all(f'{chart} circle', 'cs => cs.map(c => c.getAttribute("cy"))')]
+    assert cys and all(top - 1e-6 <= c <= base + 1e-6 for c in cys), (bid, chart, top, base, min(cys), max(cys))
+    for pl in page.eval_on_selector_all(f'{chart} polyline', 'ps => ps.map(p => p.getAttribute("points"))'):
+        ys = [float(xy.split(',')[1]) for xy in pl.split()]
+        assert all(top - 1e-6 <= v <= base + 1e-6 for v in ys), (bid, chart)
 
 
 def radar_checks(p, port):
@@ -223,12 +236,18 @@ def main():
                 page.get_by_role('tab', name='Sharing').click()
                 expect(page.locator('#sharing-profile')).to_be_visible()
                 expect(page.locator('#sharing-profile-chart svg')).to_have_count(1)
-                # 7 Dec 2026: CEP9's partners' consumption = its real members' demand (site_data.json days use_guests)
-                expect(page.locator('#sharing-profile-chart svg')).to_have_attribute('aria-label', "Summer weekday hourly comparison. Production, Host consumption, Sharing partners' consumption, Shared nearby and Still to the grid.")
-                page.get_by_role('button', name='Winter weekday').click()
-                expect(page.locator('#profile-day-options button[aria-pressed="true"]')).to_have_text('Winter weekday')
-                page.get_by_role('button', name='Summer weekday').click()
-                expect(page.locator('#profile-day-options button[aria-pressed="true"]')).to_have_text('Summer weekday')
+                # 7 Dec 2026: CEP9's partners' consumption = its real members' hourly demand (step 7 guest demand file),
+                # on the same three days as the other worked examples; its 124 kWh peak fits one axis
+                expect(page.locator('#sharing-profile-chart svg')).to_have_attribute('aria-label', "Open weekday hourly comparison. Production, Host consumption, Sharing partners' consumption, Shared nearby and Still to the grid.")
+                expect(page.locator('#profile-day-options button')).to_have_text(DAY_BUTTONS)
+                page.get_by_role('button', name='August weekday').click()
+                expect(page.locator('#profile-day-options button[aria-pressed="true"]')).to_have_text('August weekday')
+                page.get_by_role('button', name='Open weekday').click()
+                expect(page.locator('#sharing-profile-chart svg')).not_to_have_attribute('data-y-max-right', re.compile('.*'))
+                assert 124 <= float(page.locator('#sharing-profile-chart svg').get_attribute('data-y-max')) <= 200
+                expect(page.locator('#sharing-profile-gap')).to_contain_text('Wed 17 May 2023 · Open weekday.')
+                expect(page.locator('#sharing-profile-gap')).to_contain_text('the 4 real community members')
+                expect(page.locator('#sharing-profile-gap')).not_to_contain_text('right-hand scale')
                 page.get_by_role('tab', name='Investment').click()
                 expect(page.locator('#invest-full')).to_be_visible()
                 expect(page.locator('#seg-conn button[aria-pressed="true"]')).to_have_text('Legal, fixed')   # CEP9: real fixed shares
@@ -254,7 +273,7 @@ def main():
                     expect(page.locator('#sharing-profile-title')).to_have_text('Production vs consumption')
                     expect(page.locator('#hourly-day-chart')).to_have_count(0)
                     hd = json.loads((WEB / 'data' / x['hourly']).read_text(encoding='utf-8'))
-                    partners = x['id'] == 'cep9' or not hd.get('partner_demand_note')
+                    partners = not hd.get('partner_demand_note')
                     expect(page.locator('#sharing-profile-chart polyline')).to_have_count(3 if partners else 2)
                     if partners:
                         expect(page.locator('#sharing-profile-chart polyline[data-series="partners"]')).to_have_attribute('stroke', '#6b4bc4')
@@ -266,8 +285,11 @@ def main():
                     expect(page.locator('#sharing-profile-chart polyline[stroke-dasharray]')).to_have_count(0)
                     expect(page.locator('#sharing-profile-legend')).to_contain_text('Production')
                     expect(page.locator('#sharing-profile-legend')).to_contain_text('Host consumption')
+                    expect(page.locator('#profile-day-options button')).to_have_text(DAY_BUTTONS)
                     for btn in page.locator('#profile-day-options button').all():
                         btn.click()
+                        fits(page, '#sharing-profile-chart', x['id'])
+                        expect(page.locator('#sharing-profile-chart [data-offscale]')).to_have_count(0)
                         lines = page.locator('#sharing-profile-chart polyline')
                         assert lines.nth(0).get_attribute('points') != lines.nth(1).get_attribute('points'), (x['id'], btn.inner_text())
                         assert page.locator('#sharing-profile-chart polygon').count() <= 2
@@ -283,6 +305,17 @@ def main():
                         page.locator('#profile-day-options button', has_text='Open weekday').click()
                         expect(page.locator('#sharing-profile-gap')).to_contain_text('Wed 21 May 2025')
                         expect(page.locator('#sharing-profile-chart polyline[data-series="partners"]')).to_have_count(1)
+                        # 28 partners dwarf the building: the purple line on its own right-hand axis, the solar on the left
+                        # axis as in the Energy to spare tab
+                        expect(page.locator('#sharing-profile-chart polyline[data-series="partners"]')).to_have_attribute('data-axis', 'right')
+                        expect(page.locator('#sharing-profile-chart polyline[data-series=""]').first).to_have_attribute('data-axis', 'left')
+                        expect(page.locator('#sharing-profile-chart [data-axis="right"]').filter(has_text='Partners, kWh each hour')).to_have_count(1)
+                        expect(page.locator('#sharing-profile-gap')).to_contain_text("Partners' use is on the right-hand scale.")
+                        sharing_left = page.locator('#sharing-profile-chart svg').get_attribute('data-y-max')
+                        page.get_by_role('tab', name='Energy to spare').click()
+                        page.locator('#spare-day-options button', has_text='Open weekday').click()
+                        expect(page.locator('#spare-day-chart svg')).to_have_attribute('data-y-max', sharing_left)
+                        page.get_by_role('tab', name='Sharing').click()
                     if page.locator('#s-community input[type=range]').count():   # the N slider redraws the purple line
                         slider = page.locator('#s-community input[type=range]')
                         top = slider.get_attribute('max')
@@ -309,6 +342,12 @@ def main():
                     expect(page.locator('#spare-day-legend')).to_contain_text('Spare solar')
                     expect(page.locator('#spare-day-note')).not_to_contain_text('Sharing not rerun yet')
                     expect(page.locator('#spare-day-note')).to_contain_text("Host consumption = the building's hourly demand")
+                    expect(page.locator('#spare-day-options button')).to_have_text(DAY_BUTTONS)
+                    expect(page.locator('#spare-day').get_by_text('Modelled example day')).to_have_count(1)
+                    for btn in page.locator('#spare-day-options button').all():
+                        btn.click()
+                        fits(page, '#spare-day-chart', x['id'])
+                        expect(page.locator('#spare-day-note')).to_contain_text(f"· {btn.inner_text()}.")
                     page.get_by_role('tab', name='Sharing').click()
                     # Energy to spare: the charted layout selected and named, the others locked with the note;
                     # produced, used by the building (= produced - spare), spare and its share from the same file

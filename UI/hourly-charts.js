@@ -6,8 +6,9 @@
 //     - Sharing tab (#sharing-profile in index.html): the same two lines plus "Sharing partners' consumption" (purple)
 //       = the summed demand of the partners chosen (N slider, route: opts.partners, re-summed from the hourly file's
 //       days[k].partner_demand_kwh), shaded "Shared nearby" = min(spare, partners) and "Still to the grid" = the rest.
-//       CEP9 draws from its site_data.json days (use_host, use_guests). Without partner data: the two lines and the
-//       note that the partners' hourly use is not exported yet.
+//       CEP9 the same, from its members' hourly demand (7 Dec 2026). Without partner data: the two lines and the
+//       note that the partners' hourly use is not exported yet. Same three days (open weekday, closed weekend day,
+//       August weekday), axes that fit every line and the same note structure on both tabs.
 //  2. The spare-solar heatmap, 365 days x 24 Barcelona clock hours (heatmap(), used by 3).
 //  3. The "Energy to spare" tab (7 Dec 2026, was a green button in the Sharing tab): HourlyCharts.renderSpare(b,
 //     {layout, onLayout, plan}) draws the layout and scenario switches and produced / used by the building / spare /
@@ -38,7 +39,6 @@
   const SCHEDULE_LABEL = {closed_weekends: 'Closed at weekends', typical: 'Typical'};
   const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-  const CEP9_DAYS = {summer_weekday: 'Summer weekday', winter_weekday: 'Winter weekday'};
   // the CEP9 chart's colours for solar, solar used by the host and solar shared nearby
   const LINES = {production: {label: 'Production', color: '#d5a532'}, host: {label: 'Host consumption', color: '#438766'},
     shared: {label: 'Shared nearby', color: '#df8055'}, partners: {label: "Sharing partners' consumption", color: '#6b4bc4', key: 'partners'}};
@@ -75,24 +75,41 @@
   //   without partners  "Spare solar" = production - host consumption
   //   with partners     "Shared nearby" = min(spare solar, partners' consumption), then "Still to the grid" = the rest
   // The lines are straight between hours, so the shading is worked out at SUB points per hour along those lines.
-  // When the partners' consumption peaks above twice the building's own lines (Pere IV's 28 partners: ~3,000 kWh an
-  // hour against ~100 kWh of solar), the scale stays on the building and the purple line runs off the top, its peak
-  // written in the chart (display choice, 7 Dec 2026).
-  const SUB = 20;
-  let clipId = 0;
+  // Every line fits (7 Dec 2026): the y-axis tops out at the largest value drawn, rounded up to a clean step (1, 2
+  // or 5 x 10^k) with 4-5 gridlines. When the partners' peak is above 3x the larger of production and host peaks
+  // (Pere IV's 28 partners: ~3,000 kWh an hour against ~100 kWh of solar), the purple line gets its own right-hand
+  // axis with the same gridlines, so the solar shape stays readable; everything else stays on the left axis.
+  const SUB = 20, CLEAN = [1, 2, 5];
+  // -> {step, n, max}: the smallest clean step that covers peak in at most n gridlines (n free: 4 or 5)
+  function niceAxis(peak, n) {
+    peak = peak > 0 ? peak : 1;
+    for (let e = Math.floor(Math.log10(peak / 5)) - 1; ; e++) {
+      for (const c of CLEAN) {
+        const step = c * 10 ** e, k = Math.ceil(peak / step - 1e-9);
+        if (k <= (n || 5)) { const m = n || Math.max(4, k); return {step, n: m, max: step * m}; }
+      }
+    }
+  }
+  const tick = v => fmt(v, Number.isInteger(Math.round(v * 1000) / 1000) ? 0 : 1);
   function dayChart(host, series, aria, partners) {
-    const W = 520, H = 210, L = 42, R = 12, T = 12, B = 30, plotW = W - L - R, plotH = H - T - B;
     const n = series[0].vals.length;
-    const own = Math.max(1, ...series.filter(s => s !== partners).flatMap(s => s.vals));
-    const qPeak = partners ? Math.max(...partners.vals) : 0, offScale = qPeak > 2 * own;
-    const peak = offScale ? own * 1.25 : Math.max(own, qPeak);
-    const step = Math.max(1, Math.ceil(peak / 4 / 10) * 10), yMax = step * 4;
-    const x = i => L + (i / (n - 1)) * plotW, y = v => T + plotH - (v / yMax) * plotH;
-    const svg = svgEl('svg', {viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': aria});
-    for (let i = 0; i <= 4; i++) {
-      const v = step * i;
-      svgEl('line', {x1: L, x2: W - R, y1: y(v), y2: y(v), class: 'profile-gridline'}, svg);
-      svgEl('text', {x: L - 7, y: y(v) + 3, 'text-anchor': 'end', class: 'profile-axis-label'}, svg).textContent = fmt(v);
+    const own = Math.max(...series.filter(s => s !== partners).flatMap(s => s.vals));
+    const qPeak = partners ? Math.max(...partners.vals) : 0, dual = !!partners && qPeak > 3 * Math.max(own, 1e-9);
+    const left = niceAxis(dual ? own : Math.max(own, qPeak)), right = dual ? niceAxis(qPeak, left.n) : null;
+    const W = 520, H = 210, L = 42, R = dual ? 58 : 12, T = 12, B = 30, plotW = W - L - R, plotH = H - T - B;
+    const x = i => L + (i / (n - 1)) * plotW;
+    const y = v => T + plotH - (v / left.max) * plotH, yR = right ? v => T + plotH - (v / right.max) * plotH : y;
+    const svg = svgEl('svg', {viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': aria, 'data-y-max': left.max, 'data-y-top': T, 'data-y-base': T + plotH});
+    if (right) svg.dataset.yMaxRight = right.max;
+    for (let i = 0; i <= left.n; i++) {
+      svgEl('line', {x1: L, x2: W - R, y1: y(left.step * i), y2: y(left.step * i), class: 'profile-gridline'}, svg);
+      svgEl('text', {x: L - 7, y: y(left.step * i) + 3, 'text-anchor': 'end', class: 'profile-axis-label'}, svg).textContent = tick(left.step * i);
+      if (right) svgEl('text', {x: W - R + 7, y: y(left.step * i) + 3, 'text-anchor': 'start', class: 'profile-axis-label profile-axis-right', style: `fill:${partners.color}`}, svg).textContent = tick(right.step * i);
+    }
+    if (right) {
+      const cy = T + plotH / 2, cx = W - 6;
+      svgEl('text', {x: cx, y: cy, transform: `rotate(-90 ${cx} ${cy})`, 'text-anchor': 'middle', class: 'profile-axis-label profile-axis-title', style: `fill:${partners.color}`, 'data-axis': 'right'}, svg)
+        .textContent = 'Partners, kWh each hour';
     }
     [0, 6, 12, 18, 23].forEach(h => { svgEl('text', {x: x(h), y: H - 8, 'text-anchor': 'middle', class: 'profile-axis-label'}, svg).textContent = String(h).padStart(2, '0'); });
     const P = series[0].vals, C = series[1].vals, Q = partners ? partners.vals : null;
@@ -103,6 +120,7 @@
       ts.push(t); lo.push(Math.min(p, c)); top.push(p);
       mid.push(Q ? Math.min(p, c + Math.min(Math.max(0, p - c), at(Q, t))) : Math.min(p, c));
     }
+    // the shaded kWh are all on the left axis (shared nearby is at most the spare solar)
     const band = (a, b, cls, key) => {
       if (!b.some((v, k) => v - a[k] > 1e-9)) return;
       const xy = (t, v) => `${x(t)},${y(v)}`;
@@ -115,65 +133,58 @@
       const spare = Math.max(0, p - C[i]), shared = Q ? Math.min(spare, Q[i]) : null;
       return {production: p, host: C[i], partners: Q ? Q[i] : null, spare, shared, to_grid: Q ? spare - shared : spare};
     }));
-    const cid = `day-clip-${++clipId}`;
-    svgEl('rect', {x: L - 3, y: T, width: plotW + 6, height: plotH + 3}, svgEl('clipPath', {id: cid}, svg));
-    const lines = svgEl('g', {'clip-path': `url(#${cid})`}, svg);
-    if (offScale) {
-      svgEl('text', {x: W - R, y: T + 10, 'text-anchor': 'end', class: 'profile-axis-label profile-offscale', fill: partners.color, 'data-offscale': 'partners'}, svg)
-        .textContent = `${partners.label} peaks at ${fmt(qPeak)} kWh, above this scale`;
-    }
+    const lines = svgEl('g', {}, svg);
     for (const s of series) {
-      svgEl('polyline', {points: s.vals.map((v, i) => `${x(i)},${y(v)}`).join(' '), fill: 'none', stroke: s.color, 'stroke-width': s === series[0] ? 3 : 2,
-        'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'data-series': s.key || ''}, lines);
+      const yy = s === partners ? yR : y, axis = s === partners && right ? 'right' : 'left';
+      svgEl('polyline', {points: s.vals.map((v, i) => `${x(i)},${yy(v)}`).join(' '), fill: 'none', stroke: s.color, 'stroke-width': s === series[0] ? 3 : 2,
+        'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'data-series': s.key || '', 'data-axis': axis}, lines);
       s.vals.forEach((v, i) => {
-        const dot = svgEl('circle', {cx: x(i), cy: y(v), r: 2, fill: s.color}, lines);
+        const dot = svgEl('circle', {cx: x(i), cy: yy(v), r: 2, fill: s.color, 'data-axis': axis}, lines);
         svgEl('title', {}, dot).textContent = `${String(i).padStart(2, '0')}:00 · ${s.label}: ${fmt(v, 1)} kWh`;
       });
     }
     host.replaceChildren(svg);
+    return {dual};
   }
 
   const sum24 = rows => Array.from({length: 24}, (_, h) => Math.round(rows.reduce((t, r) => t + (Number(r[h]) || 0), 0) * 10) / 10);
   const hostNote = (D, scen) => D.case_kind === 'worked_example'
     ? `host consumption = the building's hourly demand (step 05, ${SCEN_LABEL[scen].toLowerCase()} demand scenario, ${D.label})`
     : `host consumption = the building's hourly demand (school proxy demand profile, ${SCEN_LABEL[scen].toLowerCase()} demand scenario; modelled, not metered)`;
+  const prodNote = layout => layout === 'as_installed'
+    ? 'Production = the installed panels\' modelled hourly solar.'
+    : `Production = the ${LAYOUT_LABEL[layout] || layout} layout's modelled hourly solar (step 03).`;
+  // one note structure on both tabs (7 Dec 2026): date and day type, then what each line is
+  const dayHead = (d) => `${d.day} · ${d.label}.`;
 
   // the Energy to spare tab's day: production and host consumption of the tab's layout and scenario
-  function spareDaySource(D, scen) {
+  function spareDaySource(D, scen, layout) {
     if (!D || !D.days) return null;
-    return {keys: Object.keys(D.days), label: k => D.days[k].label, sub: k => D.days[k].day,
-      note: () => `${hostNote(D, scen).replace(/^h/, 'H')}.`,
+    return {keys: Object.keys(D.days), label: k => D.days[k].label,
+      note: k => `${dayHead(D.days[k])} ${prodNote(layout)} ${hostNote(D, scen).replace(/^h/, 'H')}. Spare solar = production above host consumption.`,
       get: k => ({series: [{...LINES.production, vals: D.days[k].production_kwh}, {...LINES.host, vals: D.days[k].demand_kwh[scen]}]})};
   }
 
   // the Sharing tab's day: production, host consumption and the chosen partners' consumption (opts.partners:
-  // {ids, route}); CEP9 from its site_data.json days (use_host, use_guests = its real members' demand)
+  // {ids, route}), re-summed from the hourly file's days[k].partner_demand_kwh. The same three days for every worked
+  // example: CEP9's real members come from its step 7 guest demand file (7 Dec 2026, was site_data.json's
+  // summer/winter days).
   function sharingDaySource(b, opts, D) {
-    const days = opts.days;
-    const cep9 = days ? Object.keys(CEP9_DAYS).filter(k => Array.isArray(days[k]?.solar) && days[k].solar.length === 24) : [];
-    if (cep9.length) {
-      return {keys: cep9, label: k => CEP9_DAYS[k],
-        note: k => (days[k].use_guests || []).length === 24
-          ? "Sharing partners' consumption = the real community members' demand; host consumption = CEP9's school proxy demand profile (both modelled, not metered). Shared nearby = the smaller of spare solar and the partners' consumption each hour: the most they could take; CEP9's real fixed split gives less."
-          : `${NO_PARTNERS} Host consumption = CEP9's school proxy demand profile (modelled, not metered).`,
-        get: k => {
-          const q = (days[k].use_guests || []).map(Number);
-          return {series: [{...LINES.production, vals: days[k].solar.map(Number)}, {...LINES.host, vals: (days[k].use_host || []).map(Number)}],
-            partners: q.length === 24 ? {...LINES.partners, vals: q} : null};
-        }};
-    }
-    if (!D) return null;
+    if (!D || !D.days) return null;
     const scen = D.scenarios.includes(opts.scenario) ? opts.scenario : (D.scenarios.includes('base') ? 'base' : D.scenarios[0]);
     const P = opts.partners, ids = P ? P.ids : null;
     const have = k => !!(ids && D.days[k].partner_demand_kwh && ids.every(i => D.days[k].partner_demand_kwh[i]));
-    return {keys: Object.keys(D.days), label: k => D.days[k].label, sub: k => D.days[k].day,
+    const who = D.case_kind === 'worked_example'
+      ? n => (n === 1 ? 'the one partner' : `the ${n} partners`) + ' chosen'
+      : n => n === 1 ? 'the one real community member' : `the ${n} real community members`;
+    return {keys: Object.keys(D.days), label: k => D.days[k].label,
       note: k => {
-        const host = `${hostNote(D, scen).replace(/^h/, 'H')}.`;
-        if (ids && !ids.length) return `No sharing partners on this route. ${host}`;
-        if (!have(k)) return `${NO_PARTNERS} ${host}`;
-        return `Sharing partners' consumption = the summed hourly demand of ${ids.length === 1 ? 'the one partner' : `the ${ids.length} partners`} chosen` +
-          `${P.route ? ` (${P.route})` : ''}, modelled. Shared nearby = the smaller of spare solar and the partners' consumption each hour: ` +
-          `the most they could take; step 7's fixed hourly shares, used for the yearly figures, can give less. ${host}`;
+        const head = `${dayHead(D.days[k])} ${prodNote(D.layout)} ${hostNote(D, scen).replace(/^h/, 'H')}.`;
+        if (ids && !ids.length) return `${head} No sharing partners on this route.`;
+        if (!have(k)) return `${head} ${NO_PARTNERS}`;
+        return `${head} Sharing partners' consumption = the summed hourly demand of ${who(ids.length)}` +
+          `${P.route ? ` (${P.route})` : ''}, modelled${D.case_kind === 'worked_example' ? '' : ' from proxy demand profiles'}. Shared nearby = the smaller of spare solar and the partners' consumption each hour: ` +
+          `the most they could take; ${D.case_kind === 'worked_example' ? "step 7's fixed hourly shares, used for the yearly figures," : "CEP9's real fixed split"} can give less.`;
       },
       get: k => {
         const d = D.days[k];
@@ -198,7 +209,7 @@
     const {series, partners} = src.get(active);
     const lines = partners ? series.concat(partners) : series;
     const names = lines.map(s => s.label).concat(partners ? ['Shared nearby', 'Still to the grid'] : []);
-    dayChart($(ui.chart), lines, `${src.label(active)} hourly comparison. ${names.join(', ').replace(/, ([^,]*)$/, ' and $1')}.`, partners);
+    const {dual} = dayChart($(ui.chart), lines, `${src.label(active)} hourly comparison. ${names.join(', ').replace(/, ([^,]*)$/, ' and $1')}.`, partners);
     const lg = $(ui.legend);
     lg.replaceChildren();
     for (const s of lines) { const e = el('span', {}, lg), i = el('i', {}, e); i.style.setProperty('--series-color', s.color); el('span', {text: s.label}, e); }
@@ -210,7 +221,8 @@
     const note = src.note(active);
     gap.hidden = !note;
     gap.dataset.partners = partners ? 'shown' : 'not-exported';
-    gap.textContent = note ? `${src.sub ? src.sub(active) + '. ' : ''}${note}` : '';
+    gap.dataset.axis = dual ? 'dual' : 'single';
+    gap.textContent = `${note}${dual ? " Partners' use is on the right-hand scale." : ''}`;
   }
   const SHARING_DAY = {section: 'sharing-profile', options: 'profile-day-options', chart: 'sharing-profile-chart', legend: 'sharing-profile-legend', note: 'sharing-profile-gap'};
   const SPARE_DAY = {section: 'spare-day', options: 'spare-day-options', chart: 'spare-day-chart', legend: 'spare-day-legend', note: 'spare-day-note'};
@@ -384,10 +396,11 @@
     el('span', {class: 'tag', text: 'HOURLY MATCH'}, ht);
     el('h3', {id: 'spare-day-title', text: 'Production vs consumption'}, ht);
     el('span', {class: 'profile-unit', text: 'kWh each hour'}, hd);
+    el('p', {class: 'profile-note', text: 'Modelled example day: compare rooftop solar with building use and the solar left over.'}, card);
     el('div', {id: 'spare-day-options', class: 'profile-day-options', role: 'group', 'aria-label': 'Choose a representative day'}, card);
     el('div', {id: 'spare-day-chart', class: 'profile-chart'}, card);
     el('div', {id: 'spare-day-legend', class: 'profile-legend'}, card);
-    drawDay(SPARE_DAY, `spare:${b.id}`, spareDaySource(L, scen));
+    drawDay(SPARE_DAY, `spare:${b.id}`, spareDaySource(L, scen, key));
   }
 
   // the Sharing tab: the day chart with the partners' consumption (the 8,760-hour chart and the plain day chart are in

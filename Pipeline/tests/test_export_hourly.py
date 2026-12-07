@@ -132,7 +132,7 @@ def test_each_plotted_day_gives_step05s_demand_for_that_day(path):
             assert abs(sum(day["demand_kwh"][s]) - want) <= 24 * 0.05 + 1e-6
 
 # ---- partners' hourly demand, the Sharing tab's purple line (7 Dec 2026) ----
-@pytest.mark.parametrize("path", [p for p in exported() if p.stem != "cep9"], ids=lambda p: p.stem)
+@pytest.mark.parametrize("path", exported(), ids=lambda p: p.stem)
 def test_partners_demand_is_the_sum_of_the_default_partners(path):
     d = json.loads(path.read_text(encoding="utf-8"))
     if d.get("partner_demand_note"):
@@ -151,6 +151,26 @@ def test_partners_demand_is_the_sum_of_the_default_partners(path):
             assert set(ids) <= set(per) and all(len(v) == 24 for v in per.values())
             summed = np.sum([per[i] for i in ids], axis=0) if ids else np.zeros(24)
             assert np.abs(np.array(day["partners_demand_kwh"][s]) - summed).max() <= 0.05 * max(1, len(ids)) + 1e-9
+
+
+def test_cep9_members_demand_gives_site_data_days():
+    """CEP9's members (7 Dec 2026, from its step 7 guest demand file) are site_data.json's real members, and on its old
+    summer / winter days their summed demand is site_data's use_guests."""
+    from datetime import date
+    path = WEB / "hourly" / "cep9.json"
+    if not path.exists():
+        pytest.skip("no CEP9 export")
+    d = json.loads(path.read_text(encoding="utf-8"))
+    site = json.loads((WEB / "site_data.json").read_text(encoding="utf-8"))
+    assert d["partners_default"]["base"] == [i for i in site["agreed"]["per_building"] if i != "host"]
+    assert list(d["days"]) == ["open_weekday", "closed_weekend", "august"]
+    times = np.datetime64(d["start_utc"].rstrip("Z")) + np.arange(d["hours"]).astype("timedelta64[h]")
+    from step09_publish_report.site_views import local_parts
+    dates, hours, _, _ = local_parts(times)
+    total = np.array(d["partners_demand_kwh"]["base"])
+    for k in ("summer_weekday", "winter_weekday"):
+        got = export_hourly.local_day(times, dates, hours, total, date.fromisoformat(site["days"][k]["date"]))
+        assert np.abs(np.array(got) - np.array(site["days"][k]["use_guests"], float)).max() <= 0.05 * 4 + 1e-6
 
 
 # ---- CEP9's other layouts (7 Dec 2026) ----
