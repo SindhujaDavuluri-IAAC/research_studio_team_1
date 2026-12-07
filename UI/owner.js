@@ -31,6 +31,9 @@
   let sharingSceneLayerView = null, sharingHighlightHandles = [], sharingRenderToken = 0;
   // Sharing tab radar (sharing-radar.js, 6 Dec 2026): the tab the map last showed, the camera to restore, the 3D links
   let mapTab = null, savedCamera = null, radarTargets = null;
+  // roof overlays per building section (7 Dec 2026): the sections of each building, the overlay's elevation mode,
+  // and the building whose roof switched the visible 3D layer to Barcelona's
+  let geometryEngine = null, reactiveUtils = null, roofSectionCache = {}, ownerElevation = {mode:'relative-to-ground',offset:25}, autoSourceFor = null, autoSwitched = false;
   let homeDotLayer = null, homeDotNodes = [];
   let mapReady = false, buildings = [], current = null, siteData = null, neighbourGeoJSON = null;
   const cache = {};
@@ -301,6 +304,8 @@
     const b = buildings.find(x => x.id === id);
     if (!b) return;
     current = {b, owner: null};
+    if (autoSwitched) state.citySource = 'osm';   // the next roof decides again (drawMap)
+    autoSourceFor = null; autoSwitched = false;
     state.roofPhoto = false;
     orthophotoLayer && (orthophotoLayer.visible = false);
     $('roof-view-3d').setAttribute('aria-pressed', 'true');
@@ -377,6 +382,9 @@
     $('study').hidden = true;
     $('map-caption').textContent = 'EXPLORE THE CITY';
     $('map-legend').hidden = true;
+    // a roof that switched the city to Barcelona's 3D buildings hands it back to the default on the way home
+    if (autoSwitched) state.citySource = 'osm';
+    autoSourceFor = null; autoSwitched = false;
     clearMap();
     goHome();
     $('building-search').focus({preventScroll: true});
@@ -984,8 +992,8 @@
     if (bcnBuildings) bcnBuildings.visible = !state.roofPhoto && state.citySource === 'bcn';
     if (osmBuildings) osmBuildings.visible = !state.roofPhoto && state.citySource === 'osm';
     if (buildingMarkers) buildingMarkers.visible = !state.roofPhoto;
-    ownerGraphics && (ownerGraphics.elevationInfo = state.roofPhoto
-      ? {mode:'on-the-ground'} : {mode:'relative-to-ground',offset:(current?.b ? 28 : 25)});
+    // back in 3D the overlay keeps the elevation its last drawMap chose (z per section, or the old single offset)
+    ownerGraphics && (ownerGraphics.elevationInfo = state.roofPhoto ? {mode:'on-the-ground'} : ownerElevation);
     $('roof-view-3d').setAttribute('aria-pressed', String(!state.roofPhoto));
     $('roof-view-photo').setAttribute('aria-pressed', String(state.roofPhoto));
     $('map-source-control').hidden = state.roofPhoto || ['sharing','investment'].includes(document.querySelector('[data-view][aria-selected="true"]')?.dataset.view);
@@ -994,6 +1002,7 @@
   }
   document.querySelectorAll('[data-city-source]').forEach(button => button.addEventListener('click', () => {
     state.citySource = button.dataset.citySource;
+    autoSwitched = false;   // the user's pick stands for this building
     applyCitySource();
   }));
   $('roof-view-3d').addEventListener('click', () => setRoofPhoto(false));
@@ -1121,34 +1130,130 @@
       console.warn('Could not highlight sharing buildings in the 3D layer', error);
     }
   }
+  // ---------- roof sections (7 Dec 2026) ----------
+  // Each section of the building under the owner outline gets its own roof height, so the outline and the panels sit
+  // on the roof the user sees. Barcelona's 3D layer (BCN_3DtoFeat) can be queried by footprint; its mesh roof is at
+  // baseelev + bldgheight metres above sea level (bldgheight is above the base; checked with hit tests on CEP9,
+  // Escola Pere IV, Escola Bogatell and P180, 7 Dec 2026), so those sections are drawn in absolute height.
+  // OpenStreetMap's 3D layer has no feature layer to query and one height per whole building, so it is only used
+  // where Barcelona's layer has no building under the outline (A160): its height above ground, for the whole outline.
+  // If the query fails, null: drawMap falls back to the old single-height overlay.
+  // Only the worked examples (showcase) are drawn per section; every other roof keeps the old overlay (7 Dec 2026).
+  const ROOF_LIFT = {outline: 0.15, panel: 0.30};   // m above the roof, only to avoid z-fighting with the mesh
+  const ROOF_SLIVER_M2 = 5, FALLBACK_ROOF_M = 24;
+  const withTimeout = (promise, ms, what) => Promise.race([promise,
+    new Promise((_, reject) => setTimeout(() => reject(new Error(`${what} timeout`)), ms))]);
+  function outlinePolygon(outline) {
+    const parts = (outline?.features || []).filter(feature => feature.geometry?.type === 'Polygon')
+      .map(feature => new Polygon({rings:feature.geometry.coordinates,spatialReference:{wkid:4326}}));
+    if (!parts.length) return null;
+    return parts.length === 1 ? parts[0] : geometryEngine.union(parts);
+  }
+  function roofSections(b, outline) {
+    // one query per building; a failed or empty one is tried again on the next draw
+    if (!roofSectionCache[b.id]) roofSectionCache[b.id] = queryRoofSections(outline).then(result => {
+      if (!result) delete roofSectionCache[b.id];
+      return result;
+    });
+    return roofSectionCache[b.id];
+  }
+  async function queryRoofSections(outline) {
+    if (!bcnBuildings || !geometryEngine) return null;
+    const area = outlinePolygon(outline);
+    if (!area) return null;
+    try {
+      const query = bcnBuildings.createQuery();
+      query.geometry = area;
+      query.spatialRelationship = 'intersects';
+      query.outFields = ['bldgheight','baseelev'];
+      query.returnGeometry = true;
+      query.outSpatialReference = {wkid:4326};
+      const result = await withTimeout(bcnBuildings.queryFeatures(query), 3500, 'roof section query');
+      const sections = result.features.map(feature => {
+        const height = Number(feature.attributes.bldgheight), base = Number(feature.attributes.baseelev);
+        const clipped = feature.geometry && geometryEngine.intersect(feature.geometry, area);
+        if (!clipped || !Number.isFinite(height) || !Number.isFinite(base)) return null;
+        if (geometryEngine.geodesicArea(clipped, 'square-meters') < ROOF_SLIVER_M2) return null;
+        return {polygon: clipped, roofZ: base + height};
+      }).filter(Boolean);
+      if (sections.length) return {source:'bcn', sections, elevation:{mode:'absolute-height'}};
+    } catch (error) {
+      console.warn('Roof sections: the Barcelona 3D query failed; showing the single-height overlay', error);
+      return null;
+    }
+    const osmHeight = await osmRoofHeight(area).catch(() => null);
+    if (Number.isFinite(osmHeight)) return {source:'osm', sections:[{polygon:area, roofZ:osmHeight}], elevation:{mode:'relative-to-ground'}};
+    console.warn('Roof sections: no building geometry under this outline; showing the single-height overlay');
+    return null;
+  }
+  async function osmRoofHeight(area) {
+    if (!osmBuildings || !osmBuildings.visible || !reactiveUtils) return null;
+    const layerView = await withTimeout(sceneView.whenLayerView(osmBuildings), 4000, 'OpenStreetMap layer view');
+    // its features are only in the browser once the camera has reached the building and the tiles have loaded
+    await new Promise(resolve => setTimeout(resolve, 300));
+    await withTimeout(reactiveUtils.whenOnce(() => sceneView.stationary && !layerView.updating), 12000, 'OpenStreetMap load');
+    // its queries match on each mesh's extent, so the building is the smallest extent holding the outline's centre
+    const query = layerView.createQuery();
+    query.geometry = area;
+    query.spatialRelationship = 'intersects';
+    query.outFields = ['height'];
+    query.returnGeometry = true;
+    const result = await layerView.queryFeatures(query);
+    const centre = area.centroid;
+    const hits = result.features.filter(feature => Number(feature.attributes.height) > 0 && feature.geometry?.extent?.contains(centre))
+      .sort((a, b) => a.geometry.extent.width * a.geometry.extent.height - b.geometry.extent.width * b.geometry.extent.height);
+    return hits.length ? Number(hits[0].attributes.height) : null;
+  }
+  // the old single height: the tallest Barcelona 3D part at the building's point (24 m if none)
   async function roofHeight(b) {
-    if (!bcnBuildings) return 24;
+    if (!bcnBuildings) return FALLBACK_ROOF_M;
     try {
       const query = bcnBuildings.createQuery();
       query.geometry = new Point({longitude:b.lon,latitude:b.lat});
       query.spatialRelationship = 'intersects';
       query.outFields = ['bldgheight'];
       query.returnGeometry = false;
-      const result = await Promise.race([bcnBuildings.queryFeatures(query), new Promise((_, reject) => setTimeout(() => reject(new Error('height query timeout')), 3500))]);
+      const result = await withTimeout(bcnBuildings.queryFeatures(query), 3500, 'height query');
       const heights = result.features.map(x => Number(x.attributes.bldgheight)).filter(Number.isFinite);
       if (heights.length) return Math.max(...heights);
     } catch (e) { /* roof overlays use the documented fallback elevation below */ }
-    return 24;
+    return FALLBACK_ROOF_M;
   }
   async function drawMap() {
     if (!mapReady || !current || !current.owner) return;
     const selected = current, o = selected.owner, v = layout();
-    const height = await roofHeight(selected.b);
+    const roof = selected.b.showcase ? await roofSections(selected.b, o.outline) : null;
+    const height = roof ? null : await roofHeight(selected.b);
     if (!current || current.b.id !== selected.b.id) return;
     ownerGraphics.removeAll();
-    // Lift PV geometry slightly above the LiDAR-derived roof plane to avoid z-fighting with BCN meshes.
-    ownerGraphics.elevationInfo = state.roofPhoto ? {mode:'on-the-ground'} : {mode:'relative-to-ground',offset:height + 4};
-    const polygonGraphics = (collection, symbolForFeature, extra) => (collection?.features || []).map(feature => {
+    // z is written into each polygon (roof height + a small lift); without sections, the old single offset
+    ownerElevation = roof ? roof.elevation : {mode:'relative-to-ground',offset:height + 4};
+    ownerGraphics.elevationInfo = state.roofPhoto ? {mode:'on-the-ground'} : ownerElevation;
+    // the panels sit on Barcelona's roofs, so Barcelona's 3D buildings are shown (once per selection; the toggle still works)
+    if (roof?.source === 'bcn' && autoSourceFor !== selected.b.id) {
+      autoSourceFor = selected.b.id;
+      if (state.citySource !== 'bcn') { state.citySource = 'bcn'; autoSwitched = true; applyCitySource(); }
+    }
+    const sections = roof ? roof.sections : [];
+    // the section under a polygon's centroid (the highest, if sections overlap); else the nearest section
+    const sectionFor = polygon => {
+      const c = polygon.centroid;
+      const under = sections.filter(s => geometryEngine.contains(s.polygon, c));
+      if (under.length) return under.reduce((a, s) => s.roofZ > a.roofZ ? s : a);
+      return sections.reduce((a, s) => geometryEngine.distance(s.polygon, c) < geometryEngine.distance(a.polygon, c) ? s : a);
+    };
+    const withZ = (rings, z) => new Polygon({rings:rings.map(ring => ring.map(([x, y]) => [x, y, z])),hasZ:true,spatialReference:{wkid:4326}});
+    const polygonGraphics = (collection, symbolForFeature, extra, lift = ROOF_LIFT.panel) => (collection?.features || []).map(feature => {
       const geometry = feature.geometry;
       if (!geometry || geometry.type !== 'Polygon') return null;
-      return new Graphic({geometry:new Polygon({rings:geometry.coordinates,spatialReference:{wkid:4326}}),symbol:symbolForFeature(feature),...(extra ? extra(feature) : {})});
+      const flat = new Polygon({rings:geometry.coordinates,spatialReference:{wkid:4326}});
+      return new Graphic({geometry:sections.length ? withZ(geometry.coordinates, sectionFor(flat).roofZ + lift) : flat,
+        symbol:symbolForFeature(feature),...(extra ? extra(feature) : {})});
     }).filter(Boolean);
-    ownerGraphics.addMany(polygonGraphics(o.outline, () => ({type:'simple-fill',color:[0,0,0,0],outline:{color:'#edb84c',width:2.5}})));
+    const outlineSymbol = {type:'simple-fill',color:[0,0,0,0],outline:{color:'#edb84c',width:2.5}};
+    if (sections.length) ownerGraphics.addMany(sections.map(s => new Graphic({geometry:withZ(s.polygon.rings, s.roofZ + ROOF_LIFT.outline),
+      symbol:outlineSymbol,attributes:{roofZ:s.roofZ}})));
+    else ownerGraphics.addMany(polygonGraphics(o.outline, () => outlineSymbol));
     ownerGraphics.addMany(polygonGraphics(v?.geojson, feature => ({type:'simple-fill',
       color:feature.properties?.half === 0 ? [244,112,32,1] : [255,202,45,1],outline:{color:'#173f34',width:1.25}})));
     // real blocks with in_use false (CEP9 block A, 4 Dec 2026) are greyed out: visible on the photo, not counted in the 108
@@ -1178,8 +1283,9 @@
     if (!window.require) { showMapFallback('The map service could not start. You can still explore the studied buildings on the right.'); return; }
     try {
       window.require(['esri/Map','esri/Basemap','esri/views/SceneView','esri/layers/SceneLayer','esri/layers/GraphicsLayer','esri/layers/TileLayer','esri/layers/WMSLayer','esri/Graphic',
-        'esri/geometry/Point','esri/geometry/Polyline','esri/geometry/Polygon'],
-        (EsriMap,Basemap,SceneView,SceneLayer,GraphicsLayer,TileLayer,WMSLayer,Graphic,Point,Polyline,Polygon) => {
+        'esri/geometry/Point','esri/geometry/Polyline','esri/geometry/Polygon','esri/geometry/geometryEngine','esri/core/reactiveUtils'],
+        (EsriMap,Basemap,SceneView,SceneLayer,GraphicsLayer,TileLayer,WMSLayer,Graphic,Point,Polyline,Polygon,GeometryEngine,ReactiveUtils) => {
+          geometryEngine = GeometryEngine; reactiveUtils = ReactiveUtils;
           window.Graphic = Graphic; window.Point = Point; window.Polyline = Polyline; window.Polygon = Polygon;
           const lightBase = new TileLayer({
             url:'https://services.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer',
@@ -1189,7 +1295,7 @@
           bcnBuildings = new SceneLayer({url:'https://geo.bcn.cat/agisserver/rest/services/Hosted/BCN_3DtoFeat/SceneServer/layers/0',
             title:'Barcelona municipal 3D buildings · query and height reference',popupEnabled:false,outFields:['bldgheight'],visible:false});
           osmBuildings = new SceneLayer({url:'https://basemaps3d.arcgis.com/arcgis/rest/services/OpenStreetMap3D_Buildings_v1/SceneServer/layers/0',
-            title:'OpenStreetMap 3D buildings · Esri hosted scene',popupEnabled:false,visible:true});
+            title:'OpenStreetMap 3D buildings · Esri hosted scene',popupEnabled:false,outFields:['height'],visible:true});
           orthophotoLayer = new WMSLayer({url:'https://geoserveis.icgc.cat/servei/catalunya/orto-territorial/wms',
             title:'ICGC current territorial orthophoto · flat reference',sublayers:[{name:'ortofoto_color_vigent'}],visible:false});
           ownerGraphics = new GraphicsLayer({title:'Roof and PV overlays',elevationInfo:{mode:'relative-to-ground',offset:25}});
