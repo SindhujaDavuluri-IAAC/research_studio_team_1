@@ -27,7 +27,7 @@
     return e;
   };
 
-  let map = null, sceneView = null, bcnBuildings = null, osmBuildings = null, orthophotoLayer = null, ownerGraphics = null, sharingGraphics = null, sharingHaloGraphics = null, sharingFootprints = null, sharingLabels = null, buildingMarkers = null;
+  let map = null, sceneView = null, bcnBuildings = null, osmBuildings = null, orthophotoLayer = null, ownerGraphics = null, sharingGraphics = null, sharingHaloGraphics = null, sharingFootprints = null, sharingLabels = null, investmentArcs = null, buildingMarkers = null;
   let sharingSceneLayerView = null, sharingHighlightHandles = [], sharingRenderToken = 0;
   // Sharing tab radar (sharing-radar.js, 6 Dec 2026): the tab the map last showed, the camera to restore, the 3D links
   let mapTab = null, savedCamera = null, radarTargets = null;
@@ -1340,6 +1340,7 @@
     sharingHaloGraphics?.removeAll();
     sharingFootprints?.removeAll();
     sharingLabels?.removeAll();
+    investmentArcs?.removeAll();
     clearSharingHighlights();
     $('legend-sharing').hidden = true;
   }
@@ -1371,6 +1372,7 @@
     const hit = text ? TYPOLOGY_WORDS.find(([re]) => re.test(String(text))) : null;
     return hit ? hit[1] : null;
   }
+  const ARC_COLORS = ['#1f5fd6', '#18a6c9', '#3fcf74', '#5b1a8f', '#e08a1e'];   // blue, cyan, green, purple, orange; by rank
   function typologyLabel(feature) {
     const p = (feature && feature.properties) || {};
     const name = String(p.name || '');
@@ -1397,12 +1399,14 @@
     sharingHaloGraphics.removeAll();
     sharingFootprints.removeAll();
     sharingLabels.removeAll();
+    investmentArcs.removeAll();
     clearSharingHighlights();
     const host = [current.b.lon, current.b.lat];
+    const invest = mapTab === 'investment';
     // Elevated, translucent bands read as a halo above the 3D city instead of being hidden at ground level.
     const ring = radius => geoRing(host, radius);
     sharingHaloGraphics.addMany([
-      new Graphic({geometry:ring(500),symbol:{type:'simple-fill',color:[220,45,55,0.025],outline:{color:[190,28,42,0.9],width:2,style:'dash'}}}),
+      ...(invest ? [] : [new Graphic({geometry:ring(500),symbol:{type:'simple-fill',color:[220,45,55,0.025],outline:{color:[190,28,42,0.9],width:2,style:'dash'}}})]),
       new Graphic({geometry:ring(100),symbol:{type:'simple-fill',color:[220,45,55,0.055],outline:{color:[173,20,37,1],width:2.5,style:'solid'}}}),
     ]);
     const hostFeature = (neighbourGeoJSON?.features || []).find(feature => feature.properties?.role === 'host');
@@ -1442,6 +1446,7 @@
           outline:{color:feature.properties.footprint_source === 'catastro' ? '#c52b3c' : '#a85243',width:2.5,style:feature.properties.footprint_source === 'catastro' ? 'solid' : 'dash'}},
         attributes:{name,typology,refcat:feature.properties.refcat,source:feature.properties.footprint_source,...partner},
         ...(clickable ? {} : {popupTemplate:{title:'{typology}',content:`${namePrefix}Participant footprint · {source} geometry. Sharing is a proposed scenario, not confirmed consent.${fixedText}`}})}));
+      if (invest) continue;     // the Investment map: footprints only here; arcs and labels for the shown partners below
       if (linked) {
         sharingGraphics.add(new Graphic({geometry:new Polyline({paths:[[[host[0],host[1]],[lon,lat]]],spatialReference:{wkid:4326}}),
           symbol:{type:'simple-line',color:'#c52b3c',width:3,style:'solid'},attributes:{link:id,...partner}}));
@@ -1462,6 +1467,38 @@
         symbol:{type:'text',text:labelTexts[labelTexts.length - 1],color:removed ? '#666' : '#8b2631',haloColor:'#fff',haloSize:2,font:{size:9,weight:'bold'}},
         attributes:{name,typology,refcat:feature.properties.refcat || '',...partner}}));
     }
+    // 7 Dec 2026, Investment map: a coloured 3D arc from the host to each partner in play (first 5, ranking order),
+    // labelled with its building type in the same colour. No straight links, triangles or other labels on this tab.
+    const arcIds = [];
+    if (invest) {
+      const featId = f => f.properties.building_id ?? f.properties.id;    // CEP9's GeoJSON uses `id`
+      const byId = new Map(neighbourFeatures.map(f => [featId(f), f]));
+      const ranked = topPartners(RV);
+      let ids = clickablePartners() ? partnersInPlay(RV).filter(i => !state.removedPartners.has(i)) : [];
+      if (!ids.length && members) ids = members;                          // CEP9: its real members (those with a position)
+      let chosen = ids.filter(i => byId.has(i)).map(i => byId.get(i));
+      if (!chosen.length) chosen = neighbourFeatures;
+      chosen.slice(0, 5).forEach((feature, i) => {
+        const id = featId(feature) ?? `n${i}`;
+        const [lon, lat] = sharingFeaturePoint(feature);
+        const rank = ranked.indexOf(id), color = ARC_COLORS[(rank >= 0 ? rank : i) % ARC_COLORS.length];
+        const kx = 111320 * Math.cos(host[1] * Math.PI / 180), ky = 110574;
+        const dist = Math.hypot((lon - host[0]) * kx, (lat - host[1]) * ky), h = Math.max(25, 0.35 * dist);
+        const path = Array.from({length: 32}, (_, j) => { const t = j / 31;
+          return [host[0] + (lon - host[0]) * t, host[1] + (lat - host[1]) * t, h * Math.sin(Math.PI * t)]; });
+        investmentArcs.add(new Graphic({geometry:new Polyline({paths:[path],hasZ:true,spatialReference:{wkid:4326}}),
+          symbol:{type:'line-3d',symbolLayers:[{type:'line',size:4,material:{color},cap:'round',
+            marker:{type:'style',style:'arrow',placement:'end',color}}]},
+          attributes:{arc:id}}));
+        const word = typologyLabel(feature);
+        labelTexts.push(word);
+        sharingLabels.add(new Graphic({geometry:new Point({longitude:lon,latitude:lat}),
+          symbol:{type:'text',text:word,color,haloColor:'#fff',haloSize:2,font:{size:10,weight:'bold'}},
+          attributes:{name:feature.properties.name || id,typology:word,arc:id}}));
+        arcIds.push(id);
+      });
+    }
+    $('map').dataset.arcs = arcIds.join('|');
     // for the browser tests and screen readers: which partners can be clicked and which are removed
     $('map').dataset.partners = top.join('|');
     $('map').dataset.partnerLabels = labelTexts.join('|');
@@ -1770,8 +1807,9 @@
           sharingFootprints = new GraphicsLayer({title:'Cadastral participant footprints',elevationInfo:{mode:'relative-to-ground',offset:3}});
           sharingGraphics = new GraphicsLayer({title:'Proposed sharing links',elevationInfo:{mode:'relative-to-ground',offset:58}});
           sharingLabels = new GraphicsLayer({title:'Cadastral participant labels',elevationInfo:{mode:'relative-to-ground',offset:135}});
+          investmentArcs = new GraphicsLayer({title:'Investment map partner arcs',elevationInfo:{mode:'relative-to-ground'}});
           buildingMarkers = new GraphicsLayer({title:'Studied buildings and candidates',elevationInfo:{mode:'on-the-ground'}});
-          map.addMany([orthophotoLayer,bcnBuildings,osmBuildings,buildingMarkers,ownerGraphics,sharingFootprints,sharingHaloGraphics,sharingGraphics,sharingLabels]);
+          map.addMany([orthophotoLayer,bcnBuildings,osmBuildings,buildingMarkers,ownerGraphics,sharingFootprints,sharingHaloGraphics,sharingGraphics,investmentArcs,sharingLabels]);
           bcnBuildings.when().catch(error => {
             console.error('Barcelona 3D building layer could not load', error);
             showMapFallback('Barcelona’s 3D buildings could not load. The street map and building list remain available.');
@@ -1805,7 +1843,7 @@
             sceneView.on('click', event => sceneView.hitTest(event).then(({results}) => {
               // a top partner on the Sharing map: drop it or add it back (7 Dec 2026)
               const partner = results.find(item => item.graphic?.attributes?.partnerId);
-              if (partner) { togglePartner(partner.graphic.attributes.partnerId); return; }
+              if (partner && mapTab === 'sharing') { togglePartner(partner.graphic.attributes.partnerId); return; }   // Sharing tab only
               const hit = results.find(item => item.graphic?.attributes?.buildingId && buildings.some(b => b.id === item.graphic.attributes.buildingId));
               if (hit) select(hit.graphic.attributes.buildingId);
             }));
@@ -1814,6 +1852,7 @@
               drawMap();
               const activeTab = document.querySelector('[data-view][aria-selected="true"]')?.dataset.view;
               if (activeTab === 'sharing') { mapTab = 'sharing'; startRadar(radarCamera(current.b)); }
+              if (activeTab === 'investment') mapTab = 'investment';
               if (activeTab === 'sharing' || activeTab === 'investment') drawSharingMap();
             } else goHome();
           }).catch(error => {

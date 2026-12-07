@@ -112,6 +112,16 @@ def radar_checks(p, port):
                         expect(page.locator('#map')).to_have_attribute('data-removed', '', timeout=5000)
                     else:
                         print(f'{bid}: top partner {first} is off screen, map click not tried')
+                # 7 Dec 2026: the Investment map draws at most 5 coloured arcs, one type-word label each, nothing else
+                if page.locator('[data-view="investment"]').is_visible():
+                    page.locator('[data-view="investment"]').click()
+                    page.wait_for_function("document.querySelector('#map').dataset.arcs !== undefined", timeout=10000)
+                    arcs = [a for a in (page.locator('#map').get_attribute('data-arcs') or '').split('|') if a]
+                    inv_labels = [t for t in (page.locator('#map').get_attribute('data-partner-labels') or '').split('|') if t]
+                    assert len(arcs) <= 5 and len(inv_labels) == len(arcs) and set(inv_labels) <= types, (bid, arcs, inv_labels)
+                    if bid in ('cep9', 'esc_pereiv'):
+                        assert arcs, bid
+                    page.get_by_role('tab', name='Sharing').click()
             assert not errors, errors
             assert page.evaluate('document.documentElement.scrollWidth <= window.innerWidth')
             page.close()
