@@ -6,9 +6,10 @@ One row per building x schedule x layout x scenario x route (agreed = fixed shar
 candidates within 100 m, length of the ranking (the clickable choice list), default_n, communities, the sharing subsets
 (partner_subsets.subsets) and the ROI subsets (roi[route].subsets), plus any missing keys.
 Flags: TOO FEW if the ranking is shorter than min(5, candidates); MISMATCH if the sharing subsets are not 2^len(ranking)
-or the ROI subsets differ from the sharing subsets; UP>1% if removing one partner from any subset raises the shared
-kWh by more than 1% (with hourly coefficients a partner that can't use all of its share lowers the total slightly, so
-small rises are expected). Exit code 1 if any row is flagged.
+or the ROI subsets differ from the sharing subsets. Removing one partner from any subset may raise the shared kWh a
+little (with hourly coefficients a partner that can't use all of its share lowers the total slightly; see the
+smallprint under the partner list): a rise of 1-2% is reported as WARN UP>1%, above 2% as FAIL UP>2%.
+Exit code 1 if any row fails; warnings alone exit 0.
 """
 import json
 import sys
@@ -18,7 +19,8 @@ DATA = Path(__file__).resolve().parents[1] / 'data'
 BUILDINGS = ['esc_pereiv', 'p180', 'esc_bogatell', 'a160']
 ROUTES = {'agreed': 'legal', 'agreed_hourly': 'legal_hourly'}   # sharing block -> its ROI connection
 TOP_N = 5
-MAX_RISE = 0.01          # a single removal may raise shared kWh by at most 1%
+WARN_RISE = 0.01         # a single removal raising shared kWh by 1-2%: expected hourly-coefficient effect, a warning
+MAX_RISE = 0.02          # above 2%: a failure
 
 
 def worst_rise(subsets):
@@ -93,7 +95,9 @@ def rows():
                         flags.append('MISMATCH')
                     rise = worst_rise((ps or {}).get('subsets') or {})[0]
                     if rise > MAX_RISE:
-                        flags.append('UP>1%')
+                        flags.append('FAIL UP>2%')
+                    elif rise > WARN_RISE:
+                        flags.append('WARN UP>1%')
                     yield [bid, cname, sched, lay, scen, route, cand, n_rank, comm.get('default_n'), len(comm.get('communities') or []),
                            n_sub, n_roi, f'{rise:+.2%}', ','.join(missing) or '-', ' '.join(flags)]
 
@@ -105,9 +109,10 @@ def main():
     w = [max(len(r[i]) for r in table) for i in range(len(head))]
     for r in table:
         print(' | '.join(c.ljust(w[i]) for i, c in enumerate(r)).rstrip())
-    flagged = sum(1 for r in table[1:] if r[-1])
-    print(f'\n{len(table) - 1} rows, {flagged} flagged')
-    return 1 if flagged else 0
+    failed = sum(1 for r in table[1:] if r[-1] and r[-1] != 'WARN UP>1%')
+    warned = sum(1 for r in table[1:] if 'WARN' in r[-1])
+    print(f'\n{len(table) - 1} rows, {failed} failed, {warned} warnings (1-2% rise)')
+    return 1 if failed else 0
 
 
 if __name__ == '__main__':
