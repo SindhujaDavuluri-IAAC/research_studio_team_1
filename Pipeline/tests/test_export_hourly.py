@@ -130,3 +130,24 @@ def test_each_plotted_day_gives_step05s_demand_for_that_day(path):
         for day in d["days"].values():
             want = export_hourly.step05_day_kwh(folder, date.fromisoformat(day["date"]))
             assert abs(sum(day["demand_kwh"][s]) - want) <= 24 * 0.05 + 1e-6
+
+# ---- partners' hourly demand, the Sharing tab's purple line (7 Dec 2026) ----
+@pytest.mark.parametrize("path", [p for p in exported() if p.stem != "cep9"], ids=lambda p: p.stem)
+def test_partners_demand_is_the_sum_of_the_default_partners(path):
+    d = json.loads(path.read_text(encoding="utf-8"))
+    if d.get("partner_demand_note"):
+        assert d["partner_demand_note"].startswith("Partners' hourly use not exported yet")
+        return
+    from step07_share_energy.candidates import read_demand
+    others = read_demand(export_hourly.HERE / d["partner_demand_source"])
+    for s in d["scenarios"]:
+        ids = d["partners_default"][s]
+        year = np.array(d["partners_demand_kwh"][s])
+        assert len(year) == 8760 and (year >= 0).all()
+        want = sum((others[i] for i in ids), np.zeros(8760))
+        assert np.abs(year - want).max() <= 0.05 + 1e-9
+        for day in d["days"].values():
+            per = day["partner_demand_kwh"]
+            assert set(ids) <= set(per) and all(len(v) == 24 for v in per.values())
+            summed = np.sum([per[i] for i in ids], axis=0) if ids else np.zeros(24)
+            assert np.abs(np.array(day["partners_demand_kwh"][s]) - summed).max() <= 0.05 * max(1, len(ids)) + 1e-9

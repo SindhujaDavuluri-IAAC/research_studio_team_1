@@ -37,6 +37,18 @@ yet) and its default schedule (UI/data/<id>_case.json default_schedule: "closed_
 CEP9 is the actual case study (real published case, never rerun): its existing step 04 run data/host/cep9, the
 installed array, school proxy demand, base scenario only, on the 2023 calendar its typical solar year was laid on.
 
+Partners' hourly demand (7 Dec 2026), for the Sharing tab's purple line "Sharing partners' consumption": step 7's
+guest demand file data/neighbours/<tag>_base_legal/demand_hourly.csv (the one sharing_hours reads; the same in every
+host demand scenario), for every partner the website can show (UI/data/<id>_case.json, default schedule and main
+layout: the members of each route and each community size of the N slider):
+  days[k].partner_demand_kwh[id]   one 24-hour series per partner and representative day, so the browser re-sums
+                                   them when the N slider or the route changes (a full year per partner would be
+                                   up to 48 x 8,760 values, about 2 MB, for a chart that shows one day)
+  partners_default[s]              the default route's default partners
+  partners_demand_kwh[s]           their summed demand, 8,760 hours (UTC, as the other series)
+  days[k].partners_demand_kwh[s]   the same sum on the day's 24 Barcelona clock hours
+CEP9 is not exported here: its chart reads its members' demand from UI/data/site_data.json days (use_guests).
+
 A building whose host tables are missing gets no file and is listed as "Not run yet" (no data is invented).
 """
 import argparse
@@ -227,6 +239,44 @@ def sharing_hours(pid, actual, schedule, s, web=WEB):
     return (used[0], used[1:].sum(0), len(ids) - 1), None
 
 
+def partner_ids(case):
+    """-> (every partner id the website can show, {scenario: the default route's default partners}) from the
+    building's UI case file (top level = default schedule, main layout)."""
+    ids, default = [], {}
+    conn = case.get("default_conn", "legal")
+    for s, V in (case.get("scenarios") or {}).items():
+        for key in ("agreed", "agreed_hourly"):
+            A = V.get(key) or {}
+            members = [i for i in (A.get("per_building") or {}) if i != "host"]
+            ids += members
+            comm = A.get("community") or {}
+            for c in comm.get("communities") or []:
+                ids += c.get("members", [])
+            if key == ("agreed_hourly" if conn == "legal_hourly" else "agreed") and A:
+                n = comm.get("default_n")
+                default[s] = (comm["communities"][n - 1]["members"] if n else []) if comm.get("communities") else members
+    return list(dict.fromkeys(ids)), default
+
+
+def partner_demand(pid, schedule, times, web=WEB):
+    """-> ({partner id: hourly kWh}, {scenario: default partner ids}, source path) or (None, None, reason)."""
+    from step07_share_energy.candidates import read_demand
+    case = web / f"{pid}_case.json"
+    if not case.exists():
+        return None, None, f"no case file ({case.name})"
+    ids, default = partner_ids(json.loads(case.read_text(encoding="utf-8")))
+    if not ids:
+        return None, None, "no sharing partners in the case file"
+    src = HERE / "data" / "neighbours" / f"{pid}{SCHEDULE_SUFFIX[schedule]}_base_legal" / "demand_hourly.csv"
+    if not src.exists():
+        return None, None, f"no guest demand file ({src.relative_to(HERE).as_posix()})"
+    others = read_demand(src)
+    missing = [i for i in ids if i not in others or len(others[i]) != len(times)]
+    if missing:
+        return None, None, f"partners missing from {src.relative_to(HERE).as_posix()}: {missing}"
+    return {i: others[i] for i in ids}, default, src.relative_to(HERE).as_posix()
+
+
 def runs_for(pid, case_kind, schedule):
     """-> {scenario: host_table.csv path} for the runs that exist."""
     if case_kind == "actual":
@@ -285,6 +335,22 @@ def build(prop, web=WEB):
             day = day_of(year, month, wd)
             days[key].setdefault("host_used_kwh", {})[s], days[key].setdefault("shared_kwh", {})[s] = tenths(
                 days[key]["production_kwh"], local_day(times, dates, hours, hu, day), local_day(times, dates, hours, sh, day))
+    # partners' hourly demand (7 Dec 2026): the Sharing tab's purple line
+    partners_demand, partners_default, partner_note, partner_src = {}, {}, None, None
+    pdem, pdefault, why = (None, None, "CEP9 reads its members' demand from site_data.json days") if actual else         partner_demand(pid, schedule, times, web)
+    if pdem is None:
+        partner_note = f"Partners' hourly use not exported yet: {why}."
+    else:
+        partner_src = why
+        for key, label, month, wd in DAYS:
+            day = day_of(year, month, wd)
+            days[key]["partner_demand_kwh"] = {i: r1(local_day(times, dates, hours, v, day)) for i, v in pdem.items()}
+        for s in demand:
+            ids = pdefault.get(s, [])
+            total = sum((pdem[i] for i in ids), np.zeros(len(times)))
+            partners_default[s], partners_demand[s] = ids, r1(total)
+            for key, label, month, wd in DAYS:
+                days[key].setdefault("partners_demand_kwh", {})[s] = r1(local_day(times, dates, hours, total, day_of(year, month, wd)))
     gen_total = float(production.sum())
     totals = {}
     for s, d in demand.items():
@@ -325,6 +391,11 @@ def build(prop, web=WEB):
         "hourly_host_used_kwh": host_used,
         "hourly_shared_kwh": shared,
         "sharing_note": sharing_note,
+        # partners' hourly demand, new fields (7 Dec 2026)
+        "partner_demand_source": partner_src,
+        "partner_demand_note": partner_note,
+        "partners_default": partners_default,
+        "partners_demand_kwh": partners_demand,
     }
     for s in shared:
         totals[s].update({"host_used_kwh": round(sum(host_used[s])), "shared_kwh": round(sum(shared[s]))})

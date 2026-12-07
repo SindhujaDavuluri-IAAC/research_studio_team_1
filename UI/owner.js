@@ -150,7 +150,7 @@
         (c.guests_saving_eur != null ? ` · guests save ${eur(c.guests_saving_eur)} a year` : '') + ' (modelled).';
       [...ol.children].forEach((li, i) => li.classList.toggle('in', i < c.n));
     };
-    slider.addEventListener('input', () => { state.communityN = Number(slider.value); show(); });
+    slider.addEventListener('input', () => { state.communityN = Number(slider.value); show(); drawSharingDay(); });
     show();
   }
   function setSchedule(k) {
@@ -500,12 +500,28 @@
   }
 
   // ---------- sharing tab ----------
+  // the partners the Sharing tab shows (7 Dec 2026): the N slider's community on a route that has one, else every
+  // member of the route's sharing result; their hourly demand is summed for the day chart's purple line
+  function sharingPartners(V) {
+    const A = V && V.agreed;
+    if (!A) return null;
+    const C = A.community, route = CONN[state.conn] || null;
+    if (C && C.communities && C.communities.length) {
+      const c = C.communities[Math.min(C.communities.length, state.communityN || C.default_n || 1) - 1];
+      return {ids: c ? c.members : [], route};
+    }
+    return {ids: Object.keys(A.per_building || {}).filter(k => k !== 'host'), route};
+  }
+  // the day chart (Production vs consumption, with the partners' consumption): redrawn by the N slider and the route
+  function drawSharingDay() {
+    let v = null; try { v = current && current.b.full ? view() : null; } catch (e) { v = null; }
+    window.HourlyCharts && window.HourlyCharts.render(current && current.b, {scenario: state.scenario, days: v && v.days, partners: sharingPartners(v)});
+  }
   const NOFIT = 'Does not fit: no block of this layout fits on this roof, so there is nothing to share or invest in. Pick another layout on the Roof tab.';
   function renderSharing() {
     // hourly charts of the worked examples (hourly-charts.js, 6 Dec 2026), drawn once this tab's sections are set
     // the day chart (Production vs consumption) and the 8,760-hour spare chart, for every worked example
-    queueMicrotask(() => { let v = null; try { v = current && current.b.full ? view() : null; } catch (e) { v = null; }
-      window.HourlyCharts && window.HourlyCharts.render(current && current.b, {scenario: state.scenario, days: v && v.days}); });
+    queueMicrotask(drawSharingDay);
     $('sharing-profile').hidden = true;
     const V = view();
     const full = !!(current.b.full && V && V.agreed) && layoutFits();
@@ -658,7 +674,7 @@
         const b = el('button', {type: 'button', 'data-conn': k, 'aria-pressed': String(k === state.conn), text: label}, seg);
         b.addEventListener('click', () => {
           seg.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
-          state.conn = k; renderInvestment(); renderResearch();
+          state.conn = k; renderSharing(); renderInvestment(); renderResearch();
         });
       }
     }
