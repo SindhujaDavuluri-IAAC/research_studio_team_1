@@ -218,7 +218,8 @@
     if (name !== 'roof' && state.roofPhoto) setRoofPhoto(false, false);
     $('map-source-control').hidden = name === 'sharing' || name === 'investment' || state.roofPhoto;
     if (name === 'investment') renderInvestmentMap();
-    // Energy to spare (7 Dec 2026): its chart shares the map column (desktop), so it opens before the map is framed
+    // Energy to spare (7 Dec 2026): a scrolling panel with the panel plan and the charts takes the map's place (the 3D
+    // map is only hidden); leaving the tab brings the map back and syncMapView frames it again
     if (window.HourlyCharts) { window.HourlyCharts.show(name === 'spare'); if (name === 'spare') renderSpareTab(); }
     syncMapView(name);
   }
@@ -226,7 +227,7 @@
   // picked there moves the Roof tab and the map panels with it, so the two tabs stay in step
   function renderSpareTab() {
     if (!window.HourlyCharts || !current) return;
-    window.HourlyCharts.renderSpare(current.b, {layout: `${state.wp}_${state.option}`, onLayout: key => {
+    window.HourlyCharts.renderSpare(current.b, {layout: `${state.wp}_${state.option}`, plan: drawPlan, onLayout: key => {
       const m = /^(540|420)_(neat|max)$/.exec(key);
       if (!m || (Number(m[1]) === state.wp && m[2] === state.option)) return;
       state.wp = Number(m[1]); state.option = m[2];
@@ -1301,6 +1302,105 @@
       color:[91,75,196,30],outline:{color:'#5b4bc4',width:2.5}})));
     $('legend-existing').hidden = !(ex && ex.features.length);
     $('map-legend').hidden = false;
+  }
+  // ---------- Energy to spare: the panel-layout plan (7 Dec 2026) ----------
+  // A flat, north-up plan of the roof for the tab's layout, from the same data as the 3D map (drawMap): roof sections
+  // (else the outline) in gold, our panels as orange / yellow halves with dark green edges, CEP9's real blocks in blue
+  // and its block not in use in grey. Underneath, one static GetMap image of the ICGC orthophoto (the map's roof-photo
+  // source) for the roof's box + 10 m; if it fails, a plain background. SVG units are metres, north up (a local
+  // equirectangular projection: at roof scale the WMS image in EPSG:4326 lines up with it exactly).
+  const PLAN_MARGIN_M = 10, PLAN_SCALE_M = 10, M_PER_DEG_LAT = 111320;
+  const ORTHO_WMS = 'https://geoserveis.icgc.cat/servei/catalunya/orto-territorial/wms';
+  const PLAN_LABEL = {as_installed: 'As installed', '540_neat': '540 W neat', '540_max': '540 W max', '420_neat': '420 W neat', '420_max': '420 W max'};
+  const NS_SVG = 'http://www.w3.org/2000/svg';
+  let planToken = 0;
+  const svgNode = (tag, attrs, parent) => {
+    const e = document.createElementNS(NS_SVG, tag);
+    for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v);
+    if (parent) parent.append(e);
+    return e;
+  };
+  async function drawPlan(key) {
+    const host = $('spare-plan');
+    if (!host) return;
+    const mine = ++planToken, sel = current, o = sel && sel.owner;
+    host.replaceChildren();
+    host.dataset.layout = key || '';
+    const head = el('div', {class: 'profile-heading'}, host), ht = el('div', {}, head);
+    el('span', {class: 'tag', text: 'PANEL PLAN · NORTH UP'}, ht);
+    el('h3', {id: 'spare-plan-title', text: `Panel placement · ${PLAN_LABEL[key] || key || 'no layout'}`}, ht);
+    if (sel) el('span', {class: 'profile-unit', text: sel.b.name}, head);
+    if (!o || !o.outline) {
+      el('p', {class: 'hypo-note', id: 'spare-plan-none', text: 'No roof layout for this building yet: the rooftop study has not been run.'}, host);
+      return;
+    }
+    // what is drawn: as installed = the real blocks only; a modelled layout = our panels (+ the real blocks, as the map)
+    const L = state.roof === 'empty' && o.layouts_empty ? o.layouts_empty : o.layouts;
+    const v = key === 'as_installed' ? null : L && L[key];
+    const real = o.real, showReal = real && (key === 'as_installed' || state.showReal);
+    const facts = el('p', {class: 'spare-plan-facts', id: 'spare-plan-facts'}, host);
+    if (key === 'as_installed' && real) facts.textContent = `${fmt(real.panels)} panels · ${fmt(real.kwp, 2)} kWp · ${real.blocks} blocks in use · real plant (${real.source})`;
+    else if (v && v.panels) facts.textContent = `${fmt(v.panels)} panels · ${fmt(v.kwp, 1)} kWp · ${v.blocks} ${v.blocks === 1 ? 'block' : 'blocks'} · modelled, step 03`;
+    else facts.textContent = v ? 'Does not fit: no block of this layout fits on this roof.' : 'This layout has not been run for this building.';
+    // the roof sections the map uses, when the Barcelona 3D query has them (else the outline)
+    let rings = null;
+    if (sel.b.showcase && mapReady && bcnBuildings && geometryEngine) {
+      const roof = await roofSections(sel.b, o.outline).catch(() => null);
+      if (mine !== planToken) return;
+      if (roof && roof.sections.length) rings = roof.sections.map(sec => sec.polygon.rings);
+    }
+    const polys = fc => (fc?.features || []).filter(f => f.geometry?.type === 'Polygon');
+    const outlineRings = rings || polys(o.outline).map(f => f.geometry.coordinates);
+    const panels = v && v.panels ? polys(v.geojson) : [];
+    const blocks = showReal ? polys(real.outline) : [];
+    const ex = state.roof !== 'empty' && o.existing_pv ? polys(o.existing_pv.outline) : [];
+    // the box: the roof and everything drawn on it, + 10 m each side
+    const pts = [...outlineRings.flat(2), ...[...panels, ...blocks, ...ex].flatMap(f => f.geometry.coordinates.flat())];
+    const lons = pts.map(p => p[0]), lats = pts.map(p => p[1]);
+    const lat0 = (Math.min(...lats) + Math.max(...lats)) / 2, mLon = M_PER_DEG_LAT * Math.cos(lat0 * Math.PI / 180);
+    const west = Math.min(...lons) - PLAN_MARGIN_M / mLon, east = Math.max(...lons) + PLAN_MARGIN_M / mLon;
+    const south = Math.min(...lats) - PLAN_MARGIN_M / M_PER_DEG_LAT, north = Math.max(...lats) + PLAN_MARGIN_M / M_PER_DEG_LAT;
+    const W = (east - west) * mLon, H = (north - south) * M_PER_DEG_LAT;
+    const xy = ([lon, lat]) => `${((lon - west) * mLon).toFixed(2)},${((north - lat) * M_PER_DEG_LAT).toFixed(2)}`;
+    const path = polygonRings => polygonRings.map(r => `M${r.map(xy).join('L')}Z`).join('');
+    const fig = el('div', {class: 'spare-plan-figure'}, host);
+    // the figure has the plan's own proportions (at most 70% of the screen height), so the overlays line up with it
+    fig.style.aspectRatio = `${W.toFixed(2)} / ${H.toFixed(2)}`;
+    fig.style.width = `min(100%, ${(70 * W / H).toFixed(1)}vh)`;
+    const svg = svgNode('svg', {viewBox: `0 0 ${W.toFixed(2)} ${H.toFixed(2)}`, role: 'img', id: 'spare-plan-svg',
+      'aria-label': `Plan of the roof, north up: ${facts.textContent}`}, fig);
+    svgNode('rect', {x: 0, y: 0, width: W.toFixed(2), height: H.toFixed(2), class: 'plan-bg'}, svg);
+    const px = Math.min(1400, Math.max(600, Math.round(W * 12)));
+    const url = `${ORTHO_WMS}?SERVICE=WMS&VERSION=1.1.1&REQUEST=GetMap&LAYERS=ortofoto_color_vigent&STYLES=&SRS=EPSG:4326` +
+      `&BBOX=${west.toFixed(7)},${south.toFixed(7)},${east.toFixed(7)},${north.toFixed(7)}&WIDTH=${px}&HEIGHT=${Math.round(px * H / W)}&FORMAT=image/jpeg`;
+    const img = svgNode('image', {href: url, x: 0, y: 0, width: W.toFixed(2), height: H.toFixed(2), preserveAspectRatio: 'none', class: 'plan-photo'}, svg);
+    const credit = el('p', {class: 'smallprint spare-plan-source', id: 'spare-plan-source'}, host);
+    const creditText = photo => `${photo ? 'Aerial photo: ICGC current territorial orthophoto (ortofoto_color_vigent). ' : 'The aerial photo could not load: plan only. '}` +
+      `Roof outline and panels: the same layout as the 3D map${key === 'as_installed' ? '; as installed = the real blocks traced on the photo' : ''}.`;
+    credit.textContent = creditText(true);
+    img.addEventListener('error', () => { img.remove(); fig.classList.add('no-photo'); credit.textContent = creditText(false); }, {once: true});
+    const g = (cls) => svgNode('g', {class: cls}, svg);
+    const gOut = g('plan-outline'), gPanels = g('plan-panels'), gReal = g('plan-real'), gEx = g('plan-existing');   // drawMap's order
+    outlineRings.forEach(r => svgNode('path', {d: path(r)}, gOut));
+    ex.forEach(f => svgNode('path', {d: path(f.geometry.coordinates)}, gEx));
+    blocks.forEach(f => svgNode('path', {d: path(f.geometry.coordinates), class: f.properties?.in_use === false ? 'off' : 'on'}, gReal)
+      .append(Object.assign(svgNode('title', {}), {textContent: f.properties?.in_use === false ? 'Not in use / not counted in the 108' : 'Real panel block'})));
+    panels.forEach(f => svgNode('path', {d: path(f.geometry.coordinates), class: f.properties?.half === 0 ? 'sun' : 'other'}, gPanels));
+    svg.dataset.panelShapes = String(panels.length);
+    svg.dataset.realBlocks = String(blocks.length);
+    // north arrow and a 10 m scale bar (HTML over the plan, sized as a share of its width)
+    el('div', {class: 'plan-north', 'aria-hidden': 'true'}, fig).innerHTML = '<span>N</span><i></i>';
+    const bar = el('div', {class: 'plan-scale', 'aria-hidden': 'true'}, fig);
+    bar.style.width = `${(PLAN_SCALE_M / W * 100).toFixed(2)}%`;
+    el('i', {}, bar);
+    el('span', {text: `${PLAN_SCALE_M} m`}, bar);
+    const lg = el('div', {class: 'profile-legend spare-plan-legend'}, host);
+    const key2 = (cls, text) => { const s2 = el('span', {}, lg); el('i', {class: `plan-key ${cls}`}, s2); s2.append(document.createTextNode(text)); };
+    if (panels.length) { key2('sun', 'Panel half facing the sunnier side'); key2('other', 'Panel half facing the other way'); }
+    if (blocks.some(f => f.properties?.in_use !== false)) key2('on', key === 'as_installed' ? 'Real panel blocks (the installation)' : 'Real panel blocks (photo count)');
+    if (blocks.some(f => f.properties?.in_use === false)) key2('off', 'Not in use / not counted');
+    if (ex.length) key2('existing', 'Panels already on the roof (not ours)');
+    key2('outline', rings ? 'Roof sections' : 'Building outline');
   }
   $('recenter').addEventListener('click', () => {
     if (!sceneView) return;

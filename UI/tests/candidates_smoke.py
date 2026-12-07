@@ -313,10 +313,25 @@ def main():
                     # Energy to spare: the charted layout selected and named, the others locked with the note;
                     # produced, used by the building (= produced - spare), spare and its share from the same file
                     page.get_by_role('tab', name='Energy to spare').click()
-                    expect(page.locator('#spare-stage')).to_be_visible()
-                    expect(page.locator('#spare-stage')).to_have_attribute('data-building', x['id'])
-                    expect(page.locator('#spare-heatmap svg')).to_have_count(1)
-                    assert page.evaluate("document.body.classList.contains('spare-open')")
+                    # 7 Dec 2026: a scrolling panel replaces the 3D map (hidden, kept): the plan on top, then the charts;
+                    # the switches and the four numbers stay in the tab
+                    expect(page.locator('#spare-left')).to_be_visible()
+                    expect(page.locator('#spare-charts')).to_have_attribute('data-building', x['id'])
+                    expect(page.locator('#spare-left #spare-heatmap svg')).to_have_count(1)
+                    expect(page.locator('#view-spare #spare-totals')).to_have_count(1)
+                    if viewport['width'] > 900:   # desktop: the map is only hidden; a phone hides the map column, the panel sits in the tab
+                        assert page.evaluate("getComputedStyle(document.getElementById('map')).visibility") == 'hidden'
+                        assert page.evaluate("document.getElementById('map').clientWidth") > 300, 'the map keeps its size'
+                    else:
+                        expect(page.locator('#spare-stage-slot #spare-left')).to_have_count(1)
+                    owner = json.loads((WEB / 'data' / x['map']).read_text(encoding='utf-8'))
+                    if x['id'] == 'cep9':
+                        expect(page.locator('#spare-plan-title')).to_have_text('Panel placement · As installed')
+                        expect(page.locator('#spare-plan-svg')).to_have_attribute('data-real-blocks', str(len(owner['real']['outline']['features'])))
+                    else:
+                        expect(page.locator('#spare-plan-title')).to_have_text('Panel placement · 540 W neat')
+                        expect(page.locator('#spare-plan-svg')).to_have_attribute('data-panel-shapes', str(len(owner['layouts']['540_neat']['geojson']['features'])))
+                    expect(page.locator('#spare-plan-svg image, #spare-plan-svg .plan-bg')).not_to_have_count(0)
                     main_layout = 'As installed' if x['id'] == 'cep9' else '540 W neat'
                     expect(page.locator('#spare-title')).to_have_text(f'Spare solar, every hour of the year · {main_layout} layout · Base demand')
                     expect(page.locator('#spare-layouts button[aria-pressed="true"]')).to_have_text(main_layout)
@@ -354,6 +369,9 @@ def main():
                             expect(page.locator('#spare-totals [data-fact="used"] strong')).to_have_text(f'{P - S:,} kWh · {100 - share:.1f}%')
                             expect(page.locator('#spare-totals [data-fact="spare"] strong')).to_have_text(f'{S:,} kWh')
                             days.append(page.locator('#spare-day-chart polyline').first.get_attribute('points'))
+                            expect(page.locator('#spare-plan-title')).to_have_text(f'Panel placement · {lab}')   # the plan follows
+                            if k != 'as_installed':
+                                expect(page.locator('#spare-plan-svg')).to_have_attribute('data-panel-shapes', str(len(owner['layouts'][k]['geojson']['features'])))
                             if k != 'as_installed':   # the map follows the layout picked here
                                 expect(page.locator('#seg-wp button[aria-pressed="true"]')).to_contain_text(k[:3])
                         assert len(set(days)) == 5, 'the day chart follows the layout'
@@ -361,7 +379,8 @@ def main():
                         expect(page.locator('#spare-totals [data-fact="used"] strong')).to_have_text('54,410 kWh · 43.3%')
                         expect(page.locator('#spare-totals [data-fact="spare"] strong')).to_have_text('71,155 kWh')
                     page.get_by_role('tab', name='Sharing').click()
-                    expect(page.locator('#spare-stage')).to_be_hidden()
+                    expect(page.locator('#spare-left')).to_be_hidden()
+                    assert page.evaluate("getComputedStyle(document.getElementById('map')).visibility") == 'visible'
                 # a building with no hourly results: the note, no numbers
                 other = next(x for x in json.loads((WEB / 'data' / 'buildings.json').read_text(encoding='utf-8'))['buildings'] if not x.get('hourly'))
                 page.get_by_role('tab', name='Roof potential').click()

@@ -47,6 +47,12 @@
         <div id="map-investment-rows"></div>
         <small>25-year modelled comparison · see Investment for assumptions</small>
       </aside>
+      <!-- Energy to spare tab (7 Dec 2026): in place of the 3D map (hidden, not destroyed), a scrolling panel with the
+           panel-layout plan, the 8,760-hour chart and the day chart (hourly-charts.js; on a phone it moves into the tab) -->
+      <section id="spare-left" class="spare-left" aria-label="Energy to spare: panel placement and spare solar" hidden>
+        <section id="spare-plan" class="spare-plan" aria-labelledby="spare-plan-title"></section>
+        <div id="spare-charts" class="spare-charts"></div>
+      </section>
     </section>
 
     <section class="panel" aria-live="polite">
@@ -119,7 +125,8 @@
           <section id="view-spare" role="tabpanel" aria-labelledby="tab-spare" class="topic" hidden>
             <div class="topic-header"><div><span class="tag">ENERGY TO SPARE</span><h2>What is left after<br>the building's own use?</h2></div><div class="sun-mark" aria-hidden="true">✳</div></div>
             <p class="topic-copy" id="spare-copy">The building on its own, before any neighbours: how much solar the roof makes, how much the building uses itself in the same hour, and how much is left over to share.</p>
-            <p class="smallprint spare-where">The numbers and the chart of every hour of the year are under the map. The map shows the panels of the layout they are for.</p>
+            <div id="spare-controls"></div>
+            <p class="smallprint spare-where">On the left: where the panels of this layout sit on the roof, then the chart of every hour of the year and one day.</p>
             <div id="spare-stage-slot"></div>
           </section>
 
