@@ -28,8 +28,9 @@ Per building (team rules, 3 Dec 2026; Project Notes/references/SOURCES.md):
   09  website: <id>_owner.json + <id>_case.json.
 
 Panel orientation (7 Dec 2026), --south: the five worked examples only. Step 03 again with --south-tilts (rows facing the
-building side closest to south, the tilt from 5 to 35 deg with the most energy, <pv>_south_*), steps 04-08 for its 4
-layouts (<id>__<W>_<option>_south), step 09 adds them to the owner file (add_south) and the case file. East-West stays
+building side closest to south, the tilt from 10 to 35 deg with the most energy, <pv>_south_*), steps 04 and 06-08 for
+its 4 layouts (<id>__<W>_<option>_south), on the hourly-coefficient route and the "closed at weekends" schedule only
+(8 Dec 2026: step 05's demand is reused, it takes no panel input), step 09 adds them to the owner file (add_south) and the case file. East-West stays
 as it is. CEP9 (real, published): only step 03 South and add_south --what-if (the Roof and Energy to spare tabs).
 
 A building that fails is recorded with the step and the reason in data/run_all/status.json and shown on the
@@ -88,9 +89,12 @@ class Pending(Exception):
 def run(cmd, log):
     """Run one pipeline command from Pipeline/, append it and its output to the building's log."""
     log["commands"].append("py " + " ".join(f'"{c}"' if " " in c else c for c in cmd))
+    t0 = time.time()
     p = subprocess.run([PY, *cmd], cwd=HERE, capture_output=True, text=True, encoding="utf-8", errors="replace")
+    took = time.time() - t0
+    log.setdefault("times", []).append((cmd[1] if cmd[0] == "-m" else cmd[0], round(took, 1)))
     with open(log["file"], "a", encoding="utf-8") as f:
-        f.write(f"\n$ {log['commands'][-1]}\n{p.stdout}\n{p.stderr}\n")
+        f.write(f"\n$ {log['commands'][-1]}\n# {took:.1f} s\n{p.stdout}\n{p.stderr}\n")
     if p.returncode != 0:
         last = [x for x in (p.stderr or p.stdout).strip().splitlines() if x.strip()]
         raise RuntimeError(f"{cmd[1] if cmd[0] == '-m' else cmd[0]}: {last[-1] if last else 'failed'}")
@@ -307,8 +311,10 @@ def money_steps(pid, did, tag, solar, kwp, kind, dataset, cand, prop, lat, lon, 
     """Steps 04-08 of one layout (folders named after tag): replay, host tables, prices, guests within 100 m
     (Catastro search cached in CACHE, so another layout only rescores), battery, sharing, 25-year return.
     from_step 7: steps 04-06 are on disk; only the neighbours and what follows are run again.
-    routes "legal": only the legal route's neighbours, shares and returns (the wired results on disk are kept)."""
-    wired = routes != "legal"
+    routes "legal": only the legal route's neighbours, shares and returns (the wired results on disk are kept).
+    routes "hourly" (South layouts, 8 Dec 2026): the hourly-coefficient route only (no fixed shares, no wired)."""
+    wired = routes not in ("legal", "hourly")
+    fixed_route = routes != "hourly"
     fresh = from_step < 7
     host_dataset = host_dataset or dataset      # the host's year (closed_weekends: step05 owner_schedule's file)
     if fresh:
@@ -360,10 +366,11 @@ def money_steps(pid, did, tag, solar, kwp, kind, dataset, cand, prop, lat, lon, 
              f"data/neighbours/{tag}_base_legal", "--prices-dir", f"data/prices/{tag}_2025", "--host-kind", sk,
              "--shares-from", f"data/sharing/{tag}_base_hourly/fixed_share_summary.json",
              "--partner-subsets", top, "--out", f"data/sharing/{tag}_{s}_hourly"], log)
-    run(["-m", "step07_share_energy.fixed_shares", "--host-dir", f"data/host/{tag}_base", "--neighbours-dir",
-         f"data/neighbours/{tag}_base_legal", "--prices-dir", f"data/prices/{tag}_2025", "--rule", "host_first",
-         "--grow-until", str(LEGAL_GRID_SHARE), "--partner-subsets", top, "--out", f"data/sharing/{tag}_base_fixed"], log)
-    for s in ("low", "high"):
+    if fixed_route:
+        run(["-m", "step07_share_energy.fixed_shares", "--host-dir", f"data/host/{tag}_base", "--neighbours-dir",
+             f"data/neighbours/{tag}_base_legal", "--prices-dir", f"data/prices/{tag}_2025", "--rule", "host_first",
+             "--grow-until", str(LEGAL_GRID_SHARE), "--partner-subsets", top, "--out", f"data/sharing/{tag}_base_fixed"], log)
+    for s in ("low", "high") if fixed_route else ():
         # frozen shares: the legal route keeps the base scenario's members in low and high too
         run(["-m", "step07_share_energy.fixed_shares", "--host-dir", f"data/host/{tag}_{s}", "--neighbours-dir",
              f"data/neighbours/{tag}_base_legal", "--prices-dir", f"data/prices/{tag}_2025", "--shares-from",
@@ -376,8 +383,9 @@ def money_steps(pid, did, tag, solar, kwp, kind, dataset, cand, prop, lat, lon, 
              f"data/battery/{tag}_{s}", "--prices-dir", f"data/prices/{tag}_2025", "--kwp", str(kwp)]
         legal = c + ["--match-dir", f"data/neighbours/{tag}_base_legal"]     # the frozen members
         c = c + ["--match-dir", f"data/neighbours/{tag}_{s}"]
-        run(legal + ["--sharing-dir", f"data/sharing/{tag}_{s}_fixed", "--connection", "legal",
-                     "--out", f"data/roi/{tag}_{s}_legal"], log)
+        if fixed_route:
+            run(legal + ["--sharing-dir", f"data/sharing/{tag}_{s}_fixed", "--connection", "legal",
+                         "--out", f"data/roi/{tag}_{s}_legal"], log)
         run(legal + ["--sharing-dir", f"data/sharing/{tag}_{s}_hourly", "--connection", "legal",
                      "--manager-fee-eur-per-member", "0", "--out", f"data/roi/{tag}_{s}_legal_hourly"], log)
         if wired:
@@ -513,19 +521,28 @@ def run_building(prop, cand, from_step, log, layouts=(), routes="both", schedule
             # on disk = the full current set for every schedule (legal, legal_hourly, wired); a layout run before the
             # hourly route or the closed-weekends schedule is incomplete: not reused, left off the website (6 Dec 2026)
             on_disk = all((HERE / "data" / "roi" / f"{tag}{SCHEDULE_SUFFIX[sch]}_base_{r}" / "roi_summary.json").exists()
-                          for sch in schedules for r in ("legal", "legal_hourly", "wired"))
+                          for sch in schedules for r in ("legal", "legal_hourly", "wired")) if key not in svariants else \
+                (HERE / "data" / "roi" / f"{tag}__closed_base_legal_hourly" / "roi_summary.json").exists()   # South
             if key not in wanted and (key != main_key or on_disk):
                 if not on_disk:
                     continue   # not asked for and never run: left off the website
             else:
-                for sch in schedules:
+                # South (8 Dec 2026): hourly-coefficient route, "closed at weekends" schedule only; step 05 is reused
+                for sch in ([x for x in schedules if x == "closed_weekends"] if key in svariants else schedules):
                     solar = f"{pv}_south_hourly_{key[:-len('_south')]}.csv" if key in svariants else f"{pv}_hourly_{key}.csv"
                     # a South layout never run before needs steps 04-06 too (replay, host tables, prices, battery)
                     first = key in svariants and not (HERE / "data" / "host" / f"{tag}{SCHEDULE_SUFFIX[sch]}_base"
                                                       / "host_table.csv").exists()
                     money_steps(pid, did, tag + SCHEDULE_SUFFIX[sch], solar, v["kwp"], kind, dataset,
                                 cand, prop, lat, lon, log, info if key == main_key and sch == "typical" else {},
-                                min(from_step, 4) if first else from_step, host_fp, routes, sched_data[sch], sch)
+                                min(from_step, 4) if first else from_step, host_fp,
+                                "hourly" if key in svariants else routes, sched_data[sch], sch)
+            if key in svariants:
+                info["layouts"][key] = {"fits": True, "tag": tag, "panels": v["panels"], "kwp": v["kwp"],
+                                        "yearly_kwh": v["yearly_kwh"], "tilt_deg": v.get("tilt_deg"),
+                                        "routes": ["legal_hourly"], "schedules": {
+                                            "closed_weekends": summarise_hourly(tag + SCHEDULE_SUFFIX["closed_weekends"])}}
+                continue
             info["layouts"][key] = {"fits": True, "tag": tag, "panels": v["panels"], "kwp": v["kwp"],
                                     "yearly_kwh": v["yearly_kwh"], **summarise(tag),
                                     "schedules": {sch: summarise(tag + SCHEDULE_SUFFIX[sch]) for sch in schedules}}
@@ -600,6 +617,21 @@ def summarise(pid):
             "left_after_100m_kwh": round(wb["exported_kwh"] + wb["curtailed_kwh"]), "guests": guests, "roi_base": roi}
 
 
+def summarise_hourly(tag):
+    """A South layout's results-table numbers (8 Dec 2026): base scenario, hourly-coefficient route only."""
+    d = HERE / "data"
+    path = d / "roi" / f"{tag}_base_legal_hourly" / "roi_summary.json"
+    if not path.exists():
+        return {"run": False}
+    hs = json.loads((d / "host" / f"{tag}_base" / "host_summary.json").read_text(encoding="utf-8"))
+    r = json.loads(path.read_text(encoding="utf-8"))
+    return {"self_share_base": hs["self_consumption_ratio"], "surplus_base_kwh": hs["surplus_kwh"],
+            "roi_base": {"legal_hourly": {"recommended": r["recommended"],
+                                          "options": {k: {"npv_eur": round(v["npv_eur"]), "payback_y": v.get("simple_payback_y"),
+                                                          "discounted_payback_years": v.get("discounted_payback_years")}
+                                                      for k, v in r["options"].items()}}}}
+
+
 # ---------- all ----------
 
 def main():
@@ -658,6 +690,7 @@ def main():
         info = run_building(prop, cands[prop["id"]], a.from_step, log,
                             LAYOUTS if "all" in a.layouts else a.layouts, a.routes, tuple(a.schedules), a.south)
         info["minutes"] = round((time.time() - t0) / 60, 1)
+        (RUN_DIR / prop["id"] / "times.json").write_text(json.dumps(log.get("times", []), indent=0), encoding="utf-8")
         (RUN_DIR / prop["id"] / "commands.txt").write_text("\n".join(log["commands"]) + "\n", encoding="utf-8")
         status[prop["id"]] = info
         status_path.write_text(json.dumps(status, indent=1, ensure_ascii=False), encoding="utf-8")

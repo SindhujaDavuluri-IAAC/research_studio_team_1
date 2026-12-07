@@ -294,7 +294,7 @@ def shade_yield(laz_dir, address=None, lat=None, lon=None, usable_path=None,
     placement 'blocks' (default since 30 Nov 2026): block-first placement for every option (options.make_block_options,
     block_options overrides them); 'legacy': fill the zone, then keep the good panels (the earlier method).
     target_kwp: keep the sunniest blocks first and stop at this peak power (block placement; legacy uses max_panels).
-    south_tilts (7 Dec 2026): the South option. Rows face facing_azimuth (the building side closest to south; never
+    south_tilts (7 Dec 2026; 10-35 deg from 8 Dec 2026, layout.SOUTH_TILTS_DEG): the South option. Rows face facing_azimuth (the building side closest to south; never
     true 180, never the --orient search), block placement at every tilt given; for each panel type the tilt whose
     "fill the roof" layout gives the most yearly kWh of its kept panels is kept (layout.best_south_tilt: ties within
     0.5% -> the lower tilt) and both options use it. Every variant gets orientation "south", tilt_deg and the

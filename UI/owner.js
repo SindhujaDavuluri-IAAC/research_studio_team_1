@@ -60,6 +60,37 @@
   const orient = () => state.orient === 'south' && southData() ? 'south' : 'ew';
   const southTilt = () => { const S = southData(); return S && S.tilt_by_wp ? S.tilt_by_wp[String(state.wp)] : null; };
   const layoutKey = () => `${state.wp}_${state.option}${orient() === 'south' ? '_south' : ''}`;
+  // South's sharing and investment (8 Dec 2026) are run on the hourly-coefficient route and the "closed at weekends"
+  // schedule only: with South picked, those are forced and the others locked ("East-West only"); the owner's own
+  // East-West route and schedule come back with East-West. CEP9's South is a roof what-if with no sharing run.
+  const SOUTH_CONN = 'legal_hourly', SOUTH_SCHEDULE = 'closed_weekends', EW_ONLY = 'East-West only';
+  const southSharing = () => orient() === 'south' && !!(siteData && (siteData.layout_order_south || []).length);
+  function southRoute() {
+    if (southSharing()) {
+      if (!state.ewRoute) state.ewRoute = {conn: state.conn, schedule: state.schedule};
+      state.conn = SOUTH_CONN;
+      if (siteData.schedules && siteData.schedules[SOUTH_SCHEDULE]) state.schedule = SOUTH_SCHEDULE;
+    } else if (state.ewRoute) {
+      if (siteData && siteData.scenarios) { state.conn = state.ewRoute.conn; state.schedule = state.ewRoute.schedule; }
+      state.ewRoute = null;
+    }
+    routeLocks();
+  }
+  function routeLocks() {
+    const on = southSharing();
+    const lock = (b, locked, pressed) => {
+      b.classList.toggle('locked', locked);
+      b.disabled = locked;
+      b.setAttribute('aria-disabled', String(locked));
+      b.setAttribute('aria-pressed', String(pressed));
+      let sub = b.querySelector('.seg-sub');
+      if (locked && !sub) sub = el('span', {class: 'seg-sub', text: EW_ONLY}, b);
+      if (!locked && sub) sub.remove();
+      if (locked) b.title = 'South is worked out on the hourly-coefficient route, closed at weekends'; else b.removeAttribute('title');
+    };
+    document.querySelectorAll('#seg-conn button').forEach(b => lock(b, on && b.dataset.conn !== SOUTH_CONN, b.dataset.conn === state.conn));
+    document.querySelectorAll('[data-sched-seg] button').forEach(b => lock(b, on && b.dataset.sched !== SOUTH_SCHEDULE, b.dataset.sched === state.schedule));
+  }
   const layoutEntry = () => siteData && siteData.layouts ? siteData.layouts[layoutKey()] : null;
   const layoutFits = () => !(layoutEntry() && layoutEntry().fits === false);
   // owner schedule (4 Dec 2026): the top level is the default schedule; siteData.schedules[k] holds the others
@@ -315,6 +346,7 @@
         b.addEventListener('click', () => setSchedule(k));
       }
     }
+    routeLocks();
   }
   function scenarioSwitch() {
     scheduleSwitch();
@@ -510,6 +542,7 @@
       state.communityN = null;
       state.removedPartners = new Set();   // the owner's removed partners are per building
       state.roof = 'free';
+      state.ewRoute = null;                          // the saved East-West route and schedule are per building
       state.option = owner.main_option || 'neat';   // 'max' where no neat block fits (run_all_properties.py)
       state.wp = 540;                                // every building opens on 540 W (the main layout)
       $('seg-wp').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(Number(x.dataset.wp) === 540)));
@@ -583,6 +616,7 @@
     if (S) south.removeAttribute('title'); else south.title = SOUTH_LOCKED;
     const t = southTilt();
     sub.textContent = !S ? 'worked examples only' : `best tilt: ${t != null ? t : '—'}°${S.what_if ? ' · what-if' : ''}`;
+    southRoute();
   }
   segment('seg-roof', 'roof', v => { state.roof = v; renderRoof(); drawMap(); });
   $('show-real').addEventListener('change', e => { state.showReal = e.target.checked; drawMap(); });
@@ -630,7 +664,7 @@
     const usable = hasEmpty && state.roof === 'empty' ? o.usable_empty_m2 : o.usable_m2;
     const where = pvgisOnly() ? 'the Catastro footprint minus a 0.5 m edge strip (no LiDAR roof scan yet)' : 'read from ICGC LiDAR';
     $('roof-copy').textContent = south
-      ? `Tidy rows of panels facing the building's southern side, tilted ${v.tilt_deg}°, spaced so they don't shade each other. The tool tried tilts from 5° to 35° and kept the one that gives the most energy. Pick a layout and a panel size; the map shows every panel.`
+      ? `Tidy rows of panels facing the building's southern side, tilted ${v.tilt_deg}°, spaced so they don't shade each other. The tool tried tilts from 10° to 35° and kept the one that gives the most energy. Pick a layout and a panel size; the map shows every panel.`
       : pvgisOnly()
       ? 'Tidy blocks of East-West panel pairs, laid on the Catastro footprint treated as one flat roof (no LiDAR scan yet). Pick a layout and a panel size; the map shows every panel.'
       : 'Tidy blocks of East-West panel pairs, laid on the flat roof read from ICGC LiDAR. Pick a layout and a panel size; the map shows every panel.';
@@ -854,7 +888,9 @@
     const S = star();
     const seg = $('seg-conn');
     if (!seg.childElementCount) {
-      for (const k of Object.keys(CONN).filter(k => V.roi[k])) {
+      // the routes of the building's main (East-West) layout: a South view has only the hourly route
+      const mainRoi = (siteData.scenarios && siteData.scenarios[state.scenario] && siteData.scenarios[state.scenario].roi) || V.roi;
+      for (const k of Object.keys(CONN).filter(k => mainRoi[k])) {
         // CEP9 keeps its real fixed shares as the default; hourly coefficients are a "What if" there
         if (k === 'legal' && V.roi.legal_fee0) continue;     // an older file with both: one "Legal, fixed" button
         const label = k === 'legal_hourly' && siteData.default_conn && siteData.default_conn !== 'legal_hourly' ? `What if: ${CONN[k]}` : CONN[k];
@@ -866,6 +902,7 @@
         });
       }
     }
+    routeLocks();
     const R = V.roi[state.conn] || V.roi[Object.keys(V.roi)[0]];
     const rec = R.options[R.recommended];
     // hourly coefficients: say what they are and offer the proposed table (4 Dec 2026)

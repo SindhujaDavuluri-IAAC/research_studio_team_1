@@ -205,7 +205,11 @@ def test_worked_example_layouts_are_step03_runs_with_the_same_demand(pid):
     d = json.loads(path.read_text(encoding="utf-8"))
     b = next(x for x in json.loads((WEB / "buildings.json").read_text(encoding="utf-8"))["buildings"] if x["id"] == pid)
     yearly = {k: v["yearly_kwh"] for k, v in json.loads((WEB / b["map"]).read_text(encoding="utf-8"))["layouts"].items()}
-    assert d["layouts_missing"] == {} and set(d["layouts"]) | {d["layout"]} == set(export_hourly.LAYOUTS)
+    # East-West: all 4; South (8 Dec 2026): the owner file's South layouts, listed in layout_order_south
+    ew = {k for k in d["layouts"] if not k.endswith(export_hourly.SOUTH)}
+    assert d["layouts_missing"] == {} and ew | {d["layout"]} == set(export_hourly.LAYOUTS)
+    south = set(d["layouts"]) - ew
+    assert south == {k for k in yearly if k.endswith(export_hourly.SOUTH)} == set(d.get("layout_order_south", []))
     if pid == "esc_pereiv":   # the main layout's figures are unchanged
         assert (d["production_kwh_year"], d["totals"]["base"]["spare_kwh"]) == (125565, 71155)
     for k, L in [(d["layout"], d), *d["layouts"].items()]:

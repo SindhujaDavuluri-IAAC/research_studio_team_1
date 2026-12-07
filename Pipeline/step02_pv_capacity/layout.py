@@ -306,8 +306,10 @@ def lay_out_ew(usable, footprint, tilt_deg=EW_TILT_DEG, azimuth_deg=None, module
     return Layout(panels, az, tilt_deg, module, cells, azimuths=azimuths, kind="ew")
 
 
-# tilts tried for the South option; ASSUMPTION, the range of common ballasted flat-roof racks (7 Dec 2026)
-SOUTH_TILTS_DEG = (5, 10, 15, 20, 25, 30, 35)
+# tilts tried for the South option; ASSUMPTION, the range of common ballasted flat-roof racks (7 Dec 2026).
+# From 10 deg: below 10 deg rain no longer self-cleans the panels and the model has no soiling loss, so 5 deg would win
+# only by packing more rows (ASSUMPTION, 8 Dec 2026)
+SOUTH_TILTS_DEG = (10, 15, 20, 25, 30, 35)
 SOUTH_TILT_TIE = 0.005     # tilts within 0.5% of the best yearly kWh count as a tie: the lowest of them is kept (7 Dec 2026)
 
 

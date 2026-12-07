@@ -183,8 +183,20 @@ def orientation_checks(p, port, example='esc_pereiv', screening='sa65'):
     expect(page.locator('#kwp-foot')).not_to_have_text(before[0])
     expect(page.locator('#roof-copy')).to_contain_text("facing the building's southern side")
     expect(page.locator('#metric-label')).to_contain_text('SOUTH')
+    expect(page.locator('#roof-copy')).to_contain_text('tilts from 10° to 35°')
+    # 8 Dec 2026: South is run on the hourly route, closed at weekends: the Fixed route and "typical" are locked
+    fixed, hourly = page.locator('#seg-conn [data-conn=legal]'), page.locator('#seg-conn [data-conn=legal_hourly]')
+    typical, closed = page.locator('[data-sched-seg] [data-sched=typical]'), page.locator('[data-sched-seg] [data-sched=closed_weekends]')
+    for b in (fixed, typical.first):
+        expect(b).to_be_disabled()
+        expect(b).to_contain_text('East-West only')
+    expect(hourly).to_have_attribute('aria-pressed', 'true')
+    expect(closed.first).to_have_attribute('aria-pressed', 'true')
     ew.click()
     expect(ew).to_have_attribute('aria-pressed', 'true')
+    for b in (fixed, typical.first):
+        expect(b).to_be_enabled()
+        expect(b).not_to_contain_text('East-West only')
     expect(page.locator('#kwp-foot')).to_have_text(before[0])
     assert (page.locator('#kwp').inner_text(), page.locator('#f-kwh').inner_text()) == before[1:]
     page.goto(f'http://127.0.0.1:{port}/?building={screening}', wait_until='domcontentloaded')

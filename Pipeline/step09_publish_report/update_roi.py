@@ -144,6 +144,8 @@ def guests_summary(case, s, data_dir, agreed, spare_kwh):
     listed), how many share, the guests' kWh, and how much of the host's spare solar (step 04) is no longer sent
     to the grid. kept_share = (spare - left) / spare."""
     gj = Path(data_dir) / "neighbours" / f"{case}_{s}" / "candidate_buildings.geojson"
+    if not gj.exists():   # an hourly-only run (South, 8 Dec 2026): the legal route's candidates within 100 m
+        gj = Path(data_dir) / "neighbours" / f"{case}_base_legal" / "candidate_buildings.geojson"
     found = len(_read(gj)["features"]) if gj.exists() else None
     per = agreed["per_building"]
     taken = sum(m.get("used_kwh") or 0 for k, m in per.items() if k != "host")
@@ -189,23 +191,28 @@ def scenario_block(case, s, data_dir, kwp):
     """One demand scenario: the fixed-share result (legal route), the facts the sharing tab shows and the ROI."""
     d = Path(data_dir)
     hs = _read(d / "host" / f"{case}_{s}" / "host_summary.json")
-    fixed = _read(d / "sharing" / f"{case}_{s}_fixed" / "fixed_share_summary.json")
-    agent = _read(d / "sharing" / f"{case}_{s}" / "battery_agent_summary.json")
-    agreed = agreed_block(fixed)
+    fixed_path = d / "sharing" / f"{case}_{s}_fixed" / "fixed_share_summary.json"
     hourly_path = d / "sharing" / f"{case}_{s}_hourly" / "fixed_share_summary.json"
+    agent_path = d / "sharing" / f"{case}_{s}" / "battery_agent_summary.json"
+    # South layouts (8 Dec 2026) run the hourly-coefficient route only: no fixed shares, no wired agent. Their block
+    # has agreed_hourly / guests_hourly and routes_run ["legal_hourly"], and no "agreed" (fixed-route) block
+    hourly_only = not fixed_path.exists() and hourly_path.exists()
+    agreed = None if hourly_only else agreed_block(_read(fixed_path))
+    agent = _read(agent_path) if agent_path.exists() or not hourly_only else None
     hourly = agreed_block(_read(hourly_path)) if hourly_path.exists() else None
     facts = {"host_self_share": fact(hs["self_consumption_ratio"], "modelled", "step 04"),
              "surplus_kwh": fact(hs["surplus_kwh"], "modelled", "step 04", "kWh/yr"),
              "surplus_weekend_kwh": fact(hs["surplus_weekend_kwh"], "modelled", "step 04", "kWh/yr"),
-             "shared_used_share": fact(agent["price_years"]["typical"]["without_battery"]["used_share"],
-                                       "modelled", "step 07"),
+             **({"shared_used_share": fact(agent["price_years"]["typical"]["without_battery"]["used_share"],
+                                           "modelled", "step 07")} if agent else {}),
              "host_use_kwh": fact(hs["host_demand_kwh"], "assumption", "step 05", "kWh/yr", hs["demand_source"]),
              "kwp": fact(kwp, "assumption", "step 03", "kWp", "hypothetical")}
     roi = roi_runs([d / "roi" / f"{case}_{s}_{k}" for k in ROI_RUNS], f"{case}_{s}")
     if not roi:
         raise SystemExit(f"no roi_summary.json in {d}/roi/{case}_{s}_<run> for runs {ROI_RUNS}")
-    return {"agreed": agreed, "facts": facts, "roi": roi, "roi_allocation_verified": roi_allocation_verified(roi),
-            "guests": guests_summary(case, s, data_dir, agreed, hs["surplus_kwh"]),
+    return {**({"agreed": agreed, "guests": guests_summary(case, s, data_dir, agreed, hs["surplus_kwh"])} if agreed else
+               {"routes_run": ["legal_hourly"]}),
+            "facts": facts, "roi": roi, "roi_allocation_verified": roi_allocation_verified(roi),
             **({"agreed_hourly": hourly, "guests_hourly": guests_summary(case, s, data_dir, hourly, hs["surplus_kwh"])}
                if hourly else {}),
             "demand_source": hs["demand_source"], "roof_source": hs.get("roof_source") or "lidar"}
@@ -222,9 +229,12 @@ def case_blocks(case, scenarios, default, text, data_dir):
             raise SystemExit(f"the ROI runs of {case} must share one kWp; found {sorted(roi_kwp)} in {s}")
         kwp = roi_kwp.pop()
         blocks[s] = scenario_block(case, s, data_dir, kwp)
-    buildings = members(Path(data_dir) / "neighbours" / f"{case}_{default}" / "candidate_buildings.geojson",
-                        (text or {}).get("host_label", "Host"), (text or {}).get("host_kind", "office"),
-                        blocks[default]["agreed"]["per_building"])
+    gj = Path(data_dir) / "neighbours" / f"{case}_{default}" / "candidate_buildings.geojson"
+    if not gj.exists():   # hourly-only (South): the legal route's candidates
+        gj = Path(data_dir) / "neighbours" / f"{case}_base_legal" / "candidate_buildings.geojson"
+    first = blocks[default].get("agreed") or blocks[default]["agreed_hourly"]
+    buildings = members(gj, (text or {}).get("host_label", "Host"), (text or {}).get("host_kind", "office"),
+                        first["per_building"])
     return blocks, buildings, kwp
 
 
@@ -246,6 +256,10 @@ def case_view(case, scenarios, default, text, data_dir, layouts, web_data):
         for key, tag in layouts.items():
             if not tag:
                 view["layouts"][key] = {"fits": False}
+                continue
+            if not any((Path(data_dir) / "roi" / f"{tag}_{default}_{r}" / "roi_summary.json").exists() for r in ROI_RUNS):
+                # not run for this schedule (South: "closed at weekends" only, 8 Dec 2026): listed, never filled in
+                view["layouts"][key] = {"fits": True, "case": tag, "not_run": True}
                 continue
             if tag == case:      # the case's own layout: its blocks are the top-level ones (not stored twice)
                 view["layouts"][key] = {"fits": True, "case": tag, "kwp": kwp, "main": True}
