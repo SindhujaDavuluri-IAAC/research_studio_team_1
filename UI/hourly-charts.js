@@ -180,9 +180,10 @@
     return {keys: Object.keys(D.days), label: k => D.days[k].label,
       note: k => {
         const head = `${dayHead(D.days[k])} ${prodNote(D.layout)} ${hostNote(D, scen).replace(/^h/, 'H')}.`;
-        if (ids && !ids.length) return `${head} No sharing partners on this route.`;
+        if (ids && !ids.length) return `${head} ${P.removed ? 'No partners: the host uses its own solar and the rest goes to the grid.' : 'No sharing partners on this route.'}`;
         if (!have(k)) return `${head} ${NO_PARTNERS}`;
-        return `${head} Sharing partners' consumption = the summed hourly demand of ${who(ids.length)}` +
+        // P.removed: partners the owner clicked off the Sharing map (owner.js, 7 Dec 2026); they are left out of the sum
+        return `${head} Sharing partners' consumption = the summed hourly demand of ${who(ids.length)}${P.removed ? ` (${P.removed} removed by you)` : ''}` +
           `${P.route ? ` (${P.route})` : ''}, modelled${D.case_kind === 'worked_example' ? '' : ' from proxy demand profiles'}. Shared nearby = the smaller of spare solar and the partners' consumption each hour: ` +
           `the most they could take; ${D.case_kind === 'worked_example' ? "step 7's fixed hourly shares, used for the yearly figures," : "CEP9's real fixed split"} can give less.`;
       },

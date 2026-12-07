@@ -227,3 +227,60 @@ def test_no_manager_fee_by_default():
     from step08_compare_investment import roi
     c = {"legal_net_meter_eur": 500.0, "legal_manager_eur_per_member_yr": 0.0}
     assert roi.connection_terms("legal", [{"id": "h", "count": 120}], c, 0)["yearly_eur"] == 0
+
+
+def _subset_case():
+    gen, demands, slots = _members()
+    many = np.vstack([demands] + [demands[1] * (0.3 + 0.1 * k) for k in range(3)])     # 5 guests
+    ids = ["host"] + [f"g{k}" for k in range(1, len(many))]
+    _, _, months = local_hours(TIMES)
+    rng = np.random.default_rng(4)
+    pv = {"pvpc": {y: rng.uniform(0.05, 0.25, len(TIMES)) for y in ("typical", 2023, 2024, 2025)},
+          "spot": {y: rng.uniform(0.0, 0.1, len(TIMES)) for y in ("typical", 2023, 2024, 2025)}}
+    return gen, many, slots, ids, months, pv
+
+
+def test_partner_subsets_hourly_route_match_the_search_subsets_and_include_nobody():
+    """7 Dec 2026, the website's 'remove a partner': every subset of the top partners, the empty one included, by the
+    route's own rule; the hourly route's non-empty ones are the search's own subsets()."""
+    gen, many, slots, ids, months, pv = _subset_case()
+    top = ["g2", "g1", "g4"]
+    subs, coefs = fs.partner_subsets(gen, many[[0, 2, 1, 4]], ["host"] + top, top, slots, pv, months, 0.9)
+    assert len(subs) == 8 and fs.subset_key([]) == "" and "" in subs and fs.subset_key(top) == "g1|g2|g4"
+    nobody = subs[""]
+    assert nobody["members"] == [] and nobody["shared_kwh"] == 0
+    assert nobody["host_used_kwh"] == pytest.approx(np.minimum(many[0], gen).sum(), abs=1)   # the host alone (step 04)
+    rows = fs.subsets(gen, many[[0, 2, 1, 4]], slots, [0, 1, 2])
+    for r in rows:
+        key = fs.subset_key([top[m] for m in r["members"]])
+        assert subs[key]["shared_kwh"] == pytest.approx(r["shared_kwh"], abs=len(r["members"]))
+        assert subs[key]["host_used_kwh"] == pytest.approx(r["host_used_kwh"], abs=1)
+    for k, s in subs.items():
+        assert set(s["members"]) | set(s["removed"]) == set(top)
+        assert s["shared_kwh"] + s["host_used_kwh"] + s["to_grid_kwh"] == pytest.approx(gen.sum(), abs=len(top) + 2)
+        assert set(s["price_years"]) == {"typical", "2023", "2024", "2025"}
+        table = fs.table_from_json(coefs[k], ["host"] + s["members"])
+        assert all(np.allclose(t.sum(1), 1.0) for t in table.values())     # each hour adds up to 1
+
+
+def test_partner_subsets_fixed_route_keep_the_other_members_and_freeze_shares():
+    gen, many, slots, ids, months, pv = _subset_case()
+    top = ["g1", "g3"]
+    subs, coefs = fs.partner_subsets(gen, many, ids, top, None, pv, months, 0.9)
+    assert len(subs) == 4
+    assert subs[""]["members"] == ["g2", "g4", "g5"]                    # only top partners can be removed
+    assert subs["g1|g3"]["members"] == ids[1:]
+    assert sum(coefs["g3"].values()) == pytest.approx(1.0)
+    full = fs.host_first(gen, many)
+    assert [coefs["g1|g3"][i] for i in ids] == pytest.approx(full)     # the route's own rule (host first)
+    # low / high: the base run's shares for each subset, applied to another year of demand
+    again, _ = fs.partner_subsets(gen, many * 1.3, ids, top, None, pv, months, 0.9, frozen=coefs)
+    assert again["g1"]["per_building"]["g1"]["share"] == pytest.approx(subs["g1"]["per_building"]["g1"]["share"], abs=1e-4)
+    assert again["g1"]["shared_kwh"] != subs["g1"]["shared_kwh"]
+
+
+def test_top_partners_only_from_the_top_5_search():
+    assert fs.top_partners({"community": {"min_gain_kwh": 250, "default_n": 2,
+                                          "ranking": [{"building_id": "a"}, {"building_id": "b"}, {"building_id": "c"}]}}) == ["a", "b"]
+    assert fs.top_partners({"community": {"ranking": [{"building_id": "a"}], "default_n": 1}}) == []   # the older rule
+    assert fs.top_partners({}) == []

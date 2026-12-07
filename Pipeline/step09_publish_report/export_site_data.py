@@ -163,7 +163,9 @@ def roi_block(summary):
             "not_useful": summary.get("not_useful") or {},
             "break_even": summary["break_even"], "most_sensitive": summary["most_sensitive"],
             "sensitivity": summary["sensitivity"], "costs": summary["costs_used"], "warnings": summary["warnings"],
-            "roi_note": summary["roi_note"]}
+            "roi_note": summary["roi_note"],
+            # 7 Dec 2026: each subset of the top partners (the website's "remove a partner"), step 08 --partner-subsets
+            **({"subsets": summary["subsets"]} if summary.get("subsets") else {})}
 
 
 def monthly_solar_days(times, gen):

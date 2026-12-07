@@ -223,3 +223,39 @@ def test_members_count_every_flat_no_join_rate(tmp_path):
         w.writerow(["building_id", "use_type", "distance_m", "location_private", "dwellings", "members"])
         w.writerows([["H", "home", 47, "", 319, 128], ["OLD", "home", 10, "", 30, ""], ["S", "shop", 87, "", 0, 1]])
     assert [g["count"] for g in roi.read_guests(tmp_path, ["H", "OLD", "S"])] == [128, 30, 1]
+
+
+def test_partner_subsets_end_to_end_full_set_is_the_main_result_and_nobody_is_host_only(tmp_path, monkeypatch):
+    """7 Dec 2026, the website's 'remove a partner': step 07 --partner-subsets, then step 08 values every subset."""
+    host, prices, nb, _ = _write_case(tmp_path)
+    hourly = tmp_path / "hourly.json"
+    hourly.write_text(json.dumps({"community": {"min_gain_kwh": 250, "default_n": 2, "ranking": [
+        {"building_id": "can_felipa"}, {"building_id": "homes_30"}, {"building_id": "bombers_llevant"}]}}), encoding="utf-8")
+    out = tmp_path / "sharing"
+    monkeypatch.setattr("sys.argv", ["fixed_shares", "--host-dir", str(host), "--neighbours-dir", str(nb),
+                                     "--prices-dir", str(prices), "--rule", "host_first", "--partner-subsets", str(hourly),
+                                     "--out", str(out)])
+    fs.main()
+    summary = json.loads((out / "fixed_share_summary.json").read_text(encoding="utf-8"))
+    ps = summary["partner_subsets"]
+    assert ps["top"] == ["can_felipa", "homes_30"] and set(ps["subsets"]) == {"", "can_felipa", "homes_30", "can_felipa|homes_30"}
+    assert "price_years" not in ps["subsets"][""]                           # the money rows stay in partner_subsets.json
+    full = ps["subsets"]["can_felipa|homes_30"]
+    typ = summary["price_years"]["typical"]["without_battery"]
+    assert full["per_building"] == typ["per_building"] and full["to_grid_kwh"] == typ["generated_kwh"] - typ["used_by_buildings_kwh"]
+    assert ps["subsets"][""]["members"] == ["bombers_llevant", "maria_espinalt"]   # not top partners: they stay
+    costs = load_costs()
+    inputs = roi.read_inputs(host, None, out, nb, prices, 58.32, "typical")
+    s = roi.run(inputs, costs, "legal")
+    sub = s["subsets"]
+    for k in ("A", "B"):
+        assert sub["can_felipa|homes_30"]["options"][k]["npv_eur"] == pytest.approx(s["options"][k]["npv_eur"])
+    assert sub["can_felipa|homes_30"]["recommended"] == s["recommended"]
+    assert sub["can_felipa"]["guests"] == 3 and sub[""]["guests"] == 2
+    # nobody left at all: host only, no B, and A is the same as the main result's A
+    for m in ("bombers_llevant", "maria_espinalt"):
+        assert m not in ps["top"]
+    inputs_nobody = {**inputs, "partner_subsets": {"": {"members": [], "B": inputs["B"]}}}
+    none = roi.partner_subset_options(inputs_nobody, values(costs), "legal", 0.0, None)[""]
+    assert set(none["options"]) == {"A"} and none["recommended"] == "A" and none["guests"] == 0
+    assert none["options"]["A"]["npv_eur"] == pytest.approx(s["options"]["A"]["npv_eur"])

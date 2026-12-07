@@ -69,8 +69,9 @@ def radar_checks(p, port):
                 expect(page.locator('#radar-count')).to_contain_text(re.compile(r'eligible neighbours? within 100 m|Not run yet'))
                 expect(page.locator('#radar-replay')).to_be_visible()
                 page.wait_for_function("getComputedStyle(document.querySelector('#radar-overlay .radar-beam')).opacity === '0'", timeout=3000)
-                if bid == 'esc_pereiv':
-                    expect(page.locator('#radar-status')).to_contain_text('Not run yet')
+                if bid == 'esc_pereiv':   # the top-5 search now runs for Pere IV (7 Dec 2026): no "Not run yet"
+                    expect(page.locator('#radar-count')).to_contain_text(re.compile(r'eligible neighbours? within 100 m'))
+                    expect(page.locator('#radar-status')).not_to_contain_text('Not run yet')
                 # leaving removes it; coming back shows the end state without scanning again
                 page.get_by_role('tab', name='Roof potential').click()
                 expect(radar).to_have_count(0)
@@ -81,6 +82,25 @@ def radar_checks(p, port):
                 page.locator('#radar-replay').click()
                 expect(radar).to_have_attribute('data-state', 'scanning')
                 expect(radar).to_have_attribute('data-state', 'done', timeout=15000)
+                # 7 Dec 2026: click a top partner on the map to remove it (its link and arrow go, grey, "removed"); again
+                # to add it back. CEP9's members are its real agreement: nothing to click.
+                partners = page.locator('#map').get_attribute('data-partners') or ''
+                if bid == 'cep9':
+                    assert partners == ''
+                elif partners and viewport['width'] > 1000:
+                    first = partners.split('|')[0]
+                    page.wait_for_timeout(1500)       # the camera settles after the scan
+                    at = page.evaluate(f"window.OwnerPartners.screenOf('{first}')")
+                    box = page.locator('#map').bounding_box()
+                    if at and 0 < at['x'] < box['width'] and 0 < at['y'] < box['height']:
+                        page.mouse.click(box['x'] + at['x'], box['y'] + at['y'])
+                        expect(page.locator('#map')).to_have_attribute('data-removed', first, timeout=5000)
+                        expect(page.locator(f'#s-community li.removed[data-partner="{first}"]')).to_have_count(1)
+                        page.wait_for_timeout(500)
+                        page.mouse.click(box['x'] + at['x'], box['y'] + at['y'])
+                        expect(page.locator('#map')).to_have_attribute('data-removed', '', timeout=5000)
+                    else:
+                        print(f'{bid}: top partner {first} is off screen, map click not tried')
             assert not errors, errors
             assert page.evaluate('document.documentElement.scrollWidth <= window.innerWidth')
             page.close()
@@ -324,6 +344,45 @@ def main():
                         slider.fill(top)
                         if top != '1':
                             expect(page.locator('#sharing-profile-gap')).to_contain_text(f'the {top} partners chosen')
+                    # 7 Dec 2026: remove a partner (map click or the list's link, the same toggle); the numbers come from
+                    # the precomputed subsets (step 07 --partner-subsets, step 08 roi subsets), never worked out here
+                    toggles = page.locator('#s-community [data-partner-toggle]')
+                    if x['id'] == 'cep9':
+                        expect(toggles).to_have_count(0)
+                    elif toggles.count():
+                        n = toggles.count()
+                        page.locator('#s-community input[type=range]').fill(str(n))
+                        before = page.locator('#s-community .scen-note').inner_text()
+                        first = toggles.first.get_attribute('data-partner-toggle')
+                        toggles.first.click()
+                        expect(page.locator('#s-community li.removed')).to_have_count(1)
+                        expect(page.locator('#s-community .community-n')).to_contain_text('1 removed by you')
+                        expect(page.locator(f'#s-community [data-partner-toggle="{first}"]')).to_have_text('Add back')
+                        expect(page.locator('#partners-reset')).to_be_visible()
+                        expect(page.locator('#partners-no-replace')).to_have_text('Removed partners are not replaced; the search only ranks the top 5 (ASSUMPTION).')
+                        summary = page.locator('#s-community p.scen-note[data-subset]')
+                        assert summary.get_attribute('data-subset') != 'missing', (x['id'], 'subset not exported')
+                        if n == 1:
+                            expect(summary).to_contain_text('No partners: the host uses its own solar and the rest goes to the grid')
+                        else:
+                            assert summary.inner_text() != before
+                            expect(page.locator('#sharing-profile-gap')).to_contain_text('(1 removed by you)')
+                        page.get_by_role('tab', name='Investment').click()
+                        expect(page.locator('#i-partners')).to_be_visible()
+                        assert page.locator('#i-partners').get_attribute('data-subset') != 'missing', x['id']
+                        page.get_by_role('tab', name='Sharing').click()
+                        for t in page.locator('#s-community [data-partner-toggle]').all():   # remove everyone left
+                            if t.inner_text() == 'Remove':
+                                t.click()
+                        expect(page.locator('#s-community p.scen-note[data-subset]')).to_contain_text('No partners: the host uses its own solar')
+                        expect(page.locator('#sharing-profile-gap')).to_contain_text('No partners: the host uses its own solar')
+                        page.get_by_role('tab', name='Investment').click()
+                        expect(page.locator('#i-partners')).to_contain_text('No partners')
+                        expect(page.locator('#options')).not_to_contain_text('Share with neighbours')
+                        page.get_by_role('tab', name='Sharing').click()
+                        page.locator('#partners-reset').click()
+                        expect(page.locator('#s-community li.removed')).to_have_count(0)
+                        expect(page.locator('#s-community p.scen-note[data-subset]')).to_have_text(before)
                     if x['id'] == 'esc_bogatell':   # the route (Investment tab) redraws the partners
                         page.get_by_role('tab', name='Investment').click()
                         fixed = page.locator('#seg-conn button', has_text='Legal, fixed')

@@ -1,290 +1,4 @@
 
-$ py -m step05_forecast_demand.office_demand
-21 building-scenarios, 183960 rows -> ..\Datasets\synthetic\offices_pseudo_demand_bcn_2025\offices_hourly_demand_scenarios.csv
-scenario           low       base       high
-building_id                                 
-A160_EMAS     645272.0   792296.0   939320.0
-ATRIUM_22    2454451.0  3013693.0  3572935.0
-MEDIATIC      890251.0  1093093.0  1295935.0
-ONE_PARC     2196358.0  2696794.0  3197230.0
-P180          738729.0   907047.0  1075365.0
-SA65          483638.0   593834.0   704030.0
-SMART22      1408412.0  1729316.0  2050220.0
-
-
-
-$ py -m step05_forecast_demand.owner_schedule --dataset ../Datasets/synthetic/offices_pseudo_demand_bcn_2025/offices_hourly_demand_scenarios.csv --building-id A160_EMAS --kind office --out ../Datasets/synthetic/schedules_bcn_2025/A160_EMAS_closed_weekends.csv
-A160_EMAS (office) closed at weekends: 26,280 rows -> ../Datasets/synthetic/schedules_bcn_2025/A160_EMAS_closed_weekends.csv
-
-
-
-$ py -m step04_read_host_demand.research_solar_replay --solar data/pv/a160_blocks_hourly_540_neat.csv --dataset ../Datasets/synthetic/offices_pseudo_demand_bcn_2025/offices_hourly_demand_scenarios.csv --building-id A160_EMAS --dest data/research/a160_2025_replay --case "A160 screening office; synthetic demand, hypothetical panels"
-Research-only replay: 8760 hours, 233,865.1 kWh -> data\research\a160_2025_replay\hypothetical_solar_2025_replay.csv
-
-
-
-$ py -m step04_read_host_demand.host_table --solar data/research/a160_2025_replay/hypothetical_solar_2025_replay.csv --host-kind office --building-id A160_EMAS --dataset ../Datasets/synthetic/offices_pseudo_demand_bcn_2025/offices_hourly_demand_scenarios.csv --dataset-id A160_EMAS --dataset-scenario low --allow-ineligible-demand --out data/host/a160_low
-{
-  "building_id": "A160_EMAS",
-  "solar_file": "data/research/a160_2025_replay/hypothetical_solar_2025_replay.csv",
-  "demand_source": "dataset:SYNTHETIC_GOIENER_BCN2025_FIT:low",
-  "dataset_file": "../Datasets/synthetic/offices_pseudo_demand_bcn_2025/offices_hourly_demand_scenarios.csv",
-  "metered_file": null,
-  "roof_source": "lidar",
-  "generation_kwh": 233865,
-  "host_demand_kwh": 645272,
-  "self_consumed_kwh": 204218,
-  "self_consumption_ratio": 0.873,
-  "surplus_kwh": 29647,
-  "surplus_share": 0.127,
-  "hours_with_surplus": 965,
-  "surplus_weekday_kwh": 14720,
-  "surplus_weekend_kwh": 14927,
-  "surplus_by_month_kwh": {
-    "Jan": 77,
-    "Feb": 111,
-    "Mar": 1302,
-    "Apr": 4668,
-    "May": 6897,
-    "Jun": 5401,
-    "Jul": 3401,
-    "Aug": 6125,
-    "Sep": 1295,
-    "Oct": 140,
-    "Nov": 156,
-    "Dec": 73
-  }
-}
--> data/host/a160_low
-
-
-
-$ py -m step04_read_host_demand.host_table --solar data/research/a160_2025_replay/hypothetical_solar_2025_replay.csv --host-kind office --building-id A160_EMAS --dataset ../Datasets/synthetic/offices_pseudo_demand_bcn_2025/offices_hourly_demand_scenarios.csv --dataset-id A160_EMAS --dataset-scenario base --allow-ineligible-demand --out data/host/a160_base
-{
-  "building_id": "A160_EMAS",
-  "solar_file": "data/research/a160_2025_replay/hypothetical_solar_2025_replay.csv",
-  "demand_source": "dataset:SYNTHETIC_GOIENER_BCN2025_FIT:base",
-  "dataset_file": "../Datasets/synthetic/offices_pseudo_demand_bcn_2025/offices_hourly_demand_scenarios.csv",
-  "metered_file": null,
-  "roof_source": "lidar",
-  "generation_kwh": 233865,
-  "host_demand_kwh": 792296,
-  "self_consumed_kwh": 217378,
-  "self_consumption_ratio": 0.93,
-  "surplus_kwh": 16487,
-  "surplus_share": 0.07,
-  "hours_with_surplus": 646,
-  "surplus_weekday_kwh": 6871,
-  "surplus_weekend_kwh": 9616,
-  "surplus_by_month_kwh": {
-    "Jan": 11,
-    "Feb": 22,
-    "Mar": 578,
-    "Apr": 2941,
-    "May": 4186,
-    "Jun": 3092,
-    "Jul": 1708,
-    "Aug": 3286,
-    "Sep": 570,
-    "Oct": 48,
-    "Nov": 35,
-    "Dec": 9
-  }
-}
--> data/host/a160_base
-
-
-
-$ py -m step04_read_host_demand.host_table --solar data/research/a160_2025_replay/hypothetical_solar_2025_replay.csv --host-kind office --building-id A160_EMAS --dataset ../Datasets/synthetic/offices_pseudo_demand_bcn_2025/offices_hourly_demand_scenarios.csv --dataset-id A160_EMAS --dataset-scenario high --allow-ineligible-demand --out data/host/a160_high
-{
-  "building_id": "A160_EMAS",
-  "solar_file": "data/research/a160_2025_replay/hypothetical_solar_2025_replay.csv",
-  "demand_source": "dataset:SYNTHETIC_GOIENER_BCN2025_FIT:high",
-  "dataset_file": "../Datasets/synthetic/offices_pseudo_demand_bcn_2025/offices_hourly_demand_scenarios.csv",
-  "metered_file": null,
-  "roof_source": "lidar",
-  "generation_kwh": 233865,
-  "host_demand_kwh": 939320,
-  "self_consumed_kwh": 225243,
-  "self_consumption_ratio": 0.963,
-  "surplus_kwh": 8622,
-  "surplus_share": 0.037,
-  "hours_with_surplus": 390,
-  "surplus_weekday_kwh": 2655,
-  "surplus_weekend_kwh": 5967,
-  "surplus_by_month_kwh": {
-    "Jan": 0,
-    "Feb": 0,
-    "Mar": 231,
-    "Apr": 1919,
-    "May": 2280,
-    "Jun": 1600,
-    "Jul": 893,
-    "Aug": 1461,
-    "Sep": 230,
-    "Oct": 4,
-    "Nov": 3,
-    "Dec": 0
-  }
-}
--> data/host/a160_high
-
-
-
-$ py -m step06_prices_and_battery.replay_prices --host-dir data/host/a160_base --out data/prices/a160_2025
-8760 hours from 2024-12-31T23:30 UTC, ree_rebuild_whole_week_shift:
-      2023: PVPC mean 0.146 EUR/kWh, spot mean 0.087
-      2024: PVPC mean 0.128 EUR/kWh, spot mean 0.063
-      2025: PVPC mean 0.136 EUR/kWh, spot mean 0.065
-   typical: PVPC mean 0.137 EUR/kWh, spot mean 0.072
--> data/prices/a160_2025
-
-
-
-$ py -m step07_share_energy.candidates --host-dir data/host/a160_low --lat 41.39920581 --lon 2.19309956 --host-refcat 2635601DF3823F --host-footprint data/neighbours/a160_host_outline.geojson --catastro-cache data/neighbours/catastro_cache.json --dataset ../Datasets/synthetic/offices_pseudo_demand_bcn_2025/offices_hourly_demand_scenarios.csv --dataset-scenario low --allow-ineligible-demand --guest-schedule typical --out data/neighbours/a160_low
-skip 2635626DF3823F: No building with a footprint found on plot 2635626DF3823F
-skip 2635621DF3823F: No building with a footprint found on plot 2635621DF3823F
-skip 2635622DF3823F: No building with a footprint found on plot 2635622DF3823F
-skip 2635623DF3823F: No building with a footprint found on plot 2635623DF3823F
-skip 2635624DF3823F: No building with a footprint found on plot 2635624DF3823F
-skip 2635625DF3823F: No building with a footprint found on plot 2635625DF3823F
-skip 2834316DF3823D: No building with a footprint found on plot 2834316DF3823D
-skip 2834328DF3823D: No building with a footprint found on plot 2834328DF3823D
-skip 2737217DF3823H: No building with a footprint found on plot 2737217DF3823H
-48 candidates, 5 shortlisted -> data/neighbours/a160_low
-  2636211DF3823F: shop, 20 m, could take 24,656 kWh of surplus a year
-  2636210DF3823F: shop, 20 m, could take 22,876 kWh of surplus a year
-  2636206DF3823F: shop, 20 m, could take 12,201 kWh of surplus a year
-  2634305DF3823D: home, 20 m, could take 757 kWh of surplus a year
-  2634306DF3823D: shop, 21 m, could take 7,413 kWh of surplus a year
-
-
-
-$ py -m step07_share_energy.candidates --host-dir data/host/a160_base --lat 41.39920581 --lon 2.19309956 --host-refcat 2635601DF3823F --host-footprint data/neighbours/a160_host_outline.geojson --catastro-cache data/neighbours/catastro_cache.json --dataset ../Datasets/synthetic/offices_pseudo_demand_bcn_2025/offices_hourly_demand_scenarios.csv --dataset-scenario base --allow-ineligible-demand --guest-schedule typical --out data/neighbours/a160_base
-skip 2635626DF3823F: No building with a footprint found on plot 2635626DF3823F
-skip 2635621DF3823F: No building with a footprint found on plot 2635621DF3823F
-skip 2635622DF3823F: No building with a footprint found on plot 2635622DF3823F
-skip 2635623DF3823F: No building with a footprint found on plot 2635623DF3823F
-skip 2635624DF3823F: No building with a footprint found on plot 2635624DF3823F
-skip 2635625DF3823F: No building with a footprint found on plot 2635625DF3823F
-skip 2834316DF3823D: No building with a footprint found on plot 2834316DF3823D
-skip 2834328DF3823D: No building with a footprint found on plot 2834328DF3823D
-skip 2737217DF3823H: No building with a footprint found on plot 2737217DF3823H
-48 candidates, 5 shortlisted -> data/neighbours/a160_base
-  2636211DF3823F: shop, 20 m, could take 13,438 kWh of surplus a year
-  2636210DF3823F: shop, 20 m, could take 12,370 kWh of surplus a year
-  2636206DF3823F: shop, 20 m, could take 7,327 kWh of surplus a year
-  2634305DF3823D: home, 20 m, could take 508 kWh of surplus a year
-  2634306DF3823D: shop, 21 m, could take 4,568 kWh of surplus a year
-
-
-
-$ py -m step07_share_energy.candidates --host-dir data/host/a160_high --lat 41.39920581 --lon 2.19309956 --host-refcat 2635601DF3823F --host-footprint data/neighbours/a160_host_outline.geojson --catastro-cache data/neighbours/catastro_cache.json --dataset ../Datasets/synthetic/offices_pseudo_demand_bcn_2025/offices_hourly_demand_scenarios.csv --dataset-scenario high --allow-ineligible-demand --guest-schedule typical --out data/neighbours/a160_high
-skip 2635626DF3823F: No building with a footprint found on plot 2635626DF3823F
-skip 2635621DF3823F: No building with a footprint found on plot 2635621DF3823F
-skip 2635622DF3823F: No building with a footprint found on plot 2635622DF3823F
-skip 2635623DF3823F: No building with a footprint found on plot 2635623DF3823F
-skip 2635624DF3823F: No building with a footprint found on plot 2635624DF3823F
-skip 2635625DF3823F: No building with a footprint found on plot 2635625DF3823F
-skip 2834316DF3823D: No building with a footprint found on plot 2834316DF3823D
-skip 2834328DF3823D: No building with a footprint found on plot 2834328DF3823D
-skip 2737217DF3823H: No building with a footprint found on plot 2737217DF3823H
-48 candidates, 5 shortlisted -> data/neighbours/a160_high
-  2636211DF3823F: shop, 20 m, could take 6,842 kWh of surplus a year
-  2636210DF3823F: shop, 20 m, could take 6,167 kWh of surplus a year
-  2636206DF3823F: shop, 20 m, could take 3,946 kWh of surplus a year
-  2634305DF3823D: home, 20 m, could take 312 kWh of surplus a year
-  2634306DF3823D: shop, 21 m, could take 2,538 kWh of surplus a year
-
-
-
-$ py -m step06_prices_and_battery.battery_size --host-dir data/host/a160_low --prices-dir data/prices/a160_2025 --compare-types --out data/battery/a160_low
-Screen: 29,647 kWh surplus a year; at most 29,647 kWh could be moved to the host's own later use (202 days with more than 1 kWh).
-  type             kWh  used  wasted kWh  cycles/yr  gain EUR/yr  cost EUR/yr  net EUR/yr  payback  break-even EUR/kWh
-  lfp                0  87%      29,647        0.0            0            0           0        -  -
-  lfp                5  88%      28,909      205.6          125          326        -201     57.6  226
-  lfp               10  88%      28,208      201.0          245          642        -397     60.5  225
-  lfp               20  88%      26,883      193.4          475        1,246        -771     65.6  225
-  lfp               30  89%      25,664      186.3          686        1,816      -1,130     72.7  223
-  lfp               50  90%      23,375      176.8        1,083        2,911      -1,828     85.4  220
-  lfp               75  91%      20,871      165.7        1,520        4,161      -2,641    106.9  216
-  lfp              100  92%      18,619      156.7        1,909        5,408      -3,499    135.9  208
-  lfp              150  94%      14,807      139.7        2,555        8,112      -5,558    258.4  186
-  lfp              200  95%      11,784      122.9        3,041       10,817      -7,776   1296.7  166
-  nmc                0  87%      29,647        0.0            0            0           0        -  -
-  nmc                5  88%      28,909      205.6          125          534        -409     80.0  156
-  nmc               10  88%      28,208      201.0          245        1,048        -803     85.1  156
-  nmc               20  88%      26,883      193.4          475        2,030      -1,555     94.1  156
-  nmc               30  89%      25,664      186.3          686        2,951      -2,265    107.5  155
-  nmc               50  90%      23,375      176.8        1,083        4,710      -3,627    133.5  153
-  nmc               75  91%      20,871      165.7        1,520        6,700      -5,180    185.1  151
-  nmc              100  92%      18,619      156.7        1,909        8,539      -6,630    275.0  149
-  nmc              150  94%      14,807      139.7        2,555       11,690      -9,135   1812.7  146
-  nmc              200  95%      11,784      122.9        3,041       14,113     -11,072        -  144
-lfp: no size pays for itself for the host alone (check again with guests in step 07)
-nmc: no size pays for itself for the host alone (check again with guests in step 07)
--> data\battery\a160_low
-
-
-
-$ py -m step06_prices_and_battery.battery_size --host-dir data/host/a160_base --prices-dir data/prices/a160_2025 --compare-types --out data/battery/a160_base
-Screen: 16,487 kWh surplus a year; at most 16,487 kWh could be moved to the host's own later use (147 days with more than 1 kWh).
-  type             kWh  used  wasted kWh  cycles/yr  gain EUR/yr  cost EUR/yr  net EUR/yr  payback  break-even EUR/kWh
-  lfp                0  93%      16,487        0.0            0            0           0        -  -
-  lfp                5  93%      15,951      152.4           91          270        -179    171.0  199
-  lfp               10  93%      15,444      148.6          178          541        -363    193.4  194
-  lfp               20  94%      14,490      142.8          343        1,082        -739    245.8  187
-  lfp               30  94%      13,623      137.1          493        1,622      -1,130    350.5  179
-  lfp               50  95%      12,055      128.3          770        2,704      -1,934    907.7  168
-  lfp               75  96%      10,292      120.3        1,082        4,056      -2,974        -  157
-  lfp              100  96%       8,870      111.7        1,342        5,408      -4,066        -  146
-  lfp              150  97%       6,611       96.3        1,754        8,112      -6,358        -  128
-  lfp              200  98%       5,054       83.3        2,023       10,817      -8,794        -  110
-  nmc                0  93%      16,487        0.0            0            0           0        -  -
-  nmc                5  93%      15,951      152.4           91          418        -327    434.4  145
-  nmc               10  93%      15,444      148.6          178          818        -640    587.6  145
-  nmc               20  94%      14,490      142.8          343        1,586      -1,243   1376.1  144
-  nmc               30  94%      13,623      137.1          493        2,304      -1,811        -  143
-  nmc               50  95%      12,055      128.3          770        3,647      -2,877        -  141
-  nmc               75  96%      10,292      120.3        1,082        5,207      -4,125        -  139
-  nmc              100  96%       8,870      111.7        1,342        6,794      -5,452        -  132
-  nmc              150  97%       6,611       96.3        1,754       10,192      -8,438        -  115
-  nmc              200  98%       5,054       83.3        2,023       13,589     -11,566        -  99
-lfp: no size pays for itself for the host alone (check again with guests in step 07)
-nmc: no size pays for itself for the host alone (check again with guests in step 07)
--> data\battery\a160_base
-
-
-
-$ py -m step06_prices_and_battery.battery_size --host-dir data/host/a160_high --prices-dir data/prices/a160_2025 --compare-types --out data/battery/a160_high
-Screen: 8,622 kWh surplus a year; at most 8,622 kWh could be moved to the host's own later use (105 days with more than 1 kWh).
-  type             kWh  used  wasted kWh  cycles/yr  gain EUR/yr  cost EUR/yr  net EUR/yr  payback  break-even EUR/kWh
-  lfp                0  96%       8,622        0.0            0            0           0        -  -
-  lfp                5  96%       8,236      112.7           65          270        -205        -  142
-  lfp               10  97%       7,868      110.7          128          541        -413        -  140
-  lfp               20  97%       7,184      106.3          245        1,082        -837        -  134
-  lfp               30  97%       6,579      101.6          352        1,622      -1,270        -  128
-  lfp               50  98%       5,574       92.2          535        2,704      -2,169        -  117
-  lfp               75  98%       4,651       80.7          709        4,056      -3,347        -  103
-  lfp              100  98%       3,913       72.3          847        5,408      -4,561        -  92
-  lfp              150  99%       2,950       59.6        1,038        8,112      -7,074        -  75
-  lfp              200  99%       2,363       50.7        1,151       10,817      -9,666        -  63
-  nmc                0  96%       8,622        0.0            0            0           0        -  -
-  nmc                5  96%       8,236      112.7           65          340        -275        -  128
-  nmc               10  97%       7,868      110.7          128          679        -551        -  126
-  nmc               20  97%       7,184      106.3          245        1,359      -1,114        -  120
-  nmc               30  97%       6,579      101.6          352        2,038      -1,686        -  115
-  nmc               50  98%       5,574       92.2          535        3,397      -2,862        -  105
-  nmc               75  98%       4,651       80.7          709        5,096      -4,387        -  93
-  nmc              100  98%       3,913       72.3          847        6,794      -5,947        -  83
-  nmc              150  99%       2,950       59.6        1,038       10,192      -9,154        -  68
-  nmc              200  99%       2,363       50.7        1,151       13,589     -12,438        -  56
-lfp: no size pays for itself for the host alone (check again with guests in step 07)
-nmc: no size pays for itself for the host alone (check again with guests in step 07)
--> data\battery\a160_high
-
-
-
 $ py -m step07_share_energy.candidates --host-dir data/host/a160_base --lat 41.39920581 --lon 2.19309956 --host-refcat 2635601DF3823F --host-footprint data/neighbours/a160_host_outline.geojson --catastro-cache data/neighbours/catastro_cache.json --dataset ../Datasets/synthetic/offices_pseudo_demand_bcn_2025/offices_hourly_demand_scenarios.csv --dataset-scenario base --allow-ineligible-demand --shortlist 0 --guest-schedule typical --rank fit --out data/neighbours/a160_base_legal
 skip 2635626DF3823F: No building with a footprint found on plot 2635626DF3823F
 skip 2635621DF3823F: No building with a footprint found on plot 2635621DF3823F
@@ -347,87 +61,60 @@ skip 2737217DF3823H: No building with a footprint found on plot 2737217DF3823H
 
 
 
-$ py -m step07_share_energy.fixed_shares --host-dir data/host/a160_base --neighbours-dir data/neighbours/a160_base_legal --prices-dir data/prices/a160_2025 --rule host_first --grow-until 0.05 --out data/sharing/a160_base_fixed
-Shares: host 0.9295, 2635620DF3823F 0.0044, 2736517DF3823F 0.0043, 2634315DF3823D 0.0040, 2636201DF3823F 0.0040, 2634309DF3823D 0.0034, 2636211DF3823F 0.0033, 2535302DF3823F 0.0032, 2736510DF3823F 0.0031, 2535305DF3823F 0.0036, 2535308DF3823F 0.0027, 2636210DF3823F 0.0027, 2636203DF3823F 0.0035, 2535306DF3823F 0.0026, 2634316DF3823D 0.0028, 2636208DF3823F 0.0033, 2737206DF3823H 0.0031, 2634307DF3823D 0.0019, 2636204DF3823F 0.0026, 2636206DF3823F 0.0012, 2635612DF3823F 0.0011, 2535307DF3823F 0.0012, 2634314DF3823D 0.0009, 2635619DF3823F 0.0007, 2634306DF3823D 0.0007, 2634304DF3823D 0.0006, 2634308DF3823D 0.0005, 2634311DF3823D 0.0006, 2634302DF3823D 0.0004, 2636207DF3823F 0.0004, 2634319DF3823D 0.0003, 2635616DF3823F 0.0003, 2635617DF3823F 0.0003, 2834314DF3823D 0.0003, 2535309DF3823F 0.0003, 2635608DF3823F 0.0002, 2635607DF3823F 0.0003, 2635609DF3823F 0.0002, 2635606DF3823F 0.0002, 2635611DF3823F 0.0002, 2635610DF3823F 0.0002, 2635605DF3823F 0.0002, 2635613DF3823F 0.0001, 2834309DF3823D 0.0001, 2737205DF3823H 0.0001, 2634305DF3823D 0.0001, 2834315DF3823D 0.0001, 2634317DF3823D 0.0000, 2634318DF3823D 0.0000
-Kept 48 of 48 guests; 5.2% of the solar goes to the grid
-Fixed shares (assumed_fixed_coefficients): 95% of the solar used; host excess 11,827 kWh, guests' excess 400 kWh
-  owner, typical-year prices: own use EUR 24,683, guest sales EUR 1,693
--> data\sharing\a160_base_fixed
-
-
-
-$ py -m step07_share_energy.fixed_shares --host-dir data/host/a160_low --neighbours-dir data/neighbours/a160_base_legal --prices-dir data/prices/a160_2025 --shares-from data/sharing/a160_base_fixed/fixed_share_summary.json --out data/sharing/a160_low_fixed
-Shares: host 0.9295, 2635620DF3823F 0.0044, 2736517DF3823F 0.0043, 2634315DF3823D 0.0040, 2636201DF3823F 0.0040, 2634309DF3823D 0.0034, 2636211DF3823F 0.0033, 2535302DF3823F 0.0032, 2736510DF3823F 0.0031, 2535305DF3823F 0.0036, 2535308DF3823F 0.0027, 2636210DF3823F 0.0027, 2636203DF3823F 0.0035, 2535306DF3823F 0.0026, 2634316DF3823D 0.0028, 2636208DF3823F 0.0033, 2737206DF3823H 0.0031, 2634307DF3823D 0.0019, 2636204DF3823F 0.0026, 2636206DF3823F 0.0012, 2635612DF3823F 0.0011, 2535307DF3823F 0.0012, 2634314DF3823D 0.0009, 2635619DF3823F 0.0007, 2634306DF3823D 0.0007, 2634304DF3823D 0.0006, 2634308DF3823D 0.0005, 2634311DF3823D 0.0006, 2634302DF3823D 0.0004, 2636207DF3823F 0.0004, 2634319DF3823D 0.0003, 2635616DF3823F 0.0003, 2635617DF3823F 0.0003, 2834314DF3823D 0.0003, 2535309DF3823F 0.0003, 2635608DF3823F 0.0002, 2635607DF3823F 0.0003, 2635609DF3823F 0.0002, 2635606DF3823F 0.0002, 2635611DF3823F 0.0002, 2635610DF3823F 0.0002, 2635605DF3823F 0.0002, 2635613DF3823F 0.0001, 2834309DF3823D 0.0001, 2737205DF3823H 0.0001, 2634305DF3823D 0.0001, 2834315DF3823D 0.0001, 2634317DF3823D 0.0000, 2634318DF3823D 0.0000
-Fixed shares (assumed_fixed_coefficients): 90% of the solar used; host excess 22,795 kWh, guests' excess 400 kWh
-  owner, typical-year prices: own use EUR 23,679, guest sales EUR 1,693
--> data\sharing\a160_low_fixed
-
-
-
-$ py -m step07_share_energy.fixed_shares --host-dir data/host/a160_high --neighbours-dir data/neighbours/a160_base_legal --prices-dir data/prices/a160_2025 --shares-from data/sharing/a160_base_fixed/fixed_share_summary.json --out data/sharing/a160_high_fixed
-Shares: host 0.9295, 2635620DF3823F 0.0044, 2736517DF3823F 0.0043, 2634315DF3823D 0.0040, 2636201DF3823F 0.0040, 2634309DF3823D 0.0034, 2636211DF3823F 0.0033, 2535302DF3823F 0.0032, 2736510DF3823F 0.0031, 2535305DF3823F 0.0036, 2535308DF3823F 0.0027, 2636210DF3823F 0.0027, 2636203DF3823F 0.0035, 2535306DF3823F 0.0026, 2634316DF3823D 0.0028, 2636208DF3823F 0.0033, 2737206DF3823H 0.0031, 2634307DF3823D 0.0019, 2636204DF3823F 0.0026, 2636206DF3823F 0.0012, 2635612DF3823F 0.0011, 2535307DF3823F 0.0012, 2634314DF3823D 0.0009, 2635619DF3823F 0.0007, 2634306DF3823D 0.0007, 2634304DF3823D 0.0006, 2634308DF3823D 0.0005, 2634311DF3823D 0.0006, 2634302DF3823D 0.0004, 2636207DF3823F 0.0004, 2634319DF3823D 0.0003, 2635616DF3823F 0.0003, 2635617DF3823F 0.0003, 2834314DF3823D 0.0003, 2535309DF3823F 0.0003, 2635608DF3823F 0.0002, 2635607DF3823F 0.0003, 2635609DF3823F 0.0002, 2635606DF3823F 0.0002, 2635611DF3823F 0.0002, 2635610DF3823F 0.0002, 2635605DF3823F 0.0002, 2635613DF3823F 0.0001, 2834309DF3823D 0.0001, 2737205DF3823H 0.0001, 2634305DF3823D 0.0001, 2834315DF3823D 0.0001, 2634317DF3823D 0.0000, 2634318DF3823D 0.0000
-Fixed shares (assumed_fixed_coefficients): 97% of the solar used; host excess 5,768 kWh, guests' excess 400 kWh
-  owner, typical-year prices: own use EUR 25,182, guest sales EUR 1,693
--> data\sharing\a160_high_fixed
-
-
-
-$ py -m step07_share_energy.fixed_shares --host-dir data/host/a160_base --neighbours-dir data/neighbours/a160_base_legal --prices-dir data/prices/a160_2025 --rule host_first_hourly --host-kind office --communities --out data/sharing/a160_base_hourly
+$ py -m step07_share_energy.fixed_shares --host-dir data/host/a160_base --neighbours-dir data/neighbours/a160_base_legal --prices-dir data/prices/a160_2025 --rule host_first_hourly --host-kind office --communities --partner-subsets self --out data/sharing/a160_base_hourly
 48 found within 100 m, top 1 shown
   1. 2635620DF3823F (office), 23 m: 16,487 kWh used, owner sells EUR 1,266, guest saves EUR 141 a year
 Shares: host 0.9295, 2635620DF3823F 0.0705
+Partner subsets: 2 of top 1 -> data\sharing\a160_base_hourly\partner_subsets.json
 Fixed shares (hourly_coefficients): 96% of the solar used; host excess 9,032 kWh, guests' excess 0 kWh
   owner, typical-year prices: own use EUR 25,352, guest sales EUR 1,266
 -> data\sharing\a160_base_hourly
 
 
 
-$ py -m step07_share_energy.fixed_shares --host-dir data/host/a160_low --neighbours-dir data/neighbours/a160_base_legal --prices-dir data/prices/a160_2025 --host-kind office --shares-from data/sharing/a160_base_hourly/fixed_share_summary.json --out data/sharing/a160_low_hourly
+$ py -m step07_share_energy.fixed_shares --host-dir data/host/a160_low --neighbours-dir data/neighbours/a160_base_legal --prices-dir data/prices/a160_2025 --host-kind office --shares-from data/sharing/a160_base_hourly/fixed_share_summary.json --partner-subsets data/sharing/a160_base_hourly/fixed_share_summary.json --out data/sharing/a160_low_hourly
 Shares: host 0.9295, 2635620DF3823F 0.0705
+Partner subsets: 2 of top 1 -> data\sharing\a160_low_hourly\partner_subsets.json
 Fixed shares (hourly_coefficients): 92% of the solar used; host excess 19,674 kWh, guests' excess 0 kWh
   owner, typical-year prices: own use EUR 24,330, guest sales EUR 1,266
 -> data\sharing\a160_low_hourly
 
 
 
-$ py -m step07_share_energy.fixed_shares --host-dir data/host/a160_high --neighbours-dir data/neighbours/a160_base_legal --prices-dir data/prices/a160_2025 --host-kind office --shares-from data/sharing/a160_base_hourly/fixed_share_summary.json --out data/sharing/a160_high_hourly
+$ py -m step07_share_energy.fixed_shares --host-dir data/host/a160_high --neighbours-dir data/neighbours/a160_base_legal --prices-dir data/prices/a160_2025 --host-kind office --shares-from data/sharing/a160_base_hourly/fixed_share_summary.json --partner-subsets data/sharing/a160_base_hourly/fixed_share_summary.json --out data/sharing/a160_high_hourly
 Shares: host 0.9295, 2635620DF3823F 0.0705
+Partner subsets: 2 of top 1 -> data\sharing\a160_high_hourly\partner_subsets.json
 Fixed shares (hourly_coefficients): 98% of the solar used; host excess 3,542 kWh, guests' excess 0 kWh
   owner, typical-year prices: own use EUR 25,837, guest sales EUR 1,266
 -> data\sharing\a160_high_hourly
 
 
 
-$ py -m step07_share_energy.battery_agent --host-dir data/host/a160_low --neighbours-dir data/neighbours/a160_low --prices-dir data/prices/a160_2025 --out data/sharing/a160_low
-Re-checking the battery size with 5 guests ...
-Battery: 0 kWh lfp. Typical-year prices:
-  without battery: 99% of solar used, 2,301 kWh wasted, owner 27,170 EUR/yr, guests save 242 EUR/yr
-  with battery   : 99% of solar used, 2,301 kWh wasted, owner 27,170 EUR/yr, guests save 242 EUR/yr
-  battery gain per price year: typical +0 EUR, 2023 +0 EUR, 2024 +0 EUR, 2025 +0 EUR
-  with a 10 kWh battery, a perfect price forecast would add at most 1 EUR in 2025 over the typical-year forecast
--> data\sharing\a160_low
+$ py -m step07_share_energy.fixed_shares --host-dir data/host/a160_base --neighbours-dir data/neighbours/a160_base_legal --prices-dir data/prices/a160_2025 --rule host_first --grow-until 0.05 --partner-subsets data/sharing/a160_base_hourly/fixed_share_summary.json --out data/sharing/a160_base_fixed
+Shares: host 0.9295, 2635620DF3823F 0.0044, 2736517DF3823F 0.0043, 2634315DF3823D 0.0040, 2636201DF3823F 0.0040, 2634309DF3823D 0.0034, 2636211DF3823F 0.0033, 2535302DF3823F 0.0032, 2736510DF3823F 0.0031, 2535305DF3823F 0.0036, 2535308DF3823F 0.0027, 2636210DF3823F 0.0027, 2636203DF3823F 0.0035, 2535306DF3823F 0.0026, 2634316DF3823D 0.0028, 2636208DF3823F 0.0033, 2737206DF3823H 0.0031, 2634307DF3823D 0.0019, 2636204DF3823F 0.0026, 2636206DF3823F 0.0012, 2635612DF3823F 0.0011, 2535307DF3823F 0.0012, 2634314DF3823D 0.0009, 2635619DF3823F 0.0007, 2634306DF3823D 0.0007, 2634304DF3823D 0.0006, 2634308DF3823D 0.0005, 2634311DF3823D 0.0006, 2634302DF3823D 0.0004, 2636207DF3823F 0.0004, 2634319DF3823D 0.0003, 2635616DF3823F 0.0003, 2635617DF3823F 0.0003, 2834314DF3823D 0.0003, 2535309DF3823F 0.0003, 2635608DF3823F 0.0002, 2635607DF3823F 0.0003, 2635609DF3823F 0.0002, 2635606DF3823F 0.0002, 2635611DF3823F 0.0002, 2635610DF3823F 0.0002, 2635605DF3823F 0.0002, 2635613DF3823F 0.0001, 2834309DF3823D 0.0001, 2737205DF3823H 0.0001, 2634305DF3823D 0.0001, 2834315DF3823D 0.0001, 2634317DF3823D 0.0000, 2634318DF3823D 0.0000
+Kept 48 of 48 guests; 5.2% of the solar goes to the grid
+Partner subsets: 2 of top 1 -> data\sharing\a160_base_fixed\partner_subsets.json
+Fixed shares (assumed_fixed_coefficients): 95% of the solar used; host excess 11,827 kWh, guests' excess 400 kWh
+  owner, typical-year prices: own use EUR 24,683, guest sales EUR 1,693
+-> data\sharing\a160_base_fixed
 
 
 
-$ py -m step07_share_energy.battery_agent --host-dir data/host/a160_base --neighbours-dir data/neighbours/a160_base --prices-dir data/prices/a160_2025 --out data/sharing/a160_base
-Re-checking the battery size with 5 guests ...
-Battery: 0 kWh lfp. Typical-year prices:
-  without battery: 100% of solar used, 1,243 kWh wasted, owner 27,333 EUR/yr, guests save 123 EUR/yr
-  with battery   : 100% of solar used, 1,243 kWh wasted, owner 27,333 EUR/yr, guests save 123 EUR/yr
-  battery gain per price year: typical +0 EUR, 2023 +0 EUR, 2024 +0 EUR, 2025 +0 EUR
-  with a 10 kWh battery, a perfect price forecast would add at most 1 EUR in 2025 over the typical-year forecast
--> data\sharing\a160_base
+$ py -m step07_share_energy.fixed_shares --host-dir data/host/a160_low --neighbours-dir data/neighbours/a160_base_legal --prices-dir data/prices/a160_2025 --shares-from data/sharing/a160_base_fixed/fixed_share_summary.json --partner-subsets data/sharing/a160_base_hourly/fixed_share_summary.json --out data/sharing/a160_low_fixed
+Shares: host 0.9295, 2635620DF3823F 0.0044, 2736517DF3823F 0.0043, 2634315DF3823D 0.0040, 2636201DF3823F 0.0040, 2634309DF3823D 0.0034, 2636211DF3823F 0.0033, 2535302DF3823F 0.0032, 2736510DF3823F 0.0031, 2535305DF3823F 0.0036, 2535308DF3823F 0.0027, 2636210DF3823F 0.0027, 2636203DF3823F 0.0035, 2535306DF3823F 0.0026, 2634316DF3823D 0.0028, 2636208DF3823F 0.0033, 2737206DF3823H 0.0031, 2634307DF3823D 0.0019, 2636204DF3823F 0.0026, 2636206DF3823F 0.0012, 2635612DF3823F 0.0011, 2535307DF3823F 0.0012, 2634314DF3823D 0.0009, 2635619DF3823F 0.0007, 2634306DF3823D 0.0007, 2634304DF3823D 0.0006, 2634308DF3823D 0.0005, 2634311DF3823D 0.0006, 2634302DF3823D 0.0004, 2636207DF3823F 0.0004, 2634319DF3823D 0.0003, 2635616DF3823F 0.0003, 2635617DF3823F 0.0003, 2834314DF3823D 0.0003, 2535309DF3823F 0.0003, 2635608DF3823F 0.0002, 2635607DF3823F 0.0003, 2635609DF3823F 0.0002, 2635606DF3823F 0.0002, 2635611DF3823F 0.0002, 2635610DF3823F 0.0002, 2635605DF3823F 0.0002, 2635613DF3823F 0.0001, 2834309DF3823D 0.0001, 2737205DF3823H 0.0001, 2634305DF3823D 0.0001, 2834315DF3823D 0.0001, 2634317DF3823D 0.0000, 2634318DF3823D 0.0000
+Partner subsets: 2 of top 1 -> data\sharing\a160_low_fixed\partner_subsets.json
+Fixed shares (assumed_fixed_coefficients): 90% of the solar used; host excess 22,795 kWh, guests' excess 400 kWh
+  owner, typical-year prices: own use EUR 23,679, guest sales EUR 1,693
+-> data\sharing\a160_low_fixed
 
 
 
-$ py -m step07_share_energy.battery_agent --host-dir data/host/a160_high --neighbours-dir data/neighbours/a160_high --prices-dir data/prices/a160_2025 --out data/sharing/a160_high
-Re-checking the battery size with 5 guests ...
-Battery: 0 kWh lfp. Typical-year prices:
-  without battery: 100% of solar used, 612 kWh wasted, owner 27,424 EUR/yr, guests save 58 EUR/yr
-  with battery   : 100% of solar used, 612 kWh wasted, owner 27,424 EUR/yr, guests save 58 EUR/yr
-  battery gain per price year: typical +0 EUR, 2023 +0 EUR, 2024 +0 EUR, 2025 +0 EUR
-  with a 10 kWh battery, a perfect price forecast would add at most 1 EUR in 2025 over the typical-year forecast
--> data\sharing\a160_high
+$ py -m step07_share_energy.fixed_shares --host-dir data/host/a160_high --neighbours-dir data/neighbours/a160_base_legal --prices-dir data/prices/a160_2025 --shares-from data/sharing/a160_base_fixed/fixed_share_summary.json --partner-subsets data/sharing/a160_base_hourly/fixed_share_summary.json --out data/sharing/a160_high_fixed
+Shares: host 0.9295, 2635620DF3823F 0.0044, 2736517DF3823F 0.0043, 2634315DF3823D 0.0040, 2636201DF3823F 0.0040, 2634309DF3823D 0.0034, 2636211DF3823F 0.0033, 2535302DF3823F 0.0032, 2736510DF3823F 0.0031, 2535305DF3823F 0.0036, 2535308DF3823F 0.0027, 2636210DF3823F 0.0027, 2636203DF3823F 0.0035, 2535306DF3823F 0.0026, 2634316DF3823D 0.0028, 2636208DF3823F 0.0033, 2737206DF3823H 0.0031, 2634307DF3823D 0.0019, 2636204DF3823F 0.0026, 2636206DF3823F 0.0012, 2635612DF3823F 0.0011, 2535307DF3823F 0.0012, 2634314DF3823D 0.0009, 2635619DF3823F 0.0007, 2634306DF3823D 0.0007, 2634304DF3823D 0.0006, 2634308DF3823D 0.0005, 2634311DF3823D 0.0006, 2634302DF3823D 0.0004, 2636207DF3823F 0.0004, 2634319DF3823D 0.0003, 2635616DF3823F 0.0003, 2635617DF3823F 0.0003, 2834314DF3823D 0.0003, 2535309DF3823F 0.0003, 2635608DF3823F 0.0002, 2635607DF3823F 0.0003, 2635609DF3823F 0.0002, 2635606DF3823F 0.0002, 2635611DF3823F 0.0002, 2635610DF3823F 0.0002, 2635605DF3823F 0.0002, 2635613DF3823F 0.0001, 2834309DF3823D 0.0001, 2737205DF3823H 0.0001, 2634305DF3823D 0.0001, 2834315DF3823D 0.0001, 2634317DF3823D 0.0000, 2634318DF3823D 0.0000
+Partner subsets: 2 of top 1 -> data\sharing\a160_high_fixed\partner_subsets.json
+Fixed shares (assumed_fixed_coefficients): 97% of the solar used; host excess 5,768 kWh, guests' excess 400 kWh
+  owner, typical-year prices: own use EUR 25,182, guest sales EUR 1,693
+-> data\sharing\a160_high_fixed
 
 
 
@@ -459,21 +146,6 @@ Connection: legal, 200.88 kWp, prices: typical year, cable 30 m
 
 
 
-$ py -m step08_compare_investment.roi --host-dir data/host/a160_low --battery-dir data/battery/a160_low --prices-dir data/prices/a160_2025 --kwp 200.88 --match-dir data/neighbours/a160_low --sharing-dir data/sharing/a160_low --connection wired --out data/roi/a160_low_wired
-Connection: wired, 200.88 kWp, prices: typical year, cable 131 m
-  option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
-  A        213,134    24,985        0      745         0     79,693   140%      9.4       15  
-  B        243,540    24,985    2,168       17         0     68,640   124%     10.1       17  
-  C        216,084    25,136        0      725         0     74,728   134%      9.5       16  5 kWh
-  B+C      249,440    25,031    2,168       14         0     58,407   115%     10.4       18  10 kWh
-  EUR; own use, guests, grid and lost cap are year 1. *ROI over the life, NOT discounted.
-  Recommended: sell the surplus to the grid. Discounted payback 14.6 years, NPV EUR 79,693, ROI 140% over 25 years. A battery pays only below EUR 155/kWh installed. Wires pay only if the guests are within 68 m of cable in total.
-  Moves the answer most: battery_installed_eur_per_kwh (margin swings EUR 2,963), discount_rate (margin swings EUR 1,538), price_escalation_per_yr (margin swings EUR 661)
-  NOTE: Prices are PVPC for every building; supplies over 15 kW really pay the 3.0TD tariff (step 06).
--> data/roi/a160_low_wired
-
-
-
 $ py -m step08_compare_investment.roi --host-dir data/host/a160_base --battery-dir data/battery/a160_base --prices-dir data/prices/a160_2025 --kwp 200.88 --match-dir data/neighbours/a160_base_legal --sharing-dir data/sharing/a160_base_fixed --connection legal --out data/roi/a160_base_legal
 Connection: legal, 200.88 kWp, prices: typical year, cable 3,813 m
   option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
@@ -502,21 +174,6 @@ Connection: legal, 200.88 kWp, prices: typical year, cable 30 m
 
 
 
-$ py -m step08_compare_investment.roi --host-dir data/host/a160_base --battery-dir data/battery/a160_base --prices-dir data/prices/a160_2025 --kwp 200.88 --match-dir data/neighbours/a160_base --sharing-dir data/sharing/a160_base --connection wired --out data/roi/a160_base_wired
-Connection: wired, 200.88 kWp, prices: typical year, cable 131 m
-  option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
-  A        213,134    26,220        0      350         0     90,984   149%      9.0       14  
-  B        243,540    26,220    1,106        7         0     70,828   125%     10.0       17  
-  C        216,084    26,328        0      338         0     86,858   144%      9.2       15  5 kWh
-  B+C      249,440    26,252    1,106        5         0     60,423   116%     10.3       18  10 kWh
-  EUR; own use, guests, grid and lost cap are year 1. *ROI over the life, NOT discounted.
-  Recommended: sell the surplus to the grid. Discounted payback 13.8 years, NPV EUR 90,984, ROI 149% over 25 years. A battery pays only below EUR 140/kWh installed. Wires pay only if the guests are within 16 m of cable in total.
-  Moves the answer most: battery_installed_eur_per_kwh (margin swings EUR 2,384), discount_rate (margin swings EUR 861), price_escalation_per_yr (margin swings EUR 482)
-  NOTE: Prices are PVPC for every building; supplies over 15 kW really pay the 3.0TD tariff (step 06).
--> data/roi/a160_base_wired
-
-
-
 $ py -m step08_compare_investment.roi --host-dir data/host/a160_high --battery-dir data/battery/a160_high --prices-dir data/prices/a160_2025 --kwp 200.88 --match-dir data/neighbours/a160_base_legal --sharing-dir data/sharing/a160_high_fixed --connection legal --out data/roi/a160_high_legal
 Connection: legal, 200.88 kWp, prices: typical year, cable 3,813 m
   option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
@@ -542,288 +199,6 @@ Connection: legal, 200.88 kWp, prices: typical year, cable 30 m
   Moves the answer most: legal_manager_eur_per_member_yr (FLIPS it), discount_rate (margin swings EUR 709), price_escalation_per_yr (margin swings EUR 571)
   NOTE: Prices are PVPC for every building; supplies over 15 kW really pay the 3.0TD tariff (step 06).
 -> data/roi/a160_high_legal_hourly
-
-
-
-$ py -m step08_compare_investment.roi --host-dir data/host/a160_high --battery-dir data/battery/a160_high --prices-dir data/prices/a160_2025 --kwp 200.88 --match-dir data/neighbours/a160_high --sharing-dir data/sharing/a160_high --connection wired --out data/roi/a160_high_wired
-Connection: wired, 200.88 kWp, prices: typical year, cable 131 m
-  option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
-  A        213,134    26,902        0      148         0     97,428   154%      8.9       14  
-  B        243,540    26,902      520        2         0     72,057   126%     10.0       16  
-  C        216,084    26,977        0      141         0     92,938   149%      9.0       14  5 kWh
-  B+C      249,440    26,925      520        1         0     61,539   117%     10.3       17  10 kWh
-  EUR; own use, guests, grid and lost cap are year 1. *ROI over the life, NOT discounted.
-  Recommended: sell the surplus to the grid. Discounted payback 13.4 years, NPV EUR 97,428, ROI 154% over 25 years. A battery pays only below EUR 100/kWh installed. Wires never beat selling to the grid.
-  Moves the answer most: battery_installed_eur_per_kwh (margin swings EUR 2,383), discount_rate (margin swings EUR 1,032), price_escalation_per_yr (margin swings EUR 345)
-  NOTE: Prices are PVPC for every building; supplies over 15 kW really pay the 3.0TD tariff (step 06).
--> data/roi/a160_high_wired
-
-
-
-$ py -m step04_read_host_demand.research_solar_replay --solar data/pv/a160_blocks_hourly_540_neat.csv --dataset ../Datasets/synthetic/schedules_bcn_2025/A160_EMAS_closed_weekends.csv --building-id A160_EMAS --dest data/research/a160__closed_2025_replay --case "A160 screening office; synthetic demand, hypothetical panels"
-Research-only replay: 8760 hours, 233,865.1 kWh -> data\research\a160__closed_2025_replay\hypothetical_solar_2025_replay.csv
-
-
-
-$ py -m step04_read_host_demand.host_table --solar data/research/a160__closed_2025_replay/hypothetical_solar_2025_replay.csv --host-kind office --building-id A160_EMAS --dataset ../Datasets/synthetic/schedules_bcn_2025/A160_EMAS_closed_weekends.csv --dataset-id A160_EMAS --dataset-scenario low --allow-ineligible-demand --out data/host/a160__closed_low
-{
-  "building_id": "A160_EMAS",
-  "solar_file": "data/research/a160__closed_2025_replay/hypothetical_solar_2025_replay.csv",
-  "demand_source": "dataset:SYNTHETIC_GOIENER_BCN2025_FIT_CLOSED_WEEKENDS:low",
-  "dataset_file": "../Datasets/synthetic/schedules_bcn_2025/A160_EMAS_closed_weekends.csv",
-  "metered_file": null,
-  "roof_source": "lidar",
-  "generation_kwh": 233865,
-  "host_demand_kwh": 645272,
-  "self_consumed_kwh": 179767,
-  "self_consumption_ratio": 0.769,
-  "surplus_kwh": 54098,
-  "surplus_share": 0.231,
-  "hours_with_surplus": 1264,
-  "surplus_weekday_kwh": 11298,
-  "surplus_weekend_kwh": 42800,
-  "surplus_by_month_kwh": {
-    "Jan": 1384,
-    "Feb": 1723,
-    "Mar": 4205,
-    "Apr": 7248,
-    "May": 7815,
-    "Jun": 8876,
-    "Jul": 5770,
-    "Aug": 8898,
-    "Sep": 4118,
-    "Oct": 1235,
-    "Nov": 1539,
-    "Dec": 1287
-  }
-}
--> data/host/a160__closed_low
-
-
-
-$ py -m step04_read_host_demand.host_table --solar data/research/a160__closed_2025_replay/hypothetical_solar_2025_replay.csv --host-kind office --building-id A160_EMAS --dataset ../Datasets/synthetic/schedules_bcn_2025/A160_EMAS_closed_weekends.csv --dataset-id A160_EMAS --dataset-scenario base --allow-ineligible-demand --out data/host/a160__closed_base
-{
-  "building_id": "A160_EMAS",
-  "solar_file": "data/research/a160__closed_2025_replay/hypothetical_solar_2025_replay.csv",
-  "demand_source": "dataset:SYNTHETIC_GOIENER_BCN2025_FIT_CLOSED_WEEKENDS:base",
-  "dataset_file": "../Datasets/synthetic/schedules_bcn_2025/A160_EMAS_closed_weekends.csv",
-  "metered_file": null,
-  "roof_source": "lidar",
-  "generation_kwh": 233865,
-  "host_demand_kwh": 792296,
-  "self_consumed_kwh": 197094,
-  "self_consumption_ratio": 0.843,
-  "surplus_kwh": 36772,
-  "surplus_share": 0.157,
-  "hours_with_surplus": 906,
-  "surplus_weekday_kwh": 6079,
-  "surplus_weekend_kwh": 30692,
-  "surplus_by_month_kwh": {
-    "Jan": 500,
-    "Feb": 910,
-    "Mar": 2936,
-    "Apr": 5273,
-    "May": 5250,
-    "Jun": 6460,
-    "Jul": 4290,
-    "Aug": 6420,
-    "Sep": 2894,
-    "Oct": 714,
-    "Nov": 639,
-    "Dec": 487
-  }
-}
--> data/host/a160__closed_base
-
-
-
-$ py -m step04_read_host_demand.host_table --solar data/research/a160__closed_2025_replay/hypothetical_solar_2025_replay.csv --host-kind office --building-id A160_EMAS --dataset ../Datasets/synthetic/schedules_bcn_2025/A160_EMAS_closed_weekends.csv --dataset-id A160_EMAS --dataset-scenario high --allow-ineligible-demand --out data/host/a160__closed_high
-{
-  "building_id": "A160_EMAS",
-  "solar_file": "data/research/a160__closed_2025_replay/hypothetical_solar_2025_replay.csv",
-  "demand_source": "dataset:SYNTHETIC_GOIENER_BCN2025_FIT_CLOSED_WEEKENDS:high",
-  "dataset_file": "../Datasets/synthetic/schedules_bcn_2025/A160_EMAS_closed_weekends.csv",
-  "metered_file": null,
-  "roof_source": "lidar",
-  "generation_kwh": 233865,
-  "host_demand_kwh": 939320,
-  "self_consumed_kwh": 210681,
-  "self_consumption_ratio": 0.901,
-  "surplus_kwh": 23184,
-  "surplus_share": 0.099,
-  "hours_with_surplus": 630,
-  "surplus_weekday_kwh": 3294,
-  "surplus_weekend_kwh": 19890,
-  "surplus_by_month_kwh": {
-    "Jan": 15,
-    "Feb": 275,
-    "Mar": 1740,
-    "Apr": 3627,
-    "May": 3507,
-    "Jun": 4363,
-    "Jul": 2908,
-    "Aug": 4577,
-    "Sep": 1716,
-    "Oct": 344,
-    "Nov": 96,
-    "Dec": 15
-  }
-}
--> data/host/a160__closed_high
-
-
-
-$ py -m step06_prices_and_battery.replay_prices --host-dir data/host/a160__closed_base --out data/prices/a160__closed_2025
-8760 hours from 2024-12-31T23:30 UTC, ree_rebuild_whole_week_shift:
-      2023: PVPC mean 0.146 EUR/kWh, spot mean 0.087
-      2024: PVPC mean 0.128 EUR/kWh, spot mean 0.063
-      2025: PVPC mean 0.136 EUR/kWh, spot mean 0.065
-   typical: PVPC mean 0.137 EUR/kWh, spot mean 0.072
--> data/prices/a160__closed_2025
-
-
-
-$ py -m step07_share_energy.candidates --host-dir data/host/a160__closed_low --lat 41.39920581 --lon 2.19309956 --host-refcat 2635601DF3823F --host-footprint data/neighbours/a160_host_outline.geojson --catastro-cache data/neighbours/catastro_cache.json --dataset ../Datasets/synthetic/offices_pseudo_demand_bcn_2025/offices_hourly_demand_scenarios.csv --dataset-scenario low --allow-ineligible-demand --guest-schedule closed_weekends --out data/neighbours/a160__closed_low
-skip 2635626DF3823F: No building with a footprint found on plot 2635626DF3823F
-skip 2635621DF3823F: No building with a footprint found on plot 2635621DF3823F
-skip 2635622DF3823F: No building with a footprint found on plot 2635622DF3823F
-skip 2635623DF3823F: No building with a footprint found on plot 2635623DF3823F
-skip 2635624DF3823F: No building with a footprint found on plot 2635624DF3823F
-skip 2635625DF3823F: No building with a footprint found on plot 2635625DF3823F
-skip 2834316DF3823D: No building with a footprint found on plot 2834316DF3823D
-skip 2834328DF3823D: No building with a footprint found on plot 2834328DF3823D
-skip 2737217DF3823H: No building with a footprint found on plot 2737217DF3823H
-48 candidates, 5 shortlisted -> data/neighbours/a160__closed_low
-  2636211DF3823F: shop, 20 m, could take 37,429 kWh of surplus a year
-  2636210DF3823F: shop, 20 m, could take 31,460 kWh of surplus a year
-  2636206DF3823F: shop, 20 m, could take 15,349 kWh of surplus a year
-  2634305DF3823D: home, 20 m, could take 923 kWh of surplus a year
-  2634306DF3823D: shop, 21 m, could take 9,213 kWh of surplus a year
-
-
-
-$ py -m step07_share_energy.candidates --host-dir data/host/a160__closed_base --lat 41.39920581 --lon 2.19309956 --host-refcat 2635601DF3823F --host-footprint data/neighbours/a160_host_outline.geojson --catastro-cache data/neighbours/catastro_cache.json --dataset ../Datasets/synthetic/offices_pseudo_demand_bcn_2025/offices_hourly_demand_scenarios.csv --dataset-scenario base --allow-ineligible-demand --guest-schedule closed_weekends --out data/neighbours/a160__closed_base
-skip 2635626DF3823F: No building with a footprint found on plot 2635626DF3823F
-skip 2635621DF3823F: No building with a footprint found on plot 2635621DF3823F
-skip 2635622DF3823F: No building with a footprint found on plot 2635622DF3823F
-skip 2635623DF3823F: No building with a footprint found on plot 2635623DF3823F
-skip 2635624DF3823F: No building with a footprint found on plot 2635624DF3823F
-skip 2635625DF3823F: No building with a footprint found on plot 2635625DF3823F
-skip 2834316DF3823D: No building with a footprint found on plot 2834316DF3823D
-skip 2834328DF3823D: No building with a footprint found on plot 2834328DF3823D
-skip 2737217DF3823H: No building with a footprint found on plot 2737217DF3823H
-48 candidates, 5 shortlisted -> data/neighbours/a160__closed_base
-  2636211DF3823F: shop, 20 m, could take 26,013 kWh of surplus a year
-  2636210DF3823F: shop, 20 m, could take 21,873 kWh of surplus a year
-  2636206DF3823F: shop, 20 m, could take 10,662 kWh of surplus a year
-  2634305DF3823D: home, 20 m, could take 670 kWh of surplus a year
-  2634306DF3823D: shop, 21 m, could take 6,473 kWh of surplus a year
-
-
-
-$ py -m step07_share_energy.candidates --host-dir data/host/a160__closed_high --lat 41.39920581 --lon 2.19309956 --host-refcat 2635601DF3823F --host-footprint data/neighbours/a160_host_outline.geojson --catastro-cache data/neighbours/catastro_cache.json --dataset ../Datasets/synthetic/offices_pseudo_demand_bcn_2025/offices_hourly_demand_scenarios.csv --dataset-scenario high --allow-ineligible-demand --guest-schedule closed_weekends --out data/neighbours/a160__closed_high
-skip 2635626DF3823F: No building with a footprint found on plot 2635626DF3823F
-skip 2635621DF3823F: No building with a footprint found on plot 2635621DF3823F
-skip 2635622DF3823F: No building with a footprint found on plot 2635622DF3823F
-skip 2635623DF3823F: No building with a footprint found on plot 2635623DF3823F
-skip 2635624DF3823F: No building with a footprint found on plot 2635624DF3823F
-skip 2635625DF3823F: No building with a footprint found on plot 2635625DF3823F
-skip 2834316DF3823D: No building with a footprint found on plot 2834316DF3823D
-skip 2834328DF3823D: No building with a footprint found on plot 2834328DF3823D
-skip 2737217DF3823H: No building with a footprint found on plot 2737217DF3823H
-48 candidates, 5 shortlisted -> data/neighbours/a160__closed_high
-  2636211DF3823F: shop, 20 m, could take 16,959 kWh of surplus a year
-  2636210DF3823F: shop, 20 m, could take 14,711 kWh of surplus a year
-  2636206DF3823F: shop, 20 m, could take 7,056 kWh of surplus a year
-  2634305DF3823D: home, 20 m, could take 479 kWh of surplus a year
-  2634306DF3823D: shop, 21 m, could take 4,273 kWh of surplus a year
-
-
-
-$ py -m step06_prices_and_battery.battery_size --host-dir data/host/a160__closed_low --prices-dir data/prices/a160__closed_2025 --compare-types --out data/battery/a160__closed_low
-Screen: 54,098 kWh surplus a year; at most 33,822 kWh could be moved to the host's own later use (192 days with more than 1 kWh).
-  type             kWh  used  wasted kWh  cycles/yr  gain EUR/yr  cost EUR/yr  net EUR/yr  payback  break-even EUR/kWh
-  lfp                0  77%      54,098        0.0            0            0           0        -  -
-  lfp                5  77%      53,370      208.8          120          330        -210     63.8  214
-  lfp               10  78%      52,658      206.8          237          656        -419     65.9  213
-  lfp               20  78%      51,289      202.1          465        1,289        -824     69.4  213
-  lfp               30  79%      49,983      198.0          686        1,903      -1,217     72.7  213
-  lfp               50  80%      47,526      190.5        1,104        3,079      -1,975     80.5  212
-  lfp               75  81%      44,620      181.3        1,596        4,449      -2,853     90.4  212
-  lfp              100  82%      41,993      169.4        2,038        5,639      -3,601    104.8  213
-  lfp              150  84%      37,455      151.6        2,786        8,112      -5,326    154.3  203
-  lfp              200  86%      33,796      136.5        3,383       10,817      -7,434    272.5  185
-  nmc                0  77%      54,098        0.0            0            0           0        -  -
-  nmc                5  77%      53,370      208.8          120          541        -421     90.9  148
-  nmc               10  78%      52,658      206.8          237        1,074        -837     94.8  147
-  nmc               20  78%      51,289      202.1          465        2,106      -1,641    101.2  147
-  nmc               30  79%      49,983      198.0          686        3,105      -2,419    107.5  147
-  nmc               50  80%      47,526      190.5        1,104        5,011      -3,907    123.1  147
-  nmc               75  81%      44,620      181.3        1,596        7,213      -5,617    144.5  147
-  nmc              100  82%      41,993      169.4        2,038        9,096      -7,058    179.5  149
-  nmc              150  84%      37,455      151.6        2,786       12,473      -9,687    349.4  149
-  nmc              200  86%      33,796      136.5        3,383       15,306     -11,923   2672.7  147
-lfp: no size pays for itself for the host alone (check again with guests in step 07)
-nmc: no size pays for itself for the host alone (check again with guests in step 07)
--> data\battery\a160__closed_low
-
-
-
-$ py -m step06_prices_and_battery.battery_size --host-dir data/host/a160__closed_base --prices-dir data/prices/a160__closed_2025 --compare-types --out data/battery/a160__closed_base
-Screen: 36,772 kWh surplus a year; at most 33,469 kWh could be moved to the host's own later use (165 days with more than 1 kWh).
-  type             kWh  used  wasted kWh  cycles/yr  gain EUR/yr  cost EUR/yr  net EUR/yr  payback  break-even EUR/kWh
-  lfp                0  84%      36,772        0.0            0            0           0        -  -
-  lfp                5  84%      36,151      179.2          101          294        -193    108.3  203
-  lfp               10  85%      35,550      176.7          200          582        -382    112.4  203
-  lfp               20  85%      34,403      172.0          391        1,141        -750    122.9  202
-  lfp               30  86%      33,334      167.1          573        1,675      -1,102    135.6  202
-  lfp               50  87%      31,436      157.2          905        2,704      -1,799    176.1  197
-  lfp               75  87%      29,465      145.5        1,257        4,056      -2,799    293.5  183
-  lfp              100  88%      27,826      134.9        1,554        5,408      -3,854    746.8  170
-  lfp              150  89%      24,867      117.0        2,091        8,112      -6,022        -  152
-  lfp              200  90%      22,153      104.2        2,560       10,817      -8,257        -  140
-  nmc                0  84%      36,772        0.0            0            0           0        -  -
-  nmc                5  84%      36,151      179.2          101          476        -375    188.6  141
-  nmc               10  85%      35,550      176.7          200          942        -742    199.9  142
-  nmc               20  85%      34,403      172.0          391        1,842      -1,451    231.1  142
-  nmc               30  86%      33,334      167.1          573        2,699      -2,126    273.8  142
-  nmc               50  87%      31,436      157.2          905        4,280      -3,375    464.7  141
-  nmc               75  87%      29,465      145.5        1,257        6,036      -4,779   7060.5  139
-  nmc              100  88%      27,826      134.9        1,554        7,583      -6,029        -  137
-  nmc              150  89%      24,867      117.0        2,091       10,197      -8,106        -  137
-  nmc              200  90%      22,153      104.2        2,560       13,589     -11,029        -  126
-lfp: no size pays for itself for the host alone (check again with guests in step 07)
-nmc: no size pays for itself for the host alone (check again with guests in step 07)
--> data\battery\a160__closed_base
-
-
-
-$ py -m step06_prices_and_battery.battery_size --host-dir data/host/a160__closed_high --prices-dir data/prices/a160__closed_2025 --compare-types --out data/battery/a160__closed_high
-Screen: 23,184 kWh surplus a year; at most 23,184 kWh could be moved to the host's own later use (128 days with more than 1 kWh).
-  type             kWh  used  wasted kWh  cycles/yr  gain EUR/yr  cost EUR/yr  net EUR/yr  payback  break-even EUR/kWh
-  lfp                0  90%      23,184        0.0            0            0           0        -  -
-  lfp                5  90%      22,748      132.2           75          270        -195   2360.0  164
-  lfp               10  90%      22,354      127.0          143          541        -398        -  156
-  lfp               20  91%      21,641      119.7          271        1,082        -811        -  148
-  lfp               30  91%      20,981      115.1          388        1,622      -1,234        -  141
-  lfp               50  92%      19,793      108.0          602        2,704      -2,102        -  131
-  lfp               75  92%      18,412      102.2          853        4,056      -3,203        -  124
-  lfp              100  93%      17,109       97.7        1,088        5,408      -4,320        -  119
-  lfp              150  94%      14,677       90.2        1,524        8,112      -6,588        -  111
-  lfp              200  95%      12,427       80.6        1,917       10,817      -8,900        -  105
-  nmc                0  90%      23,184        0.0            0            0           0        -  -
-  nmc                5  90%      22,748      132.2           75          373        -298        -  134
-  nmc               10  90%      22,354      127.0          143          724        -581        -  132
-  nmc               20  91%      21,641      119.7          271        1,383      -1,112        -  131
-  nmc               30  91%      20,981      115.1          388        2,038      -1,650        -  127
-  nmc               50  92%      19,793      108.0          602        3,397      -2,795        -  118
-  nmc               75  92%      18,412      102.2          853        5,096      -4,243        -  112
-  nmc              100  93%      17,109       97.7        1,088        6,794      -5,706        -  107
-  nmc              150  94%      14,677       90.2        1,524       10,192      -8,668        -  100
-  nmc              200  95%      12,427       80.6        1,917       13,589     -11,672        -  94
-lfp: no size pays for itself for the host alone (check again with guests in step 07)
-nmc: no size pays for itself for the host alone (check again with guests in step 07)
--> data\battery\a160__closed_high
 
 
 
@@ -889,87 +264,60 @@ skip 2737217DF3823H: No building with a footprint found on plot 2737217DF3823H
 
 
 
-$ py -m step07_share_energy.fixed_shares --host-dir data/host/a160__closed_base --neighbours-dir data/neighbours/a160__closed_base_legal --prices-dir data/prices/a160__closed_2025 --rule host_first --grow-until 0.05 --out data/sharing/a160__closed_base_fixed
-Shares: host 0.8428, 2635620DF3823F 0.0098, 2736517DF3823F 0.0096, 2634315DF3823D 0.0090, 2636201DF3823F 0.0089, 2634309DF3823D 0.0076, 2636211DF3823F 0.0075, 2535302DF3823F 0.0071, 2736510DF3823F 0.0070, 2535308DF3823F 0.0061, 2636210DF3823F 0.0060, 2535306DF3823F 0.0059, 2535305DF3823F 0.0080, 2636203DF3823F 0.0078, 2634316DF3823D 0.0063, 2634307DF3823D 0.0043, 2636208DF3823F 0.0072, 2737206DF3823H 0.0069, 2636204DF3823F 0.0057, 2636206DF3823F 0.0027, 2635612DF3823F 0.0025, 2634314DF3823D 0.0020, 2635619DF3823F 0.0016, 2634306DF3823D 0.0015, 2634304DF3823D 0.0013, 2634308DF3823D 0.0012, 2634311DF3823D 0.0013, 2535307DF3823F 0.0027, 2634302DF3823D 0.0009, 2636207DF3823F 0.0008, 2634319DF3823D 0.0008, 2635616DF3823F 0.0007, 2635617DF3823F 0.0007, 2834314DF3823D 0.0007, 2535309DF3823F 0.0006, 2635608DF3823F 0.0005, 2635607DF3823F 0.0006, 2635609DF3823F 0.0005, 2635606DF3823F 0.0005, 2635611DF3823F 0.0004, 2635610DF3823F 0.0004, 2635605DF3823F 0.0004, 2635613DF3823F 0.0003, 2834309DF3823D 0.0002, 2737205DF3823H 0.0002, 2634305DF3823D 0.0001, 2834315DF3823D 0.0001, 2634317DF3823D 0.0001, 2634318DF3823D 0.0001
-Kept 48 of 48 guests; 11.1% of the solar goes to the grid
-Fixed shares (assumed_fixed_coefficients): 89% of the solar used; host excess 25,038 kWh, guests' excess 897 kWh
-  owner, typical-year prices: own use EUR 21,617, guest sales EUR 3,775
--> data\sharing\a160__closed_base_fixed
-
-
-
-$ py -m step07_share_energy.fixed_shares --host-dir data/host/a160__closed_low --neighbours-dir data/neighbours/a160__closed_base_legal --prices-dir data/prices/a160__closed_2025 --shares-from data/sharing/a160__closed_base_fixed/fixed_share_summary.json --out data/sharing/a160__closed_low_fixed
-Shares: host 0.8428, 2635620DF3823F 0.0098, 2736517DF3823F 0.0096, 2634315DF3823D 0.0090, 2636201DF3823F 0.0089, 2634309DF3823D 0.0076, 2636211DF3823F 0.0075, 2535302DF3823F 0.0071, 2736510DF3823F 0.0070, 2535308DF3823F 0.0061, 2636210DF3823F 0.0060, 2535306DF3823F 0.0059, 2535305DF3823F 0.0080, 2636203DF3823F 0.0078, 2634316DF3823D 0.0063, 2634307DF3823D 0.0043, 2636208DF3823F 0.0072, 2737206DF3823H 0.0069, 2636204DF3823F 0.0057, 2636206DF3823F 0.0027, 2635612DF3823F 0.0025, 2634314DF3823D 0.0020, 2635619DF3823F 0.0016, 2634306DF3823D 0.0015, 2634304DF3823D 0.0013, 2634308DF3823D 0.0012, 2634311DF3823D 0.0013, 2535307DF3823F 0.0027, 2634302DF3823D 0.0009, 2636207DF3823F 0.0008, 2634319DF3823D 0.0008, 2635616DF3823F 0.0007, 2635617DF3823F 0.0007, 2834314DF3823D 0.0007, 2535309DF3823F 0.0006, 2635608DF3823F 0.0005, 2635607DF3823F 0.0006, 2635609DF3823F 0.0005, 2635606DF3823F 0.0005, 2635611DF3823F 0.0004, 2635610DF3823F 0.0004, 2635605DF3823F 0.0004, 2635613DF3823F 0.0003, 2834309DF3823D 0.0002, 2737205DF3823H 0.0002, 2634305DF3823D 0.0001, 2834315DF3823D 0.0001, 2634317DF3823D 0.0001, 2634318DF3823D 0.0001
-Fixed shares (assumed_fixed_coefficients): 83% of the solar used; host excess 38,781 kWh, guests' excess 897 kWh
-  owner, typical-year prices: own use EUR 20,587, guest sales EUR 3,775
--> data\sharing\a160__closed_low_fixed
-
-
-
-$ py -m step07_share_energy.fixed_shares --host-dir data/host/a160__closed_high --neighbours-dir data/neighbours/a160__closed_base_legal --prices-dir data/prices/a160__closed_2025 --shares-from data/sharing/a160__closed_base_fixed/fixed_share_summary.json --out data/sharing/a160__closed_high_fixed
-Shares: host 0.8428, 2635620DF3823F 0.0098, 2736517DF3823F 0.0096, 2634315DF3823D 0.0090, 2636201DF3823F 0.0089, 2634309DF3823D 0.0076, 2636211DF3823F 0.0075, 2535302DF3823F 0.0071, 2736510DF3823F 0.0070, 2535308DF3823F 0.0061, 2636210DF3823F 0.0060, 2535306DF3823F 0.0059, 2535305DF3823F 0.0080, 2636203DF3823F 0.0078, 2634316DF3823D 0.0063, 2634307DF3823D 0.0043, 2636208DF3823F 0.0072, 2737206DF3823H 0.0069, 2636204DF3823F 0.0057, 2636206DF3823F 0.0027, 2635612DF3823F 0.0025, 2634314DF3823D 0.0020, 2635619DF3823F 0.0016, 2634306DF3823D 0.0015, 2634304DF3823D 0.0013, 2634308DF3823D 0.0012, 2634311DF3823D 0.0013, 2535307DF3823F 0.0027, 2634302DF3823D 0.0009, 2636207DF3823F 0.0008, 2634319DF3823D 0.0008, 2635616DF3823F 0.0007, 2635617DF3823F 0.0007, 2834314DF3823D 0.0007, 2535309DF3823F 0.0006, 2635608DF3823F 0.0005, 2635607DF3823F 0.0006, 2635609DF3823F 0.0005, 2635606DF3823F 0.0005, 2635611DF3823F 0.0004, 2635610DF3823F 0.0004, 2635605DF3823F 0.0004, 2635613DF3823F 0.0003, 2834309DF3823D 0.0002, 2737205DF3823H 0.0002, 2634305DF3823D 0.0001, 2834315DF3823D 0.0001, 2634317DF3823D 0.0001, 2634318DF3823D 0.0001
-Fixed shares (assumed_fixed_coefficients): 93% of the solar used; host excess 14,565 kWh, guests' excess 897 kWh
-  owner, typical-year prices: own use EUR 22,307, guest sales EUR 3,775
--> data\sharing\a160__closed_high_fixed
-
-
-
-$ py -m step07_share_energy.fixed_shares --host-dir data/host/a160__closed_base --neighbours-dir data/neighbours/a160__closed_base_legal --prices-dir data/prices/a160__closed_2025 --rule host_first_hourly --host-kind office --communities --out data/sharing/a160__closed_base_hourly
+$ py -m step07_share_energy.fixed_shares --host-dir data/host/a160__closed_base --neighbours-dir data/neighbours/a160__closed_base_legal --prices-dir data/prices/a160__closed_2025 --rule host_first_hourly --host-kind office --communities --partner-subsets self --out data/sharing/a160__closed_base_hourly
 48 found within 100 m, top 1 shown
   1. 2635620DF3823F (office), 23 m: 36,580 kWh used, owner sells EUR 2,329, guest saves EUR 259 a year
 Shares: host 0.8428, 2635620DF3823F 0.1572
+Partner subsets: 2 of top 1 -> data\sharing\a160__closed_base_hourly\partner_subsets.json
 Fixed shares (hourly_coefficients): 97% of the solar used; host excess 7,833 kWh, guests' excess 192 kWh
   owner, typical-year prices: own use EUR 24,349, guest sales EUR 2,329
 -> data\sharing\a160__closed_base_hourly
 
 
 
-$ py -m step07_share_energy.fixed_shares --host-dir data/host/a160__closed_low --neighbours-dir data/neighbours/a160__closed_base_legal --prices-dir data/prices/a160__closed_2025 --host-kind office --shares-from data/sharing/a160__closed_base_hourly/fixed_share_summary.json --out data/sharing/a160__closed_low_hourly
+$ py -m step07_share_energy.fixed_shares --host-dir data/host/a160__closed_low --neighbours-dir data/neighbours/a160__closed_base_legal --prices-dir data/prices/a160__closed_2025 --host-kind office --shares-from data/sharing/a160__closed_base_hourly/fixed_share_summary.json --partner-subsets data/sharing/a160__closed_base_hourly/fixed_share_summary.json --out data/sharing/a160__closed_low_hourly
 Shares: host 0.8428, 2635620DF3823F 0.1572
+Partner subsets: 2 of top 1 -> data\sharing\a160__closed_low_hourly\partner_subsets.json
 Fixed shares (hourly_coefficients): 91% of the solar used; host excess 20,607 kWh, guests' excess 192 kWh
   owner, typical-year prices: own use EUR 23,317, guest sales EUR 2,329
 -> data\sharing\a160__closed_low_hourly
 
 
 
-$ py -m step07_share_energy.fixed_shares --host-dir data/host/a160__closed_high --neighbours-dir data/neighbours/a160__closed_base_legal --prices-dir data/prices/a160__closed_2025 --host-kind office --shares-from data/sharing/a160__closed_base_hourly/fixed_share_summary.json --out data/sharing/a160__closed_high_hourly
+$ py -m step07_share_energy.fixed_shares --host-dir data/host/a160__closed_high --neighbours-dir data/neighbours/a160__closed_base_legal --prices-dir data/prices/a160__closed_2025 --host-kind office --shares-from data/sharing/a160__closed_base_hourly/fixed_share_summary.json --partner-subsets data/sharing/a160__closed_base_hourly/fixed_share_summary.json --out data/sharing/a160__closed_high_hourly
 Shares: host 0.8428, 2635620DF3823F 0.1572
+Partner subsets: 2 of top 1 -> data\sharing\a160__closed_high_hourly\partner_subsets.json
 Fixed shares (hourly_coefficients): 99% of the solar used; host excess 1,098 kWh, guests' excess 192 kWh
   owner, typical-year prices: own use EUR 24,825, guest sales EUR 2,329
 -> data\sharing\a160__closed_high_hourly
 
 
 
-$ py -m step07_share_energy.battery_agent --host-dir data/host/a160__closed_low --neighbours-dir data/neighbours/a160__closed_low --prices-dir data/prices/a160__closed_2025 --out data/sharing/a160__closed_low
-Re-checking the battery size with 5 guests ...
-Battery: 0 kWh lfp. Typical-year prices:
-  without battery: 96% of solar used, 9,961 kWh wasted, owner 26,767 EUR/yr, guests save 330 EUR/yr
-  with battery   : 96% of solar used, 9,961 kWh wasted, owner 26,767 EUR/yr, guests save 330 EUR/yr
-  battery gain per price year: typical +0 EUR, 2023 +0 EUR, 2024 +0 EUR, 2025 +0 EUR
-  with a 10 kWh battery, a perfect price forecast would add at most 3 EUR in 2025 over the typical-year forecast
--> data\sharing\a160__closed_low
+$ py -m step07_share_energy.fixed_shares --host-dir data/host/a160__closed_base --neighbours-dir data/neighbours/a160__closed_base_legal --prices-dir data/prices/a160__closed_2025 --rule host_first --grow-until 0.05 --partner-subsets data/sharing/a160__closed_base_hourly/fixed_share_summary.json --out data/sharing/a160__closed_base_fixed
+Shares: host 0.8428, 2635620DF3823F 0.0098, 2736517DF3823F 0.0096, 2634315DF3823D 0.0090, 2636201DF3823F 0.0089, 2634309DF3823D 0.0076, 2636211DF3823F 0.0075, 2535302DF3823F 0.0071, 2736510DF3823F 0.0070, 2535308DF3823F 0.0061, 2636210DF3823F 0.0060, 2535306DF3823F 0.0059, 2535305DF3823F 0.0080, 2636203DF3823F 0.0078, 2634316DF3823D 0.0063, 2634307DF3823D 0.0043, 2636208DF3823F 0.0072, 2737206DF3823H 0.0069, 2636204DF3823F 0.0057, 2636206DF3823F 0.0027, 2635612DF3823F 0.0025, 2634314DF3823D 0.0020, 2635619DF3823F 0.0016, 2634306DF3823D 0.0015, 2634304DF3823D 0.0013, 2634308DF3823D 0.0012, 2634311DF3823D 0.0013, 2535307DF3823F 0.0027, 2634302DF3823D 0.0009, 2636207DF3823F 0.0008, 2634319DF3823D 0.0008, 2635616DF3823F 0.0007, 2635617DF3823F 0.0007, 2834314DF3823D 0.0007, 2535309DF3823F 0.0006, 2635608DF3823F 0.0005, 2635607DF3823F 0.0006, 2635609DF3823F 0.0005, 2635606DF3823F 0.0005, 2635611DF3823F 0.0004, 2635610DF3823F 0.0004, 2635605DF3823F 0.0004, 2635613DF3823F 0.0003, 2834309DF3823D 0.0002, 2737205DF3823H 0.0002, 2634305DF3823D 0.0001, 2834315DF3823D 0.0001, 2634317DF3823D 0.0001, 2634318DF3823D 0.0001
+Kept 48 of 48 guests; 11.1% of the solar goes to the grid
+Partner subsets: 2 of top 1 -> data\sharing\a160__closed_base_fixed\partner_subsets.json
+Fixed shares (assumed_fixed_coefficients): 89% of the solar used; host excess 25,038 kWh, guests' excess 897 kWh
+  owner, typical-year prices: own use EUR 21,617, guest sales EUR 3,775
+-> data\sharing\a160__closed_base_fixed
 
 
 
-$ py -m step07_share_energy.battery_agent --host-dir data/host/a160__closed_base --neighbours-dir data/neighbours/a160__closed_base --prices-dir data/prices/a160__closed_2025 --out data/sharing/a160__closed_base
-Re-checking the battery size with 5 guests ...
-Battery: 0 kWh lfp. Typical-year prices:
-  without battery: 97% of solar used, 6,153 kWh wasted, owner 27,047 EUR/yr, guests save 211 EUR/yr
-  with battery   : 97% of solar used, 6,153 kWh wasted, owner 27,047 EUR/yr, guests save 211 EUR/yr
-  battery gain per price year: typical +0 EUR, 2023 +0 EUR, 2024 +0 EUR, 2025 +0 EUR
-  with a 10 kWh battery, a perfect price forecast would add at most 2 EUR in 2025 over the typical-year forecast
--> data\sharing\a160__closed_base
+$ py -m step07_share_energy.fixed_shares --host-dir data/host/a160__closed_low --neighbours-dir data/neighbours/a160__closed_base_legal --prices-dir data/prices/a160__closed_2025 --shares-from data/sharing/a160__closed_base_fixed/fixed_share_summary.json --partner-subsets data/sharing/a160__closed_base_hourly/fixed_share_summary.json --out data/sharing/a160__closed_low_fixed
+Shares: host 0.8428, 2635620DF3823F 0.0098, 2736517DF3823F 0.0096, 2634315DF3823D 0.0090, 2636201DF3823F 0.0089, 2634309DF3823D 0.0076, 2636211DF3823F 0.0075, 2535302DF3823F 0.0071, 2736510DF3823F 0.0070, 2535308DF3823F 0.0061, 2636210DF3823F 0.0060, 2535306DF3823F 0.0059, 2535305DF3823F 0.0080, 2636203DF3823F 0.0078, 2634316DF3823D 0.0063, 2634307DF3823D 0.0043, 2636208DF3823F 0.0072, 2737206DF3823H 0.0069, 2636204DF3823F 0.0057, 2636206DF3823F 0.0027, 2635612DF3823F 0.0025, 2634314DF3823D 0.0020, 2635619DF3823F 0.0016, 2634306DF3823D 0.0015, 2634304DF3823D 0.0013, 2634308DF3823D 0.0012, 2634311DF3823D 0.0013, 2535307DF3823F 0.0027, 2634302DF3823D 0.0009, 2636207DF3823F 0.0008, 2634319DF3823D 0.0008, 2635616DF3823F 0.0007, 2635617DF3823F 0.0007, 2834314DF3823D 0.0007, 2535309DF3823F 0.0006, 2635608DF3823F 0.0005, 2635607DF3823F 0.0006, 2635609DF3823F 0.0005, 2635606DF3823F 0.0005, 2635611DF3823F 0.0004, 2635610DF3823F 0.0004, 2635605DF3823F 0.0004, 2635613DF3823F 0.0003, 2834309DF3823D 0.0002, 2737205DF3823H 0.0002, 2634305DF3823D 0.0001, 2834315DF3823D 0.0001, 2634317DF3823D 0.0001, 2634318DF3823D 0.0001
+Partner subsets: 2 of top 1 -> data\sharing\a160__closed_low_fixed\partner_subsets.json
+Fixed shares (assumed_fixed_coefficients): 83% of the solar used; host excess 38,781 kWh, guests' excess 897 kWh
+  owner, typical-year prices: own use EUR 20,587, guest sales EUR 3,775
+-> data\sharing\a160__closed_low_fixed
 
 
 
-$ py -m step07_share_energy.battery_agent --host-dir data/host/a160__closed_high --neighbours-dir data/neighbours/a160__closed_high --prices-dir data/prices/a160__closed_2025 --out data/sharing/a160__closed_high
-Re-checking the battery size with 5 guests ...
-Battery: 0 kWh lfp. Typical-year prices:
-  without battery: 99% of solar used, 3,027 kWh wasted, owner 27,257 EUR/yr, guests save 129 EUR/yr
-  with battery   : 99% of solar used, 3,027 kWh wasted, owner 27,257 EUR/yr, guests save 129 EUR/yr
-  battery gain per price year: typical +0 EUR, 2023 +0 EUR, 2024 +0 EUR, 2025 +0 EUR
-  with a 10 kWh battery, a perfect price forecast would add at most 2 EUR in 2025 over the typical-year forecast
--> data\sharing\a160__closed_high
+$ py -m step07_share_energy.fixed_shares --host-dir data/host/a160__closed_high --neighbours-dir data/neighbours/a160__closed_base_legal --prices-dir data/prices/a160__closed_2025 --shares-from data/sharing/a160__closed_base_fixed/fixed_share_summary.json --partner-subsets data/sharing/a160__closed_base_hourly/fixed_share_summary.json --out data/sharing/a160__closed_high_fixed
+Shares: host 0.8428, 2635620DF3823F 0.0098, 2736517DF3823F 0.0096, 2634315DF3823D 0.0090, 2636201DF3823F 0.0089, 2634309DF3823D 0.0076, 2636211DF3823F 0.0075, 2535302DF3823F 0.0071, 2736510DF3823F 0.0070, 2535308DF3823F 0.0061, 2636210DF3823F 0.0060, 2535306DF3823F 0.0059, 2535305DF3823F 0.0080, 2636203DF3823F 0.0078, 2634316DF3823D 0.0063, 2634307DF3823D 0.0043, 2636208DF3823F 0.0072, 2737206DF3823H 0.0069, 2636204DF3823F 0.0057, 2636206DF3823F 0.0027, 2635612DF3823F 0.0025, 2634314DF3823D 0.0020, 2635619DF3823F 0.0016, 2634306DF3823D 0.0015, 2634304DF3823D 0.0013, 2634308DF3823D 0.0012, 2634311DF3823D 0.0013, 2535307DF3823F 0.0027, 2634302DF3823D 0.0009, 2636207DF3823F 0.0008, 2634319DF3823D 0.0008, 2635616DF3823F 0.0007, 2635617DF3823F 0.0007, 2834314DF3823D 0.0007, 2535309DF3823F 0.0006, 2635608DF3823F 0.0005, 2635607DF3823F 0.0006, 2635609DF3823F 0.0005, 2635606DF3823F 0.0005, 2635611DF3823F 0.0004, 2635610DF3823F 0.0004, 2635605DF3823F 0.0004, 2635613DF3823F 0.0003, 2834309DF3823D 0.0002, 2737205DF3823H 0.0002, 2634305DF3823D 0.0001, 2834315DF3823D 0.0001, 2634317DF3823D 0.0001, 2634318DF3823D 0.0001
+Partner subsets: 2 of top 1 -> data\sharing\a160__closed_high_fixed\partner_subsets.json
+Fixed shares (assumed_fixed_coefficients): 93% of the solar used; host excess 14,565 kWh, guests' excess 897 kWh
+  owner, typical-year prices: own use EUR 22,307, guest sales EUR 3,775
+-> data\sharing\a160__closed_high_fixed
 
 
 
@@ -1001,21 +349,6 @@ Connection: legal, 200.88 kWp, prices: typical year, cable 30 m
 
 
 
-$ py -m step08_compare_investment.roi --host-dir data/host/a160__closed_low --battery-dir data/battery/a160__closed_low --prices-dir data/prices/a160__closed_2025 --kwp 200.88 --match-dir data/neighbours/a160__closed_low --sharing-dir data/sharing/a160__closed_low --connection wired --out data/roi/a160__closed_low_wired
-Connection: wired, 200.88 kWp, prices: typical year, cable 131 m
-  option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
-  A        213,134    23,668        0    1,256         0     68,853   131%      9.7       16  
-  B        243,540    23,668    2,965      134         0     63,224   120%     10.3       17  
-  C        216,084    23,813        0    1,240         0     63,855   125%      9.8       16  5 kWh
-  B+C      249,440    23,759    2,965      125         0     53,502   111%     10.5       18  10 kWh
-  EUR; own use, guests, grid and lost cap are year 1. *ROI over the life, NOT discounted.
-  Recommended: sell the surplus to the grid. Discounted payback 15.4 years, NPV EUR 68,853, ROI 131% over 25 years. A battery pays only below EUR 153/kWh installed. Wires pay only if the guests are within 99 m of cable in total.
-  Moves the answer most: trench_and_repave_eur_per_m (FLIPS it), discount_rate (FLIPS it), price_escalation_per_yr (margin swings EUR 4,935)
-  NOTE: Prices are PVPC for every building; supplies over 15 kW really pay the 3.0TD tariff (step 06).
--> data/roi/a160__closed_low_wired
-
-
-
 $ py -m step08_compare_investment.roi --host-dir data/host/a160__closed_base --battery-dir data/battery/a160__closed_base --prices-dir data/prices/a160__closed_2025 --kwp 200.88 --match-dir data/neighbours/a160__closed_base_legal --sharing-dir data/sharing/a160__closed_base_fixed --connection legal --out data/roi/a160__closed_base_legal
 Connection: legal, 200.88 kWp, prices: typical year, cable 3,813 m
   option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
@@ -1041,21 +374,6 @@ Connection: legal, 200.88 kWp, prices: typical year, cable 30 m
   Moves the answer most: discount_rate (margin swings EUR 6,339), price_escalation_per_yr (margin swings EUR 5,105), legal_manager_eur_per_member_yr (margin swings EUR 1,409)
   NOTE: Prices are PVPC for every building; supplies over 15 kW really pay the 3.0TD tariff (step 06).
 -> data/roi/a160__closed_base_legal_hourly
-
-
-
-$ py -m step08_compare_investment.roi --host-dir data/host/a160__closed_base --battery-dir data/battery/a160__closed_base --prices-dir data/prices/a160__closed_2025 --kwp 200.88 --match-dir data/neighbours/a160__closed_base --sharing-dir data/sharing/a160__closed_base --connection wired --out data/roi/a160__closed_base_wired
-Connection: wired, 200.88 kWp, prices: typical year, cable 131 m
-  option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
-  A        213,134    25,094        0      731         0     80,970   141%      9.3       15  
-  B        243,540    25,094    1,892       61         0     66,985   122%     10.1       17  
-  C        216,084    25,216        0      718         0     76,880   136%      9.5       15  5 kWh
-  B+C      249,440    25,169    1,893       54         0     57,104   114%     10.4       18  10 kWh
-  EUR; own use, guests, grid and lost cap are year 1. *ROI over the life, NOT discounted.
-  Recommended: sell the surplus to the grid. Discounted payback 14.5 years, NPV EUR 80,970, ROI 141% over 25 years. A battery pays only below EUR 156/kWh installed. Wires pay only if the guests are within 51 m of cable in total.
-  Moves the answer most: battery_installed_eur_per_kwh (margin swings EUR 2,448), discount_rate (margin swings EUR 737), price_escalation_per_yr (margin swings EUR 551)
-  NOTE: Prices are PVPC for every building; supplies over 15 kW really pay the 3.0TD tariff (step 06).
--> data/roi/a160__closed_base_wired
 
 
 
@@ -1087,23 +405,8 @@ Connection: legal, 200.88 kWp, prices: typical year, cable 30 m
 
 
 
-$ py -m step08_compare_investment.roi --host-dir data/host/a160__closed_high --battery-dir data/battery/a160__closed_high --prices-dir data/prices/a160__closed_2025 --kwp 200.88 --match-dir data/neighbours/a160__closed_high --sharing-dir data/sharing/a160__closed_high --connection wired --out data/roi/a160__closed_high_wired
-Connection: wired, 200.88 kWp, prices: typical year, cable 131 m
-  option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
-  A        213,134    26,075        0      392         0     89,597   148%      9.1       14  
-  B        243,540    26,075    1,165       18         0     69,820   124%     10.0       17  
-  C        216,084    26,161        0      387         0     85,272   143%      9.2       15  5 kWh
-  B+C      249,440    26,131    1,165       15         0     59,725   116%     10.3       18  10 kWh
-  EUR; own use, guests, grid and lost cap are year 1. *ROI over the life, NOT discounted.
-  Recommended: sell the surplus to the grid. Discounted payback 13.9 years, NPV EUR 89,597, ROI 148% over 25 years. A battery pays only below EUR 118/kWh installed. Wires pay only if the guests are within 18 m of cable in total.
-  Moves the answer most: battery_installed_eur_per_kwh (margin swings EUR 2,384), discount_rate (margin swings EUR 955), price_escalation_per_yr (margin swings EUR 408)
-  NOTE: Prices are PVPC for every building; supplies over 15 kW really pay the 3.0TD tariff (step 06).
--> data/roi/a160__closed_high_wired
-
-
-
 $ py -m step09_publish_report.export_owner_data --id a160 --name A160 --address "Carrer dels Almogàvers 160, Barcelona" --kind Office --lat 41.39920581 --lon 2.19309956 --yield data/pv/a160_blocks_yield.json --footprints step01_select_host\cases\a160_map.geojson --usable data/roof/a160_good_usable.geojson --terraces-m2 190.2 --treated-empty --note "Screening estimate: synthetic demand, hypothetical panels, not measured. Neighbours searched within 100 m only (both routes)." --main-option neat
-C:\Users\breno\rooftops_repowered_v2\UI\data\buildings.json: ['cep9', 'incubadora_165', 'cem_marbella', 'cem_bogatell', 'esc_bogatell', 'esc_marbella', 'sa65', 'atrium_22', 'smart22', 'one_parc', 'mediatic', 'esc_pereiv', 'p180', 'a160']; layouts ['420_max', '420_neat', '540_max', '540_neat']; real plant no
+C:\Users\breno\rooftops_repowered_v2\UI\data\buildings.json: ['cep9', 'incubadora_165', 'cem_marbella', 'cem_bogatell', 'esc_marbella', 'sa65', 'atrium_22', 'smart22', 'one_parc', 'mediatic', 'esc_pereiv', 'p180', 'esc_bogatell', 'a160']; layouts ['420_max', '420_neat', '540_max', '540_neat']; real plant no
 
 
 

@@ -166,6 +166,8 @@ def agreed_block(fixed):
         out["coefficients"] = fixed["coefficients"]
     if fixed.get("community"):        # ranked neighbours, top-N communities and the default N (4 Dec 2026)
         out["community"] = fixed["community"]
+    if fixed.get("partner_subsets"):  # every subset of the top partners (7 Dec 2026): the website's "remove a partner"
+        out["partner_subsets"] = fixed["partner_subsets"]
     return out
 
 

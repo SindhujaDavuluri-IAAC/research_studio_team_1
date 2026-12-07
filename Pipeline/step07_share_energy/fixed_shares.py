@@ -230,6 +230,73 @@ def subsets(gen, demands, slots, chosen, pvpc=None, guest_price=1.0):
     return out
 
 
+PARTNER_SUBSETS = "partner_subsets.json"
+SUBSET_NOTE = ("Removed partners are not replaced; the search only ranks the top 5 (ASSUMPTION). Each subset's coefficients "
+               "follow this route's own rule, worked out on the base scenario and frozen for low and high.")
+
+
+def subset_key(members):
+    """The website's key of a set of partners: the sorted building ids joined with '|' ('' = nobody)."""
+    return "|".join(sorted(members))
+
+
+def partner_subsets(gen, demands, ids, top, slots, sy, months, guest_price, dwellings=None, frozen=None):
+    """The owner removes some of the top partners on the website (7 Dec 2026): for every subset of `top` (2^len(top),
+    the empty one included) this run's members minus the top partners left out, with coefficients by this route's own
+    rule (slots None: host_first fixed shares; else host_first_hourly), or frozen[key] from the base scenario's run.
+    Members outside `top` (the fixed route's grown members) always stay. Nobody replaces a removed partner.
+    -> ({key: entry}, {key: coefficients to freeze}). entry: members (guest ids), n, the kWh and EUR the Sharing tab
+    shows (typical-year prices), per_building as in the summary, and price_years (money rows for step 08)."""
+    from itertools import combinations
+    demands = np.atleast_2d(np.asarray(demands, dtype=float))
+    if len(ids) != len(demands):
+        raise ValueError(f"{len(ids)} member ids for {len(demands)} demand rows")
+    out, coefs = {}, {}
+    for n in range(len(top) + 1):
+        for sub in combinations(top, n):
+            key = subset_key(sub)
+            keep = [0] + [k for k, i in enumerate(ids) if k and (i not in top or i in sub)]
+            mids, dem = [ids[k] for k in keep], demands[keep]
+            fz = (frozen or {}).get(key)
+            if fz is not None and slots is not None:
+                shares = expand(table_from_json(fz, mids), *slots)
+            elif fz is not None:
+                shares = np.array([fz[i] for i in mids], dtype=float)
+            elif slots is not None:
+                table, shares = host_first_hourly(gen, dem, *slots)
+                fz = table_json(table, mids)
+            else:
+                shares = host_first(gen, dem) if len(mids) > 1 else np.array([1.0])
+                fz = {i: float(s) for i, s in zip(mids, shares)}
+            coefs[key] = fz
+            years = {str(y): money(gen, dem, shares, sy["pvpc"][y], sy["spot"][y], months, guest_price, mids, dwellings)
+                     for y in PRICE_YEARS}
+            typ = years["typical"]
+            per = typ["per_building"]
+            if slots is not None:
+                _, used, _ = flows(gen, dem, shares)
+                for k, i in enumerate(mids):
+                    per[i]["used_kwh_by_day_type"] = {t: round(float(used[k][slots[0] == t].sum())) for t in ("open", "closed")}
+                    per[i]["own_use_covered_share"] = round(per[i]["used_kwh"] / per[i]["use_kwh"], 4) if per[i]["use_kwh"] else None
+            guests = [i for i in mids if i != "host"]
+            out[key] = {"members": guests, "removed": [i for i in top if i not in sub], "n": len(guests),
+                        "shared_kwh": sum(per[i]["used_kwh"] for i in guests), "host_used_kwh": per["host"]["used_kwh"],
+                        "to_grid_kwh": typ["generated_kwh"] - typ["used_by_buildings_kwh"],
+                        "used_share": typ["used_share"],
+                        "owner_sales_eur": round(typ["owner_sales_to_guests_eur"]),
+                        "guests_saving_eur": sum(per[i]["saving_eur"] for i in guests), "per_building": per,
+                        "price_years": {y: {k: v for k, v in r.items() if k != "per_building"} for y, r in years.items()}}
+    return out, coefs
+
+
+def top_partners(summary):
+    """The hourly route's chosen partners (the website's arrows): community.ranking, top default_n. [] if none."""
+    c = (summary or {}).get("community") or {}
+    if c.get("min_gain_kwh") is None:       # the earlier ranking rule: not the top-5 search
+        return []
+    return [r["building_id"] for r in (c.get("ranking") or [])[:c.get("default_n") or 0]]
+
+
 def flows(gen, demands, shares):
     """Fixed shares (one per member) or hourly coefficients ([members, hours]) -> (allocated, used, excess),
     each [members, hours]. Raises on bad shares."""
@@ -416,6 +483,11 @@ def main():
                          "this share of the generation, e.g. 0.05 (ASSUMPTION); default: every listed guest")
     ap.add_argument("--guest-price", type=float, default=1.0 - GUEST_DISCOUNT,
                     help="share of the grid price guests pay (default 0.9; 0 = free, as CEP9 really does)")
+    ap.add_argument("--partner-subsets",
+                    help="for the website's 'remove a partner' clicks: 'self' (with --communities: this run's chosen "
+                         "partners) or the hourly route's base fixed_share_summary.json (its chosen partners). Works out "
+                         "every subset of them (this run's members minus the partners left out) and writes "
+                         f"{PARTNER_SUBSETS}; with --shares-from, the base run's subset coefficients are reused (frozen)")
     ap.add_argument("--out", default="data/sharing/fixed")
     args = ap.parse_args()
     host = read_host_table(args.host_dir)
@@ -511,6 +583,26 @@ def main():
         write_table_csv(out / "hourly_coefficients.csv", table, ids)
     if grown:
         print(f"Kept {grown['kept']} of {grown['candidates']} guests; {grown['grid_share']:.1%} of the solar goes to the grid")
+    if args.partner_subsets:
+        src = res if args.partner_subsets == "self" else json.loads(Path(args.partner_subsets).read_text(encoding="utf-8"))
+        top = top_partners(src)
+        frozen = None
+        if base is not None:
+            fp = Path(args.shares_from).parent / PARTNER_SUBSETS
+            if not fp.exists():
+                raise SystemExit(f"--partner-subsets with --shares-from needs {fp} (run the base scenario with it first)")
+            fj = json.loads(fp.read_text(encoding="utf-8"))
+            if fj["top"] != top:
+                raise SystemExit(f"{fp} has top partners {fj['top']}, this run {top}")
+            frozen = fj["coefficients"]
+        subs, coefs = partner_subsets(host["generation_kwh"], demands, ids, top, slots, sy, months, args.guest_price,
+                                      dwellings, frozen)
+        (out / PARTNER_SUBSETS).write_text(json.dumps({"top": top, "coefficients": coefs, "subsets": subs}),
+                                           encoding="utf-8")
+        res["partner_subsets"] = {"top": top, "note": SUBSET_NOTE, "frozen_from": str(args.shares_from) if frozen else None,
+                                  "subsets": {k: {kk: vv for kk, vv in v.items() if kk != "price_years"}
+                                              for k, v in subs.items()}}
+        print(f"Partner subsets: {len(subs)} of top {len(top)} -> {out / PARTNER_SUBSETS}")
     (out / "fixed_share_summary.json").write_text(json.dumps(res, indent=2), encoding="utf-8")
     t = res["price_years"]["typical"]["without_battery"]
     print(f"Fixed shares ({res['allocation_method']}): {t['used_share']:.0%} of the solar used; "

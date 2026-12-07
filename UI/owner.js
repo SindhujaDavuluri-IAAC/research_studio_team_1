@@ -37,7 +37,8 @@
   let homeDotLayer = null, homeDotNodes = [];
   let mapReady = false, buildings = [], current = null, siteData = null, neighbourGeoJSON = null;
   const cache = {};
-  const state = {option: 'neat', wp: 540, conn: 'legal', showReal: true, scenario: null, roof: 'free', citySource: 'osm', roofPhoto: false};
+  const state = {option: 'neat', wp: 540, conn: 'legal', showReal: true, scenario: null, roof: 'free', citySource: 'osm', roofPhoto: false,
+    removedPartners: new Set()};   // top partners the owner clicked off the Sharing map (per building, 7 Dec 2026)
   // roof_source 'pvgis_only' (step02 roof_source.py): no LiDAR tile yet, so every number gets an asterisk and the note
   const PVGIS_NOTE = '*Uses only PVGIS data: no LiDAR roof scan yet, so roof obstacles and shade from nearby buildings are not included. Panel count and kWh may be too high. On our two LiDAR-checked roofs, PVGIS only gave 90% (CEP9) and 49% (A160) more kWh.';
   const pvgisOnly = () => !!((current && current.owner && current.owner.roof_source === 'pvgis_only') ||
@@ -66,11 +67,55 @@
     return L && L.fits && !L.main && L.scenarios ? {...C, buildings: L.buildings, scenarios: L.scenarios} : C;
   }
   // the hourly-coefficient route shows its own sharing result (agreed_hourly) in every tab
-  const view = () => {
+  const routeView = () => {
     const C = layoutCase();
     const V = C && C.scenarios ? {...C, ...C.scenarios[state.scenario]} : C;
     return V && state.conn === 'legal_hourly' && V.agreed_hourly ? {...V, agreed: V.agreed_hourly, guests: V.guests_hourly || V.guests} : V;
   };
+  // ---- removing partners (7 Dec 2026): the owner clicks a top partner (an arrow on the Sharing map) to drop it. The
+  // results for the partners left come from the pipeline (step 07 --partner-subsets: every subset of the top partners,
+  // on both legal routes; step 08: roi[route].subsets), looked up by the sorted ids of the partners left. Nothing is
+  // worked out here. A removed partner is not replaced. CEP9's members are its real agreement: not clickable.
+  const CEP9_FIXED = 'Real CEP9 agreement, members fixed.';
+  const NO_REPLACE = 'Removed partners are not replaced; the search only ranks the top 5 (ASSUMPTION).';
+  const NOT_RUN_SUBSET = 'Not run yet: rerun sharing for this building to see results without this partner.';
+  // the hourly route's chosen partners (the map's arrows), from a scenario block or a view; [] without the top-5 search
+  function topPartners(V) {
+    const C = V && ((V.agreed_hourly && V.agreed_hourly.community) || (V.agreed && V.agreed.community));
+    if (!C || C.min_gain_kwh == null || !Array.isArray(C.ranking)) return [];
+    return C.ranking.slice(0, C.default_n || 0).map(r => r.building_id);
+  }
+  const clickablePartners = () => !!(current && current.b.id !== 'cep9' && siteData && siteData.scenarios);
+  // the partners in play on this route: the N slider's top N on the hourly route, all the chosen ones on the fixed route
+  function partnersInPlay(V) {
+    const top = topPartners(V);
+    const hourly = state.conn === 'legal_hourly' && V && V.agreed_hourly && V.agreed_hourly.community;
+    return hourly && state.communityN ? top.slice(0, state.communityN) : top;
+  }
+  const subsetKey = ids => [...ids].sort().join('|');
+  // {key, kept, removed, changed}: changed = not the default community (all chosen partners, none removed)
+  function partnerChoice(V) {
+    const top = topPartners(V), shown = partnersInPlay(V);
+    const kept = shown.filter(i => !state.removedPartners.has(i));
+    const key = subsetKey(kept);
+    return {top, shown, kept, key, removed: shown.filter(i => state.removedPartners.has(i)), changed: key !== subsetKey(top)};
+  }
+  // a route's sharing block and ROI with the partners left; .missing names what has no precomputed result
+  function withPartners(V) {
+    if (!V || !V.agreed || !clickablePartners()) return V;
+    const P = partnerChoice(V);
+    if (!P.changed) return V;
+    const out = {...V, partnerChoice: P, partnerMissing: []};
+    const sub = V.agreed.partner_subsets && V.agreed.partner_subsets.subsets && V.agreed.partner_subsets.subsets[P.key];
+    if (sub) out.agreed = {...V.agreed, per_building: sub.per_building, used_kwh: sub.shared_kwh + sub.host_used_kwh,
+      to_grid_kwh: sub.to_grid_kwh, used_share: sub.used_share, subset: sub};
+    else out.partnerMissing.push('sharing');
+    const R = V.roi && V.roi[state.conn], rs = R && R.subsets && R.subsets[P.key];
+    if (rs) out.roi = {...V.roi, [state.conn]: {...R, options: rs.options, recommended: rs.recommended, recommendation: rs.recommendation, subset: rs}};
+    else if (R) out.partnerMissing.push('investment');
+    return out;
+  }
+  const view = () => withPartners(routeView());
   const text = () => (siteData && siteData.text) || {};
   // fill {members}, {kwp}, ... in a sentence from the case's text block
   const fill = (s, vars) => (s || '').replace(/\{(\w+)\}/g, (m, k) => vars[k] != null ? vars[k] : m);
@@ -132,26 +177,77 @@
       'aria-label': 'Number of neighbours in the community'}, lab);
     const sum = el('p', {class: 'scen-note'}, box);
     el('p', {class: 'smallprint', text: greedy
-      ? `${C.headline || `${fmt(C.candidates)} found within 100 m, top ${n0} shown`}. Partners are added one at a time, each time the building that adds the most solar used (closer first on ties), until ${C.top_n} are chosen or the next would add less than ${fmt(C.min_gain_kwh)} kWh a year (both ASSUMPTIONS). Default: ${!n0 ? 'nobody' : n0 === 1 ? 'the one partner chosen' : 'all ' + n0 + ' chosen'}; the investment tab uses it. Every combination of the chosen partners was worked out. On hourly coefficients: a direct hourly calculation on synthetic demand, not a prediction model.`
+      ? `${C.headline || `${fmt(C.candidates)} found within 100 m, top ${n0} shown`}. Partners are added one at a time, each time the building that adds the most solar used (closer first on ties), until ${C.top_n} are chosen or the next would add less than ${fmt(C.min_gain_kwh)} kWh a year (both ASSUMPTIONS). Default: ${!n0 ? 'nobody' : n0 === 1 ? 'the one partner chosen' : 'all ' + n0 + ' chosen'}; the investment tab uses the partners shown here. Every combination of the chosen partners was worked out. On hourly coefficients: a direct hourly calculation on synthetic demand, not a prediction model.`
       : `Default: ${n0 ? 'the top ' + n0 : 'nobody'}, the point after which the next neighbour adds less than 5% more shared kWh (ASSUMPTION). The investment tab uses the default. Ranked by the kWh each building takes alone with the host (closer first on ties), on hourly coefficients; a direct hourly calculation on synthetic demand, not a prediction model.`}, box);
     const ol = el('ol', {class: 'community-list'}, box);
+    const clickable = greedy && clickablePartners();
+    const changed = !!(A.subset);      // the list shows the partners left (a precomputed subset), not the default
     for (const r of C.ranking) {
       const m = A.per_building[r.building_id];
       const d = m && m.used_kwh_by_day_type;
-      const extra = m ? ` · in the default community: ${fmt(d ? d.open : 0)} kWh on open days, ${fmt(d ? d.closed : 0)} on closed days, ${pct(m.own_use_covered_share || 0)} of its own use, saves ${eur(m.saving_eur)} a year` : '';
-      el('li', {text: greedy && r.added_kwh != null
+      const extra = m ? ` · in ${changed ? 'this' : 'the default'} community: ${fmt(d ? d.open : 0)} kWh on open days, ${fmt(d ? d.closed : 0)} on closed days, ${pct(m.own_use_covered_share || 0)} of its own use, saves ${eur(m.saving_eur)} a year` : '';
+      const li = el('li', {'data-partner': r.building_id}, ol);
+      el('span', {class: 'partner-text', text: greedy && r.added_kwh != null
         ? `${r.use_type || 'building'} · ${fmt(r.distance_m)} m · uses ${fmt(r.used_kwh)}${S} kWh a year; solar used overall rises by ${fmt(r.added_kwh)}${S} kWh (lower: with shares fixed for each hour, the host sometimes gets less than it needs)${extra}`
-        : `${r.use_type || 'building'} · ${fmt(r.distance_m)} m · takes ${fmt(r.absorbed_alone_kwh)}${S} kWh a year alone${extra}`}, ol);
+        : `${r.use_type || 'building'} · ${fmt(r.distance_m)} m · takes ${fmt(r.absorbed_alone_kwh)}${S} kWh a year alone${extra}`}, li);
+      if (clickable) {
+        const gone = state.removedPartners.has(r.building_id);
+        li.classList.toggle('removed', gone);
+        const t = el('button', {type: 'button', class: 'link-button partner-toggle', 'data-partner-toggle': r.building_id,
+          text: gone ? 'Add back' : 'Remove', 'aria-label': `${gone ? 'Add back' : 'Remove'} partner ${r.building_id} (${r.use_type || 'building'})`}, li);
+        t.addEventListener('click', () => togglePartner(r.building_id));
+      }
+    }
+    if (clickable) {
+      const tools = el('p', {class: 'smallprint partner-tools'}, box);
+      tools.append(document.createTextNode('Click a partner on the map, or here, to remove it. '));
+      if (state.removedPartners.size) {
+        const reset = el('button', {type: 'button', id: 'partners-reset', class: 'link-button', text: 'Reset partners'}, tools);
+        reset.addEventListener('click', () => { state.removedPartners.clear(); partnersChanged(); });
+      }
+      el('p', {class: 'smallprint', id: 'partners-no-replace', text: NO_REPLACE}, box);
     }
     const show = () => {
-      const c = comms[state.communityN - 1];
-      out.textContent = `Top ${c.n} of ${fmt(C.candidates)} buildings within 100 m${c.n === n0 ? ' (default)' : ''} `;
-      sum.textContent = `Shared: ${fmt(c.shared_kwh)}${S} kWh a year · the building uses ${fmt(c.host_used_kwh)}${S} kWh · to the grid ${fmt(c.to_grid_kwh)}${S} kWh` +
-        (c.guests_saving_eur != null ? ` · guests save ${eur(c.guests_saving_eur)} a year` : '') + ' (modelled).';
-      [...ol.children].forEach((li, i) => li.classList.toggle('in', i < c.n));
+      const N = state.communityN, c = comms[N - 1];
+      const P = partnerChoice(routeView()), subs = A.partner_subsets && A.partner_subsets.subsets;
+      const sub = subs ? subs[P.key] : null;
+      out.textContent = `${N} of top ${comms.length}${N === n0 ? ' (default)' : ''}${P.removed.length ? ` · ${P.removed.length} removed by you` : ''} `;
+      const x = sub || (P.removed.length ? null : c);
+      const line = y => `Shared: ${fmt(y.shared_kwh)}${S} kWh a year · the building uses ${fmt(y.host_used_kwh)}${S} kWh · to the grid ${fmt(y.to_grid_kwh)}${S} kWh` +
+        (y.guests_saving_eur != null ? ` · guests save ${eur(y.guests_saving_eur)} a year` : '') + ' (modelled).';
+      sum.textContent = !P.kept.length && sub
+        ? `No partners: the host uses its own solar and the rest goes to the grid. The building uses ${fmt(sub.host_used_kwh)}${S} kWh · to the grid ${fmt(sub.to_grid_kwh)}${S} kWh a year (modelled).`
+        : x ? line(x) : `${line(c)} ${NOT_RUN_SUBSET}`;
+      sum.dataset.subset = sub ? P.key : (P.removed.length ? 'missing' : 'default');
+      [...ol.children].forEach((li, i) => li.classList.toggle('in', i < N && !state.removedPartners.has(li.dataset.partner)));
     };
+    // dragging updates the line and the day chart; letting go redraws the tabs that follow the partners (Investment too)
     slider.addEventListener('input', () => { state.communityN = Number(slider.value); show(); drawSharingDay(); });
+    slider.addEventListener('change', () => {
+      partnersChanged();
+      const again = document.querySelector('#s-community input[type=range]');
+      again && again.focus({preventScroll: true});
+    });
     show();
+  }
+  // a click on the map or the list: drop the partner, or add it back; every tab redraws from the precomputed subsets
+  function togglePartner(id) {
+    if (!clickablePartners() || !topPartners(routeView()).includes(id)) return;
+    if (state.removedPartners.has(id)) state.removedPartners.delete(id); else state.removedPartners.add(id);
+    partnersChanged();
+  }
+  // for the browser tests: the same toggle, and where a partner's marker is on screen (to click it on the map)
+  window.OwnerPartners = {toggle: id => togglePartner(id), reset: () => { state.removedPartners.clear(); partnersChanged(); },
+    removed: () => [...state.removedPartners],
+    screenOf: id => {
+      const f = (neighbourGeoJSON?.features || []).find(x => x.properties?.building_id === id);
+      const at = f && sceneView ? sceneView.toScreen(new Point({longitude: sharingFeaturePoint(f)[0], latitude: sharingFeaturePoint(f)[1]})) : null;
+      return at ? {x: at.x, y: at.y} : null;
+    }};
+  function partnersChanged() {
+    renderSharing(); renderInvestment(); renderResearch();
+    if (mapTab === 'sharing' || mapTab === 'investment') drawSharingMap();
+    window.SharingRadar && window.SharingRadar.mark && window.SharingRadar.mark([...state.removedPartners]);
   }
   function setSchedule(k) {
     state.schedule = k;
@@ -371,6 +467,7 @@
       state.conn = (details && details.default_conn) || 'legal';   // CEP9 pays no manager fee: legal_fee0
       state.schedule = details && details.schedules ? (details.default_schedule || Object.keys(details.schedules)[0]) : null;
       state.communityN = null;
+      state.removedPartners = new Set();   // the owner's removed partners are per building
       state.roof = 'free';
       state.option = owner.main_option || 'neat';   // 'max' where no neat block fits (run_all_properties.py)
       state.wp = 540;                                // every building opens on 540 W (the main layout)
@@ -507,11 +604,14 @@
     const A = V && V.agreed;
     if (!A) return null;
     const C = A.community, route = CONN[state.conn] || null;
+    const removed = clickablePartners() ? state.removedPartners : new Set();
     if (C && C.communities && C.communities.length) {
       const c = C.communities[Math.min(C.communities.length, state.communityN || C.default_n || 1) - 1];
-      return {ids: c ? c.members : [], route};
+      const ids = c ? c.members : [];
+      return {ids: ids.filter(i => !removed.has(i)), route, removed: ids.filter(i => removed.has(i)).length};
     }
-    return {ids: Object.keys(A.per_building || {}).filter(k => k !== 'host'), route};
+    const ids = Object.keys(A.per_building || {}).filter(k => k !== 'host');
+    return {ids: ids.filter(i => !removed.has(i)), route, removed: [...removed].filter(i => topPartners(V).includes(i)).length};
   }
   // the day chart (Production vs consumption, with the partners' consumption): redrawn by the N slider and the route
   function drawSharingDay() {
@@ -697,6 +797,19 @@
     $('i-npv').textContent = fmt(rec.npv_eur) + S;
     const years = R.costs.analysis_years ? R.costs.analysis_years.value : 25;
     $('i-foot').textContent = `Net present value · ${paybackText(rec, years)} · invest ${eur(rec.capex_eur)}`;
+    // the partners removed on the Sharing map (7 Dec 2026): which result this is, or why it is still the default one
+    let pn = $('i-partners');
+    if (!pn) { pn = el('p', {id: 'i-partners', class: 'scen-note'}); $('i-foot').closest('.metric-card').after(pn); }
+    const PC = V.partnerChoice;
+    pn.hidden = !PC;
+    if (PC) {
+      const who = !PC.kept.length ? 'No partners: the host uses its own solar and the rest goes to the grid.'
+        : `Partners: ${PC.kept.length} of the top ${PC.top.length}${PC.removed.length ? ` (${PC.removed.length} removed by you)` : ''}.`;
+      pn.textContent = V.partnerMissing.includes('investment')
+        ? `${who} ${state.conn === 'wired' ? 'Own cables: results without removed partners are not worked out; these numbers are for all partners.' : NOT_RUN_SUBSET}`
+        : `${who} Results for these partners (precomputed). ${NO_REPLACE}`;
+      pn.dataset.subset = V.partnerMissing.includes('investment') ? 'missing' : PC.key;
+    }
     const box = $('options');
     let head = $('options-head');
     if (!head) { head = el('div', {id: 'options-head', class: 'options-head'}); box.before(head); }
@@ -837,7 +950,9 @@
       if (R) el('small', {text: `${R.panel_wp} W panels`}, name);
       if (!L || !L.fits || !R || !R.panels) { el('td', {class: 'nofit', colspan: '5', text: 'does not fit on this roof'}, tr); continue; }
       const blk = (L.main ? siteData.scenarios : L.scenarios)[state.scenario];
-      const roi = blk.roi[state.conn] || blk.roi[Object.keys(blk.roi)[0]];
+      let roi = blk.roi[state.conn] || blk.roi[Object.keys(blk.roi)[0]];
+      const PC = clickablePartners() ? partnerChoice(blk) : null;     // the partners left on the Sharing tab, this layout's own top 5
+      if (PC && PC.changed && roi.subsets && roi.subsets[PC.key]) roi = {...roi, ...roi.subsets[PC.key]};
       const out = el('td', {text: `${fmt(R.panels)}${S} panels`}, tr);
       el('small', {text: `${fmt(R.kwp, 1)}${S} kWp · ${fmt(R.yearly_kwh)}${S} kWh a year`}, out);
       const use = el('td', {text: `${pct(blk.facts.host_self_share.v)}${S} on site`}, tr);
@@ -942,7 +1057,7 @@
       const C = siteData.candidates, near = C.filter(x => Number(x.distance_m) <= 100);
       const joined = C.filter(x => x.joined === true || x.joined === 'yes');
       const drawable = x => pos(x) && x.location_private !== 'yes';
-      out.partners = joined.filter(drawable).map(x => ({lon: x.lon, lat: x.lat, name: x.name}));
+      out.partners = joined.filter(drawable).map(x => ({lon: x.lon, lat: x.lat, name: x.name, note: CEP9_FIXED}));
       out.others = near.filter(x => !joined.includes(x) && drawable(x)).map(x => ({lon: x.lon, lat: x.lat, name: x.name}));
       out.eligible = near.length;
       out.unpositioned = near.filter(x => !drawable(x)).length;
@@ -962,7 +1077,8 @@
     out.eligible = G.found_100m != null ? G.found_100m : near.length;
     const greedy = C && C.min_gain_kwh != null && Array.isArray(C.ranking);
     const top = greedy ? C.ranking.slice(0, C.default_n || 0).map(r => r.building_id) : [];
-    out.partners = near.filter(x => top.includes(x.id)).map(x => ({lon: x.lon, lat: x.lat, name: x.label}));
+    out.partners = near.filter(x => top.includes(x.id)).map(x => ({id: x.id, lon: x.lon, lat: x.lat, name: x.label}));
+    out.removed = clickablePartners() ? top.filter(i => state.removedPartners.has(i)) : [];
     out.others = near.filter(x => !top.includes(x.id)).map(x => ({lon: x.lon, lat: x.lat, name: x.label}));
     out.unpositioned = Math.max(0, out.eligible - near.length);
     const N = `${fmt(out.eligible)} eligible neighbour${out.eligible === 1 ? '' : 's'} within 100 m`;
@@ -1106,31 +1222,50 @@
       symbol:{type:'text',text:current.b.name.replace(/^Institut /, ''),color:'#70101d',haloColor:'#fff',haloSize:2,font:{size:10,weight:'bold'}},
       attributes:{name:current.b.name}}));
     const neighbourFeatures = (neighbourGeoJSON?.features || []).filter(feature => sharingFeaturePoint(feature) && feature.properties?.role !== 'host');
+    // 7 Dec 2026: the top partners (hourly route's search) can be clicked off and on; on the hourly route only they get a
+    // link and an arrow, on the fixed route every member of its own community does. CEP9: the real members, not clickable.
+    let RV = null; try { RV = siteData && siteData.scenarios ? routeView() : null; } catch (e) { RV = null; }
+    const top = clickablePartners() ? topPartners(RV) : [];
+    const members = RV && RV.agreed && RV.agreed.per_building ? Object.keys(RV.agreed.per_building).filter(k => k !== 'host') : null;
+    const cep9 = current.b.id === 'cep9';
     for (const feature of neighbourFeatures) {
       const [lon,lat] = sharingFeaturePoint(feature);
-      const name = feature.properties.name || feature.properties.building_id || 'Participant building';
+      const id = feature.properties.building_id;
+      const name = feature.properties.name || id || 'Participant building';
+      const clickable = top.includes(id), removed = clickable && state.removedPartners.has(id);
+      const linked = !removed && (!top.length || !members || members.includes(id) || clickable);
+      const partner = clickable ? {partnerId:id} : {};
       const cadastralPolygon = sharingFeaturePolygon(feature);
+      const fixedText = cep9 ? ` ${CEP9_FIXED}` : '';
       if (cadastralPolygon) sharingFootprints.add(new Graphic({geometry:cadastralPolygon,
-        symbol:{type:'simple-fill',color:feature.properties.footprint_source === 'catastro' ? [229,87,96,0.34] : [232,135,111,0.3],
+        symbol:removed ? {type:'simple-fill',color:[150,150,150,0.18],outline:{color:'#8a8a8a',width:2,style:'dash'}}
+          : {type:'simple-fill',color:feature.properties.footprint_source === 'catastro' ? [229,87,96,0.34] : [232,135,111,0.3],
           outline:{color:feature.properties.footprint_source === 'catastro' ? '#c52b3c' : '#a85243',width:2.5,style:feature.properties.footprint_source === 'catastro' ? 'solid' : 'dash'}},
-        attributes:{name,refcat:feature.properties.refcat,source:feature.properties.footprint_source},
-        popupTemplate:{title:'{name}',content:'Participant footprint · cadastral reference {refcat} · {source} geometry. Sharing is a proposed scenario, not confirmed consent.'}}));
-      sharingGraphics.add(new Graphic({geometry:new Polyline({paths:[[[host[0],host[1]],[lon,lat]]],spatialReference:{wkid:4326}}),
-        symbol:{type:'simple-line',color:'#c52b3c',width:3,style:'solid'}}));
-      const bearing = Math.atan2((lon - host[0]) * Math.cos((lat + host[1]) * Math.PI / 360), lat - host[1]) * 180 / Math.PI;
-      const arrowAt = [host[0] + (lon - host[0]) * 0.84, host[1] + (lat - host[1]) * 0.84];
-      sharingGraphics.add(new Graphic({geometry:new Point({longitude:arrowAt[0],latitude:arrowAt[1]}),
-        symbol:{type:'simple-marker',style:'triangle',color:'#b51f32',size:12,angle:bearing,outline:{color:'#fff',width:1}},
-        attributes:{name},popupTemplate:{title:'Proposed solar link',content:'Illustrative direction to a potential sharing participant; this is not measured dispatch.'}}));
+        attributes:{name,refcat:feature.properties.refcat,source:feature.properties.footprint_source,...partner},
+        ...(clickable ? {} : {popupTemplate:{title:'{name}',content:`Participant footprint · cadastral reference {refcat} · {source} geometry. Sharing is a proposed scenario, not confirmed consent.${fixedText}`}})}));
+      if (linked) {
+        sharingGraphics.add(new Graphic({geometry:new Polyline({paths:[[[host[0],host[1]],[lon,lat]]],spatialReference:{wkid:4326}}),
+          symbol:{type:'simple-line',color:'#c52b3c',width:3,style:'solid'},attributes:{link:id,...partner}}));
+        const bearing = Math.atan2((lon - host[0]) * Math.cos((lat + host[1]) * Math.PI / 360), lat - host[1]) * 180 / Math.PI;
+        const arrowAt = [host[0] + (lon - host[0]) * 0.84, host[1] + (lat - host[1]) * 0.84];
+        sharingGraphics.add(new Graphic({geometry:new Point({longitude:arrowAt[0],latitude:arrowAt[1]}),
+          symbol:{type:'simple-marker',style:'triangle',color:'#b51f32',size:12,angle:bearing,outline:{color:'#fff',width:1}},
+          attributes:{name,arrow:id,...partner},
+          ...(clickable ? {} : {popupTemplate:{title:'Proposed solar link',content:`Illustrative direction to a potential sharing participant; this is not measured dispatch.${fixedText}`}})}));
+      }
       sharingGraphics.add(new Graphic({geometry:new Point({longitude:lon,latitude:lat}),
-        symbol:{type:'simple-marker',style:'circle',color:'#f0a36d',size:12,outline:{color:'#fff',width:2}},
-        attributes:{buildingId:feature.properties.building_id,name},
-        popupTemplate:{title:'{name}',content:'Potential participant in the modelled sharing scenario. Position, eligibility and participation are not verified.'}}));
+        symbol:removed ? {type:'simple-marker',style:'circle',color:'#a3a3a3',size:12,outline:{color:'#6f6f6f',width:2,style:'dash'}}
+          : {type:'simple-marker',style:'circle',color:linked ? '#f0a36d' : '#c9b8a8',size:linked ? 12 : 9,outline:{color:'#fff',width:2}},
+        attributes:{buildingId:id,name,...partner,...(removed ? {removed:true} : {})},
+        ...(clickable ? {} : {popupTemplate:{title:'{name}',content:cep9 ? CEP9_FIXED : 'Potential participant in the modelled sharing scenario. Position, eligibility and participation are not verified.'}})}));
       const shortName = name.replace(/^Institut /, '').replace(/^Parc de Bombers de /, 'Bombers ').replace(' (fire station)', '').replace(' civic centre', '');
       sharingLabels.add(new Graphic({geometry:new Point({longitude:lon,latitude:lat}),
-        symbol:{type:'text',text:shortName,color:'#8b2631',haloColor:'#fff',haloSize:2,font:{size:9,weight:'bold'}},
-        attributes:{name,refcat:feature.properties.refcat || ''}}));
+        symbol:{type:'text',text:removed ? `${shortName} · removed` : shortName,color:removed ? '#666' : '#8b2631',haloColor:'#fff',haloSize:2,font:{size:9,weight:'bold'}},
+        attributes:{name,refcat:feature.properties.refcat || '',...partner}}));
     }
+    // for the browser tests and screen readers: which partners can be clicked and which are removed
+    $('map').dataset.partners = top.join('|');
+    $('map').dataset.removed = top.filter(i => state.removedPartners.has(i)).join('|');
     $('legend-sharing').hidden = false;
     // while the radar scans, only the host is highlighted; the guests follow when the scan ends
     radarTargets = {host, neighbours: neighbourFeatures};
@@ -1468,6 +1603,9 @@
             sceneView.watch('stationary', updateHomeDots);
             sceneView.watch('size', updateHomeDots);
             sceneView.on('click', event => sceneView.hitTest(event).then(({results}) => {
+              // a top partner on the Sharing map: drop it or add it back (7 Dec 2026)
+              const partner = results.find(item => item.graphic?.attributes?.partnerId);
+              if (partner) { togglePartner(partner.graphic.attributes.partnerId); return; }
               const hit = results.find(item => item.graphic?.attributes?.buildingId && buildings.some(b => b.id === item.graphic.attributes.buildingId));
               if (hit) select(hit.graphic.attributes.buildingId);
             }));

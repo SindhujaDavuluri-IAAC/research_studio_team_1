@@ -318,26 +318,29 @@ def money_steps(pid, did, tag, solar, kwp, kind, dataset, cand, prop, lat, lon, 
          "--dataset", dataset, "--dataset-scenario", "base", "--allow-ineligible-demand", "--shortlist", "0",
          "--guest-schedule", schedule,
          "--rank", "fit", "--out", f"data/neighbours/{tag}_base_legal"], log)
-    run(["-m", "step07_share_energy.fixed_shares", "--host-dir", f"data/host/{tag}_base", "--neighbours-dir",
-         f"data/neighbours/{tag}_base_legal", "--prices-dir", f"data/prices/{tag}_2025", "--rule", "host_first",
-         "--grow-until", str(LEGAL_GRID_SHARE), "--out", f"data/sharing/{tag}_base_fixed"], log)
-    for s in ("low", "high"):
-        # frozen shares: the legal route keeps the base scenario's members in low and high too
-        run(["-m", "step07_share_energy.fixed_shares", "--host-dir", f"data/host/{tag}_{s}", "--neighbours-dir",
-             f"data/neighbours/{tag}_base_legal", "--prices-dir", f"data/prices/{tag}_2025", "--shares-from",
-             f"data/sharing/{tag}_base_fixed/fixed_share_summary.json", "--out", f"data/sharing/{tag}_{s}_fixed"], log)
+    # the website's "remove a partner" clicks (7 Dec 2026): every subset of the hourly route's chosen partners, on both
+    # routes (step 07 --partner-subsets; step 08 values each). The fixed route needs them, so the hourly route runs first.
+    top = f"data/sharing/{tag}_base_hourly/fixed_share_summary.json"
     # hourly coefficients (4 Dec 2026): every neighbour within 100 m counted, up to 5 partners picked greedily (stop under
     # 250 kWh a year), the 31 subsets of them, default N = all chosen; coefficients per day type x hour, frozen on base. The fixed route keeps its
     # own rule (best fit first until < 5% of the solar goes to the grid): both rules coexist, one per route
     sk = "school" if kind == "school" else "office"
     run(["-m", "step07_share_energy.fixed_shares", "--host-dir", f"data/host/{tag}_base", "--neighbours-dir",
          f"data/neighbours/{tag}_base_legal", "--prices-dir", f"data/prices/{tag}_2025", "--rule", "host_first_hourly",
-         "--host-kind", sk, "--communities", "--out", f"data/sharing/{tag}_base_hourly"], log)
+         "--host-kind", sk, "--communities", "--partner-subsets", "self", "--out", f"data/sharing/{tag}_base_hourly"], log)
     for s in ("low", "high"):
         run(["-m", "step07_share_energy.fixed_shares", "--host-dir", f"data/host/{tag}_{s}", "--neighbours-dir",
              f"data/neighbours/{tag}_base_legal", "--prices-dir", f"data/prices/{tag}_2025", "--host-kind", sk,
              "--shares-from", f"data/sharing/{tag}_base_hourly/fixed_share_summary.json",
-             "--out", f"data/sharing/{tag}_{s}_hourly"], log)
+             "--partner-subsets", top, "--out", f"data/sharing/{tag}_{s}_hourly"], log)
+    run(["-m", "step07_share_energy.fixed_shares", "--host-dir", f"data/host/{tag}_base", "--neighbours-dir",
+         f"data/neighbours/{tag}_base_legal", "--prices-dir", f"data/prices/{tag}_2025", "--rule", "host_first",
+         "--grow-until", str(LEGAL_GRID_SHARE), "--partner-subsets", top, "--out", f"data/sharing/{tag}_base_fixed"], log)
+    for s in ("low", "high"):
+        # frozen shares: the legal route keeps the base scenario's members in low and high too
+        run(["-m", "step07_share_energy.fixed_shares", "--host-dir", f"data/host/{tag}_{s}", "--neighbours-dir",
+             f"data/neighbours/{tag}_base_legal", "--prices-dir", f"data/prices/{tag}_2025", "--shares-from",
+             f"data/sharing/{tag}_base_fixed/fixed_share_summary.json", "--partner-subsets", top, "--out", f"data/sharing/{tag}_{s}_fixed"], log)
     for s in SCENARIOS if wired else ():
         run(["-m", "step07_share_energy.battery_agent", "--host-dir", f"data/host/{tag}_{s}", "--neighbours-dir",
              f"data/neighbours/{tag}_{s}", "--prices-dir", f"data/prices/{tag}_2025", "--out", f"data/sharing/{tag}_{s}"], log)

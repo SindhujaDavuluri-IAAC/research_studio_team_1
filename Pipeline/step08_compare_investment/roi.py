@@ -98,6 +98,9 @@ OPTIONS = ("A", "B", "C", "B+C", "REF")
 REFERENCE = ("REF",)        # shown next to the options, never recommended
 BATTERY_PRICE_MAX = 5000.0  # EUR/kWh: the break-even search looks between 0 and this
 FIXED_SUMMARY = "fixed_share_summary.json"     # step 07 fixed_shares.py; read before the battery agent's file
+PARTNER_SUBSETS = "partner_subsets.json"       # step 07 fixed_shares.py --partner-subsets
+SUBSET_KEYS = ("capex_eur", "npv_eur", "roi_lifetime", "simple_payback_y", "discounted_payback_y",
+               "discounted_payback_years", "battery_kwh", "year1")
 
 
 # ---------------------------------------------------------------- inputs from earlier steps
@@ -200,6 +203,12 @@ def read_inputs(host_dir, battery_dir, sharing_dir, match_dir, prices_dir, kwp, 
                                             "battery_agent_summary.json")]
         inputs["guests"] = read_guests(match_dir or sharing_dir, sh["buildings"][1:])
         inputs["guest_discount"] = sh["guest_discount"]
+        sub_path = Path(sharing_dir) / PARTNER_SUBSETS
+        if fixed and sub_path.exists():     # step 07 --partner-subsets: the website's "remove a partner" results
+            ps = json.loads(sub_path.read_text(encoding="utf-8"))
+            inputs["partner_subsets"] = {k: {"members": v["members"],
+                                             "B": _money_row(v["price_years"][str(year)], PARTNER_SUBSETS)}
+                                         for k, v in ps["subsets"].items()}
     if agreed_dir:
         ag = json.loads((Path(agreed_dir) / "agreed_shares_summary.json").read_text(encoding="utf-8"))
         per = ag["per_building"]
@@ -499,6 +508,7 @@ def run(inputs, costs, connection="legal", cable_m=None):
     be = battery_break_even(inputs, c)
     cable = max_cable_m(inputs, c)
     sens = sensitivity(inputs, costs, connection, cable_m, rec)
+    subsets = partner_subset_options(inputs, c, connection, cable_m, be)
     return {
         "connection": connection, "kwp": inputs["kwp"], "price_year": inputs["price_year"],
         "sharing_allocation_method": inputs.get("sharing_allocation_method"),
@@ -519,7 +529,28 @@ def run(inputs, costs, connection="legal", cable_m=None):
         "roi_note": "ROI over the life is NOT discounted; NPV and the discounted payback are.",
         "costs_used": costs, "warnings": warnings,
         "_rows": {k: v["rows"] for k, v in options.items()},
+        **({"subsets": subsets} if subsets is not None else {}),
     }
+
+
+def partner_subset_options(inputs, c, connection, cable_m, break_even):
+    """Every subset of the top partners step 07 worked out (partner_subsets.json): the options again with that
+    subset's B (its money row, its guests; nobody left: no B) and A and C unchanged. Same evaluate() as the main
+    result; the cable length is not recomputed (legal route: no cable). -> {key: {options, recommended,
+    recommendation, guests}} or None without subsets."""
+    subs = inputs.get("partner_subsets")
+    if not subs:
+        return None
+    out = {}
+    for key, s in subs.items():
+        keep = set(s["members"])
+        sub = {**inputs, "B": s["B"] if keep else None, "guests": [g for g in inputs["guests"] if g["id"] in keep]}
+        opts = evaluate(sub, c, connection, cable_m)
+        rec = recommended(opts)
+        out[key] = {"guests": len(sub["guests"]), "recommended": rec,
+                    "recommendation": sentence(opts, rec, sub, c, break_even, max_cable_m(sub, c)),
+                    "options": {k: {kk: o[kk] for kk in SUBSET_KEYS if kk in o} for k, o in opts.items()}}
+    return out
 
 
 # ---------------------------------------------------------------- outputs

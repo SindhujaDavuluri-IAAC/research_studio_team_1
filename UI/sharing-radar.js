@@ -67,7 +67,10 @@
       .map(p => ({...p, deg: bearing(opts.host, [p.lon, p.lat]), at: null,
         pulse: svgEl('circle', {class: 'radar-pulse', fill: 'none', stroke: p.kind === 'partner' ? GUEST : OTHER, opacity: 0}, g.dots),
         dot: svgEl('circle', {class: `radar-dot radar-${p.kind}`, 'data-kind': p.kind, fill: p.kind === 'partner' ? GUEST : OTHER, opacity: 0}, g.dots)}));
-    for (const d of dots) svgEl('title', {}, d.dot).textContent = `${d.name || 'Building'}${d.kind === 'partner' ? ' · top partner' : ' · eligible, within 100 m'}`;
+    for (const d of dots) {
+      d.title = svgEl('title', {}, d.dot);
+      d.title.textContent = `${d.name || 'Building'}${d.kind === 'partner' ? ' · top partner' : ' · eligible, within 100 m'}${d.note ? ` · ${d.note}` : ''}`;
+    }
     const hostDot = svgEl('circle', {class: 'radar-host', fill: HOST, r: 8}, g.host);
     svgEl('title', {}, hostDot).textContent = `${opts.hostName || 'Host'} · host`;
     // locked wider ranges: outside the 500 m frame, so chips on the edge (the view is not zoomed out to draw them)
@@ -181,8 +184,21 @@
     if (!opts || !opts.view || !opts.Point || !opts.container) return;
     st = {opts, view: opts.view, Point: opts.Point, host: opts.host, scanning: false, t0: null};
     st.ui = build(opts);
+    mark(opts.removed || []);
     start(false);
     st.raf = requestAnimationFrame(loop);
+  }
+
+  // partners the owner removed (owner.js, 7 Dec 2026): grey, and "removed" in the tooltip
+  function mark(ids) {
+    if (!st) return;
+    for (const d of st.ui.dots) {
+      if (d.kind !== 'partner' || !d.id) continue;
+      const gone = ids.includes(d.id);
+      d.dot.setAttribute('fill', gone ? '#a3a3a3' : GUEST);
+      d.dot.classList.toggle('radar-removed', gone);
+      d.title.textContent = `${d.name || 'Building'} · top partner${gone ? ' · removed' : ''}`;
+    }
   }
 
   function hide() {
@@ -193,5 +209,5 @@
     st = null;
   }
 
-  window.SharingRadar = {show, hide, scanning: () => !!(st && st.scanning), played: id => played.has(id), SCAN_MS};
+  window.SharingRadar = {show, hide, mark, scanning: () => !!(st && st.scanning), played: id => played.has(id), SCAN_MS};
 })();
