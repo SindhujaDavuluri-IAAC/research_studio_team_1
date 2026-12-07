@@ -43,9 +43,9 @@
   const NO_PARTNERS = "Partners' hourly use not exported yet.";
   // research page heatmap colours (styles.css --seq-0, --seq-2 ... --seq-5)
   const STEPS = ['#f1eee6', '#a3b89e', '#6d8b74', '#3f6656', '#1f3a33'];
-  const NOT_RUN_SCEN = 'Not run yet: only the base demand scenario exists for this case';
+  const NOT_RUN_SCEN = 'Not run yet: no hourly results for this option.';
   const cache = {};
-  const st = {b: null, opts: {}, open: false, day: {}, scen: {}};
+  const st = {b: null, opts: {}, open: false, day: {}, scen: {}, layout: {}};
   let token = 0, stageToken = 0;
 
   function load(path) {
@@ -323,25 +323,35 @@
   function drawSpare(s, title, b, D, opts) {
     const keys = [...(D.layout === 'as_installed' ? ['as_installed'] : []), ...D.layout_order];
     const ready = keys.filter(k => layoutData(D, k));
-    // the map's layout if it has results; otherwise the file's main layout, and the map follows (opts.onLayout)
-    const key = ready.includes(opts.layout) ? opts.layout : D.layout;
+    // the map's layout if it has results; otherwise the file's main layout, and the map follows (opts.onLayout).
+    // The real case (CEP9, 7 Dec 2026) opens on "As installed", which the Roof tab has no button for: the tab keeps its
+    // own pick, and follows the map once a 540 / 420 W layout is picked (here or on the Roof tab after one was picked here)
+    let key = ready.includes(opts.layout) ? opts.layout : D.layout;
+    if (D.layout === 'as_installed') {
+      const own = ready.includes(st.layout[b.id]) ? st.layout[b.id] : 'as_installed';
+      key = own !== 'as_installed' && ready.includes(opts.layout) ? opts.layout : own;
+      st.layout[b.id] = key;
+    }
     if (key !== opts.layout && opts.onLayout) opts.onLayout(key);
     const L = layoutData(D, key);
     const scen = L.scenarios.includes(st.scen[b.id]) ? st.scen[b.id] : (L.scenarios.includes('base') ? 'base' : L.scenarios[0]);
     st.scen[b.id] = scen;
-    title.textContent = `Spare solar, every hour of the year · ${LAYOUT_LABEL[key] || key} layout`;
+    title.textContent = `Spare solar, every hour of the year · ${LAYOUT_LABEL[key] || key} layout · ${SCEN_LABEL[scen]} demand`;
     el('p', {class: 'hourly-badge', id: 'spare-label', text: `${D.case_label} · ${D.label}`}, s);
     const lay = el('div', {class: 'control hourly-control', id: 'spare-layouts'}, s);
     el('span', {text: 'LAYOUT'}, lay);
     const names = ready.map(k => LAYOUT_LABEL[k] || k);
     const lockNote = `Not run yet: hourly results only exist for the ${names.join(' and ')} layout${names.length > 1 ? 's' : ''}.`;
     seg(lay, 'Layout for the spare-solar numbers and chart', keys.map(k => ({key: k, label: LAYOUT_LABEL[k] || k, locked: !ready.includes(k)})),
-      key, k => { if (opts.onLayout) opts.onLayout(k); renderSpare(b, {...opts, layout: k}); }, lockNote);
+      key, k => { st.layout[b.id] = k; if (opts.onLayout) opts.onLayout(k); renderSpare(b, {...opts, layout: k}); }, lockNote);
     if (ready.length < keys.length) el('small', {class: 'range-note', id: 'spare-layout-note', text: lockNote}, lay);
     const sc = el('div', {class: 'control hourly-control', id: 'spare-scenario'}, s);
     el('span', {text: 'DEMAND SCENARIO'}, sc);
     seg(sc, 'Demand scenario for the spare-solar numbers and chart', ['low', 'base', 'high'].map(k => ({key: k, label: SCEN_LABEL[k], locked: !L.scenarios.includes(k), note: NOT_RUN_SCEN})),
       scen, k => { st.scen[b.id] = k; renderSpare(b, {...opts, layout: key}); });
+    if (['low', 'base', 'high'].some(k => !L.scenarios.includes(k))) {
+      el('small', {class: 'range-note', id: 'spare-scenario-note', text: `${NOT_RUN_SCEN}${D.scenarios_missing_note ? ' ' + D.scenarios_missing_note : ''}`}, sc);
+    }
     // one file, one layout, one scenario: used by the building + spare = produced, exactly
     const P = L.production_kwh_year, S = L.totals[scen].spare_kwh, U = P - S;
     const spareShare = Math.round(S / P * 1000) / 10;
@@ -357,7 +367,8 @@
     heatLegend(el('div', {class: 'profile-legend hourly-heat-legend'}, s), L.colour_kwh);
     el('p', {class: 'smallprint', text: `Used by the building itself = solar produced minus spare solar. Spare = solar minus the building's own use, where above 0, each hour (${SCEN_LABEL[scen].toLowerCase()} demand). ` +
       `${LAYOUT_LABEL[key] || key} layout, ${(SCHEDULE_LABEL[L.schedule] || L.schedule).toLowerCase()} schedule, ${L.calendar_year} calendar, Barcelona clock time. ` +
-      `${D.case_label}: ${D.label}; not measured flows.`}, s);
+      `${D.case_label}: ${D.label}; not measured flows.` +
+      (key !== D.layout && L.source ? ` Solar of the ${LAYOUT_LABEL[key] || key} layout: step 03 (${L.source}); the building's demand as for ${LAYOUT_LABEL[D.layout] || D.layout}.` : '')}, s);
     // the day chart (moved from the Sharing tab, 7 Dec 2026): production and host consumption, same scenario
     const card = el('section', {id: 'spare-day', class: 'profile-comparison', 'aria-labelledby': 'spare-day-title'}, s);
     const hd = el('div', {class: 'profile-heading'}, card), ht = el('div', {}, hd);

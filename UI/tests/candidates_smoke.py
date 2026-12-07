@@ -318,10 +318,15 @@ def main():
                     expect(page.locator('#spare-heatmap svg')).to_have_count(1)
                     assert page.evaluate("document.body.classList.contains('spare-open')")
                     main_layout = 'As installed' if x['id'] == 'cep9' else '540 W neat'
-                    expect(page.locator('#spare-title')).to_have_text(f'Spare solar, every hour of the year · {main_layout} layout')
+                    expect(page.locator('#spare-title')).to_have_text(f'Spare solar, every hour of the year · {main_layout} layout · Base demand')
                     expect(page.locator('#spare-layouts button[aria-pressed="true"]')).to_have_text(main_layout)
-                    expect(page.locator('#spare-layouts button.locked:disabled')).to_have_count(4 if x['id'] == 'cep9' else 3)
-                    expect(page.locator('#spare-layout-note')).to_have_text(f'Not run yet: hourly results only exist for the {main_layout} layout.')
+                    if x['id'] == 'cep9':   # 7 Dec 2026: CEP9's four layouts have step 03 hourly solar; low / high stay locked
+                        expect(page.locator('#spare-layouts button.locked')).to_have_count(0)
+                        expect(page.locator('#spare-scenario button.locked:disabled')).to_have_count(2)
+                        expect(page.locator('#spare-scenario-note')).to_contain_text('Not run yet: no hourly results for this option.')
+                    else:
+                        expect(page.locator('#spare-layouts button.locked:disabled')).to_have_count(3)
+                        expect(page.locator('#spare-layout-note')).to_have_text(f'Not run yet: hourly results only exist for the {main_layout} layout.')
                     expect(page.locator('#spare-label')).to_contain_text('Actual case study' if x['id'] == 'cep9' else 'Worked example · modelled from synthetic demand')
                     for scen in ['low', 'high', 'base'] if len(hd['scenarios']) == 3 else ['base']:
                         page.locator('#spare-scenario button', has_text=scen.title()).click()
@@ -333,6 +338,25 @@ def main():
                         expect(page.locator('#spare-totals [data-fact="share"] strong')).to_have_text(f'{share:.1f}%')
                         # the day chart follows the scenario switch
                         expect(page.locator('#spare-day-note')).to_contain_text(f'{scen} demand scenario')
+                    if x['id'] == 'cep9':
+                        # As installed / Base keeps CEP9's figures; each layout: used + spare = produced, from its own block
+                        expect(page.locator('#spare-totals [data-fact="produced"] strong')).to_have_text('77,405 kWh')
+                        expect(page.locator('#spare-totals [data-fact="used"] strong')).to_contain_text('43,251 kWh')
+                        expect(page.locator('#spare-totals [data-fact="spare"] strong')).to_have_text('34,154 kWh')
+                        days = []
+                        for k, lab in [('540_neat', '540 W neat'), ('540_max', '540 W max'), ('420_neat', '420 W neat'), ('420_max', '420 W max'), ('as_installed', 'As installed')]:
+                            page.locator('#spare-layouts button', has_text=lab).click()
+                            L = hd if k == 'as_installed' else hd['layouts'][k]
+                            P, S = L['production_kwh_year'], L['totals']['base']['spare_kwh']
+                            share = round(S / P * 1000) / 10
+                            expect(page.locator('#spare-title')).to_have_text(f'Spare solar, every hour of the year · {lab} layout · Base demand')
+                            expect(page.locator('#spare-totals [data-fact="produced"] strong')).to_have_text(f'{P:,} kWh')
+                            expect(page.locator('#spare-totals [data-fact="used"] strong')).to_have_text(f'{P - S:,} kWh · {100 - share:.1f}%')
+                            expect(page.locator('#spare-totals [data-fact="spare"] strong')).to_have_text(f'{S:,} kWh')
+                            days.append(page.locator('#spare-day-chart polyline').first.get_attribute('points'))
+                            if k != 'as_installed':   # the map follows the layout picked here
+                                expect(page.locator('#seg-wp button[aria-pressed="true"]')).to_contain_text(k[:3])
+                        assert len(set(days)) == 5, 'the day chart follows the layout'
                     if x['id'] == 'esc_pereiv':   # the brief's check (7 Dec 2026), base
                         expect(page.locator('#spare-totals [data-fact="used"] strong')).to_have_text('54,410 kWh · 43.3%')
                         expect(page.locator('#spare-totals [data-fact="spare"] strong')).to_have_text('71,155 kWh')

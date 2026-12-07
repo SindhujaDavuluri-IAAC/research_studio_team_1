@@ -151,3 +151,26 @@ def test_partners_demand_is_the_sum_of_the_default_partners(path):
             assert set(ids) <= set(per) and all(len(v) == 24 for v in per.values())
             summed = np.sum([per[i] for i in ids], axis=0) if ids else np.zeros(24)
             assert np.abs(np.array(day["partners_demand_kwh"][s]) - summed).max() <= 0.05 * max(1, len(ids)) + 1e-9
+
+
+# ---- CEP9's other layouts (7 Dec 2026) ----
+def test_cep9_layouts_are_step03_runs_with_the_as_installed_demand():
+    path = WEB / "hourly" / "cep9.json"
+    if not path.exists():
+        pytest.skip("no CEP9 export")
+    d = json.loads(path.read_text(encoding="utf-8"))
+    assert d["layout"] == "as_installed" and d["production_kwh_year"] == 77405           # As installed unchanged
+    assert d["totals"]["base"]["spare_kwh"] == 34154
+    site = json.loads((WEB / "site_data.json").read_text(encoding="utf-8"))
+    yearly = {f"{v['panel_wp']}_{v['option']}": v["yearly_kwh"] for v in site["roof"]["variants"]}
+    demand = np.array(d["demand_kwh"]["base"])
+    for k, L in d["layouts"].items():
+        prod = np.array(L["production_kwh"])
+        assert abs(L["production_kwh_year"] - yearly[k]) <= 1
+        assert L["scenarios"] == ["base"]
+        sp = np.array(L["spare_kwh"]["base"])
+        assert np.abs(sp - np.maximum(prod - demand, 0)).max() <= 0.1 + 1e-9
+        assert abs(sp.sum() - L["totals"]["base"]["spare_kwh"]) <= 0.05 * 8760
+        for key, day in L["days"].items():
+            assert day["demand_kwh"] == d["days"][key]["demand_kwh"] and len(day["production_kwh"]) == 24
+    assert d["scenarios_missing_note"]

@@ -49,6 +49,13 @@ layout: the members of each route and each community size of the N slider):
   days[k].partners_demand_kwh[s]   the same sum on the day's 24 Barcelona clock hours
 CEP9 is not exported here: its chart reads its members' demand from UI/data/site_data.json days (use_guests).
 
+CEP9's other layouts (7 Dec 2026), for the Energy to spare tab: layouts[k] for 540_neat, 540_max, 420_neat, 420_max =
+step 03's hourly solar of that layout on CEP9's roof (data/pv/cep9_institut_blocks_hourly_<k>.csv, the run whose yearly
+kWh are the layout figures in UI/data/site_data.json roof.variants; checked to 1 kWh) with the same host demand as
+"As installed" (school proxy profile, base): production_kwh, totals, spare_kwh and the days. The top level stays
+"As installed". Low and high demand are not added: step 05's CEP9 size cases are GoiEner profiles on the 2025
+calendar, not the school proxy profile on the 2023 calendar the solar is laid on, so they would not pair hour by hour.
+
 A building whose host tables are missing gets no file and is listed as "Not run yet" (no data is invented).
 """
 import argparse
@@ -277,6 +284,50 @@ def partner_demand(pid, schedule, times, web=WEB):
     return {i: others[i] for i in ids}, default, src.relative_to(HERE).as_posix()
 
 
+ACTUAL_LAYOUT_PV = {"cep9": "data/pv/cep9_institut_blocks_hourly_{layout}.csv"}
+ACTUAL_SCEN_NOTE = ("Low and high demand: step 05's size cases for this school exist only as synthetic GoiEner profiles on "
+                    "the 2025 calendar, not as its school proxy profile on the 2023 calendar the solar is laid on.")
+
+
+def actual_layouts(pid, times, demand, base_days, year, dates, hours, web=WEB):
+    """-> ({layout: block}, {layout: reason}) for the real case's other layouts (see the module note)."""
+    pattern = ACTUAL_LAYOUT_PV.get(pid)
+    site = web / "site_data.json"
+    if not pattern or not site.exists():
+        return {}, {k: "no layout runs for this case" for k in LAYOUTS}
+    variants = {f"{v.get('panel_wp')}_{v.get('option')}": v.get("yearly_kwh")
+                for v in json.loads(site.read_text(encoding="utf-8")).get("roof", {}).get("variants", [])}
+    out, missing = {}, {}
+    for k in LAYOUTS:
+        path = HERE / pattern.format(layout=k)
+        if not path.exists():
+            missing[k] = f"no step 03 run ({path.relative_to(HERE).as_posix()})"
+            continue
+        t, g = [], []
+        with open(path, newline="", encoding="utf-8") as f:
+            for r in csv.DictReader(f):
+                t.append(r["time_utc"].rstrip("Z")); g.append(float(r["kwh"]))
+        t, g = np.array(t, dtype="datetime64[m]"), np.array(g)
+        if len(t) != len(times) or (t != times).any():
+            missing[k] = "step 03 run on another calendar than the host table"
+            continue
+        if variants.get(k) is None or abs(g.sum() - variants[k]) > 1:
+            missing[k] = f"step 03 run gives {g.sum():,.0f} kWh, not the layout's {variants.get(k)} kWh"
+            continue
+        total = float(g.sum())
+        days = {}
+        for key, label, month, wd in DAYS:
+            day = day_of(year, month, wd)
+            days[key] = {**{x: base_days[key][x] for x in ("label", "date", "day", "demand_kwh")},
+                         "production_kwh": r1(local_day(times, dates, hours, g, day))}
+        out[k] = {"source": path.relative_to(HERE).as_posix(), "production_kwh_year": round(total),
+                  "scenarios": [s for s in SCENARIOS if s in demand],
+                  "totals": {s: {"demand_kwh": round(float(d.sum())), "spare_kwh": round(float(spare(g, d).sum())),
+                                 "share_of_solar": round(float(spare(g, d).sum() / total), 4)} for s, d in demand.items()},
+                  "production_kwh": r1(g), "spare_kwh": {s: r1(spare(g, d)) for s, d in demand.items()}, "days": days}
+    return out, missing
+
+
 def runs_for(pid, case_kind, schedule):
     """-> {scenario: host_table.csv path} for the runs that exist."""
     if case_kind == "actual":
@@ -351,6 +402,7 @@ def build(prop, web=WEB):
             partners_default[s], partners_demand[s] = ids, r1(total)
             for key, label, month, wd in DAYS:
                 days[key].setdefault("partners_demand_kwh", {})[s] = r1(local_day(times, dates, hours, total, day_of(year, month, wd)))
+    layouts, layouts_missing = actual_layouts(pid, times, demand, days, year, dates, hours, web) if actual else ({}, {})
     gen_total = float(production.sum())
     totals = {}
     for s, d in demand.items():
@@ -367,7 +419,7 @@ def build(prop, web=WEB):
                          f"step 05 synthetic demand, {schedule.replace('_', ' ')} schedule",
         "schedule": schedule,
         "layout": "as_installed" if actual else (main or "540_neat"),
-        "layouts_charted": ["as_installed"] if actual else [main or "540_neat"],
+        "layouts_charted": (["as_installed"] + list(layouts)) if actual else [main or "540_neat"],
         "layout_order": list(LAYOUTS),
         "scenarios": [s for s in SCENARIOS if s in demand],
         "scenarios_missing": [s for s in SCENARIOS if s not in demand],
@@ -396,6 +448,10 @@ def build(prop, web=WEB):
         "partner_demand_note": partner_note,
         "partners_default": partners_default,
         "partners_demand_kwh": partners_demand,
+        # the real case's other layouts and why a scenario is missing, new fields (7 Dec 2026)
+        "layouts": layouts,
+        "layouts_missing": layouts_missing,
+        "scenarios_missing_note": ACTUAL_SCEN_NOTE if actual and len(demand) < len(SCENARIOS) else None,
     }
     for s in shared:
         totals[s].update({"host_used_kwh": round(sum(host_used[s])), "shared_kwh": round(sum(shared[s]))})
