@@ -233,7 +233,9 @@
   function renderList() {
     const list = $('building-list');
     list.replaceChildren();
-    for (const b of buildings) {
+    // worked examples first (7 Dec 2026); a stable sort of a copy, so `buildings` itself keeps its order
+    const ordered = [...buildings].sort((a, b) => (b.showcase ? 1 : 0) - (a.showcase ? 1 : 0));
+    for (const b of ordered) {
       const btn = el('button', {type: 'button', class: 'building-option', 'data-id': b.id}, list);
       el('span', {class: 'building-icon', text: b.kind.toLowerCase().includes('school') ? '▤' : '⌂', 'aria-hidden': 'true'}, btn);
       const t = el('span', {}, btn);
@@ -244,6 +246,7 @@
       el('span', {class: 'option-icon', text: '↗', 'aria-hidden': 'true'}, btn);
       btn.addEventListener('click', () => select(b.id));
     }
+    list.scrollTop = 0;
   }
   function updateHomeDots() {
     if (!homeDotLayer || !sceneView) return;
