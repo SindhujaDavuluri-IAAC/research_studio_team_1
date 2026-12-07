@@ -79,26 +79,41 @@
   const CEP9_FIXED = 'Real CEP9 agreement, members fixed.';
   const NO_REPLACE = 'Removed partners are not replaced; the search only ranks the top 5 (ASSUMPTION).';
   const NOT_RUN_SUBSET = 'Not run yet: rerun sharing for this building to see results without this partner.';
-  // the hourly route's chosen partners (the map's arrows), from a scenario block or a view; [] without the top-5 search
+  // the choice list (7 Dec 2026): the top 5 partners the owner can pick, from a scenario block or a view; [] without the
+  // top-5 search. The default community is its first default_n (where the 250 kWh rule stops the search).
+  const choiceCommunity = V => V && ((V.agreed_hourly && V.agreed_hourly.community) || (V.agreed && V.agreed.community));
   function topPartners(V) {
-    const C = V && ((V.agreed_hourly && V.agreed_hourly.community) || (V.agreed && V.agreed.community));
+    const C = choiceCommunity(V);
     if (!C || C.min_gain_kwh == null || !Array.isArray(C.ranking)) return [];
-    return C.ranking.slice(0, C.default_n || 0).map(r => r.building_id);
+    return C.ranking.map(r => r.building_id);
   }
   const clickablePartners = () => !!(current && current.b.id !== 'cep9' && siteData && siteData.scenarios);
-  // the partners in play on this route: the N slider's top N on the hourly route, all the chosen ones on the fixed route
+  const onHourlyRoute = V => !!(state.conn === 'legal_hourly' && V && V.agreed_hourly && V.agreed_hourly.community);
+  // the slider's N on the hourly route (0 = nobody), the default community until the owner moves it
+  function communityN(V) {
+    const C = choiceCommunity(V);
+    return state.communityN != null ? state.communityN : (C && C.default_n) || 0;
+  }
+  // the partners in play: the N slider's top N on the hourly route; on the fixed route, the listed partners that are
+  // members of its own (grown) community, which keeps its other members
   function partnersInPlay(V) {
     const top = topPartners(V);
-    const hourly = state.conn === 'legal_hourly' && V && V.agreed_hourly && V.agreed_hourly.community;
-    return hourly && state.communityN ? top.slice(0, state.communityN) : top;
+    if (onHourlyRoute(V)) return top.slice(0, communityN(V));
+    const members = V && V.agreed && V.agreed.per_building;
+    return members ? top.filter(i => i in members) : top;
+  }
+  // the route's own result, with nobody removed: the default community on the hourly route, everyone on the fixed one
+  function defaultPartners(V) {
+    const C = choiceCommunity(V);
+    return onHourlyRoute(V) ? topPartners(V).slice(0, (C && C.default_n) || 0) : partnersInPlay(V);
   }
   const subsetKey = ids => [...ids].sort().join('|');
-  // {key, kept, removed, changed}: changed = not the default community (all chosen partners, none removed)
+  // {key, kept, removed, changed}: changed = not the route's default result (the default community, none removed)
   function partnerChoice(V) {
     const top = topPartners(V), shown = partnersInPlay(V);
     const kept = shown.filter(i => !state.removedPartners.has(i));
     const key = subsetKey(kept);
-    return {top, shown, kept, key, removed: shown.filter(i => state.removedPartners.has(i)), changed: key !== subsetKey(top)};
+    return {top, shown, kept, key, removed: shown.filter(i => state.removedPartners.has(i)), changed: key !== subsetKey(defaultPartners(V))};
   }
   // a route's sharing block and ROI with the partners left; .missing names what has no precomputed result
   function withPartners(V) {
@@ -165,32 +180,36 @@
     box.hidden = !(C && C.ranking && C.ranking.length);
     box.replaceChildren();
     if (box.hidden) return;
-    const comms = C.communities, n0 = C.default_n || 0;
-    if (state.communityN == null || state.communityN > comms.length) state.communityN = n0 || 1;
+    const comms = C.communities, n0 = C.default_n || 0, RV0 = routeView(), hourly = onHourlyRoute(RV0);
+    if (state.communityN == null || state.communityN > comms.length) state.communityN = n0;
     // 6 Dec 2026: greedy top-5 partner search (fixed_shares.py; min_gain_kwh marks it). Data from the earlier rule
     // (ranked alone, default N where the next adds < 5%) may remain on layouts not rerun: keep its own wording.
     const greedy = C.min_gain_kwh != null;
     el('div', {class: 'sharing-flow-title', text: greedy ? 'PARTNERS PICKED BY THE SOLAR THEY ADD' : 'NEIGHBOURS RANKED BY THE SOLAR THEY CAN TAKE'}, box);
     const lab = el('label', {class: 'community-n'}, box);
+    lab.hidden = !hourly;            // the fixed route keeps its own members: no slider, its listed partners can be removed
     const out = el('span', {}, lab);
-    const slider = el('input', {type: 'range', min: '1', max: String(comms.length), step: '1', value: String(state.communityN),
+    const slider = el('input', {type: 'range', min: '0', max: String(comms.length), step: '1', value: String(state.communityN),
       'aria-label': 'Number of neighbours in the community'}, lab);
     const sum = el('p', {class: 'scen-note'}, box);
     el('p', {class: 'smallprint', text: greedy
-      ? `${C.headline || `${fmt(C.candidates)} found within 100 m, top ${n0} shown`}. Partners are added one at a time, each time the building that adds the most solar used (closer first on ties), until ${C.top_n} are chosen or the next would add less than ${fmt(C.min_gain_kwh)} kWh a year (both ASSUMPTIONS). Default: ${!n0 ? 'nobody' : n0 === 1 ? 'the one partner chosen' : 'all ' + n0 + ' chosen'}; the investment tab uses the partners shown here. Every combination of the chosen partners was worked out. On hourly coefficients: a direct hourly calculation on synthetic demand, not a prediction model.`
+      ? `${C.headline || `${fmt(C.candidates)} found within 100 m · top ${comms.length} listed · ${n0} in the default community`}. Partners are listed one at a time, each time the building that adds the most solar used (closer first on ties), up to the top ${C.top_n}; the default community stops where the next would add less than ${fmt(C.min_gain_kwh)} kWh a year (both ASSUMPTIONS). Default: ${!n0 ? 'nobody' : n0 === 1 ? 'the first partner' : 'the first ' + n0}${hourly ? '; move the slider to add the others' : ''}; the investment tab uses the partners shown here. Every combination of the listed partners was worked out. On hourly coefficients: a direct hourly calculation on synthetic demand, not a prediction model.`
       : `Default: ${n0 ? 'the top ' + n0 : 'nobody'}, the point after which the next neighbour adds less than 5% more shared kWh (ASSUMPTION). The investment tab uses the default. Ranked by the kWh each building takes alone with the host (closer first on ties), on hourly coefficients; a direct hourly calculation on synthetic demand, not a prediction model.`}, box);
     const ol = el('ol', {class: 'community-list'}, box);
     const clickable = greedy && clickablePartners();
+    const inPlay = partnersInPlay(RV0);
     const changed = !!(A.subset);      // the list shows the partners left (a precomputed subset), not the default
     for (const r of C.ranking) {
       const m = A.per_building[r.building_id];
       const d = m && m.used_kwh_by_day_type;
       const extra = m ? ` · in ${changed ? 'this' : 'the default'} community: ${fmt(d ? d.open : 0)} kWh on open days, ${fmt(d ? d.closed : 0)} on closed days, ${pct(m.own_use_covered_share || 0)} of its own use, saves ${eur(m.saving_eur)} a year` : '';
       const li = el('li', {'data-partner': r.building_id}, ol);
+      const below = greedy && r.rank > n0;       // past the default community: adds under 250 kWh a year
+      li.classList.toggle('below', below);
       el('span', {class: 'partner-text', text: greedy && r.added_kwh != null
-        ? `${typologyWord(r.use_type) || 'Building'} · ${fmt(r.distance_m)} m · uses ${fmt(r.used_kwh)}${S} kWh a year; solar used overall rises by ${fmt(r.added_kwh)}${S} kWh (lower: with shares fixed for each hour, the host sometimes gets less than it needs)${extra}`
+        ? `${typologyWord(r.use_type) || 'Building'} · ${fmt(r.distance_m)} m · ${below ? `adds under ${fmt(C.min_gain_kwh)} kWh a year · ` : ''}uses ${fmt(r.used_kwh)}${S} kWh a year; solar used overall rises by ${fmt(r.added_kwh)}${S} kWh (lower: with shares fixed for each hour, the host sometimes gets less than it needs)${extra}`
         : `${typologyWord(r.use_type) || 'Building'} · ${fmt(r.distance_m)} m · takes ${fmt(r.absorbed_alone_kwh)}${S} kWh a year alone${extra}`}, li);
-      if (clickable) {
+      if (clickable && inPlay.includes(r.building_id)) {     // clicks work on the partners in the slider's range
         const gone = state.removedPartners.has(r.building_id);
         li.classList.toggle('removed', gone);
         const t = el('button', {type: 'button', class: 'link-button partner-toggle', 'data-partner-toggle': r.building_id,
@@ -208,7 +227,7 @@
       el('p', {class: 'smallprint', id: 'partners-no-replace', text: NO_REPLACE}, box);
     }
     const show = () => {
-      const N = state.communityN, c = comms[N - 1];
+      const N = state.communityN, c = N > 0 ? comms[N - 1] : null;
       const P = partnerChoice(routeView()), subs = A.partner_subsets && A.partner_subsets.subsets;
       const sub = subs ? subs[P.key] : null;
       out.textContent = `${N} of top ${comms.length}${N === n0 ? ' (default)' : ''}${P.removed.length ? ` · ${P.removed.length} removed by you` : ''} `;
@@ -217,9 +236,9 @@
         (y.guests_saving_eur != null ? ` · guests save ${eur(y.guests_saving_eur)} a year` : '') + ' (modelled).';
       sum.textContent = !P.kept.length && sub
         ? `No partners: the host uses its own solar and the rest goes to the grid. The building uses ${fmt(sub.host_used_kwh)}${S} kWh · to the grid ${fmt(sub.to_grid_kwh)}${S} kWh a year (modelled).`
-        : x ? line(x) : `${line(c)} ${NOT_RUN_SUBSET}`;
+        : x ? line(x) : c ? `${line(c)} ${NOT_RUN_SUBSET}` : NOT_RUN_SUBSET;
       sum.dataset.subset = sub ? P.key : (P.removed.length ? 'missing' : 'default');
-      [...ol.children].forEach((li, i) => li.classList.toggle('in', i < N && !state.removedPartners.has(li.dataset.partner)));
+      [...ol.children].forEach((li, i) => li.classList.toggle('in', (hourly ? i < N : inPlay.includes(li.dataset.partner)) && !state.removedPartners.has(li.dataset.partner)));
     };
     // dragging updates the line and the day chart; letting go redraws the tabs that follow the partners (Investment too)
     slider.addEventListener('input', () => { state.communityN = Number(slider.value); show(); drawSharingDay(); });
@@ -232,7 +251,7 @@
   }
   // a click on the map or the list: drop the partner, or add it back; every tab redraws from the precomputed subsets
   function togglePartner(id) {
-    if (!clickablePartners() || !topPartners(routeView()).includes(id)) return;
+    if (!clickablePartners() || !partnersInPlay(routeView()).includes(id)) return;
     if (state.removedPartners.has(id)) state.removedPartners.delete(id); else state.removedPartners.add(id);
     partnersChanged();
   }
@@ -488,6 +507,8 @@
     renderResearch();
     flyTo(b);
     drawMap();
+    // the Sharing tab was opened before this building's data arrived: the radar waited for it (see startRadar)
+    if (radarWaiting && mapTab === 'sharing' && current && current.b.id === b.id) { const r = radarWaiting; radarWaiting = null; startRadar(r); }
   }
   $('change-building').addEventListener('click', () => {
     current = null;
@@ -606,8 +627,9 @@
     if (!A) return null;
     const C = A.community, route = CONN[state.conn] || null;
     const removed = clickablePartners() ? state.removedPartners : new Set();
-    if (C && C.communities && C.communities.length) {
-      const c = C.communities[Math.min(C.communities.length, state.communityN || C.default_n || 1) - 1];
+    if (C && C.communities && C.communities.length && state.conn === 'legal_hourly') {
+      const N = Math.min(C.communities.length, state.communityN != null ? state.communityN : C.default_n || 0);
+      const c = N > 0 ? C.communities[N - 1] : null;
       const ids = c ? c.members : [];
       return {ids: ids.filter(i => !removed.has(i)), route, removed: ids.filter(i => removed.has(i)).length};
     }
@@ -652,10 +674,20 @@
     $('s-weekend').textContent = `${fmt(F.surplus_weekend_kwh.v)}${S} kWh`;
     $('s-case').textContent = T.case_heading || `THE ${current.b.name.toUpperCase()} COMMUNITY`;
     $('s-members-note').textContent = fill(T.members_note, vars);
-    const G = V.guests;
+    let G = V.guests;
+    // 7 Dec 2026: with partners removed or the slider moved, the line counts the partners left (precomputed subset)
+    const PS = A.subset;
+    if (G && PS && G.found_100m) {
+      // as the default line: the spare solar taken up = the surplus minus what still goes to the grid (hourly
+      // coefficients also move some of the host's own use to the guests, so the guests' gross kWh would overstate it)
+      const left = Math.max(0, PS.to_grid_kwh || 0), taken = Math.max(0, G.surplus_kwh - left);
+      G = {...G, sharing: PS.n, taken_kwh: taken, left_kwh: left, kept_share: G.surplus_kwh ? taken / G.surplus_kwh : 0};
+    }
     $('s-guests').hidden = !G;
     $('s-fixed-why').hidden = !(G && G.sharing > 0);
-    if (G) $('s-guests').textContent = !G.found_100m
+    if (G) $('s-guests').textContent = PS && !PS.n && G.found_100m
+      ? 'No partners: the host uses its own solar and the rest goes to the grid.'
+      : !G.found_100m
       ? `No buildings within 100 m to share with: all ${fmt(G.surplus_kwh)}${S} kWh of spare solar goes to the grid.`
       : !G.sharing && A.community
       ? (A.community.min_gain_kwh != null
@@ -777,6 +809,7 @@
         b.addEventListener('click', () => {
           seg.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
           state.conn = k; renderSharing(); renderInvestment(); renderResearch();
+          if (mapTab === 'sharing' || mapTab === 'investment') drawSharingMap();   // the route's own partners and links
         });
       }
     }
@@ -993,7 +1026,7 @@
     showLayoutView();
   }
 
-  // ---------- layout chart (7 Dec 2026): gain / loss bars grouped by business model, one shared x-scale ----------
+  // ---------- layout chart (7 Dec 2026): gain / loss bars grouped by layout, one shared x-scale ----------
   const LC_GREEN = '#2e7d4f', LC_RED = '#c0392b', LC_INK = '#173b35', LC_MUTED = '#7b8580', LC_BAND = '#efefeb';
   let lcRows = null, lcDrawnWidth = -1, lcTable = false, lcObserver = null, lcCanvas = null;
   function showLayoutView() {
@@ -1004,6 +1037,8 @@
     if (!lcObserver && window.ResizeObserver) {
       lcObserver = new ResizeObserver(() => { if (lcRows && $('lc-chart').clientWidth !== lcDrawnWidth) drawLayoutChart(); });
       lcObserver.observe($('lc-chart'));
+      // text widths come from a canvas: measure again once the web font has loaded
+      if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { lcDrawnWidth = -1; if (lcRows) drawLayoutChart(); });
     }
     drawLayoutChart();
   }
@@ -1018,6 +1053,10 @@
     const raw = span / 4, mag = Math.pow(10, Math.floor(Math.log10(raw)));
     return [1, 2, 2.5, 5, 10].map(m => m * mag).find(s => s >= raw) || 10 * mag;
   }
+  // 7 Dec 2026 (v2): grouped by layout, 3 bars each (sell, share, battery); short muted labels outside the bar ends
+  const LC_WORD = {A: 'sell', B: 'share', C: 'battery'};
+  const LC_GAP = '  ';
+  const lcEdgeWord = (roi, k) => k === 'C' && roi.not_useful && roi.not_useful.C ? 'not useful' : k === 'B' ? 'no guests' : '—';
   function drawLayoutChart() {
     const host = $('lc-chart');
     if (!host || !lcRows || host.hidden) return;
@@ -1026,87 +1065,97 @@
     host.replaceChildren();
     if (!W) return;                          // the tab is hidden: the resize observer draws it when it shows
     const S = star(), narrow = W < 520;
-    const head = el('p', {class: 'lc-chart-title'}, host);
-    head.append('Which business model pays off? ');
-    el('strong', {text: 'TOTAL'}, head);
-    head.append(' over 25 years, not per year');
+    el('p', {class: 'lc-chart-title', text: 'Total return over 25 years'}, host);
 
-    // one shared scale for every bar: the data range with 0, widened so each value label fits
+    // every bar's label: the option word and the short amount (or the edge-case words), outside the bar end
+    const label = (r, o) => {
+      const x = r.roi.options[o];
+      return x ? `${LC_WORD[o]}${LC_GAP}${kEur(x.npv_eur)}${S}` : `${LC_WORD[o]}${LC_GAP}${lcEdgeWord(r.roi, o)}`;
+    };
     const vals = [];
     for (const r of lcRows) if (r.fits) for (const [k] of LC_OPTIONS) if (r.roi.options[k]) vals.push(r.roi.options[k].npv_eur);
     const lo = Math.min(0, ...vals), hi = Math.max(0, ...vals);
-    const posLabel = x => `${kEur(x.npv_eur)}${S}` + (paybackYears(x) != null ? ` · pays back in ${fmt(paybackYears(x), 1)} yrs` : '');
     const FS = narrow ? 10 : 11, pad = 6;
-    const labelW = narrow ? 0 : Math.round(W * 0.38);
-    const xa = labelW + (narrow ? 0 : 10), xb = W - 4;
-    // positives need room after their bar end; negatives whose label does not fit inside need room before theirs
+    const panelOf = r => (r.R && LC_PANEL[r.R.panel_wp]) || (r.R ? r.R.name : r.key);
+    const wattOf = r => r.R && r.R.panel_wp ? ` (${r.R.panel_wp} W)` : '';
+    const fillOf = r => LC_FILL[String(r.key).split('_')[1]] || '';
+    let labelW = 0;
+    if (!narrow) for (const r of lcRows) labelW = Math.max(labelW, textWidth(panelOf(r), FS + 1, true) + textWidth(wattOf(r), FS + 1), textWidth(fillOf(r), FS + 1, true));
+    labelW = narrow ? 0 : Math.min(Math.ceil(labelW) + 4, Math.round(W * 0.42));
+    const xa = labelW + (narrow ? 8 : 14), xb = W - 4;
+    // one shared scale, widened until every label fits: those at or right of zero after their end, the rest before it
+    const items = [];
+    for (const r of lcRows) if (r.fits) for (const [o] of LC_OPTIONS) {
+      const x = r.roi.options[o];
+      items.push({v: x ? x.npv_eur : 0, w: textWidth(label(r, o), FS)});
+    }
     let leftRoom = 0, k = 1, z = xa;
-    for (let pass = 0; pass < 3; pass++) {
-      const span = Math.max(hi - lo, 1);
-      k = (xb - xa - leftRoom) / span;
-      for (const r of lcRows) if (r.fits) for (const [o] of LC_OPTIONS) {
-        const x = r.roi.options[o];
-        if (x && x.npv_eur > 0) k = Math.min(k, (xb - xa - leftRoom - textWidth(posLabel(x), FS) - pad) / (x.npv_eur - lo));
-      }
+    for (let pass = 0; pass < 4; pass++) {
+      k = (xb - xa - leftRoom) / Math.max(hi - lo, 1);
+      for (const it of items) if (it.v >= 0) k = Math.min(k, (xb - xa - leftRoom - it.w - pad) / Math.max(it.v - lo, 1));
       k = Math.max(k, 1e-9);
       z = xa + leftRoom + (-lo) * k;
       let need = 0;
-      for (const v of vals) if (v < 0) {
-        const w = textWidth(kEur(v) + S, FS, true);
-        if (-v * k < w + 2 * pad) need = Math.max(need, w + pad - (z + v * k - xa) + leftRoom);
-      }
+      for (const it of items) if (it.v < 0) need = Math.max(need, it.w + pad - (z + it.v * k - xa) + leftRoom);
       if (need <= leftRoom + 0.5) break;
       leftRoom = need;
     }
     const X = v => z + v * k;
 
-    const rowH = 26, barH = Math.round(rowH * 0.7), labelH = narrow ? 14 : 0, headH = 22, bandPad = 4, gap = 8;
-    const rowsN = lcRows.length;
-    const bandH = headH + rowsN * (rowH + labelH) + bandPad;
-    const plotTop = 0, groupsH = LC_OPTIONS.length * bandH + (LC_OPTIONS.length - 1) * gap;
-    const H = plotTop + groupsH + 28 + 36 + 24;
-    const svg = svgNode('svg', {width: W, height: H, viewBox: `0 0 ${W} ${H}`, role: 'img', class: 'lc-svg',
-      'aria-label': 'Net present value over 25 years for each layout, grouped by business model: sell, share, battery. Green bars gain, red bars lose. Show as table gives the exact numbers.'}, host);
+    const rowH = 20, barH = 13, headH = narrow ? 32 : 0, groupPad = 6, gap = 6;
+    const groupH = headH + LC_OPTIONS.length * rowH + 2 * groupPad;
+    const groupsH = lcRows.length * groupH + (lcRows.length - 1) * gap;
+    const H = groupsH + 26 + 30;
+    const svg = svgNode('svg', {width: W, height: H, viewBox: `0 0 ${W} ${H}`, role: 'img', class: 'lc-svg', 'data-min': lo, 'data-max': hi,
+      'aria-label': 'Total return over 25 years (net present value) for each layout: sell, share and battery bars. Green bars gain, red bars lose. Show as table gives the exact numbers.'}, host);
     const tip = el('div', {class: 'lc-tip', role: 'tooltip', id: 'lc-tip'}, host);
     tip.hidden = true;
     const text = (x, y, s, attrs = {}, parent = svg) => { const t = svgNode('text', {x, y, 'font-size': FS, fill: LC_MUTED, ...attrs}, parent); t.textContent = s; return t; };
 
-    LC_OPTIONS.forEach(([o, title], gi) => {
-      const top = plotTop + gi * (bandH + gap);
-      svgNode('rect', {x: 0, y: top, width: W, height: bandH, fill: LC_BAND, rx: 3}, svg);
-      text(6, top + 15, title, {'font-size': 12, 'font-weight': 700, fill: LC_INK});
-      lcRows.forEach((r, ri) => {
-        const y0 = top + headH + ri * (rowH + labelH);
-        const g = svgNode('g', {class: 'lc-row', 'data-layout': r.key, 'data-option': o}, svg);
-        if (r.shown) svgNode('rect', {x: 2, y: y0 + 1, width: W - 4, height: rowH + labelH - 2, fill: 'none', stroke: LC_INK, 'stroke-width': 1, rx: 2, class: 'lc-shown'}, g);
-        const ly = narrow ? y0 + 11 : y0 + labelH + rowH / 2 + 4;
-        const lab = svgNode('text', {x: narrow ? 6 : 10, y: ly, 'font-size': FS, fill: LC_INK, 'font-weight': r.shown ? 700 : 400}, g);
-        lab.textContent = r.label;
-        const by = y0 + labelH + (rowH - barH) / 2, mid = y0 + labelH + rowH / 2 + 4;
-        const x = r.fits ? r.roi.options[o] : null;
+    lcRows.forEach((r, gi) => {
+      const top = gi * (groupH + gap);
+      const grp = svgNode('g', {class: 'lc-group', 'data-layout': r.key}, svg);
+      if (r.shown) svgNode('rect', {x: 0, y: top, width: W, height: groupH, fill: LC_BAND, class: 'lc-shown'}, grp);
+      // the layout's name: right-aligned beside its bars, or above them on a narrow screen; the wattage muted
+      const weight = r.shown ? 700 : 600;
+      const name = (x, y, anchor) => {
+        const t = svgNode('text', {x, y, 'font-size': FS + 1, fill: LC_INK, 'text-anchor': anchor, class: 'lc-glabel'}, grp);
+        const a = svgNode('tspan', {'font-weight': weight}, t); a.textContent = panelOf(r);
+        const b = svgNode('tspan', {fill: LC_MUTED, 'font-weight': 400}, t); b.textContent = wattOf(r);
+        const t2 = svgNode('text', {x, y: y + FS + 4, 'font-size': FS + 1, fill: LC_INK, 'text-anchor': anchor, 'font-weight': weight, class: 'lc-glabel'}, grp);
+        t2.textContent = fillOf(r);
+      };
+      const barsTop = top + groupPad + headH;
+      if (narrow) name(6, top + groupPad + FS + 1, 'start');
+      else name(labelW, barsTop + (LC_OPTIONS.length * rowH) / 2 - 2, 'end');
+      if (!r.fits) {
+        text(narrow ? 6 : xa, barsTop + rowH * 1.5 + 4, 'does not fit on this roof', {class: 'lc-edge', 'data-edge': 'does not fit on this roof'}, grp);
+        return;
+      }
+      LC_OPTIONS.forEach(([o, title], ri) => {
+        const y0 = barsTop + ri * rowH, by = y0 + (rowH - barH) / 2, mid = y0 + rowH / 2 + 4;
+        const g = svgNode('g', {class: 'lc-row', 'data-layout': r.key, 'data-option': o}, grp);
+        const x = r.roi.options[o];
         if (!x) {
-          const note = r.fits ? lcMissing(r.roi, o) : 'does not fit on this roof';
-          text(narrow ? 6 : xa, mid, note, {'font-style': 'italic', class: 'lc-edge'}, g).setAttribute('data-edge', note);
+          const note = label(r, o);
+          text(z + pad, mid, note, {class: 'lc-edge', 'data-edge': lcMissing(r.roi, o)}, g);
           return;
         }
         const v = x.npv_eur, x1 = X(v), w = Math.abs(x1 - z);
-        svgNode('rect', {x: Math.min(z, x1), y: by, width: Math.max(w, 0.5), height: barH, fill: v < 0 ? LC_RED : LC_GREEN, class: 'lc-bar', 'data-npv': v}, g);
-        if (v < 0) {
-          const s = kEur(v) + S, tw = textWidth(s, FS, true);
-          if (w >= tw + 2 * pad) text(x1 + pad, mid, s, {fill: '#fff', 'font-weight': 700, class: 'lc-value'}, g);
-          else text(x1 - pad, mid, s, {'text-anchor': 'end', 'font-weight': 700, class: 'lc-value'}, g);
-        } else text(x1 + pad, mid, posLabel(x), {class: 'lc-value'}, g);
-        // the hit area is the whole row: hover or keyboard focus shows the exact numbers
+        if (v !== 0) svgNode('rect', {x: Math.min(z, x1), y: by, width: Math.max(w, 0.5), height: barH, fill: v < 0 ? LC_RED : LC_GREEN, class: 'lc-bar', 'data-npv': v}, g);
+        if (v < 0) text(x1 - pad, mid, label(r, o), {'text-anchor': 'end', class: 'lc-value'}, g);
+        else text(x1 + pad, mid, label(r, o), {class: 'lc-value'}, g);
+        // hover or keyboard focus on the row shows the exact numbers (payback only here)
         const y = paybackYears(x);
         const tipText = `${title} · ${r.label}: NPV ${eur(v)}${S} over 25 years · ${y != null ? `pays back in ${fmt(y, 1)} years` : 'no payback within 25 years'} · ${fmt(r.R.panels)}${S} panels · ${fmt(r.R.kwp, 1)}${S} kWp · ${fmt(r.R.yearly_kwh)}${S} kWh a year`;
-        const hit = svgNode('rect', {x: 0, y: y0, width: W, height: rowH + labelH, fill: 'transparent', tabindex: 0, class: 'lc-hit', 'aria-label': tipText}, g);
+        const hit = svgNode('rect', {x: 0, y: y0, width: W, height: rowH, fill: 'transparent', tabindex: 0, class: 'lc-hit', 'aria-label': tipText}, g);
         const show = () => {
           tip.textContent = tipText;
           tip.hidden = false;
           const tw = Math.min(260, W - 8);
           tip.style.width = `${tw}px`;
           tip.style.left = `${Math.max(4, Math.min(W - tw - 4, (v < 0 ? x1 : z) - 20))}px`;
-          tip.style.top = `${host.querySelector('.lc-svg').offsetTop + y0 + rowH + labelH + 2}px`;
+          tip.style.top = `${host.querySelector('.lc-svg').offsetTop + y0 + rowH + 2}px`;
         };
         const hide = () => { tip.hidden = true; };
         hit.addEventListener('mouseenter', show); hit.addEventListener('focus', show);
@@ -1114,22 +1163,25 @@
       });
     });
 
-    // the zero line through all groups, the two sides named under it, then the €k axis
-    svgNode('line', {x1: z, x2: z, y1: plotTop, y2: plotTop + groupsH + 6, stroke: LC_INK, 'stroke-width': 1}, svg);
-    const sideY = plotTop + groupsH + 20;
-    const side = (s, anchor, colour) => {
-      const room = anchor === 'end' ? z - pad : W - z - pad;
-      const lines = textWidth(s, 9.5, true) > room ? (anchor === 'end' ? ['◀ NEGATIVE RETURN', 'ON INVESTMENT'] : ['POSITIVE RETURN', 'ON INVESTMENT ▶']) : [s];
-      const t = text(anchor === 'end' ? z - pad : z + pad, sideY, '', {'text-anchor': anchor, 'font-size': 9.5, 'font-weight': 700, fill: colour, 'letter-spacing': '.04em', class: 'lc-side'});
-      lines.forEach((line, i) => { const sp = svgNode('tspan', {x: t.getAttribute('x'), dy: i ? 11 : 0}, t); sp.textContent = line; });
-      // the zero line near an edge: keep the words inside the chart
-      const bb = t.getBBox ? t.getBBox() : null;
-      if (bb && bb.x < 0) t.setAttribute('transform', `translate(${-bb.x + 2},0)`);
-      if (bb && bb.x + bb.width > W) t.setAttribute('transform', `translate(${W - bb.x - bb.width - 2},0)`);
-    };
-    side('◀ NEGATIVE RETURN ON INVESTMENT', 'end', LC_RED);
-    side('POSITIVE RETURN ON INVESTMENT ▶', 'start', LC_GREEN);
-    const axisY = sideY + 26;
+    // the zero line through all groups; the two sides named just above the €k axis (two rows if they do not fit)
+    if (!narrow) svgNode('line', {x1: z, x2: z, y1: 0, y2: groupsH + 4, stroke: LC_INK, 'stroke-width': 1}, svg);
+    else lcRows.forEach((r, gi) => {        // narrow: only beside the bars, not through the names above them
+      const t0 = gi * (groupH + gap) + groupPad + headH - 2;
+      svgNode('line', {x1: z, x2: z, y1: t0, y2: gi === lcRows.length - 1 ? groupsH + 4 : t0 + LC_OPTIONS.length * rowH + 4, stroke: LC_INK, 'stroke-width': 1}, svg);
+    });
+    const spaced = s => textWidth(s, 9.5, true) + s.length * 0.38 + 2;      // with the .04em letter-spacing
+    const negW = spaced('◀ NEGATIVE RETURN'), posW = spaced('POSITIVE RETURN ▶');
+    const oneRow = z - pad - negW >= 0 && z + pad + posW <= W;
+    const sideY = groupsH + 16;
+    const side = (s, x, y, anchor, colour) => text(x, y, s, {'text-anchor': anchor, 'font-size': 9.5, 'font-weight': 700, fill: colour, 'letter-spacing': '.04em', class: 'lc-side'});
+    if (oneRow) {
+      side('◀ NEGATIVE RETURN', z - pad, sideY, 'end', LC_RED);
+      side('POSITIVE RETURN ▶', z + pad, sideY, 'start', LC_GREEN);
+    } else {
+      side('◀ NEGATIVE RETURN', Math.max(negW + 2, Math.min(W - 2, z - pad)), sideY - 11, 'end', LC_RED);
+      side('POSITIVE RETURN ▶', Math.min(W - posW - 2, Math.max(2, z + pad)), sideY, 'start', LC_GREEN);
+    }
+    const axisY = sideY + 8;
     svgNode('line', {x1: X(lo), x2: X(hi), y1: axisY, y2: axisY, stroke: '#b9c2bc', 'stroke-width': 1}, svg);
     if (hi > lo) {
       const step = niceStep(hi - lo);
@@ -1138,8 +1190,6 @@
         text(X(t), axisY + 15, Math.abs(t) < 1e-6 ? '0' : kEur(t), {'text-anchor': 'middle', 'font-size': 9.5, class: 'lc-tick'});
       }
     }
-    const axisTitle = el('p', {class: 'lc-axis-title', text: 'Total net present value (NPV) over the 25-year panel life, by layout'}, host);
-    axisTitle.dataset.min = lo; axisTitle.dataset.max = hi;
   }
 
   // ---------- map ----------
@@ -1248,7 +1298,7 @@
     const near = (V.buildings || []).filter(x => x.id !== 'host' && pos(x) && !(Number(x.distance_m) > 100));
     out.eligible = G.found_100m != null ? G.found_100m : near.length;
     const greedy = C && C.min_gain_kwh != null && Array.isArray(C.ranking);
-    const top = greedy ? C.ranking.slice(0, C.default_n || 0).map(r => r.building_id) : [];
+    const top = greedy ? partnersInPlay(routeView()) : [];       // the partners in play (the slider's top N)
     out.partners = near.filter(x => top.includes(x.id)).map(x => ({id: x.id, lon: x.lon, lat: x.lat, name: x.label}));
     out.removed = clickablePartners() ? top.filter(i => state.removedPartners.has(i)) : [];
     out.others = near.filter(x => !top.includes(x.id)).map(x => ({lon: x.lon, lat: x.lat, name: x.label}));
@@ -1268,8 +1318,12 @@
     const step = now => { const k = Math.min(1, (now - t0) / ms); layers.forEach(l => { l.opacity = from + (to - from) * k; }); if (k < 1) requestAnimationFrame(step); };
     requestAnimationFrame(step);
   }
+  let radarWaiting = null;
   function startRadar(ready) {
     if (!window.SharingRadar || !mapReady || !current || !Number.isFinite(current.b.lon) || !Number.isFinite(current.b.lat)) return;
+    // a worked example whose case file is still loading (7 Dec 2026: big files) would read "Not run yet": wait for it
+    if (current.b.full && !siteData) { radarWaiting = ready || Promise.resolve(); return; }
+    radarWaiting = null;
     if (sharingHaloGraphics) sharingHaloGraphics.visible = false;      // the radar draws its own rings
     window.SharingRadar.show({...radarData(), view: sceneView, Point, container: $('map'), ready,
       buildingId: current.b.id, hostName: current.b.name, host: [current.b.lon, current.b.lat], lockNote: WIDER_RANGE_NOTE, reducedMotion,
@@ -1289,6 +1343,7 @@
     radarFitTimer = setTimeout(() => { if (mapTab === 'sharing' && current && document.getElementById('radar-overlay')) radarCamera(current.b, 500); }, 250);
   });
   function stopRadar() {
+    radarWaiting = null;
     window.SharingRadar && window.SharingRadar.hide();
     if (sharingHaloGraphics) sharingHaloGraphics.visible = true;
     if (sharingLabels) sharingLabels.visible = true;
@@ -1425,7 +1480,9 @@
     // 7 Dec 2026: the top partners (hourly route's search) can be clicked off and on; on the hourly route only they get a
     // link and an arrow, on the fixed route every member of its own community does. CEP9: the real members, not clickable.
     let RV = null; try { RV = siteData && siteData.scenarios ? routeView() : null; } catch (e) { RV = null; }
-    const top = clickablePartners() ? topPartners(RV) : [];
+    const top = clickablePartners() ? partnersInPlay(RV) : [];      // clickable: the partners in the slider's range
+    const listed = clickablePartners() ? topPartners(RV) : [];
+    const hourlyRoute = onHourlyRoute(RV);
     const members = RV && RV.agreed && RV.agreed.per_building ? Object.keys(RV.agreed.per_building).filter(k => k !== 'host') : null;
     const cep9 = current.b.id === 'cep9';
     const labelTexts = [];
@@ -1436,7 +1493,8 @@
       const typology = typologyLabel(feature), realName = readableName(feature.properties.name);
       const namePrefix = realName ? `${realName} · ` : '';
       const clickable = top.includes(id), removed = clickable && state.removedPartners.has(id);
-      const linked = !removed && (!top.length || !members || members.includes(id) || clickable);
+      // hourly route: an arrow only to the partners in play; fixed route: to every member of its own community
+      const linked = !removed && (clickable || (!(hourlyRoute && listed.length) && (!top.length || !members || members.includes(id))));
       const partner = clickable ? {partnerId:id} : {};
       const cadastralPolygon = sharingFeaturePolygon(feature);
       const fixedText = cep9 ? ` ${CEP9_FIXED}` : '';
@@ -1504,6 +1562,7 @@
     $('map').dataset.partnerLabels = labelTexts.join('|');
     $('map').dataset.removed = top.filter(i => state.removedPartners.has(i)).join('|');
     $('legend-sharing').hidden = false;
+    $('legend-sharing').classList.toggle('investment', invest);     // no 500 m ring or straight links drawn there
     // while the radar scans, only the host is highlighted; the guests follow when the scan ends
     radarTargets = {host, neighbours: neighbourFeatures};
     highlightSharingBuildings(host, window.SharingRadar && window.SharingRadar.scanning() ? [] : neighbourFeatures);

@@ -202,18 +202,22 @@ def main():
                         expect(page.locator('#conn-note')).to_contain_text('our proposed table, not a signed agreement')
                     expect(page.locator('#lc-body tr')).to_have_count(4)
                     expect(page.locator('#lc-body')).not_to_contain_text('ecommended')
-                    # 7 Dec 2026: the layouts as gain / loss bars by business model, the table behind "Show as table"
-                    expect(page.locator('#lc-chart .lc-row')).to_have_count(12)
-                    expect(page.locator('#lc-chart .lc-chart-title')).to_contain_text('TOTAL over 25 years, not per year')
+                    # 7 Dec 2026: gain / loss bars grouped by layout (3 each: sell, share, battery), the table behind
+                    # "Show as table"; a layout that does not fit shows one line for its group, no bars
+                    fit_rows = 3 * (4 - page.locator('#lc-body td.nofit[colspan]').count())
+                    expect(page.locator('#lc-chart .lc-group')).to_have_count(4)
+                    expect(page.locator('#lc-chart .lc-row')).to_have_count(fit_rows)
+                    expect(page.locator('#lc-chart .lc-chart-title')).to_have_text('Total return over 25 years')
                     expect(page.locator('#lc-chart')).not_to_contain_text("doesn't pay back")
-                    expect(page.locator('#lc-chart .lc-row .lc-shown')).to_have_count(3)
+                    expect(page.locator('#lc-chart .lc-group .lc-shown')).to_have_count(1)   # one grey band: the picked layout
+                    expect(page.locator('#lc-chart')).not_to_contain_text('pays back')
                     expect(page.locator('#lc-table')).to_be_hidden()
                     page.locator('#lc-toggle').click()
                     expect(page.locator('#lc-table')).to_be_visible()
                     expect(page.locator('#lc-chart')).to_be_hidden()
                     expect(page.locator('#lc-toggle')).to_have_text('Show as chart')
                     page.locator('#lc-toggle').click()
-                    expect(page.locator('#lc-chart .lc-row')).to_have_count(12)
+                    expect(page.locator('#lc-chart .lc-row')).to_have_count(fit_rows)
                     first = page.locator('#lc-body tr.shown td').first.inner_text()
                     page.get_by_role('tab', name='Roof potential').click()
                     other = 'neat' if bid == 'esc_marbella' else 'max'        # Escola La Mar Bella opens on fill (no neat block fits)
