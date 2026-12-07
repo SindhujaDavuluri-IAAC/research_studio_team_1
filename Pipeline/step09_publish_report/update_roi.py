@@ -237,7 +237,11 @@ def case_view(case, scenarios, default, text, data_dir, layouts, web_data):
             "scenarios": blocks, "kwp": kwp}
     _export_coefficients(case, blocks, data_dir, web_data)
     if layouts:
-        view["layout_order"] = list(layouts)
+        # Panel orientation (7 Dec 2026): layout_order stays the East-West layouts; the South ones ("<W>_<option>_south",
+        # worked examples only) are listed in layout_order_south, every layout's blocks are under layouts as before
+        view["layout_order"] = [k for k in layouts if not k.endswith("_south")]
+        if any(k.endswith("_south") for k in layouts):
+            view["layout_order_south"] = [k for k in layouts if k.endswith("_south")]
         view["layouts"] = {}
         for key, tag in layouts.items():
             if not tag:
@@ -305,6 +309,8 @@ def write_case(case, scenarios, default, text, data_dir="data", web_data=WEB_DAT
         out["default_conn"] = default_conn
     if layouts:
         out["layout_order"] = view["layout_order"]
+        if view.get("layout_order_south"):
+            out["layout_order_south"] = view["layout_order_south"]
         out["layouts"] = view["layouts"]
     out["roof_source"] = "pvgis_only" if any(b["roof_source"] == "pvgis_only" for b in blocks.values()) else "lidar"
     if out["roof_source"] == "pvgis_only":

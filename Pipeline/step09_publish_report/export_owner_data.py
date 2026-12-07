@@ -72,7 +72,10 @@ def owner_map(roof, azimuth_deg=None):
             "panel_wp": v["panel_wp"], "option": v["option"], "name": v["name"], "rule": v.get("rule"),
             "panel": v.get("panel"), "panels": v["panels"], "kwp": v["kwp"], "yearly_kwh": v["yearly_kwh"],
             "kwh_per_kwp": v.get("kwh_per_kwp"), "blocks": v.get("blocks"), "monthly_kwh": v.get("monthly_kwh"),
-            "mean_shade_loss": v.get("mean_shade_loss"), "geojson": _fc(feats)}
+            "mean_shade_loss": v.get("mean_shade_loss"), "geojson": _fc(feats),
+            # 7 Dec 2026: Panel orientation ("ew" East-West pairs at 10 deg, or "south" rows at their best tilt)
+            "orientation": v.get("orientation") or "ew", "tilt_deg": v.get("tilt_deg"),
+            **({"tilt_table": v["tilt_table"]} if v.get("tilt_table") else {})}
     return out
 
 

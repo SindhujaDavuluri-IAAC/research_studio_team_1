@@ -27,6 +27,11 @@ Per building (team rules, 3 Dec 2026; Project Notes/references/SOURCES.md):
   08  25-year return: legal fixed shares, legal hourly coefficients and wired (no manager fee: costs.csv default 0).
   09  website: <id>_owner.json + <id>_case.json.
 
+Panel orientation (7 Dec 2026), --south: the five worked examples only. Step 03 again with --south-tilts (rows facing the
+building side closest to south, the tilt from 5 to 35 deg with the most energy, <pv>_south_*), steps 04-08 for its 4
+layouts (<id>__<W>_<option>_south), step 09 adds them to the owner file (add_south) and the case file. East-West stays
+as it is. CEP9 (real, published): only step 03 South and add_south --what-if (the Roof and Energy to spare tabs).
+
 A building that fails is recorded with the step and the reason in data/run_all/status.json and shown on the
 website as "Pending: <reason>"; the runner goes on with the next one. Buildings that still send solar to the
 grid after their 100 m guests stay so: only 100 m is searched (team decision, 4 Dec 2026; wider ranges are a service).
@@ -66,6 +71,8 @@ SCHEDULE_SUFFIX = {"typical": "", "closed_weekends": "__closed"}
 SCHED_DIR = "../Datasets/synthetic/schedules_bcn_2025"
 LEGAL_GRID_SHARE = 0.05   # ASSUMPTION (4 Dec 2026): legal guests are added until under 5% of the solar goes to the grid
 LAYOUTS = ["540_neat", "540_max", "420_neat", "420_max"]   # what the owner can pick (Roof tab)
+SOUTH_LAYOUTS = [k + "_south" for k in LAYOUTS]           # Panel orientation South (worked examples, 7 Dec 2026)
+REAL_SOUTH = {"cep9": "data/pv/cep9_institut_blocks"}      # CEP9's layout run (step 03 README): its South what-if
 DNPRC = "https://ovc.catastro.meh.es/OVCServWeb/OVCWcfCallejero/COVCCallejero.svc/json/Consulta_DNPRC"
 NOTE = ("Screening estimate: synthetic demand, hypothetical panels, not measured. "
         "Neighbours searched within 100 m only (both routes).")
@@ -270,6 +277,26 @@ def clear_pending(pid):
     CANDIDATES.write_text(json.dumps(data, ensure_ascii=False, indent=1), encoding="utf-8")
 
 
+def south_cmd(stem, name, footprint=None):
+    """Step 03 South (--south-tilts) on the same roof inputs as the East-West run <stem>_yield.json (its point, usable
+    area and, for runner-read roofs, footprint); writes <stem>_south_*."""
+    y = json.loads((HERE / f"{stem}_yield.json").read_text(encoding="utf-8"))
+    lat, lon = y["building"]["query"].split(",")
+    return ["-m", "step03_simulate_generation.shade_yield", "--lat", lat, "--lon", lon,
+            "--usable", str(y["usable_file"]).replace("\\", "/"), *(["--footprint", footprint] if footprint else []),
+            "--panel", "cep9_540", "--compare-wp", "420,540", "--layout", "neat", "--south-tilts", "--name", name,
+            "--out", f"{stem}_south"]
+
+
+def south_variants(pv):
+    """{"<W>_<option>_south": step 03 variant} of a building's South run ({} if none)."""
+    path = HERE / f"{pv}_south_yield.json"
+    if not path.exists():
+        return {}
+    return {f"{v['panel_wp']}_{v['option']}_south": v
+            for v in json.loads(path.read_text(encoding="utf-8"))["variants"]}
+
+
 def layout_tag(pid, key, main_key):
     """Data folder name of a layout's steps 04-08: the main layout keeps the building id (as before 3 Dec 2026)."""
     return pid if key == main_key else f"{pid}__{key}"
@@ -360,7 +387,7 @@ def money_steps(pid, did, tag, solar, kwp, kind, dataset, cand, prop, lat, lon, 
 
 # ---------- one building ----------
 
-def run_building(prop, cand, from_step, log, layouts=(), routes="both", schedules=tuple(SCHEDULE_SUFFIX)):
+def run_building(prop, cand, from_step, log, layouts=(), routes="both", schedules=tuple(SCHEDULE_SUFFIX), south=False):
     pid, did = prop["id"], prop["dataset_id"]
     kind = prop.get("kind", "office")
     dataset = DATASET if kind == "office" else HOST_DATASET
@@ -419,6 +446,17 @@ def run_building(prop, cand, from_step, log, layouts=(), routes="both", schedule
                      "roof_source": y.get("roof_source") or "lidar"})
         roof_done = True
         info["steps"].append("01-03 roof")
+        # Panel orientation South (7 Dec 2026): worked examples only, on the same roof inputs as East-West
+        svariants = {}
+        if prop.get("showcase"):
+            fp1 = f"data/roof/{pid}_footprint.geojson"
+            if south and (from_step <= 3 or not (HERE / f"{pv}_south_yield.json").exists()):
+                run(south_cmd(pv, pid, fp1 if not prop.get("pv") and (HERE / fp1).exists() else None), log)
+                info["steps"].append("03 South")
+            svariants = south_variants(pv)
+            if svariants:
+                info["south_tilt_by_wp"] = json.loads((HERE / f"{pv}_south_yield.json").read_text(
+                    encoding="utf-8"))["orientation"].get("tilt_by_wp")
         if not main["panels"]:
             raise Pending("no panel block fits on the roof (step 03)")
 
@@ -463,8 +501,10 @@ def run_building(prop, cand, from_step, log, layouts=(), routes="both", schedule
         # 4 Dec 2026; --all-layouts = all 4), reuse the others' results already on disk (so a main-only run keeps the
         # website's layout switch), mark the ones with no panel "does not fit"
         wanted = list(layouts) or [main_key]
-        for key in (LAYOUTS if main_key in LAYOUTS else [main_key]):
-            v = variants.get(key)
+        if south:
+            wanted += SOUTH_LAYOUTS
+        for key in (LAYOUTS if main_key in LAYOUTS else [main_key]) + (SOUTH_LAYOUTS if svariants else []):
+            v = variants.get(key) or svariants.get(key)
             if not v or not v.get("panels"):
                 info["layouts"][key] = {"fits": False}
                 continue
@@ -478,9 +518,13 @@ def run_building(prop, cand, from_step, log, layouts=(), routes="both", schedule
                     continue   # not asked for and never run: left off the website
             else:
                 for sch in schedules:
-                    money_steps(pid, did, tag + SCHEDULE_SUFFIX[sch], f"{pv}_hourly_{key}.csv", v["kwp"], kind, dataset,
+                    solar = f"{pv}_south_hourly_{key[:-len('_south')]}.csv" if key in svariants else f"{pv}_hourly_{key}.csv"
+                    # a South layout never run before needs steps 04-06 too (replay, host tables, prices, battery)
+                    first = key in svariants and not (HERE / "data" / "host" / f"{tag}{SCHEDULE_SUFFIX[sch]}_base"
+                                                      / "host_table.csv").exists()
+                    money_steps(pid, did, tag + SCHEDULE_SUFFIX[sch], solar, v["kwp"], kind, dataset,
                                 cand, prop, lat, lon, log, info if key == main_key and sch == "typical" else {},
-                                from_step, host_fp, routes, sched_data[sch], sch)
+                                min(from_step, 4) if first else from_step, host_fp, routes, sched_data[sch], sch)
             info["layouts"][key] = {"fits": True, "tag": tag, "panels": v["panels"], "kwp": v["kwp"],
                                     "yearly_kwh": v["yearly_kwh"], **summarise(tag),
                                     "schedules": {sch: summarise(tag + SCHEDULE_SUFFIX[sch]) for sch in schedules}}
@@ -491,6 +535,8 @@ def run_building(prop, cand, from_step, log, layouts=(), routes="both", schedule
         text_path.write_text(json.dumps(site_text(cand["name"], m2, kind), ensure_ascii=False, indent=1), encoding="utf-8")
         run(["-m", "step09_publish_report.export_owner_data", *owner_args(pid, cand, pv, map_path, usable, terraces),
              "--main-option", main_key.split("_")[1]], log)
+        if svariants:      # the South layouts next to the East-West ones (export_owner_data rewrites the file)
+            run(["-m", "step09_publish_report.add_south", "--id", pid, "--south-yield", f"{pv}_south_yield.json"], log)
         lay_args = [a for k, x in info["layouts"].items() for a in ("--layout", f"{k}={x['tag'] if x['fits'] else ''}")]
         # 4 Dec 2026: every building but CEP9 opens on "Closed at weekends" + "Legal, hourly coefficients"
         # every schedule with results on disk stays on the website (a run with --schedules closed_weekends keeps typical)
@@ -570,6 +616,9 @@ def main():
     ap.add_argument("--all-layouts", action="store_true", help="the full grid: same as --layouts all")
     ap.add_argument("--schedules", nargs="+", choices=list(SCHEDULE_SUFFIX), default=list(SCHEDULE_SUFFIX),
                     help="owner schedules to run (step05 owner_schedule.py; default both, the website shows the switch)")
+    ap.add_argument("--south", action="store_true",
+                    help="Panel orientation South (7 Dec 2026), worked examples only: step 03 --south-tilts and steps "
+                         "04-08 for its 4 layouts; CEP9: step 03 South and the Roof / Energy to spare what-if only")
     ap.add_argument("--routes", choices=["both", "legal"], default="both",
                     help="legal = rerun only the legal route's steps 07-08 (with --from-step 7)")
     a = ap.parse_args()
@@ -586,6 +635,16 @@ def main():
         props = [p for p in props if p.get("showcase")]
     for p in [p for p in props if p.get("real_case")]:
         print(f"{p['id']}: real published case, not rerun (examples/properties.json 'real_case')")
+        if a.south and p["id"] in REAL_SOUTH:      # its South what-if only: nothing published is changed
+            t0 = time.time()
+            log = {"file": RUN_DIR / p["id"] / "south_log.txt", "commands": []}
+            log["file"].parent.mkdir(parents=True, exist_ok=True)
+            log["file"].write_text("", encoding="utf-8")
+            run(south_cmd(REAL_SOUTH[p["id"]], p["id"]), log)
+            run(["-m", "step09_publish_report.add_south", "--id", p["id"], "--south-yield",
+                 f"{REAL_SOUTH[p['id']]}_south_yield.json", "--what-if"], log)
+            (RUN_DIR / p["id"] / "south_commands.txt").write_text("\n".join(log["commands"]) + "\n", encoding="utf-8")
+            print(f"{p['id']}: South what-if done in {(time.time() - t0) / 60:.1f} min", flush=True)
     props = [p for p in props if not p.get("real_case")]
     RUN_DIR.mkdir(parents=True, exist_ok=True)
     status_path = RUN_DIR / "status.json"
@@ -596,7 +655,7 @@ def main():
         log = {"file": RUN_DIR / prop["id"] / "log.txt", "commands": []}
         log["file"].write_text("", encoding="utf-8")
         info = run_building(prop, cands[prop["id"]], a.from_step, log,
-                            LAYOUTS if "all" in a.layouts else a.layouts, a.routes, tuple(a.schedules))
+                            LAYOUTS if "all" in a.layouts else a.layouts, a.routes, tuple(a.schedules), a.south)
         info["minutes"] = round((time.time() - t0) / 60, 1)
         (RUN_DIR / prop["id"] / "commands.txt").write_text("\n".join(log["commands"]) + "\n", encoding="utf-8")
         status[prop["id"]] = info

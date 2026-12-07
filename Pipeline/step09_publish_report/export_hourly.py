@@ -83,6 +83,23 @@ CONFIG = HERE / "examples" / "properties.json"
 WEB = HERE.parent / "UI" / "data"
 SCENARIOS = ("low", "base", "high")
 LAYOUTS = ("540_neat", "540_max", "420_neat", "420_max")      # as run_all_properties.LAYOUTS
+# Panel orientation South (7 Dec 2026, worked examples only): step 03 --south-tilts, <pv>_south_hourly_<k>.csv, listed
+# under layouts["<k>_south"] when the owner file (step09 add_south) has that layout; layout_order_south lists them
+SOUTH = "_south"
+SOUTH_LAYOUTS = tuple(k + SOUTH for k in LAYOUTS)
+
+
+def pv_path(stem, k):
+    """Step 03's hourly solar of layout k (East-West: <stem>_hourly_<k>.csv; South: <stem>_south_hourly_<k>.csv)."""
+    return Path(f"{stem}_south_hourly_{k[:-len(SOUTH)]}.csv") if k.endswith(SOUTH) else Path(f"{stem}_hourly_{k}.csv")
+
+
+def owner_layouts(pid, web):
+    """{layout: owner-view layout} from UI/data/<id>_owner.json (the Roof tab's numbers)."""
+    entry = next((b for b in json.loads((web / "buildings.json").read_text(encoding="utf-8"))["buildings"]
+                  if b["id"] == pid), None) if (web / "buildings.json").exists() else None
+    path = web / (entry.get("map") or f"{pid}_owner.json") if entry else web / f"{pid}_owner.json"
+    return json.loads(path.read_text(encoding="utf-8")).get("layouts", {}) if path.exists() else {}
 SCHEDULE_SUFFIX = {"typical": "", "closed_weekends": "__closed"}
 SCHEDULE_TEXT = {"typical": "typical schedule", "closed_weekends": "closed at weekends"}
 # Representative days (ASSUMPTION, display choice, 6 Dec 2026): the Wednesday and the Sunday of the 3rd full week
@@ -313,6 +330,7 @@ def partner_demand(pid, schedule, times, web=WEB):
 
 
 ACTUAL_LAYOUT_PV = {"cep9": "data/pv/cep9_institut_blocks_hourly_{layout}.csv"}
+ACTUAL_SOUTH_STEM = {"cep9": "data/pv/cep9_institut_blocks_south"}   # CEP9's South what-if (7 Dec 2026)
 ACTUAL_SCEN_NOTE = ("Low and high demand: step 05's size cases for this school exist only as synthetic GoiEner profiles on "
                     "the 2025 calendar, not as its school proxy profile on the 2023 calendar the solar is laid on.")
 
@@ -362,6 +380,23 @@ def actual_layouts(pid, times, demand, base_days, year, dates, hours, web=WEB):
             missing[k] = f"step 03 run gives {g.sum():,.0f} kWh, not the layout's {variants.get(k)} kWh"
             continue
         out[k] = layout_block(path, g, times, demand, base_days, year, dates, hours)
+    # the South what-if (7 Dec 2026): checked against the owner file's South layouts (step09 add_south)
+    stem, own = ACTUAL_SOUTH_STEM.get(pid), owner_layouts(pid, web)
+    for k in SOUTH_LAYOUTS if stem else ():
+        if k not in own:
+            continue
+        path = pv_path(HERE / stem, k)
+        if not path.exists():
+            missing[k] = f"no step 03 run ({path.relative_to(HERE).as_posix()})"
+            continue
+        t, g = read_pv(path)
+        if len(t) != len(times) or (t != times).any():
+            missing[k] = "step 03 run on another calendar than the host table"
+            continue
+        if own[k].get("yearly_kwh") is None or abs(g.sum() - own[k]["yearly_kwh"]) > 1:
+            missing[k] = f"step 03 run gives {g.sum():,.0f} kWh, not the layout's {own[k].get('yearly_kwh')} kWh"
+            continue
+        out[k] = layout_block(path, g, times, demand, base_days, year, dates, hours)
     return out, missing
 
 
@@ -381,11 +416,7 @@ def example_layouts(prop, main, times, production, demand, base_days, year, date
     note): step 03's hourly solar of each layout, replayed onto the host calendar as step 04 does, with the same demand."""
     pid = prop["id"]
     stem = HERE / (prop.get("pv") or f"data/pv/{pid}_blocks")
-    entry = next((b for b in json.loads((web / "buildings.json").read_text(encoding="utf-8"))["buildings"]
-                  if b["id"] == pid), None) if (web / "buildings.json").exists() else None
-    owner = json.loads((web / entry["map"]).read_text(encoding="utf-8")) if entry and entry.get("map") and \
-        (web / entry["map"]).exists() else {}
-    yearly = {k: v.get("yearly_kwh") for k, v in owner.get("layouts", {}).items()}
+    yearly = {k: v.get("yearly_kwh") for k, v in owner_layouts(pid, web).items()}
     # the rule must give the host table's own solar back for the main layout, or nothing is added
     main_path = Path(f"{stem}_hourly_{main}.csv")
     g0 = replay(main_path, times) if main_path.exists() else None
@@ -393,10 +424,10 @@ def example_layouts(prop, main, times, production, demand, base_days, year, date
         return {}, {k: f"step 04's replay rule does not give the host table's solar back from {main_path.name}"
                     for k in LAYOUTS if k != main}
     out, missing = {}, {}
-    for k in LAYOUTS:
+    for k in (*LAYOUTS, *(x for x in SOUTH_LAYOUTS if x in yearly)):
         if k == main:
             continue
-        path = Path(f"{stem}_hourly_{k}.csv")
+        path = pv_path(stem, k)
         g = replay(path, times) if path.exists() else None
         if g is None:
             missing[k] = f"no step 03 hourly run on a full year ({path.relative_to(HERE).as_posix()})"
@@ -500,8 +531,9 @@ def build(prop, web=WEB):
                          f"step 05 synthetic demand, {schedule.replace('_', ' ')} schedule",
         "schedule": schedule,
         "layout": "as_installed" if actual else (main or "540_neat"),
-        "layouts_charted": (["as_installed"] + list(layouts)) if actual else [k for k in LAYOUTS if k == (main or "540_neat") or k in layouts],
+        "layouts_charted": (["as_installed"] + list(layouts)) if actual else [k for k in (*LAYOUTS, *SOUTH_LAYOUTS) if k == (main or "540_neat") or k in layouts],
         "layout_order": list(LAYOUTS),
+        "layout_order_south": [k for k in SOUTH_LAYOUTS if k in layouts or k in layouts_missing],
         "scenarios": [s for s in SCENARIOS if s in demand],
         "scenarios_missing": [s for s in SCENARIOS if s not in demand],
         "calendar_year": year,
