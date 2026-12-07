@@ -500,7 +500,8 @@ def run_building(prop, cand, from_step, log, layouts=(), routes="both", schedule
         # every layout is listed (in LAYOUTS order, the website's): run the ones asked for (default: the main one only,
         # 4 Dec 2026; --all-layouts = all 4), reuse the others' results already on disk (so a main-only run keeps the
         # website's layout switch), mark the ones with no panel "does not fit"
-        wanted = list(layouts) or [main_key]
+        # --south alone runs the South layouts only: East-West results on disk are reused as they are
+        wanted = list(layouts) or ([] if south else [main_key])
         if south:
             wanted += SOUTH_LAYOUTS
         for key in (LAYOUTS if main_key in LAYOUTS else [main_key]) + (SOUTH_LAYOUTS if svariants else []):
