@@ -37,7 +37,7 @@
   let homeDotLayer = null, homeDotNodes = [];
   let mapReady = false, buildings = [], current = null, siteData = null, neighbourGeoJSON = null;
   const cache = {};
-  const state = {option: 'neat', wp: 540, conn: 'legal', showReal: true, scenario: null, roof: 'free', citySource: 'osm', roofPhoto: false,
+  const state = {option: 'neat', wp: 540, orient: 'ew', conn: 'legal', showReal: true, scenario: null, roof: 'free', citySource: 'osm', roofPhoto: false,
     removedPartners: new Set()};   // top partners the owner clicked off the Sharing map (per building, 7 Dec 2026)
   // roof_source 'pvgis_only' (step02 roof_source.py): no LiDAR tile yet, so every number gets an asterisk and the note
   const PVGIS_NOTE = '*Uses only PVGIS data: no LiDAR roof scan yet, so roof obstacles and shade from nearby buildings are not included. Panel count and kWh may be too high. On our two LiDAR-checked roofs, PVGIS only gave 90% (CEP9) and 49% (A160) more kWh.';
@@ -53,7 +53,13 @@
   // the case data for the chosen demand scenario (a case without scenarios is used as it is)
   // a case run for several layouts (run_all_properties --layouts, 3 Dec 2026): the Roof tab's layout picks the
   // Sharing and Investment numbers; the case's own (main) layout is the top-level block
-  const layoutKey = () => `${state.wp}_${state.option}`;
+  // Panel orientation (7 Dec 2026): 'ew' (East-West pairs, 10 deg) or 'south' (rows at the best tilt, worked examples
+  // only: owner.south and layouts "<W>_<option>_south"). The owner's pick is kept across buildings, panel types and
+  // layouts; a building without South results (screening) shows East-West and the South button is locked
+  const southData = () => (current && current.owner && current.owner.south) || null;
+  const orient = () => state.orient === 'south' && southData() ? 'south' : 'ew';
+  const southTilt = () => { const S = southData(); return S && S.tilt_by_wp ? S.tilt_by_wp[String(state.wp)] : null; };
+  const layoutKey = () => `${state.wp}_${state.option}${orient() === 'south' ? '_south' : ''}`;
   const layoutEntry = () => siteData && siteData.layouts ? siteData.layouts[layoutKey()] : null;
   const layoutFits = () => !(layoutEntry() && layoutEntry().fits === false);
   // owner schedule (4 Dec 2026): the top level is the default schedule; siteData.schedules[k] holds the others
@@ -355,10 +361,12 @@
   // picked there moves the Roof tab and the map panels with it, so the two tabs stay in step
   function renderSpareTab() {
     if (!window.HourlyCharts || !current) return;
-    window.HourlyCharts.renderSpare(current.b, {layout: `${state.wp}_${state.option}`, plan: drawPlan, onLayout: key => {
-      const m = /^(540|420)_(neat|max)$/.exec(key);
-      if (!m || (Number(m[1]) === state.wp && m[2] === state.option)) return;
+    window.HourlyCharts.renderSpare(current.b, {layout: layoutKey(), plan: drawPlan, onLayout: key => {
+      const m = /^(540|420)_(neat|max)(_south)?$/.exec(key);
+      if (!m || key === layoutKey()) return;
       state.wp = Number(m[1]); state.option = m[2];
+      if (southData()) state.orient = m[3] ? 'south' : 'ew';
+      renderOrient();
       $('seg-wp').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(Number(x.dataset.wp) === state.wp)));
       $('seg-option').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(x.dataset.option === state.option)));
       layoutChanged();
@@ -555,15 +563,37 @@
   }
   segment('seg-option', 'option', v => { state.option = v; layoutChanged(); });
   segment('seg-wp', 'wp', v => { state.wp = Number(v); layoutChanged(); });
+  // Panel orientation: a locked South button (no South results here) does nothing
+  $('seg-orient').querySelectorAll('button').forEach(btn => btn.addEventListener('click', () => {
+    if (btn.disabled || btn.classList.contains('locked')) return;
+    state.orient = btn.dataset.orient;
+    renderOrient();
+    layoutChanged();
+  }));
+  const SOUTH_LOCKED = 'South is worked out for the worked examples only';
+  function renderOrient() {
+    const box = $('seg-orient');
+    if (!box) return;
+    const S = southData(), on = orient();
+    box.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(x.dataset.orient === on)));
+    const south = box.querySelector('[data-orient="south"]'), sub = south.querySelector('.seg-sub');
+    south.classList.toggle('locked', !S);
+    south.disabled = !S;
+    south.setAttribute('aria-disabled', String(!S));
+    if (S) south.removeAttribute('title'); else south.title = SOUTH_LOCKED;
+    const t = southTilt();
+    sub.textContent = !S ? 'worked examples only' : `best tilt: ${t != null ? t : '—'}°${S.what_if ? ' · what-if' : ''}`;
+  }
   segment('seg-roof', 'roof', v => { state.roof = v; renderRoof(); drawMap(); });
   $('show-real').addEventListener('change', e => { state.showReal = e.target.checked; drawMap(); });
 
   function layout() {
     const o = current && current.owner;
     const L = o && (state.roof === 'empty' && o.layouts_empty ? o.layouts_empty : o.layouts);
-    return L ? L[`${state.wp}_${state.option}`] : null;
+    return L ? L[layoutKey()] : null;
   }
   function renderRoof() {
+    renderOrient();
     const v = layout();
     const o = current.owner;
     $('roof-imagery-control').hidden = !o?.outline || document.querySelector('[data-view][aria-selected="true"]')?.dataset.view !== 'roof';
@@ -576,7 +606,8 @@
       $('months').replaceChildren();
       return;
     }
-    $('metric-label').textContent = `PEAK POWER · ${v.name.toUpperCase()} · ${v.panel_wp} W`;
+    const south = orient() === 'south';
+    $('metric-label').textContent = `PEAK POWER · ${v.name.toUpperCase()} · ${v.panel_wp} W${south ? ` · SOUTH ${v.tilt_deg}°${southData().what_if ? ' · WHAT-IF' : ''}` : ''}`;
     const S = star();
     $('kwp').textContent = fmt(v.kwp, 1) + S;
     if (v.panels) $('kwp-foot').textContent = `${fmt(v.panels)}${S} panels in ${v.blocks} ${v.blocks === 1 ? 'block' : 'blocks'} · modelled, step 03`;
@@ -598,16 +629,20 @@
     $('roof-empty-note').hidden = !(hasEmpty && state.roof === 'empty');
     const usable = hasEmpty && state.roof === 'empty' ? o.usable_empty_m2 : o.usable_m2;
     const where = pvgisOnly() ? 'the Catastro footprint minus a 0.5 m edge strip (no LiDAR roof scan yet)' : 'read from ICGC LiDAR';
-    $('roof-copy').textContent = pvgisOnly()
+    $('roof-copy').textContent = south
+      ? `Tidy rows of panels facing the building's southern side, tilted ${v.tilt_deg}°, spaced so they don't shade each other. The tool tried tilts from 5° to 35° and kept the one that gives the most energy. Pick a layout and a panel size; the map shows every panel.`
+      : pvgisOnly()
       ? 'Tidy blocks of East-West panel pairs, laid on the Catastro footprint treated as one flat roof (no LiDAR scan yet). Pick a layout and a panel size; the map shows every panel.'
       : 'Tidy blocks of East-West panel pairs, laid on the flat roof read from ICGC LiDAR. Pick a layout and a panel size; the map shows every panel.';
-    $('roof-method').textContent = pvgisOnly()
+    $('roof-method').textContent = south
+      ? `Panels are ${v.tilt_deg}° rows facing ${fmt(southData().azimuth_deg)}° (the building's side closest to south), spaced so the 21 December noon sun (25° high) clears the row in front. Tilts tried: ${(southData().tilts_tried || []).join(', ')}°; the one with the most yearly kWh is kept (ties within 0.5% go to the lower tilt). Sunlight comes from a PVGIS typical year with shade from the LiDAR surface. Structural, electrical and access checks are still needed.`
+      : pvgisOnly()
       ? 'Panels are 10° East-West pairs, back to back, 0.40 m between pairs, on one shared grid along the building\'s long axis. Sunlight comes from a PVGIS typical year with PVGIS\'s terrain horizon only: no shade from nearby buildings, and no plant rooms or skylights on the roof. Structural, electrical and access checks are still needed.'
       : 'Panels are 10° East-West pairs, back to back, 0.40 m between pairs, on one shared grid along the building\'s long axis. Sunlight comes from a PVGIS typical year with shade from the LiDAR surface. Structural, electrical and access checks are still needed.';
     const ex = o.existing_pv;
     const exText = ex ? (ex.checked ? ` Panels already on the roof: about ${fmt(ex.panels)} (${fmt(ex.m2)} m², found on the aerial photo${pvgisOnly() ? ', not checked with LiDAR' : ''}); they are not ours and their output is never added.` : ' Existing panels not checked.') : '';
     const terr = o.terraces_m2 ? ` Terraces (not used): ${fmt(o.terraces_m2)} m², lower roofs more than ${fmt(o.terrace_drop_m || 7)} m below the main roof.` : '';
-    const empty = o.roof_assumption ? ` ${o.roof_assumption}` : '';
+    const empty = (o.roof_assumption ? ` ${o.roof_assumption}` : '') + (south && southData().what_if ? ` ${southData().note || 'What-if: the real plant is East-West.'}` : '');
     $('roof-note').textContent = `${o.note || ''} Usable roof ${fmt(usable)}${star()} m², ${where}.${terr}${exText}${empty}`.trim();
     const real = o.real;
     $('real-box').hidden = !real;
@@ -994,7 +1029,8 @@
   const lcMissing = (roi, k) => k === 'C' && roi.not_useful && roi.not_useful.C ? 'not useful: no surplus to store' : k === 'B' ? 'no guests' : '—';
   function layoutMoney() {
     const o = current.owner;
-    return (siteData.layout_order || Object.keys(siteData.layouts)).map(key => {
+    const order = orient() === 'south' && siteData.layout_order_south ? siteData.layout_order_south : siteData.layout_order;
+    return (order || Object.keys(siteData.layouts)).map(key => {
       const L = siteData.layouts[key], R = o.layouts[key];
       const fill = LC_FILL[String(key).split('_')[1]];
       const label = R && LC_PANEL[R.panel_wp] && fill ? `${LC_PANEL[R.panel_wp]} · ${fill}` : (R ? R.name : key);
@@ -1848,7 +1884,8 @@
     el('span', {text: `${PLAN_SCALE_M} m`}, bar);
     const lg = el('div', {class: 'profile-legend spare-plan-legend'}, host);
     const key2 = (cls, text) => { const s2 = el('span', {}, lg); el('i', {class: `plan-key ${cls}`}, s2); s2.append(document.createTextNode(text)); };
-    if (panels.length) { key2('sun', 'Panel half facing the sunnier side'); key2('other', 'Panel half facing the other way'); }
+    if (panels.length && v && v.orientation === 'south') key2('sun', `Panel row facing south, tilted ${v.tilt_deg}°`);
+    else if (panels.length) { key2('sun', 'Panel half facing the sunnier side'); key2('other', 'Panel half facing the other way'); }
     if (blocks.some(f => f.properties?.in_use !== false)) key2('on', key === 'as_installed' ? 'Real panel blocks (the installation)' : 'Real panel blocks (photo count)');
     if (blocks.some(f => f.properties?.in_use === false)) key2('off', 'Not in use / not counted');
     if (ex.length) key2('existing', 'Panels already on the roof (not ours)');

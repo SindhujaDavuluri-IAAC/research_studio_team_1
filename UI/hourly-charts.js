@@ -34,7 +34,9 @@
     if (parent) parent.append(e);
     return e;
   };
-  const LAYOUT_LABEL = {as_installed: 'As installed', '540_neat': '540 W neat', '540_max': '540 W max', '420_neat': '420 W neat', '420_max': '420 W max'};
+  const LAYOUT_LABEL = {as_installed: 'As installed', '540_neat': '540 W neat', '540_max': '540 W max', '420_neat': '420 W neat', '420_max': '420 W max',
+    // Panel orientation South (7 Dec 2026): the worked examples' South layouts, listed when the map shows South
+    '540_neat_south': '540 W neat · South', '540_max_south': '540 W max · South', '420_neat_south': '420 W neat · South', '420_max_south': '420 W max · South'};
   const SCEN_LABEL = {low: 'Low', base: 'Base', high: 'High'};
   const SCHEDULE_LABEL = {closed_weekends: 'Closed at weekends', typical: 'Typical'};
   const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -341,7 +343,9 @@
   }
 
   function drawSpare(ctl, s, title, b, D, opts) {
-    const keys = [...(D.layout === 'as_installed' ? ['as_installed'] : []), ...D.layout_order];
+    // the map's orientation picks the list: South layouts (layout_order_south) when it shows South, East-West otherwise
+    const south = /_south$/.test(String(opts.layout || '')) && (D.layout_order_south || []).length;
+    const keys = [...(D.layout === 'as_installed' ? ['as_installed'] : []), ...(south ? D.layout_order_south : D.layout_order)];
     const ready = keys.filter(k => layoutData(D, k));
     // the map's layout if it has results; otherwise the file's main layout, and the map follows (opts.onLayout).
     // The real case (CEP9, 7 Dec 2026) opens on "As installed", which the Roof tab has no button for: the tab keeps its

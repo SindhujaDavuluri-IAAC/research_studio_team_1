@@ -215,6 +215,15 @@ body.spare-view .map-stage>:not(.spare-left){display:none}body.spare-view .map-s
 #seg-wp button{display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.15;padding-top:6px;padding-bottom:6px;min-width:0}
 #seg-wp .seg-main{white-space:normal;overflow-wrap:normal;word-break:normal;text-align:center}
 #seg-wp .seg-sub{font-size:.75em;font-weight:500;opacity:.8}
+/* Panel orientation (7 Dec 2026): same look as Panel type; South locked on screening buildings like the locked radar ranges.
+   The three roof controls share one row when they fit and wrap under it otherwise (no sideways scroll, no cut text) */
+#seg-orient{display:grid;grid-template-columns:1fr 1fr;max-width:100%}
+#seg-orient button{display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.15;padding-top:6px;padding-bottom:6px;min-width:0}
+#seg-orient .seg-main{white-space:normal;overflow-wrap:normal;word-break:normal;text-align:center}
+#seg-orient .seg-sub{font-size:.75em;font-weight:500;opacity:.8}
+#seg-orient button.locked,#seg-orient button.locked:hover{color:#a3b0a7;background:none;cursor:not-allowed;opacity:.75}
+#view-roof .controls>.control{min-width:0;max-width:100%}
+#view-roof .controls .seg{flex-wrap:wrap;max-width:100%}
 
 /* 7 Dec 2026: partners past the default community (add under 250 kWh a year) in grey; the Investment map's legend */
 .community-list li.below:not(.in) .partner-text { color: #8a8a8a; }

@@ -160,6 +160,45 @@ def partner_list_checks(p, port):
     print('Partner list: hourly and fixed routes passed')
 
 
+def orientation_checks(p, port, example='esc_pereiv', screening='sa65'):
+    """7 Dec 2026: the Panel orientation buttons. On a worked example, South changes the panel count shown and East-West
+    brings its numbers back; on a screening-only building South is locked ("worked examples only") and East-West shows."""
+    browser = p.chromium.launch(channel='chrome', headless=True)
+    page = browser.new_page(viewport={'width': 1440, 'height': 900})
+    page.route('https://**/*', lambda route: route.abort())          # no map needed for the numbers
+    errors = []
+    page.on('pageerror', lambda error: errors.append(str(error)))
+    page.goto(f'http://127.0.0.1:{port}/?building={example}', wait_until='domcontentloaded')
+    seg = page.locator('#seg-orient')
+    expect(seg.locator('button')).to_have_count(2)
+    expect(seg).to_have_attribute('aria-label', 'Panel orientation')
+    ew, south = seg.locator('[data-orient=ew]'), seg.locator('[data-orient=south]')
+    expect(page.locator('#kwp-foot')).to_contain_text('panels', timeout=20000)
+    expect(ew).to_have_attribute('aria-pressed', 'true')
+    expect(ew.locator('.seg-sub')).to_have_text('10°')
+    expect(south.locator('.seg-sub')).to_contain_text(re.compile(r'^best tilt: \d+°'))
+    before = (page.locator('#kwp-foot').inner_text(), page.locator('#kwp').inner_text(), page.locator('#f-kwh').inner_text())
+    south.click()
+    expect(south).to_have_attribute('aria-pressed', 'true')
+    expect(page.locator('#kwp-foot')).not_to_have_text(before[0])
+    expect(page.locator('#roof-copy')).to_contain_text("facing the building's southern side")
+    expect(page.locator('#metric-label')).to_contain_text('SOUTH')
+    ew.click()
+    expect(ew).to_have_attribute('aria-pressed', 'true')
+    expect(page.locator('#kwp-foot')).to_have_text(before[0])
+    assert (page.locator('#kwp').inner_text(), page.locator('#f-kwh').inner_text()) == before[1:]
+    page.goto(f'http://127.0.0.1:{port}/?building={screening}', wait_until='domcontentloaded')
+    expect(page.locator('#kwp-foot')).to_contain_text('panels', timeout=20000)
+    south = page.locator('#seg-orient [data-orient=south]')
+    expect(south).to_be_disabled()
+    expect(south).to_have_class(re.compile(r'\blocked\b'))
+    expect(south.locator('.seg-sub')).to_have_text('worked examples only')
+    expect(page.locator('#seg-orient [data-orient=ew]')).to_have_attribute('aria-pressed', 'true')
+    assert not errors, errors
+    browser.close()
+    print('Panel orientation: South on a worked example, locked on a screening building passed')
+
+
 def main():
     handler = functools.partial(http.server.SimpleHTTPRequestHandler, directory=str(WEB))
     # the research card loads 10 files at once: Python's default queue of 5 refuses some on Windows
@@ -573,6 +612,7 @@ def main():
                 page.close()
             browser.close()
             partner_list_checks(p, server.server_port)
+            orientation_checks(p, server.server_port)
             radar_checks(p, server.server_port)
     finally:
         server.shutdown()

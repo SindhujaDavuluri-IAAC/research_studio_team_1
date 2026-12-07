@@ -23,6 +23,9 @@ WHAT_IF_NOTE = "What-if: the real plant is East-West; South is modelled on the s
 def south_layouts(south_yield):
     """{"<W>_<option>_south": owner-view layout} from a step 03 --south-tilts yield file."""
     lays = owner_map(roof_section(south_yield))["layouts"]
+    for v in lays.values():     # every South panel faces the same way: no second "half" as in East-West pairs
+        for f in v["geojson"]["features"]:
+            f["properties"]["half"] = 0
     return {f"{k}{SUFFIX}": {**v, "orientation": "south"} for k, v in lays.items()}
 
 
