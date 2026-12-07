@@ -238,23 +238,24 @@ def test_partner_subsets_end_to_end_full_set_is_the_main_result_and_nobody_is_ho
     fs.main()
     summary = json.loads((out / "fixed_share_summary.json").read_text(encoding="utf-8"))
     ps = summary["partner_subsets"]
-    assert ps["top"] == ["can_felipa", "homes_30"] and set(ps["subsets"]) == {"", "can_felipa", "homes_30", "can_felipa|homes_30"}
+    # 7 Dec 2026: the whole choice list (3), past default_n (2); the fixed route gets the hourly route's community block
+    assert ps["top"] == ["can_felipa", "homes_30", "bombers_llevant"] and len(ps["subsets"]) == 8
+    assert summary["community"]["default_n"] == 2 and len(summary["community"]["ranking"]) == 3
     assert "price_years" not in ps["subsets"][""]                           # the money rows stay in partner_subsets.json
-    full = ps["subsets"]["can_felipa|homes_30"]
+    full = ps["subsets"]["bombers_llevant|can_felipa|homes_30"]
     typ = summary["price_years"]["typical"]["without_battery"]
     assert full["per_building"] == typ["per_building"] and full["to_grid_kwh"] == typ["generated_kwh"] - typ["used_by_buildings_kwh"]
-    assert ps["subsets"][""]["members"] == ["bombers_llevant", "maria_espinalt"]   # not top partners: they stay
+    assert ps["subsets"][""]["members"] == ["maria_espinalt"]   # not a top partner: it stays
     costs = load_costs()
     inputs = roi.read_inputs(host, None, out, nb, prices, 58.32, "typical")
     s = roi.run(inputs, costs, "legal")
     sub = s["subsets"]
     for k in ("A", "B"):
-        assert sub["can_felipa|homes_30"]["options"][k]["npv_eur"] == pytest.approx(s["options"][k]["npv_eur"])
-    assert sub["can_felipa|homes_30"]["recommended"] == s["recommended"]
-    assert sub["can_felipa"]["guests"] == 3 and sub[""]["guests"] == 2
+        assert sub["bombers_llevant|can_felipa|homes_30"]["options"][k]["npv_eur"] == pytest.approx(s["options"][k]["npv_eur"])
+    assert sub["bombers_llevant|can_felipa|homes_30"]["recommended"] == s["recommended"]
+    assert sub["can_felipa"]["guests"] == 2 and sub[""]["guests"] == 1
     # nobody left at all: host only, no B, and A is the same as the main result's A
-    for m in ("bombers_llevant", "maria_espinalt"):
-        assert m not in ps["top"]
+    assert "maria_espinalt" not in ps["top"]
     inputs_nobody = {**inputs, "partner_subsets": {"": {"members": [], "B": inputs["B"]}}}
     none = roi.partner_subset_options(inputs_nobody, values(costs), "legal", 0.0, None)[""]
     assert set(none["options"]) == {"A"} and none["recommended"] == "A" and none["guests"] == 0

@@ -18,24 +18,32 @@ ROUTES = {'agreed': 'legal', 'agreed_hourly': 'legal_hourly'}   # sharing block 
 TOP_N = 5
 
 
-def views(case):
-    """(schedule, layout, data block with 'scenarios') for every schedule and layout in a case file."""
+def views(case, bid):
+    """(case name, schedule, layout, data block with 'scenarios') for every schedule and layout in a case file. The
+    closed-weekends runs (<id>__closed, the website default) sit at the top level of <id>_case.json; a separate
+    <id>__closed_case.json is read too if one exists."""
     default = case.get('default_schedule') or 'typical'
     for name in case.get('schedule_order') or [default]:
-        sched = case if name == default else (case.get('schedules') or {}).get(name) or {}
+        entry = (case.get('schedules') or {}).get(name) or {}
+        sched = case if name == default else entry
         if not sched.get('scenarios'):
-            continue
+            own = DATA / f"{entry.get('case')}_case.json"
+            if entry.get('case') and own.exists():
+                sched = json.loads(own.read_text(encoding='utf-8'))
+            else:
+                continue
+        cname = entry.get('case') or bid
         layouts = sched.get('layouts') or {}
         order = sched.get('layout_order') or list(layouts) or ['main']
         for lay in order:
             block = layouts.get(lay) or {}
-            yield name, lay, (sched if not block or block.get('main') or not block.get('scenarios') else block)
+            yield cname, name, lay, (sched if not block or block.get('main') or not block.get('scenarios') else block)
 
 
 def rows():
     for bid in BUILDINGS:
         case = json.loads((DATA / f'{bid}_case.json').read_text(encoding='utf-8'))
-        for sched, lay, block in views(case):
+        for cname, sched, lay, block in views(case, bid):
             for scen in block.get('scenarios_order') or case.get('scenario_order') or list(block['scenarios']):
                 s = block['scenarios'].get(scen)
                 if s is None:
@@ -66,12 +74,12 @@ def rows():
                         flags.append('TOO FEW')
                     if n_sub != 2 ** n_rank or n_roi != n_sub:
                         flags.append('MISMATCH')
-                    yield [bid, sched, lay, scen, route, cand, n_rank, comm.get('default_n'), len(comm.get('communities') or []),
+                    yield [bid, cname, sched, lay, scen, route, cand, n_rank, comm.get('default_n'), len(comm.get('communities') or []),
                            n_sub, n_roi, ','.join(missing) or '-', ' '.join(flags)]
 
 
 def main():
-    head = ['building', 'schedule', 'layout', 'scenario', 'route', 'cand', 'ranking', 'default_n', 'communities',
+    head = ['building', 'case', 'schedule', 'layout', 'scenario', 'route', 'cand', 'ranking', 'default_n', 'communities',
             'subsets', 'roi_subsets', 'missing', 'flag']
     table = [head] + [[('' if v is None else str(v)) for v in r] for r in rows()]
     w = [max(len(r[i]) for r in table) for i in range(len(head))]
