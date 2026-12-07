@@ -82,6 +82,16 @@ def radar_checks(p, port):
                 page.locator('#radar-replay').click()
                 expect(radar).to_have_attribute('data-state', 'scanning')
                 expect(radar).to_have_attribute('data-state', 'done', timeout=15000)
+                # 7 Dec 2026: map labels show the building type only, never a plot number or cadastral code
+                types = {'Housing', 'Commercial', 'Office', 'School', 'Fire station', 'Civic centre', 'Industrial', 'Sports centre', 'Building'}
+                labels = [t for t in (page.locator('#map').get_attribute('data-partner-labels') or '').split('|') if t]
+                assert set(labels) <= types, (bid, labels)   # P180's case file has no positioned neighbours: no labels
+                if bid in ('cep9', 'esc_pereiv'):
+                    assert labels, bid
+                if bid == 'cep9':
+                    assert {'School', 'Civic centre', 'Fire station'} <= set(labels), labels
+                if page.locator('#s-community .partner-text').count():
+                    expect(page.locator('#s-community .partner-text').first).not_to_contain_text(re.compile(r'\d{7}[A-Z]{2}\d{4}[A-Z]|plot'))
                 # 7 Dec 2026: click a top partner on the map to remove it (its link and arrow go, grey, "removed"); again
                 # to add it back. CEP9's members are its real agreement: nothing to click.
                 partners = page.locator('#map').get_attribute('data-partners') or ''
@@ -96,6 +106,7 @@ def radar_checks(p, port):
                         page.mouse.click(box['x'] + at['x'], box['y'] + at['y'])
                         expect(page.locator('#map')).to_have_attribute('data-removed', first, timeout=5000)
                         expect(page.locator(f'#s-community li.removed[data-partner="{first}"]')).to_have_count(1)
+                        expect(page.locator('#map')).to_have_attribute('data-partner-labels', re.compile(r'(^|\|)[A-Z][a-z ]+ · removed(\||$)'))
                         page.wait_for_timeout(500)
                         page.mouse.click(box['x'] + at['x'], box['y'] + at['y'])
                         expect(page.locator('#map')).to_have_attribute('data-removed', '', timeout=5000)

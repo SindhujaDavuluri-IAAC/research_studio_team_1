@@ -188,13 +188,13 @@
       const extra = m ? ` · in ${changed ? 'this' : 'the default'} community: ${fmt(d ? d.open : 0)} kWh on open days, ${fmt(d ? d.closed : 0)} on closed days, ${pct(m.own_use_covered_share || 0)} of its own use, saves ${eur(m.saving_eur)} a year` : '';
       const li = el('li', {'data-partner': r.building_id}, ol);
       el('span', {class: 'partner-text', text: greedy && r.added_kwh != null
-        ? `${r.use_type || 'building'} · ${fmt(r.distance_m)} m · uses ${fmt(r.used_kwh)}${S} kWh a year; solar used overall rises by ${fmt(r.added_kwh)}${S} kWh (lower: with shares fixed for each hour, the host sometimes gets less than it needs)${extra}`
-        : `${r.use_type || 'building'} · ${fmt(r.distance_m)} m · takes ${fmt(r.absorbed_alone_kwh)}${S} kWh a year alone${extra}`}, li);
+        ? `${typologyWord(r.use_type) || 'Building'} · ${fmt(r.distance_m)} m · uses ${fmt(r.used_kwh)}${S} kWh a year; solar used overall rises by ${fmt(r.added_kwh)}${S} kWh (lower: with shares fixed for each hour, the host sometimes gets less than it needs)${extra}`
+        : `${typologyWord(r.use_type) || 'Building'} · ${fmt(r.distance_m)} m · takes ${fmt(r.absorbed_alone_kwh)}${S} kWh a year alone${extra}`}, li);
       if (clickable) {
         const gone = state.removedPartners.has(r.building_id);
         li.classList.toggle('removed', gone);
         const t = el('button', {type: 'button', class: 'link-button partner-toggle', 'data-partner-toggle': r.building_id,
-          text: gone ? 'Add back' : 'Remove', 'aria-label': `${gone ? 'Add back' : 'Remove'} partner ${r.building_id} (${r.use_type || 'building'})`}, li);
+          text: gone ? 'Add back' : 'Remove', 'aria-label': `${gone ? 'Add back' : 'Remove'} partner ${r.building_id} (${typologyWord(r.use_type) || 'Building'})`}, li);
         t.addEventListener('click', () => togglePartner(r.building_id));
       }
     }
@@ -1352,9 +1352,33 @@
   function caseNeighbours(details) {
     const feats = ((details && details.buildings) || []).filter(m => m.id !== 'host' && Number.isFinite(m.lon) && Number.isFinite(m.lat))
       .map(m => ({type: 'Feature', geometry: {type: 'Point', coordinates: [m.lon, m.lat]},
-        properties: {building_id: m.id, name: m.label}}));
+        properties: {building_id: m.id, name: m.label, ...(m.use_type ? {use_type: m.use_type} : {})}}));
     return feats.length ? {type: 'FeatureCollection', features: feats} : null;
   }
+  // 7 Dec 2026: what users see of a partner is its building type only, never a plot number or cadastral code.
+  // First match wins, so the specific types (fire station, civic centre, school) come before the generic ones.
+  const TYPOLOGY_WORDS = [
+    [/bombers|fire station/i, 'Fire station'],
+    [/civic cent|can felipa/i, 'Civic centre'],
+    [/school|escola|institut|educat/i, 'School'],
+    [/sport|poliesportiu/i, 'Sports centre'],
+    [/office/i, 'Office'],
+    [/shop|retail|commerc/i, 'Commercial'],
+    [/home|residential|housing|dwelling/i, 'Housing'],
+    [/industr|warehouse/i, 'Industrial'],
+  ];
+  function typologyWord(text) {
+    const hit = text ? TYPOLOGY_WORDS.find(([re]) => re.test(String(text))) : null;
+    return hit ? hit[1] : null;
+  }
+  function typologyLabel(feature) {
+    const p = (feature && feature.properties) || {};
+    const name = String(p.name || '');
+    return typologyWord(p.use_type) || typologyWord(name.split(' · ')[0]) || typologyWord(name) || 'Building';
+  }
+  // a real name (e.g. "Parc de Bombers de Llevant") may be shown; a generated one with a plot number or code may not
+  const CADASTRAL_CODE = /\b\d{7}[A-Z]{2}\d{4}[A-Z]\b|\bplot\b/i;
+  function readableName(name) { return name && !CADASTRAL_CODE.test(name) ? name : ''; }
   function sharingFeaturePoint(feature) {
     if (feature.geometry?.type === 'Point') return feature.geometry.coordinates;
     const {lon, lat} = feature.properties || {};
@@ -1386,7 +1410,7 @@
     if (hostPolygon) sharingFootprints.add(new Graphic({geometry:hostPolygon,
       symbol:{type:'simple-fill',color:[176,24,39,0.42],outline:{color:'#7e1020',width:3}},
       attributes:{name:current.b.name,refcat:hostFeature.properties.refcat,source:hostFeature.properties.footprint_source},
-      popupTemplate:{title:'{name}',content:'Cadastral host footprint · reference {refcat} · {source} geometry.'}}));
+      popupTemplate:{title:'{name}',content:'Host footprint · {source} geometry.'}}));
     sharingGraphics.add(new Graphic({geometry: new Point({longitude:host[0], latitude:host[1]}),
       symbol: {type:'simple-marker', style:'circle', color:'#a7192b', size:18, outline:{color:'#fff',width:2.5}},
       attributes:{buildingId:current.b.id,name:`${current.b.name} · host`}, popupTemplate:{title:'{name}',content:'Host building for the synthetic sharing scenario.'}}));
@@ -1400,10 +1424,13 @@
     const top = clickablePartners() ? topPartners(RV) : [];
     const members = RV && RV.agreed && RV.agreed.per_building ? Object.keys(RV.agreed.per_building).filter(k => k !== 'host') : null;
     const cep9 = current.b.id === 'cep9';
+    const labelTexts = [];
     for (const feature of neighbourFeatures) {
       const [lon,lat] = sharingFeaturePoint(feature);
       const id = feature.properties.building_id;
       const name = feature.properties.name || id || 'Participant building';
+      const typology = typologyLabel(feature), realName = readableName(feature.properties.name);
+      const namePrefix = realName ? `${realName} · ` : '';
       const clickable = top.includes(id), removed = clickable && state.removedPartners.has(id);
       const linked = !removed && (!top.length || !members || members.includes(id) || clickable);
       const partner = clickable ? {partnerId:id} : {};
@@ -1413,8 +1440,8 @@
         symbol:removed ? {type:'simple-fill',color:[150,150,150,0.18],outline:{color:'#8a8a8a',width:2,style:'dash'}}
           : {type:'simple-fill',color:feature.properties.footprint_source === 'catastro' ? [229,87,96,0.34] : [232,135,111,0.3],
           outline:{color:feature.properties.footprint_source === 'catastro' ? '#c52b3c' : '#a85243',width:2.5,style:feature.properties.footprint_source === 'catastro' ? 'solid' : 'dash'}},
-        attributes:{name,refcat:feature.properties.refcat,source:feature.properties.footprint_source,...partner},
-        ...(clickable ? {} : {popupTemplate:{title:'{name}',content:`Participant footprint · cadastral reference {refcat} · {source} geometry. Sharing is a proposed scenario, not confirmed consent.${fixedText}`}})}));
+        attributes:{name,typology,refcat:feature.properties.refcat,source:feature.properties.footprint_source,...partner},
+        ...(clickable ? {} : {popupTemplate:{title:'{typology}',content:`${namePrefix}Participant footprint · {source} geometry. Sharing is a proposed scenario, not confirmed consent.${fixedText}`}})}));
       if (linked) {
         sharingGraphics.add(new Graphic({geometry:new Polyline({paths:[[[host[0],host[1]],[lon,lat]]],spatialReference:{wkid:4326}}),
           symbol:{type:'simple-line',color:'#c52b3c',width:3,style:'solid'},attributes:{link:id,...partner}}));
@@ -1428,15 +1455,16 @@
       sharingGraphics.add(new Graphic({geometry:new Point({longitude:lon,latitude:lat}),
         symbol:removed ? {type:'simple-marker',style:'circle',color:'#a3a3a3',size:12,outline:{color:'#6f6f6f',width:2,style:'dash'}}
           : {type:'simple-marker',style:'circle',color:linked ? '#f0a36d' : '#c9b8a8',size:linked ? 12 : 9,outline:{color:'#fff',width:2}},
-        attributes:{buildingId:id,name,...partner,...(removed ? {removed:true} : {})},
-        ...(clickable ? {} : {popupTemplate:{title:'{name}',content:cep9 ? CEP9_FIXED : 'Potential participant in the modelled sharing scenario. Position, eligibility and participation are not verified.'}})}));
-      const shortName = name.replace(/^Institut /, '').replace(/^Parc de Bombers de /, 'Bombers ').replace(' (fire station)', '').replace(' civic centre', '');
+        attributes:{buildingId:id,name,typology,...partner,...(removed ? {removed:true} : {})},
+        ...(clickable ? {} : {popupTemplate:{title:'{typology}',content:namePrefix + (cep9 ? CEP9_FIXED : 'Potential participant in the modelled sharing scenario. Position, eligibility and participation are not verified.')}})}));
+      labelTexts.push(removed ? `${typology} · removed` : typology);
       sharingLabels.add(new Graphic({geometry:new Point({longitude:lon,latitude:lat}),
-        symbol:{type:'text',text:removed ? `${shortName} · removed` : shortName,color:removed ? '#666' : '#8b2631',haloColor:'#fff',haloSize:2,font:{size:9,weight:'bold'}},
-        attributes:{name,refcat:feature.properties.refcat || '',...partner}}));
+        symbol:{type:'text',text:labelTexts[labelTexts.length - 1],color:removed ? '#666' : '#8b2631',haloColor:'#fff',haloSize:2,font:{size:9,weight:'bold'}},
+        attributes:{name,typology,refcat:feature.properties.refcat || '',...partner}}));
     }
     // for the browser tests and screen readers: which partners can be clicked and which are removed
     $('map').dataset.partners = top.join('|');
+    $('map').dataset.partnerLabels = labelTexts.join('|');
     $('map').dataset.removed = top.filter(i => state.removedPartners.has(i)).join('|');
     $('legend-sharing').hidden = false;
     // while the radar scans, only the host is highlighted; the guests follow when the scan ends
