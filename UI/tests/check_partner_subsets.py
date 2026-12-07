@@ -1,0 +1,86 @@
+"""Read-only check of the partner choice list and its precomputed subsets in the published case files (7 Dec 2026).
+
+    python UI/tests/check_partner_subsets.py
+
+One row per building x schedule x layout x scenario x route (agreed = fixed shares, agreed_hourly = hourly coefficients):
+candidates within 100 m, length of the ranking (the clickable choice list), default_n, communities, the sharing subsets
+(partner_subsets.subsets) and the ROI subsets (roi[route].subsets), plus any missing keys.
+Flags: TOO FEW if the ranking is shorter than min(5, candidates); MISMATCH if the sharing subsets are not 2^len(ranking)
+or the ROI subsets differ from the sharing subsets. Exit code 1 if any row is flagged.
+"""
+import json
+import sys
+from pathlib import Path
+
+DATA = Path(__file__).resolve().parents[1] / 'data'
+BUILDINGS = ['esc_pereiv', 'p180', 'esc_bogatell', 'a160']
+ROUTES = {'agreed': 'legal', 'agreed_hourly': 'legal_hourly'}   # sharing block -> its ROI connection
+TOP_N = 5
+
+
+def views(case):
+    """(schedule, layout, data block with 'scenarios') for every schedule and layout in a case file."""
+    default = case.get('default_schedule') or 'typical'
+    for name in case.get('schedule_order') or [default]:
+        sched = case if name == default else (case.get('schedules') or {}).get(name) or {}
+        if not sched.get('scenarios'):
+            continue
+        layouts = sched.get('layouts') or {}
+        order = sched.get('layout_order') or list(layouts) or ['main']
+        for lay in order:
+            block = layouts.get(lay) or {}
+            yield name, lay, (sched if not block or block.get('main') or not block.get('scenarios') else block)
+
+
+def rows():
+    for bid in BUILDINGS:
+        case = json.loads((DATA / f'{bid}_case.json').read_text(encoding='utf-8'))
+        for sched, lay, block in views(case):
+            for scen in block.get('scenarios_order') or case.get('scenario_order') or list(block['scenarios']):
+                s = block['scenarios'].get(scen)
+                if s is None:
+                    continue
+                cand = (s.get('guests_hourly') or s.get('guests') or {}).get('found_100m')
+                for route, conn in ROUTES.items():
+                    a = s.get(route)
+                    if a is None:
+                        continue
+                    missing = []
+                    comm = a.get('community')
+                    if comm is None:
+                        missing.append('community')
+                        comm = {}
+                    if comm.get('candidates') is not None:
+                        cand = comm['candidates']
+                    ps = a.get('partner_subsets')
+                    if ps is None:
+                        missing.append('partner_subsets')
+                    roi = (s.get('roi') or {}).get(conn) or {}
+                    if 'subsets' not in roi:
+                        missing.append(f'roi.{conn}.subsets')
+                    n_rank = len(comm.get('ranking') or [])
+                    n_sub = len((ps or {}).get('subsets') or {})
+                    n_roi = len(roi.get('subsets') or {})
+                    flags = []
+                    if cand is not None and n_rank < min(TOP_N, cand):
+                        flags.append('TOO FEW')
+                    if n_sub != 2 ** n_rank or n_roi != n_sub:
+                        flags.append('MISMATCH')
+                    yield [bid, sched, lay, scen, route, cand, n_rank, comm.get('default_n'), len(comm.get('communities') or []),
+                           n_sub, n_roi, ','.join(missing) or '-', ' '.join(flags)]
+
+
+def main():
+    head = ['building', 'schedule', 'layout', 'scenario', 'route', 'cand', 'ranking', 'default_n', 'communities',
+            'subsets', 'roi_subsets', 'missing', 'flag']
+    table = [head] + [[('' if v is None else str(v)) for v in r] for r in rows()]
+    w = [max(len(r[i]) for r in table) for i in range(len(head))]
+    for r in table:
+        print(' | '.join(c.ljust(w[i]) for i, c in enumerate(r)).rstrip())
+    flagged = sum(1 for r in table[1:] if r[-1])
+    print(f'\n{len(table) - 1} rows, {flagged} flagged')
+    return 1 if flagged else 0
+
+
+if __name__ == '__main__':
+    sys.exit(main())
