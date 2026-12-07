@@ -117,16 +117,18 @@ def test_meter_weekdays_stay_weekdays_when_moved_to_the_solar_year():
     assert str(day).startswith("2023-01") and (day.astype(int) + 3) % 7 == 0   # 0 = Monday
 
 
-def test_neighbours_closest_first_within_100_m_and_legal_mode(host):
+def test_neighbours_closest_first_within_100_m_and_no_wider_range(host):
+    """4 Dec 2026: only 100 m is searched; the 500 m legal mode and its constants are gone."""
     t = host_table.read_host_table(host)
     cands = [{"building_id": "at_90m", "lat": 41.3940, "lon": 2.1680, "use_type": "shop", "floor_m2": 400},
              {"building_id": "at_15m", "lat": 41.3936, "lon": 2.1690, "use_type": "home", "floor_m2": 1700, "dwellings": 20},
              {"building_id": "at_160m", "lat": 41.3925, "lon": 2.1675, "use_type": "school", "floor_m2": 2000}]
     _, best, _ = nb.shortlist(t, cands, (41.3935, 2.1689))
     assert [r["building_id"] for r in best] == ["at_15m", "at_90m"]          # 100 m, closest first
-    _, best, _ = nb.shortlist(t, cands, (41.3935, 2.1689), max_distance=nb.LEGAL_MAX_DISTANCE_M,
-                              margin=nb.LEGAL_MARGIN_M, rank="fit")
-    assert len(best) == 3 and best[0]["fit_kwh"] >= best[-1]["fit_kwh"]       # legal mode: 450 m, best fit first
+    assert not hasattr(nb, "LEGAL_MAX_DISTANCE_M") and not hasattr(nb, "LEGAL_MARGIN_M")
+    assert "RDL 7/2026" in nb.WIDER_RANGE_NOTE and nb.WIDER_RANGE_NOTE.startswith("Wider ranges available on request")
+    from step07_share_energy import optimise
+    assert optimise.MODES["legal"]["reach_m"] == optimise.MODES["wired"]["reach_m"] == 100.0
 
 
 def test_battery_investment_rows_and_guest_slider():
@@ -204,3 +206,21 @@ def test_optimiser_falls_back_to_local_search_when_there_are_too_many_groups():
 def test_no_guest_pays_more_than_the_grid():
     m = _case().evaluate((0, 2))
     assert m["guests_save_eur"] >= 0
+
+
+def test_catastro_distance_is_edge_to_edge_from_the_host_outline(monkeypatch, tmp_path):
+    """4 Dec 2026: a large host (CEM Bogatell) measured from its address point missed plots near its far edge.
+    With the host's outline, a plot whose building is 80 m from the host's edge is in, whatever its centre."""
+    from shapely.geometry import Point, box
+    from step05_forecast_demand import baseline_profiles as dm
+    host = box(0, 0, 200, 100)                                   # a 200 m site; its point is at the left end
+    near = {"refcat": "NEAR", "point": Point(330, 50), "geometry": box(280, 0, 380, 100)}   # building edge 80 m away
+    far = {"refcat": "FAR", "point": Point(400, 50), "geometry": box(350, 0, 450, 100)}     # plot edge 150 m away
+    monkeypatch.setattr(nb, "parcels_around", lambda cx, cy, half: [near, far])
+    info = {"dwellings": 10, "floors": 5, "footprint_m2": 1000.0, "current_use": "1_residential", "year_built": 1990,
+            "outline_wkt": box(280, 0, 380, 100).wkt}
+    monkeypatch.setattr(dm, "building_from_catastro", lambda ref, cache: info)
+    rows = nb.from_catastro(0.0, 0.0, 100.0, tmp_path / "cache.json", host_outline=host)
+    assert [r["building_id"] for r in rows] == ["NEAR"]
+    assert rows[0]["distance_m"] == 80.0 and rows[0]["distance_source"].startswith("edge to edge")
+    assert nb.candidate_distance(rows[0], (0.0, 0.0)) == (80.0, "edge to edge (Catastro building outlines)")

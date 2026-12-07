@@ -163,7 +163,7 @@ Flags:
 - B, top strip: 5 Ã— 1 = 10
 - A, NW strip: 2 Ã— 5 + 1 extra pair = 22
 
-Total 130; the official figure is 108 [CEP9 tender; CEP9, 27 Nov 2026]. Sizes come from the panel (2.279 Ã— 1.134 m at 10Â°), the 0.02 m side gap and the 0.40 m pair gap. Picture: `data\roof\cep9_real_blocks_reference.png`. Step 02's old traces are kept in `data\roof\cep9_old_traces_step02.geojson` for the record.
+The real plant is 108 panels [CEP9 tender; CEP9, 27 Nov 2026]: blocks B, C and D. Block A (the 22-panel yellow strip) is visible on the photo but is not in use and not counted in the 108 (4 Dec 2026; ASSUMPTION: likely a separate or inactive system); it is drawn grey on the website. Sizes come from the panel (2.279 Ã— 1.134 m at 10Â°), the 0.02 m side gap and the 0.40 m pair gap. Picture: `data\roof\cep9_real_blocks_reference.png`. Step 02's old traces are kept in `data\roof\cep9_old_traces_step02.geojson` for the record.
 
 ### Calibration round 1 (540 W, East-West, neat)
 

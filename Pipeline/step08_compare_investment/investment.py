@@ -36,15 +36,19 @@ import json
 from pathlib import Path
 
 from step06_prices_and_battery import battery_types as bt
+from step08_compare_investment.costs import load_costs
+
+# Export (sell-to-grid) price per case, read from costs.csv's grid_compensation_eur_per_kwh row (4 Dec 2026):
+# central = value, low case = low, high case = high. Was a fixed 0.06 / 0.04 / 0.06 here before.
+_EXPORT = load_costs()["grid_compensation_eur_per_kwh"]
 
 CASES = {   # Spain 2026. Panel cost: central 1,061 EUR/kWp = Marblanc Solar's average of 10 quotes (<20 kW homes, no battery,
             # June-Aug 2025) [marblancsolar.com/itemised-costs-solar-panels-in-spain, Breno's choice 15 Nov 2026];
             # best case 730 = APPA 2024 (180 kW industrial, no VAT); worst case 1,400 = ASSUMPTION (old default, no source).
-            # export_price central 0.06 = Endesa Solar Plus surplus price, excl. taxes [endesa.com Solar Plus Bateria Virtual,
-            # 'last update 15 Oct 2026']. Grid and sale prices are still ASSUMPTIONS.
-    "central": {"capex_eur_per_kwp": 1061, "grid_price": 0.16, "sale_price": 0.10, "export_price": 0.06},
-    "low":     {"capex_eur_per_kwp": 1400, "grid_price": 0.13, "sale_price": 0.08, "export_price": 0.04},
-    "high":    {"capex_eur_per_kwp": 730, "grid_price": 0.20, "sale_price": 0.12, "export_price": 0.06},
+            # export_price: costs.csv grid_compensation_eur_per_kwh (source in SOURCES.md). Grid and sale prices are still ASSUMPTIONS.
+    "central": {"capex_eur_per_kwp": 1061, "grid_price": 0.16, "sale_price": 0.10, "export_price": _EXPORT["value"]},
+    "low":     {"capex_eur_per_kwp": 1400, "grid_price": 0.13, "sale_price": 0.08, "export_price": _EXPORT["low"]},
+    "high":    {"capex_eur_per_kwp": 730, "grid_price": 0.20, "sale_price": 0.12, "export_price": _EXPORT["high"]},
 }
 OM_EUR_PER_KWP_YEAR = 15.0    # ASSUMPTION: cleaning, inverter fund, insurance
 

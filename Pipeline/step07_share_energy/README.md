@@ -23,7 +23,7 @@ Leave out `--candidates-csv` to search Catastro for every plot within reach (nee
 | | `wired` (default) | `legal` (Spain, RD 244/2019) |
 |---|---|---|
 | Connection | guests wired directly to the host's panels | **no wires**: shared through the grid; each member's share is registered with the distributor |
-| Reach | 100 m | 500 m between meters (we use 450 m; up to 5 km for solar up to 5 MW since RDL 7/2026) |
+| Reach | 100 m | 100 m as well (team decision, 4 Dec 2026). Wider ranges are available on request as a service (Spanish rules allow up to 5 km for solar up to 5 MW, RDL 7/2026); not coded here |
 | Who gets the solar each hour | whoever needs it: host first, then guests | **a fixed share (beta)** per member for the whole year, set in advance from each one's use in sunny hours |
 | Unused share | goes to the next building in need | goes to the grid |
 | Works outside Spain | yes | no |
@@ -49,6 +49,38 @@ With few buildings, every combination is tried (exhaustive). With many, it start
 | Best group, legal (fixed shares) | 94% | 4,305 kWh | 7,530 | 658 |
 
 In both modes the best group is all 4 members (fire station, Maria Espinalt, Can Felipa, 30 homes). Only 4 buildings were in the list, so every one of the 16 groups was tried: the search is built for dozens of candidates and has not yet been run on a full Catastro search around a roof. The fire station adds the most (about 6,300 kWh used a year). Note that the legal mode here is *our* simple fixed-share rule; CEP9's real shares are not published.
+
+## Hourly coefficients on the legal route (4 Dec 2026)
+
+`fixed_shares.py --rule host_first_hourly --host-kind office` works out the host-first shares for each day type
+(open / closed day of the host's schedule) and hour: 2 x 24 coefficients per member, each hour adding up to 1,
+frozen on the base scenario (`--shares-from` repeats the table in low and high). Allowed by RD 244/2019 Anexo I as
+amended by Orden TED/1247/2021 (BOE-A-2021-18706, quoted in SOURCES.md); our proposed table, not a signed agreement.
+It writes `hourly_coefficients.csv` next to `fixed_share_summary.json`; step 09 copies the base table to
+`UI/data/coefficients/`. The distributor's `.txt` (CAU_year.txt: CUPS;hour 1-8760;coefficient) is not written.
+
+    py -m step07_share_energy.fixed_shares --host-dir data\host\p180__closed_base --neighbours-dir data\neighbours\p180__closed_base_legal --prices-dir data\prices\p180__closed_2025 --rule host_first_hourly --host-kind office --communities --out data\sharing\p180__closed_base_hourly
+
+### Partner search on the hourly route (`--communities`, 4 Dec 2026)
+
+1. **Count** every eligible neighbour within the distance limit (100 m; `--max-distance-m` only sets the printed
+   number) and keep that total (`community.candidates` and `community.found`).
+2. **Rank greedily.** Start from the host alone. Each round, try every neighbour not yet chosen, work out the hourly
+   host-first coefficients again for the host + chosen + that neighbour, and add the one that raises the solar used
+   (host + guests, kWh a year) the most. Stop when 5 are chosen or the best next one adds under 250 kWh a year. Ties
+   (same whole kWh) go to the closer building. Both 5 and 250 kWh are ASSUMPTIONS (SOURCES.md).
+3. **Evaluate the subsets** of the chosen partners only: 31 for 5 (2^5 - 1), no local search
+   (`community.subsets`: members, shared kWh, host's own use, to the grid, owner's sales and guests' saving at
+   typical-year prices).
+4. **Default N = 5** (all chosen); fewer if the search stopped early. The investment tab uses it.
+
+It prints `N found within X m, top 5 shown` and the top 5 with distance, kWh used and money. This is a direct
+hourly-absorption calculation on synthetic demand, not a prediction model; the shared kWh are modelled, not measured.
+The fields the website already reads are kept: `ranking` (now the greedy order, plus `added_kwh`, `used_kwh`,
+`owner_sales_eur`, `guest_saving_eur`), `communities` (top 1 ... N), `default_n`, `candidates`.
+
+`run_all_properties.py` runs this for the main layout (540_neat) with the typical and closed-weekends schedules;
+`--all-layouts` (or `--layouts all`) runs the full grid of 4 layouts.
 
 ## After the group is chosen
 

@@ -22,6 +22,18 @@ python -m step05_forecast_demand.train_profile_model --help
 
 Training the historical daily-demand experiment requires the GoiEner metadata and hourly series supplied separately; individual meter readings are not distributed in this repository. By default, its output is written to `Models/model_02_demand/daily_demand_gradient_boosted/`.
 
+## Owner schedule: "Closed at weekends" (4 Dec 2026)
+
+`owner_schedule.py` reshapes one host's synthetic year to the owner's opening days, keeping the yearly kWh
+(modelled, still synthetic). Open days keep their shape; closed days become a flat base load of 35% of an open day
+of the same month (low 25%, high 45%; ASSUMPTION, see SOURCES.md); then the year is rescaled to its old total.
+Defaults: offices closed Saturday, Sunday and Barcelona holidays, open in August; schools also closed in July and
+August; CEP9 is not rescheduled. Guests typed office or school follow the same schedule (step 07 `candidates.py --guest-schedule closed_weekends`); homes and others keep their typical shapes. `run_all_properties.py` writes the file to
+`..\Datasets\synthetic\schedules_bcn_2025\<ID>_closed_weekends.csv` and runs steps 04-08 on it in
+`<tag>__closed_<scenario>` folders.
+
+    py -m step05_forecast_demand.owner_schedule --dataset ..\Datasets\synthetic\offices_pseudo_demand_bcn_2025\offices_hourly_demand_scenarios.csv --building-id P180 --kind office --out ..\Datasets\synthetic\schedules_bcn_2025\P180_closed_weekends.csv
+
 ## Data contract and limits
 
 Use the shared hourly demand contract before loading any teammate export: building ID, typology, scenario, source label, time basis, and complete hourly kWh series with a reconciled annual total. Validate the year and DST conversion against the PV series before any same-hour sharing analysis. Never use these synthetic or modeled profiles as proof of consent, meter readings, or forecast accuracy.

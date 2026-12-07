@@ -8,7 +8,7 @@ Breno's pipeline is synced from commit `bff4058a9eef47f2f6d29b913452b24c0620f57c
 
 - CEP9 is the primary sharing case. The team has contacted the community; participant-level measured hourly data are not included.
 - The supplied email reports 108 installed panels, all on Institut Quatre Cantons, and fixed allocation shares. An upstream aerial annotation counted 130; do not treat that image count as installed count.
-- Reported capacity is 58.32 kWp. The 108 vs 130 discrepancy and installation specifications should be checked against records before treating capacity as verified.
+- Reported capacity is 58.32 kWp. The real plant is 108 panels in blocks B, C and D; the 22-panel block A seen on the aerial photo is not in use and not counted (4 Dec 2026; ASSUMPTION: likely a separate or inactive system).
 - The reported shares are 30% host, 13% Institut Maria Espinalt, 13% social services at Can Felipa, 14% fire station and 30% households. These are reported agreement inputs, not measured hourly energy flows.
 - Results from ROI, batteries, direct wires and sharing remain scenario calculations. Legal eligibility, distributor implementation and financial returns require verification.
 

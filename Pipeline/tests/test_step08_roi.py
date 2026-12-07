@@ -165,6 +165,20 @@ def test_discounted_payback_is_none_when_npv_is_negative(costs):
     assert ok["npv_eur"] > 0 and ok["discounted_payback_y"] is not None
     assert ok["cumulative_cash"][ok["discounted_payback_y"]] >= 0
     assert ok["cumulative_cash"][ok["discounted_payback_y"] - 1] < 0
+    assert ok["discounted_payback_y"] - 1 < ok["discounted_payback_years"] <= ok["discounted_payback_y"]
+
+
+def test_npv_zero_or_below_does_not_pay_back(costs):
+    """4 Dec 2026: NPV <= 0 -> no discounted payback (website: "Doesn't pay back in 25 years")."""
+    rows = [{"year": 0, "cash_in": 0, "cash_out": 100, "net": -100, "cumulative_discounted": -100.0},
+            {"year": 1, "cash_in": 60, "cash_out": 0, "net": 60, "cumulative_discounted": -50.0},
+            {"year": 2, "cash_in": 55, "cash_out": 0, "net": 55, "cumulative_discounted": 0.0}]
+    m = roi.metrics(rows, 100.0)
+    assert m["npv_eur"] == 0 and m["discounted_payback_y"] is None and m["discounted_payback_years"] is None
+    loss = roi.build_option("A", _case()["A"], 10.0, {**values(costs), "panel_capex_eur_per_kwp": 10000.0})
+    assert loss["npv_eur"] < 0 and loss["discounted_payback_years"] is None
+    rows[2]["cumulative_discounted"] = 50.0
+    assert roi.metrics(rows, 100.0)["discounted_payback_years"] == 1.5      # half way through year 2
 
 
 def test_run_writes_summary_cashflows_and_chart(costs, tmp_path):
@@ -211,3 +225,10 @@ def test_battery_with_no_surplus_is_not_useful_not_a_loss(costs):
     from step09_publish_report.export_site_data import roi_block
     assert roi_block(s)["not_useful"]["C"].startswith("not useful")
     assert roi.run(_case(), costs, "legal")["not_useful"] == {}      # with surplus, C is still worked out
+
+def test_sell_to_grid_price_is_0_05_with_0_03_to_0_07_and_the_caps_unchanged():
+    """4 Dec 2026 (Breno): retailer surplus prices 2026, sourced; monthly cap and 100 kW market rule unchanged."""
+    r = load_costs()["grid_compensation_eur_per_kwh"]
+    assert (r["value"], r["low"], r["high"], r["status"]) == (0.05, 0.03, 0.07, "sourced")
+    assert "alianzaenergetica.com" in r["source"] and "Pexapark" in r["source"]
+    assert values(load_costs())["simplified_compensation_max_kw"] == 100

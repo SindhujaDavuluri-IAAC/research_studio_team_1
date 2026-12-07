@@ -61,6 +61,7 @@ def test_pending_building_keeps_its_reason_and_loses_its_pin_without_a_roof(tmp_
 
 def test_every_configured_building_is_a_candidate_with_plots():
     cands = {b["id"] for b in json.loads(rap.CANDIDATES.read_text(encoding="utf-8"))["buildings"]}
+    cands |= {b["id"] for b in json.loads((rap.WEB / "buildings.json").read_text(encoding="utf-8"))["buildings"]}   # A160, CEP9
     props = json.loads(rap.CONFIG.read_text(encoding="utf-8"))["properties"]
     assert {p["id"] for p in props} <= cands
     assert all(p["plots"] and all(len(r) == 14 for r in p["plots"]) for p in props)
@@ -108,3 +109,19 @@ def test_layout_folders_keep_the_main_layout_under_the_building_id():
     assert rap.layout_tag("esc_x", "540_neat", "540_neat") == "esc_x"
     assert rap.layout_tag("esc_x", "420_max", "540_neat") == "esc_x__420_max"
     assert rap.LAYOUTS == ["540_neat", "540_max", "420_neat", "420_max"]
+
+
+def test_the_five_worked_examples_are_flagged_and_marked_on_the_website(tmp_path):
+    """4 Dec 2026: CEP9, Escola Pere IV, Escola Bogatell, P180 and A160 are the worked examples; CEP9 is never rerun.
+    The website lists only get two new fields (nothing renamed or removed)."""
+    import json
+    from step09_publish_report import showcase
+    assert sorted(showcase.showcase_ids()) == ["a160", "cep9", "esc_bogatell", "esc_pereiv", "p180"]
+    props = {p["id"]: p for p in json.loads(showcase.CONFIG.read_text(encoding="utf-8"))["properties"]}
+    assert props["cep9"].get("real_case") and not any(p.get("real_case") for k, p in props.items() if k != "cep9")
+    (tmp_path / "buildings.json").write_text(json.dumps({"buildings": [{"id": "p180", "kind": "Office", "full": "x.json"},
+                                                                        {"id": "sa65", "kind": "Office"}]}), encoding="utf-8")
+    showcase.main(web=tmp_path)
+    b = {x["id"]: x for x in json.loads((tmp_path / "buildings.json").read_text(encoding="utf-8"))["buildings"]}
+    assert b["p180"] == {"id": "p180", "kind": "Office", "full": "x.json", "showcase": True, "example_label": "Worked example"}
+    assert b["sa65"]["showcase"] is False and b["sa65"]["example_label"] == "Screening only, not a worked example"

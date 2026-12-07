@@ -119,3 +119,92 @@ body[data-map-view="sharing"] .map-tint,body[data-map-view="investment"] .map-ti
 .map-source-control{position:absolute;z-index:4;top:24px;right:24px;display:flex;align-items:center;gap:5px;padding:7px;background:#fffF;border:1px solid #dfe8df;border-radius:8px;box-shadow:0 6px 22px #193d321c}.map-source-control>span{padding:0 7px;color:#83968a;font-size:8px;font-weight:700;letter-spacing:.11em}.map-source-control button,.roof-imagery-control .seg button{border:0;border-radius:5px;background:transparent;padding:8px 10px;color:#668072;font-size:10px;font-weight:700}.map-source-control button[aria-pressed=true],.roof-imagery-control .seg button[aria-pressed=true]{background:#1b493c;color:#fff}.map-source-control button:hover,.roof-imagery-control .seg button:hover{background:#e8f0e8;color:#1b493c}.map-source-control button[aria-pressed=true]:hover,.roof-imagery-control .seg button[aria-pressed=true]:hover{background:#1b493c;color:#fff}.roof-imagery-control{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:0 0 16px;padding:12px 13px;border:1px solid #dfe9df;border-radius:8px;background:#f1f6ef}.roof-imagery-control .tag{margin-right:auto}.roof-imagery-control .seg{display:flex;gap:3px;padding:3px;border-radius:7px;background:#e6eee5}.roof-imagery-control small{flex-basis:100%;font-size:10px;line-height:1.45;color:#758b7d}.map-bottom #map-source-attribution{max-width:70%;text-align:right}
 @media(max-width:900px){.map-source-control{top:12px;right:12px}.map-bottom #map-source-attribution{max-width:75%}}
 @media(max-width:500px){.map-source-control{top:10px;right:9px;gap:2px;padding:4px}.map-source-control>span{font-size:7px;padding:0 3px}.map-source-control button{font-size:9px;padding:7px 6px}.roof-imagery-control{align-items:flex-start}.roof-imagery-control .tag{flex-basis:100%}.map-bottom #map-source-attribution{font-size:7px;max-width:82%}}
+
+/* worked example vs screening only (4 Dec 2026) */
+.example-label{display:inline-block;font-size:10px;letter-spacing:.04em;color:#7d8a82;background:#eef1ee;border-radius:4px;padding:2px 6px;margin-top:3px}
+.example-label.showcase{color:#1f5b40;background:#dcefe2;font-weight:700}
+.home-dot.showcase{box-shadow:0 0 0 3px rgba(31,91,64,.35)}
+
+/* ranked neighbours and the N slider (hourly route, 4 Dec 2026) */
+.community-n { display: flex; gap: .6rem; align-items: center; flex-wrap: wrap; }
+.community-list { max-height: 14rem; overflow: auto; padding-left: 1.4rem; font-size: .85rem; }
+.community-list li { opacity: .55; }
+.community-list li.in { opacity: 1; font-weight: 600; }
+.community-list li.removed .partner-text { text-decoration: line-through; color: #8a8a8a; }
+.link-button { background: none; border: 0; padding: 0 0 0 .4rem; color: #386b4e; font-size: .8rem; font-weight: 700; text-decoration: underline; cursor: pointer; }
+.partner-tools { margin-top: .4rem; }
+.range-control{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:10px 0 14px}.range-control .seg button.locked,.range-control .seg button.locked:hover{color:#a3b0a7;background:none;cursor:not-allowed;opacity:.75}.range-control .range-note{flex-basis:100%;font-size:11px;line-height:1.45;color:#758b7d}
+.options-head{margin:22px 0 4px}.options-head h3{margin:0;font-family:'DM Serif Display',Georgia,serif;font-weight:400;font-size:21px;color:#173d35}.options-head .smallprint{margin-top:6px}.comparison b.value.gain{color:#2f7d4a}.comparison b.value.loss{color:#b3402f}
+/* hourly charts of the worked examples (hourly-charts.js, 6 Dec 2026) */
+.hourly-charts{margin:23px 0 25px;padding:17px 16px 14px;border:1px solid #e3ebe3;border-radius:9px;background:#f5f8f3}.hourly-badge{display:inline-block;margin:9px 0 2px;padding:4px 8px;border-radius:5px;background:#e8f0e6;color:#2d5a47;font-size:10px;font-weight:700}.hourly-control{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:10px 0 4px}.hourly-control>span{font-size:9px;font-weight:700;letter-spacing:.1em;color:#8aa091}.hourly-seg{flex-wrap:wrap}.hourly-seg button{font-size:11px;padding:6px 9px}.hourly-seg button.locked,.hourly-seg button.locked:hover{color:#a3b0a7;background:none;cursor:not-allowed;opacity:.75}.profile-legend i.swatch{width:11px;height:11px;border:0;border-radius:2px}.hourly-control .range-note{width:100%;font-size:10px;color:#8a9b8e;text-align:inherit}.hourly-readout{min-height:1.4em}.hourly-legend-note{color:#8a9b8e}.hourly-totals{margin-top:12px}
+/* "Spare solar, every hour of the year": green button (the site's selected-button green) and the split map column (6 Dec 2026) */
+.spare-stage-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}.spare-stage-head h2{margin:5px 0 2px;font:400 24px/1.1 'DM Serif Display',Georgia,serif;color:#193e35}.spare-stage-building{margin:0;color:#6b8273;font-size:12px}.spare-heatmap{width:100%;margin-top:10px}.spare-heatmap svg{display:block;width:100%;height:auto;max-height:52vh}.spare-axis-label{fill:#899b8e;font:12px 'DM Sans',system-ui,sans-serif}
+/* desktop: the header stays on screen, so the sticky map (top 74px) has no empty strip above it once the page scrolls (7 Dec 2026) */
+@media(min-width:901px){.topbar{position:sticky;top:0;z-index:20}}
+/* Production vs consumption: spare solar shaded where production > host consumption (7 Dec 2026) */
+.profile-spare-area{fill:#d7aa3b47;stroke:none}.profile-legend>span.profile-legend-spare i.swatch{width:12px;height:9px;border-top:0;border-radius:2px;background:#d7aa3b47}
+/* Sharing tab radar (sharing-radar.js, 6 Dec 2026): overlay on the top-down map, positions from the map's toScreen() */
+.radar-overlay{position:absolute;inset:0;z-index:5;pointer-events:none;overflow:hidden;font-family:'DM Sans',system-ui,sans-serif}
+.radar-overlay.off-screen .radar-svg{visibility:hidden}
+.radar-svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.radar-ring{fill:none;stroke:#173e34}
+.radar-ring-100{stroke-width:2.5;fill:#173e3414}
+.radar-ring-500{stroke-width:2;stroke-dasharray:9 7;opacity:.75}
+.radar-ring-hit{fill:none;stroke:transparent;stroke-width:14;pointer-events:stroke;cursor:help}
+.radar-ring-label{fill:#173e34;font-size:12px;font-weight:700;paint-order:stroke;stroke:#fff;stroke-width:3.5px;stroke-linejoin:round}
+.radar-ring-label.locked{fill:#56705f;pointer-events:all;cursor:help}
+.radar-slice{stroke:none}
+.radar-edge{stroke-width:2.5;stroke-linecap:round;filter:drop-shadow(0 0 4px #7fc8a4)}
+.radar-overlay[data-state=done] .radar-beam{opacity:0}
+.radar-overlay.fade .radar-beam{transition:opacity .6s ease}
+.radar-dot{stroke:#fff;stroke-width:1.5}.radar-dot.radar-partner{stroke-width:2.5}
+.radar-pulse{stroke-width:2}
+.radar-host{stroke:#fff;stroke-width:3}
+.radar-chips{position:absolute;right:12px;top:50%;transform:translateY(-50%);display:grid;gap:6px;pointer-events:auto}
+.radar-chip{display:inline-block;padding:5px 9px;border:1px dashed #a3b0a7;border-radius:14px;background:#ffffffe6;color:#6b8273;font-size:11px;font-weight:600;cursor:help;white-space:nowrap}
+.radar-panel{position:absolute;left:62px;top:52px;max-width:min(330px,calc(100% - 110px));padding:9px 12px;border-radius:8px;background:#ffffffeb;box-shadow:0 5px 20px #17372b22;color:#173e34;pointer-events:auto}
+.radar-count{margin:0;font-size:12px;font-weight:700}
+.radar-status{margin:4px 0 0;font-size:10.5px;color:#56705f}
+.radar-replay{margin-top:7px;padding:5px 10px;border:1px solid #173e34;border-radius:5px;background:#fff;color:#173e34;font-size:11px;font-weight:600;cursor:pointer}
+.radar-replay:hover{background:#173e34;color:#fff}
+@media(max-width:900px){.radar-panel{left:52px;top:40px;padding:7px 9px}.radar-count{font-size:11px}.radar-chips{right:8px}.radar-chip{font-size:10px;padding:4px 7px}}
+
+@media(max-width:900px){body[data-map-view=sharing] .map-legend{display:none}}
+/* Energy to spare tab (7 Dec 2026): produced / used by the building / spare / share in one row; on a phone the chart
+   sits in the tab (#spare-stage-slot), so the desktop pointer to "under the map" is hidden */
+.spare-totals{grid-template-columns:repeat(4,1fr)}
+@media(max-width:900px){.spare-totals{grid-template-columns:repeat(2,1fr)}.spare-where{display:none}}
+/* five tabs since the Energy to spare tab (7 Dec 2026): the panel uses its full width (no 590 px cap, side padding
+   halved from 10% to 5%) and the tabs never scroll: one line where they fit, wrapping to two below that */
+@media(min-width:901px){.panel-inner{width:100%;padding-left:5%;padding-right:5%}.panel-footer{padding-left:5%;padding-right:5%}}
+.tabs{overflow:visible;flex-wrap:nowrap;gap:24px}
+@media(max-width:1279px){.tabs{flex-wrap:wrap;column-gap:18px;row-gap:0}}
+@media(max-width:500px){.tabs{column-gap:14px}}
+/* Sharing day chart (7 Dec 2026): the partners' consumption line #6b4bc4 and the solar they could take */
+.profile-shared-area{fill:#6b4bc438;stroke:none}.profile-legend>span.profile-legend-shared i.swatch{width:12px;height:9px;border-top:0;border-radius:2px;background:#6b4bc438}
+#spare-day{margin-top:22px}
+/* Energy to spare (7 Dec 2026): a scrolling panel takes the 3D map's place on this tab. The map is only hidden
+   (visibility, so the SceneView keeps its size); its controls, legend and captions are taken out. Phone: the panel sits
+   in the tab under the numbers and the map column is hidden */
+.spare-left{position:absolute;inset:0;z-index:7;overflow-y:auto;padding:24px 30px 32px;background:#fbfcf9}
+body.spare-view .map-stage>:not(.spare-left){display:none}body.spare-view .map-stage>#map{display:block;visibility:hidden}
+.spare-charts{margin-top:26px;padding-top:20px;border-top:1px solid #dfe8df}.spare-stage-head h2{font-size:22px}
+@media(max-width:900px){body.spare-view .map-stage{display:none}#spare-stage-slot .spare-left{position:static;inset:auto;overflow:visible;padding:8px 0 12px;background:none}}
+.spare-plan h3{margin:4px 0 0;font:400 22px/1.15 'DM Serif Display',Georgia,serif;color:#193e35}.spare-plan-facts{margin:4px 0 12px;color:#4f6a5d;font-size:13px}
+.spare-plan-figure{position:relative;margin:0 auto;border:1px solid #dfe8df;border-radius:8px;overflow:hidden;background:#eef2ec}.spare-plan-figure svg{display:block;width:100%;height:100%}
+.plan-bg{fill:#eef2ec}.plan-outline path{fill:none;stroke:#edb84c;stroke-width:2.5;vector-effect:non-scaling-stroke}
+.plan-panels path{stroke:#173f34;stroke-width:1.1;vector-effect:non-scaling-stroke}.plan-panels .sun{fill:#f47020}.plan-panels .other{fill:#ffca2d}
+.plan-real path{stroke-width:2;stroke-dasharray:6 4;vector-effect:non-scaling-stroke}.plan-real .on{fill:#2f6fe066;stroke:#2f6fe0}.plan-real .off{fill:#8c8c8c8c;stroke:#6f6f6f}
+.plan-existing path{fill:#5b4bc41e;stroke:#5b4bc4;stroke-width:2.5;vector-effect:non-scaling-stroke}
+.plan-north{position:absolute;top:10px;right:10px;width:34px;height:42px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;background:#ffffffe6;border-radius:6px;color:#173e34;font-size:11px;font-weight:700;box-shadow:0 2px 8px #17372b26}
+.plan-north i{width:0;height:0;border-left:6px solid transparent;border-right:6px solid transparent;border-bottom:14px solid #173e34}.plan-north span{order:2}
+.plan-scale{position:absolute;left:12px;bottom:12px;min-width:0}.plan-scale i{display:block;width:100%;height:7px;border:2px solid #173e34;border-top:0;background:#ffffffb3}.plan-scale span{position:absolute;left:0;bottom:11px;padding:1px 5px;border-radius:3px;background:#ffffffe6;color:#173e34;font-size:11px;font-weight:700;white-space:nowrap}
+.spare-plan-legend{margin-top:10px;font-size:11px}.spare-plan-legend i.plan-key{width:13px;height:10px;border-radius:2px;border-top-width:0}
+.plan-key.sun{background:#f47020;border:1px solid #173f34}.plan-key.other{background:#ffca2d;border:1px solid #173f34}.plan-key.on{background:#2f6fe066;border:1.5px dashed #2f6fe0}.plan-key.off{background:#8c8c8c8c;border:1.5px dashed #6f6f6f}.plan-key.existing{background:#5b4bc41e;border:2px solid #5b4bc4}.plan-key.outline{background:none;border:2px solid #edb84c}
+.spare-plan-figure.no-photo{background:#f4f6f1}.spare-plan-source{margin-top:6px}
+/* Investment tab, compare the layouts as a chart (7 Dec 2026): gain / loss bars by business model */
+.lc-chart{position:relative;margin-top:10px}.lc-chart-title{font-size:13px;color:#173b35;margin:0 0 10px;line-height:1.4}.lc-chart-title strong{font-weight:800;letter-spacing:.03em}
+.lc-svg{display:block;overflow:visible;font-family:'DM Sans',system-ui,sans-serif}.lc-hit{cursor:default;outline:none}.lc-hit:focus-visible{stroke:#c99435;stroke-width:2}
+.lc-axis-title{font-size:11px;font-weight:700;color:#173b35;text-align:center;margin:2px 0 0}
+.lc-tip{position:absolute;z-index:3;background:#fff;border:1px solid #d7ded8;border-radius:6px;box-shadow:0 6px 18px #17372b22;padding:8px 10px;font-size:11px;line-height:1.45;color:#173b35;pointer-events:none}
+.lc-toggle{display:block;margin:8px 0 0;padding-left:0;font-size:11px}

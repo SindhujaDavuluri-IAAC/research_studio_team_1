@@ -138,7 +138,7 @@ Panel count and kWp come out of step 03 (`shade_yield` lays the panels and drops
 
 ## Open items
 
-- **East-West layout option: done (27 Nov 2026),** see `layout.lay_out_ew` and step 03 `--orient eastwest`; the CEP9 case uses it by default through its case file. The edge setback is 0 by default since 30 Nov 2026 (general rule, see "General packing rules"). Still open: the yellow strip (108 vs 130, asked to CEP9); traced rectangles smaller than the photo blocks; empty roof areas the real plant keeps free.
+- **East-West layout option: done (27 Nov 2026),** see `layout.lay_out_ew` and step 03 `--orient eastwest`; the CEP9 case uses it by default through its case file. The edge setback is 0 by default since 30 Nov 2026 (general rule, see "General packing rules"). The yellow strip (block A, 22 panels) is not in use and not counted in the 108 (team decision, 4 Dec 2026; ASSUMPTION: likely a separate or inactive system). Still open: traced rectangles smaller than the photo blocks; empty roof areas the real plant keeps free.
 - **Existing-panel detection, done 27 Nov 2026, corrected 30 Nov 2026:** rectangle 2 extended, and the top of old 4 plus old 6 and 7 are skylights (`manual_rectangles.geojson`); strip 5 is real. Still to do: test the rule on A160.
 
 ## East-West layout (`layout.lay_out_ew`, step 03 `--orient eastwest`)
@@ -202,7 +202,7 @@ python -m step02_pv_capacity.read_roof --lat 41.39920581 --lon 2.19309956 --laz-
 python -m step03_simulate_generation.shade_yield --lat 41.39920581 --lon 2.19309956 --laz-dir data\lidar --usable data\roof\a160_good_usable.geojson --panel cep9_540 --compare-wp 540 --layout neat --orient eastwest --out data\pv\blind_check\a160_new
 ```
 
-**Institut.** Real: photo count 130 panels (Breno, `Project Notes/references/cep9/cep9-panels-counted-on-aerial.png`, project files): pink 7 Ã— 10 = 70, green 7 Ã— 4 = 28, blue 5 Ã— 2 = 10, yellow 2 Ã— 10 + 1 pair = 22. Official: 108 panels, 58.32 kWp, 73,750 kWh a year [CEP9 presentation; CEP9 tender]. We asked CEP9 whether the yellow strip (exactly 22 panels) is a separate system: 130 âˆ’ 22 = 108. IoU is measured against our four real rectangles (1, 2, 3, 5 = 280.1 mÂ², the step 02 reading after Breno's checks).
+**Institut.** Real: 108 panels in blocks B, C and D; the photo also shows block A, not in use (photo count Breno, `Project Notes/references/cep9/cep9-panels-counted-on-aerial.png`, project files): pink 7 Ã— 10 = 70, green 7 Ã— 4 = 28, blue 5 Ã— 2 = 10, yellow 2 Ã— 10 + 1 pair = 22. Official: 108 panels, 58.32 kWp, 73,750 kWh a year [CEP9 presentation; CEP9 tender]. The yellow strip (block A, exactly 22 panels) is treated as not in use and not counted in the 108 (4 Dec 2026, ASSUMPTION: likely a separate or inactive system); the real plant is the other three blocks, 70 + 28 + 10 = 108. IoU is measured against our four real rectangles (1, 2, 3, 5 = 280.1 mÂ², the step 02 reading after Breno's checks).
 
 | Rule set | Panels | Without the yellow strip | kWp | kWh a year | kWh per kWp | IoU with the real rectangles |
 |---|---|---|---|---|---|---|
@@ -259,7 +259,7 @@ What it shows:
 
 **A160** (roof treated as empty; the real roof has PV of unknown size): old neat **188 panels** (101.52 kWp, 131,271 kWh, 1,293 kWh per kWp) â†’ new neat **276 panels** (149.04 kWp, 187,597 kWh, 1,259 kWh per kWp). Fill the roof: 330 â†’ 357. Usable area 1,248.5 â†’ 1,324.2 mÂ². **After the edge tolerance and real rectangles first:** neat **291 panels** (157.14 kWp, 199,546 kWh, 1,270 kWh per kWp), fill the roof 372. Step 02 finds rectangles worth about 408 panels of existing PV on A160 (not checked by eye), and they now add to the usable area: 1,324.2 â†’ 1,392.7 mÂ². The new run kept the building axis (halves 135.9Â° / 315.9Â°). In `a160_new_check.png` the panels on the west side seem to spill past the roof edge. That is the building leaning in the orthophoto (7 floors), not panels off the roof: the layout follows the LiDAR outline.
 
-Not rerun: the ROI (step 08). We wait for CEP9's answer on 108 or 130 panels. The website's roof section shows the latest Institut run.
+Not rerun: the ROI (step 08), which still uses the 108-panel plant. No more follow-up with CEP9 is planned (4 Dec 2026). The website's roof section shows the latest Institut run.
 
 The yield model uses each half's own azimuth. In step 03's neat blocks, each half is judged against the best panels facing the same way, so the half that faces away from the sun is not called "weak" by design. With `--one-deep-rows 4`, a single row of at least 4 panels also counts as a block (ASSUMPTION: the real strips 3 and 5 are one row deep); in East-West a pair is already 2 rows deep.
 

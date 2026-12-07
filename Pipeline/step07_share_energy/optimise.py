@@ -21,10 +21,9 @@ TWO WAYS OF SHARING (--mode):
           whoever needs it: host first, then the guests. Reach: 100 m. Works in any city.
   legal   the Spanish collective self-consumption rules, RD 244/2019: no new cable, each member gets
           a FIXED share (beta) of every hour's output for the whole year, set in advance from use in
-          sunny hours. Reach: 500 m between meters (we use 450 m, because we only know plot centres).
+          sunny hours. Reach: the same 100 m as wired (team decision, 4 Dec 2026; wider ranges, up to
+          5 km for solar up to 5 MW under RDL 7/2026, are a service on request, not coded here).
           A member's share in an hour it doesn't need goes to the grid, so less solar is used.
-          This is the option for central Barcelona. Up to 5 km is allowed for solar up to 5 MW
-          (RDL 7/2026): use --max-distance 5000.
 
 How the search works. With few candidates every combination is tried (exhaustive). With many, it
 starts from the best single building, adds, removes and swaps buildings until nothing improves, and
@@ -57,7 +56,7 @@ DISCOUNT = 0.10             # team choice 15 Nov 2026: guests pay the grid price
 MODES = {
     "wired": {"reach_m": nb.MAX_DISTANCE_M, "margin_m": nb.DISTANCE_MARGIN_M, "rank": "distance",
               "what": "guests wired directly to the host, solar sent hour by hour to whoever needs it"},
-    "legal": {"reach_m": nb.LEGAL_MAX_DISTANCE_M, "margin_m": nb.LEGAL_MARGIN_M, "rank": "fit",
+    "legal": {"reach_m": nb.MAX_DISTANCE_M, "margin_m": nb.DISTANCE_MARGIN_M, "rank": "fit",
               "what": "Spanish collective self-consumption (RD 244/2019): no new cable, one fixed share per member for the year"},
 }
 
@@ -178,11 +177,11 @@ def summarise(case, seen, exhaustive, ids_meta, top=10):
 
 
 def run(host, candidates, host_latlon, prices_dir, mode="wired", max_distance=None, max_guests=MAX_GUESTS,
-        min_gain=MIN_GAIN_KWH, discount=DISCOUNT, join_rate=nb.JOIN_RATE, exclude=(),
+        min_gain=MIN_GAIN_KWH, discount=DISCOUNT, exclude=(),
         dataset=None, dataset_scenario="base", allow_ineligible=False):
     cfg = MODES[mode]
     reach = max_distance or cfg["reach_m"]
-    scored, inside, demand = nb.shortlist(host, candidates, host_latlon, reach, n=10 ** 6, join_rate=join_rate,
+    scored, inside, demand = nb.shortlist(host, candidates, host_latlon, reach, n=10 ** 6,
                                           exclude=exclude, margin=cfg["margin_m"], rank=cfg["rank"],
                                           dataset=dataset, scenario=dataset_scenario, allow_ineligible=allow_ineligible)
     sy = read_solar_year_prices(Path(prices_dir) / "prices_hourly_solar_year.csv")
@@ -209,12 +208,11 @@ def main():
     ap.add_argument("--lon", type=float)
     ap.add_argument("--candidates-csv", help="your own candidate list instead of Catastro (see step 07)")
     ap.add_argument("--mode", choices=sorted(MODES), default="wired",
-                    help="wired = direct cable, 100 m (default); legal = RD 244/2019 fixed shares, 500 m, no cable")
-    ap.add_argument("--max-distance", type=float, help="metres; default 100 (wired) or 500 (legal)")
+                    help="wired = direct cable, 100 m (default); legal = RD 244/2019 fixed shares, 100 m, no cable")
+    ap.add_argument("--max-distance", type=float, help="metres, at most 100 (wider ranges are a service on request)")
     ap.add_argument("--max-guests", type=int, default=MAX_GUESTS)
     ap.add_argument("--min-gain-kwh", type=float, default=MIN_GAIN_KWH)
     ap.add_argument("--guest-discount", type=float, default=DISCOUNT)
-    ap.add_argument("--join-rate", type=float, default=nb.JOIN_RATE)
     ap.add_argument("--prices-dir", default="data/prices")
     ap.add_argument("--dataset", help="contract-format hourly demand for mapped candidate IDs")
     ap.add_argument("--dataset-scenario", default="base")
@@ -228,6 +226,8 @@ def main():
         args.lat, args.lon, host_id = record.lat, record.lon, record.refcat
     if args.lat is None or args.lon is None:
         ap.error("give --host, or --lat and --lon")
+    if args.max_distance and args.max_distance > nb.MAX_DISTANCE_M:
+        ap.error(f"--max-distance is at most {nb.MAX_DISTANCE_M:.0f} m. {nb.WIDER_RANGE_NOTE}.")
     host = read_host_table(args.host_dir)
     reach = args.max_distance or MODES[args.mode]["reach_m"]
     if args.candidates_csv:
@@ -242,7 +242,7 @@ def main():
     else:
         dataset = None
     scored, inside, demand, res = run(host, cands, (args.lat, args.lon), args.prices_dir, args.mode, args.max_distance,
-                                      args.max_guests, args.min_gain_kwh, args.guest_discount, args.join_rate,
+                                      args.max_guests, args.min_gain_kwh, args.guest_discount,
                                       {host_id} if host_id else (), dataset, args.dataset_scenario, args.allow_ineligible_demand)
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)

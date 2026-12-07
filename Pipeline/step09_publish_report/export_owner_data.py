@@ -59,7 +59,10 @@ def owner_map(roof, azimuth_deg=None):
             out["real"] = {"panels": v["panels"], "kwp": v["kwp"], "yearly_kwh": v["yearly_kwh"],
                            "kwh_per_kwp": v.get("kwh_per_kwp"), "blocks": v.get("blocks"), "source": v.get("source"),
                            "source_url": v.get("source_url"), "traced_by": v.get("traced_by"),
-                           "outline": _fc([_poly(t["c"], name=t.get("name", "")) for t in v.get("traced", [])])}
+                           "blocks_not_in_use": v.get("blocks_not_in_use", 0),
+                           "outline": _fc([_poly(t["c"], name=t.get("name", ""), in_use=t.get("in_use", True),
+                                                  **({"note": t["note"]} if t.get("note") else {}))
+                                            for t in v.get("traced", [])])}
             continue
         feats = []
         for k, p in enumerate(v.get("panel_list", [])):

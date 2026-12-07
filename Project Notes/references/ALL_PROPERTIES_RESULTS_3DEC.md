@@ -1,10 +1,13 @@
 # All properties: roof, sharing and investment results (3 Dec 2026, v2)
 
+> **Superseded on 4 Dec 2026 (history only).** Since then: no manager fee (€0 default; "an owner may charge members a fee; the tool doesn't assume one"), no 40% join rate (every flat of a home building counts), the "Closed at weekends" schedule and hourly sharing coefficients (default route "Legal, hourly coefficients"), neighbours ranked by kWh absorbed with a top-N community. The €25-fee and join-rate numbers below are kept as history. Current results: [SHOWCASE_RESULTS_4DEC.md](SHOWCASE_RESULTS_4DEC.md).
+
 Screening results for the 10 office properties on the owner website (UI/index.html), plus the 5 schools and sports centres added as surplus hosts (see the section below), with the team's decisions of
 3 Dec 2026 (v2):
 - Every roof except CEP9's is **treated as empty**: existing panels are not looked for or shown (ASSUMPTION).
 - Only main roofs are used; lower roofs are counted as "terraces (not used)".
-- Guests are searched within **100 m only**, for both routes.
+- Guests are searched within **100 m only**, for both routes. Since 4 Dec 2026 the 100 m is measured **edge to edge**
+  (host outline to each plot's building outlines), and the legal route has **no 5-guest limit** (see below).
 - Option C (battery) is always worked out.
 
 **Every office number is a screening estimate: synthetic demand, hypothetical panels, not measured.**
@@ -41,7 +44,7 @@ the best option is **A** on every route and in every scenario. A battery (C) alw
 Guests (B) never beat A: there is at most 321 kWh a year to share.
 
 **500 m search: none needed.** No office has solar left after its 100 m guests (data/run_all/needs_500m.json is
-empty). The full 500 m legal search is not run.
+empty; file removed 4 Dec 2026). **Dropped (4 Dec 2026):** no 500 m / 1 km / 2 km search will be run or coded; only 100 m is searched. Wider ranges are available on request as a service (Spanish rules allow up to 5 km for solar up to 5 MW, RDL 7/2026).
 
 ### CEP9: before and after
 
@@ -95,15 +98,57 @@ synthetic demand, roof treated as empty, not measured.**
 | Escola Pere IV | 184 / 99.36 (neat 540) | 125,565 | 45.7% | 68,141 | 12 found, 5 share | **B €43,624, 9.1 yr** | A €19,312, 10.8 yr | A €19,312 |
 | Escola La Mar Bella | 40 / 21.6 (**fill 540**: no neat block fits) | 26,417 | 95.0% | 1,319 | 90 found, 5 share | A €12,804, 8.3 yr | A €12,804 | A €12,804 |
 
+**Superseded on 4 Dec 2026 by the table in "Sharing fixes" below.**
+
 Sports centres: sports electricity use per m² unconfirmed (ASSUMPTION). The 500 m search for the two sports centres
-(404 and 385 plots within 500 m) is not run: estimated 40–60 minutes, waiting for an OK.
+(404 and 385 plots within 500 m) is not run. **Dropped (4 Dec 2026):** no 500 m / 1 km / 2 km search will be run or coded; only 100 m is searched. Wider ranges are available on request as a service (Spanish rules allow up to 5 km for solar up to 5 MW, RDL 7/2026).
+
+## Sharing fixes (4 Dec 2026)
+
+Full detail, before/after tables and the explanation are in POBLENOU_SURPLUS_HOSTS_3DEC.md, section 5.
+
+1. **Edge-to-edge 100 m** (both routes, every building): CEM Bogatell finds the 2 buildings it missed (legal B
+   €14,095, no fee). Offices find more buildings, but their money does not change.
+2. **No 5-guest limit on the legal route**: guests are added best fit first until under 5% of the solar goes to the
+   grid (ASSUMPTION), or the candidates run out. The wired route keeps its 5 closest. Escola Bogatell: B (no fee)
+   −€35k → **+€69k**. The offices and Escola La Mar Bella already send under 5% to the grid, so they get no legal
+   guests (their best option was already A).
+3. **Why B lost at Escola Bogatell**: not an accounting error. Fixed shares gave the school the same 32.5% every
+   hour, so it used 21,575 kWh less of its own solar, and the 5 guests' unused 82,017 kWh is credited on their own
+   bills, not the owner's. Explained in one line on the Sharing tab.
+
+**Fee members (fixed later on 4 Dec):** the €25 fee now counts round(flats × 0.4) members per estimated home building
+(at least 1), matching the 40% join rate in the demand (ASSUMPTION). Before, it counted every flat. Escola Bogatell:
+1,078 → 437 members (€26,950 → €10,925 a year); Escola Pere IV: 789 → 321. B on the €25 route improves (−€310,386 →
+−€84,531 and −€232,170 → −€67,270) but A stays best there. No-fee results and the table below are unchanged.
+
+Base scenario, main layout (synthetic demand, roofs treated as empty):
+
+| Building (main layout) | Guests, legal / wired | kWh shared a year, legal / wired | Legal, no fee | Legal, €25 fee (ASSUMPTION) | Wired |
+|---|---|---|---|---|---|
+| Complex Esportiu Municipal La Mar Bella (neat 540) | 0 / 0 | 0 / 0 | A −€148,201, 16.1 yr | A −€148,201, 16.1 yr | A −€148,201, 16.1 yr |
+| Complex Esportiu Municipal Bogatell (neat 540) | 2 / 2 | 22,342 / 21,751 | B €14,095, 8.6 yr | B €13,038, 8.8 yr | A €475, 12.5 yr |
+| Escola Bogatell (neat 540) | 19 / 5 | 142,362 / 25,511 | B €69,446, 9.3 yr | A −€17,726, 14.0 yr | B −€16,657, 13.8 yr |
+| Escola Pere IV (neat 540) | 28 / 5 | 66,423 / 49,312 | B €45,834, 9.0 yr | A €19,312, 10.8 yr | B €21,190, 11.2 yr |
+| Escola La Mar Bella (fill 540) | 0 / 5 | 0 / 1,267 | A €12,804, 8.3 yr | A €12,804, 8.3 yr | A €12,804, 8.3 yr |
+| Sancho de Ávila 65 (SA65) (fill 540) | 0 / 0 | 0 / 0 | A €12,709, 7.9 yr | A €12,709, 7.9 yr | A €12,709, 7.9 yr |
+| Pallars 180 (P180) (neat 540) | 0 / 5 | 0 / 137 | A €80,171, 7.3 yr | A €80,171, 7.3 yr | A €80,171, 7.3 yr |
+| ATRIUM 22@ Business Park (neat 540) | 0 / 5 | 0 / 322 | A €192,324, 8.3 yr | A €192,324, 8.3 yr | A €192,324, 8.3 yr |
+| Smart 22@ (neat 540) | 0 / 0 | 0 / 0 | A €19,999, 8.5 yr | A €19,999, 8.5 yr | A €19,999, 8.5 yr |
+| One Parc Central (neat 540) | 0 / 0 | 0 / 0 | A €18,554, 8.6 yr | A €18,554, 8.6 yr | A €18,554, 8.6 yr |
+| MediaTIC (neat 540) | 0 / 5 | 0 / 18 | A €82,062, 7.4 yr | A €82,062, 7.4 yr | A €82,062, 7.4 yr |
 
 ## Commands (PowerShell, from Pipeline\)
 
 ```powershell
 py run_all_properties.py --only sa65 p180 atrium_22 smart22 one_parc mediatic a100 incubadora_165
 py run_all_properties.py --only cem_marbella cem_bogatell esc_bogatell esc_pereiv esc_marbella --from-step 2 --layouts all
+py run_all_properties.py --only cem_marbella cem_bogatell esc_bogatell esc_pereiv esc_marbella --from-step 7 --layouts all
+py run_all_properties.py --only sa65 p180 atrium_22 smart22 one_parc mediatic --from-step 7
 ```
+
+`--from-step 7` reuses steps 04-06 and reruns the neighbours and everything after (4 Dec 2026: 32 min for all).
+`--routes legal` reruns only the legal route (7 min for all).
 
 `--layouts all` runs steps 04–08 for the 4 layouts (neat / fill × 540 W / 420 W); a layout already on disk is reused
 unless named. `--layouts 540_neat` reruns only that one.
@@ -136,7 +181,7 @@ py -m step09_publish_report.update_roi --case sa65 --scenarios low base high --d
 Checks:
 
 ```powershell
-py -m pytest -q                       # 276 passed
+py -m pytest -q                       # 279 passed
 py ..\UI\tests\candidates_smoke.py    # desktop and mobile passed
 py ..\UI\tests\research_smoke.py      # desktop and mobile passed
 ```

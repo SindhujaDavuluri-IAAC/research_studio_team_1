@@ -78,7 +78,9 @@ def actual_variant(a, variants):
     how close the model gets on the real spots. The real monthly split isn't published, so
     the months follow our model's shape, scaled to the reported yearly total."""
     from shapely.geometry import Point, Polygon
-    blocks = [Polygon(b["corners"]) for b in a["blocks"]]
+    # blocks marked "in_use": false (CEP9 block A, 4 Dec 2026) are drawn but are not part of the real plant
+    used = [b for b in a["blocks"] if b.get("in_use", True)]
+    blocks = [Polygon(b["corners"]) for b in used]
     same = next((v for v in variants if v["option"] == "max" and v["panel_wp"] == a["panel_wp"]), None)
     inside = []
     if same:
@@ -90,13 +92,16 @@ def actual_variant(a, variants):
     shape = np.array(same["monthly_kwh"], float) if same else None
     return {"option": "actual", "name": "Actual", "panel_wp": a["panel_wp"], "panel": f"{a['panel_wp']} W",
             "rule": f"the real system: {a['panels']} panels of {a['panel_wp']} W [{a['source']}]",
-            "blocks": len({b.get("group", b["name"]) for b in a["blocks"]}), "panels": a["panels"], "kwp": a["kwp"], "yearly_kwh": a["yearly_kwh"],
+            "blocks": len({b.get("group", b["name"]) for b in used}),
+            "blocks_not_in_use": len({b.get("group", b["name"]) for b in a["blocks"] if not b.get("in_use", True)}),
+            "panels": a["panels"], "kwp": a["kwp"], "yearly_kwh": a["yearly_kwh"],
             "kwh_per_kwp": round(a["yearly_kwh"] / a["kwp"]), "mean_shade_loss": None,
             "monthly_kwh": [round(x) for x in shape / shape.sum() * a["yearly_kwh"]] if shape is not None else None,
             "panel_list": [], "actual": True, "source": a["source"], "source_url": a.get("source_url"),
             "panel_wp_note": a.get("panel_wp_note"), "traced_by": a.get("traced_by"),
-            "traced": [{"name": b["name"], "c": b["corners"], "area_m2": round(Polygon(b["corners"]).area, 1)}
-                       for b in a["blocks"]],
+            "traced": [{"name": b["name"], "c": b["corners"], "area_m2": round(Polygon(b["corners"]).area, 1),
+                        "in_use": b.get("in_use", True), **({"block": b["block"]} if b.get("block") else {}),
+                        **({"note": b["note"]} if b.get("note") else {})} for b in a["blocks"]],
             "model_panels_on_blocks": len(inside),
             "model_kwh_per_kwp": round(model_per_kwp) if model_per_kwp else None,
             "model_yearly_kwh": round(model_per_kwp * a["kwp"]) if model_per_kwp else None,
@@ -108,16 +113,17 @@ def actual_variant(a, variants):
 
 
 ROI_KEYS = ("capex_eur", "capex_parts", "cash_in", "cash_out", "cumulative_cash", "npv_eur", "roi_lifetime",
-            "simple_payback_y", "discounted_payback_y", "money_breakdown", "year1", "battery_kwh",
+            "simple_payback_y", "discounted_payback_y", "discounted_payback_years", "money_breakdown", "year1", "battery_kwh",
             "battery_capex_eur", "battery_life_years", "connection", "connection_parts", "reference", "label",
             "shares")
 
 
-ROI_RUNS = ("legal", "legal_fee0", "wired")     # the step 08 folders data/roi/<case>_<run> the website shows
+# the step 08 folders data/roi/<case>_<run> the website shows; legal_hourly = hourly coefficients (4 Dec 2026)
+ROI_RUNS = ("legal", "wired", "legal_hourly")   # 4 Dec 2026: no manager fee, so no separate legal_fee0 run
 
 # How option B's kWh must be shared for each route before the owner view shows the investment tab:
 # legal = sourced fixed shares (step 07 fixed_shares.py), wired = the battery agent's hourly split.
-ALLOCATION_FOR_CONNECTION = {"legal": ("verified_fixed_coefficients", "assumed_fixed_coefficients"),
+ALLOCATION_FOR_CONNECTION = {"legal": ("verified_fixed_coefficients", "assumed_fixed_coefficients", "hourly_coefficients"),
                              "wired": ("dynamic_wired_dispatch",)}
 
 
@@ -147,6 +153,8 @@ def roi_block(summary):
     return {"connection": summary["connection"], "kwp": summary["kwp"], "price_year": summary["price_year"],
             "sharing_allocation_method": summary.get("sharing_allocation_method"),
             "sharing_shares_source": summary.get("sharing_shares_source"),
+            **({"sharing_allocation_label": summary["sharing_allocation_label"]}
+               if summary.get("sharing_allocation_label") else {}),
             "cable_m": summary["cable_m"], "cable_m_source": summary["cable_m_source"],
             "options": {k: {kk: o[kk] for kk in ROI_KEYS if kk in o} | {"grid_lost_to_cap_eur": o["grid"]["lost_to_cap_eur"],
                                                                      "grid_rule": o["grid"]["rule"]}
@@ -155,7 +163,9 @@ def roi_block(summary):
             "not_useful": summary.get("not_useful") or {},
             "break_even": summary["break_even"], "most_sensitive": summary["most_sensitive"],
             "sensitivity": summary["sensitivity"], "costs": summary["costs_used"], "warnings": summary["warnings"],
-            "roi_note": summary["roi_note"]}
+            "roi_note": summary["roi_note"],
+            # 7 Dec 2026: each subset of the top partners (the website's "remove a partner"), step 08 --partner-subsets
+            **({"subsets": summary["subsets"]} if summary.get("subsets") else {})}
 
 
 def monthly_solar_days(times, gen):

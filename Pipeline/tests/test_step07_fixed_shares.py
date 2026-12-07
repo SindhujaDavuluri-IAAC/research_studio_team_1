@@ -192,3 +192,70 @@ def test_website_shows_investment_only_when_each_route_has_its_own_sharing():
     assert not roi_allocation_verified({})
     assert not roi_allocation_verified({"legal": {**legal, "sharing_allocation_method": "dynamic_wired_dispatch"}})
     assert not roi_allocation_verified({"wired": {**wired, "sharing_allocation_method": "legacy_unknown_or_dynamic"}})
+
+
+def test_legal_route_keeps_adding_guests_until_under_5_percent_goes_to_the_grid():
+    """4 Dec 2026: no 5-member cap on the legal route. Guests are added best fit first until under 5% of the
+    solar goes to the grid; with too few guests, every one is kept."""
+    gen = np.full(24, 10.0)
+    host = np.full(24, 2.0)                       # the host uses 20%
+    guests = [np.full(24, 3.0)] * 8               # each guest 30%: 8 guests could take everything
+    k, shares, left = fs.grow_members(gen, np.vstack([host, *guests]), 0.05)
+    assert k == 3 and left < 0.05                 # 20% + 3 x 30% covers the solar; 2 would leave 20%
+    assert np.isclose(shares.sum(), 1.0) and len(shares) == 4
+    k, _, left = fs.grow_members(gen, np.vstack([host, guests[0]]), 0.05)
+    assert k == 1 and left > 0.05                 # candidates run out: all kept, the rest goes to the grid
+    k, shares, _ = fs.grow_members(gen, np.vstack([np.full(24, 20.0), *guests]), 0.05)
+    assert k == 0 and shares[0] == 1.0            # a host that uses everything needs no guest
+
+
+def test_members_count_every_flat_no_join_rate(tmp_path):
+    """4 Dec 2026 (later): no join rate. A home building is counted whole: every flat a member; others are 1."""
+    from step07_share_energy import candidates as nb
+    assert not hasattr(nb, "JOIN_RATE")
+    est = {"use_type": "home", "dwellings": "319", "demand_source": "proxy_home"}
+    assert nb.members(est) == 319
+    assert nb.members({**est, "dwellings": "1"}) == 1                        # a guest has at least 1 member
+    assert nb.members({"use_type": "home", "dwellings": "30", "demand_source": "dataset"}) == 30
+    assert nb.members({"use_type": "shop", "dwellings": "0", "demand_source": "proxy_shop"}) == 1
+    with open(tmp_path / "shortlist.csv", "w", newline="", encoding="utf-8") as f:
+        w = csv.writer(f)
+        w.writerow(["building_id", "use_type", "distance_m", "location_private", "dwellings", "members"])
+        w.writerows([["H", "home", 47, "", 319, 128], ["OLD", "home", 10, "", 30, ""], ["S", "shop", 87, "", 0, 1]])
+    assert [g["count"] for g in roi.read_guests(tmp_path, ["H", "OLD", "S"])] == [128, 30, 1]
+
+
+def test_partner_subsets_end_to_end_full_set_is_the_main_result_and_nobody_is_host_only(tmp_path, monkeypatch):
+    """7 Dec 2026, the website's 'remove a partner': step 07 --partner-subsets, then step 08 values every subset."""
+    host, prices, nb, _ = _write_case(tmp_path)
+    hourly = tmp_path / "hourly.json"
+    hourly.write_text(json.dumps({"community": {"min_gain_kwh": 250, "default_n": 2, "ranking": [
+        {"building_id": "can_felipa"}, {"building_id": "homes_30"}, {"building_id": "bombers_llevant"}]}}), encoding="utf-8")
+    out = tmp_path / "sharing"
+    monkeypatch.setattr("sys.argv", ["fixed_shares", "--host-dir", str(host), "--neighbours-dir", str(nb),
+                                     "--prices-dir", str(prices), "--rule", "host_first", "--partner-subsets", str(hourly),
+                                     "--out", str(out)])
+    fs.main()
+    summary = json.loads((out / "fixed_share_summary.json").read_text(encoding="utf-8"))
+    ps = summary["partner_subsets"]
+    assert ps["top"] == ["can_felipa", "homes_30"] and set(ps["subsets"]) == {"", "can_felipa", "homes_30", "can_felipa|homes_30"}
+    assert "price_years" not in ps["subsets"][""]                           # the money rows stay in partner_subsets.json
+    full = ps["subsets"]["can_felipa|homes_30"]
+    typ = summary["price_years"]["typical"]["without_battery"]
+    assert full["per_building"] == typ["per_building"] and full["to_grid_kwh"] == typ["generated_kwh"] - typ["used_by_buildings_kwh"]
+    assert ps["subsets"][""]["members"] == ["bombers_llevant", "maria_espinalt"]   # not top partners: they stay
+    costs = load_costs()
+    inputs = roi.read_inputs(host, None, out, nb, prices, 58.32, "typical")
+    s = roi.run(inputs, costs, "legal")
+    sub = s["subsets"]
+    for k in ("A", "B"):
+        assert sub["can_felipa|homes_30"]["options"][k]["npv_eur"] == pytest.approx(s["options"][k]["npv_eur"])
+    assert sub["can_felipa|homes_30"]["recommended"] == s["recommended"]
+    assert sub["can_felipa"]["guests"] == 3 and sub[""]["guests"] == 2
+    # nobody left at all: host only, no B, and A is the same as the main result's A
+    for m in ("bombers_llevant", "maria_espinalt"):
+        assert m not in ps["top"]
+    inputs_nobody = {**inputs, "partner_subsets": {"": {"members": [], "B": inputs["B"]}}}
+    none = roi.partner_subset_options(inputs_nobody, values(costs), "legal", 0.0, None)[""]
+    assert set(none["options"]) == {"A"} and none["recommended"] == "A" and none["guests"] == 0
+    assert none["options"]["A"]["npv_eur"] == pytest.approx(s["options"]["A"]["npv_eur"])

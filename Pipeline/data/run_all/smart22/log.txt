@@ -1,430 +1,28 @@
 
-$ py -m step02_pv_capacity.read_roof --lat 41.4106034 --lon 2.203184 --footprint data/roof/smart22_3448947_footprint.geojson --name smart22_3448947 --out data/roof/smart22_3448947 --panel-wp 540 --roof-state empty --no-existing-check
-note: lidar-territorial-v3r1-full1km433584-2021-2023.laz has no building class; using its unclassified points as building
-{
-  "building": {
-    "refcat": "3448947DF3834G",
-    "address": "CL PERE IV 313 BARCELONA (BARCELONA)",
-    "query": "41.4106034,2.203184",
-    "year_built": 2022,
-    "dwellings": 0
-  },
-  "roof": {
-    "method": "lidar only",
-    "usable_area_m2": 573.5,
-    "free_area_m2": 893.0,
-    "obstacle_area_m2": 806.8,
-    "existing_panels_m2": null,
-    "confidence": "low",
-    "lower_roof_m2": 306.2,
-    "excluded": null,
-    "roof_source": "lidar",
-    "existing_pv_checked": false,
-    "roof_state": "empty",
-    "existing_pv_note": "not checked: study assumption, the roof is treated as empty (ASSUMPTION)",
-    "edge_setback_m": 0.0,
-    "obstacle_clearance_m": 0.0
-  },
-  "photo_error": null
-}
-
-
-
-$ py -m step03_simulate_generation.shade_yield --lat 41.4106034 --lon 2.203184 --footprint data/roof/smart22_3448947_footprint.geojson --usable data/roof/smart22_3448947_usable.geojson --panel cep9_540 --compare-wp 420,540 --layout neat --orient eastwest --name smart22_3448947 --out data/pv/smart22_3448947_blocks
-note: lidar-territorial-v3r1-full1km433584-2021-2023.laz has no building class; using its unclassified points as building
-{
-  "building": {
-    "refcat": "3448947DF3834G",
-    "address": "CL PERE IV 313 BARCELONA (BARCELONA)",
-    "query": "41.4106034,2.203184"
-  },
-  "roof_source": "lidar",
-  "yield": {
-    "panels": 24,
-    "kwp": 12.96,
-    "tilt_deg": 10.0,
-    "azimuth_deg": 221.6,
-    "layout_kind": "ew",
-    "azimuths_deg": [
-      41.6,
-      221.6
-    ],
-    "yearly_kwh": 15472,
-    "kwh_per_kwp": 1194,
-    "mean_shade_loss": 0.13,
-    "monthly_kwh": [
-      616,
-      826,
-      1327,
-      1681,
-      1938,
-      1988,
-      2019,
-      1888,
-      1245,
-      689,
-      667,
-      587
-    ],
-    "peak_hour_kw": 9.87,
-    "panels_left_out": 0,
-    "max_shade_loss": 0.4,
-    "panel_wp": 540,
-    "layout": "neat"
-  },
-  "usable_area_m2": 573.5
-}
-
-Layout options (choose with --panel-wp and --layout):
-  420 W  max   Fill the roof   164 panels   68.88 kWp   80,313 kWh/yr   1166 kWh/kWp
-  420 W  neat  Neat blocks      32 panels   13.44 kWp   16,273 kWh/yr   1211 kWh/kWp
-  540 W  max   Fill the roof   124 panels   66.96 kWp   76,352 kWh/yr   1140 kWh/kWp
-  540 W  neat  Neat blocks      24 panels   12.96 kWp   15,472 kWh/yr   1194 kWh/kWp
-Pictures: data/pv/smart22_3448947_blocks_options.png
-
-
-
-$ py -m step02_pv_capacity.read_roof --lat 41.4110005 --lon 2.2029643 --footprint data/roof/smart22_3448948_footprint.geojson --name smart22_3448948 --out data/roof/smart22_3448948 --panel-wp 540 --roof-state empty --no-existing-check
-note: lidar-territorial-v3r1-full1km433584-2021-2023.laz has no building class; using its unclassified points as building
-{
-  "building": {
-    "refcat": "3448948DF3834G",
-    "address": "CL PERE IV 323(I) BARCELONA (BARCELONA)",
-    "query": "41.4110005,2.2029643",
-    "year_built": 2022,
-    "dwellings": 0
-  },
-  "roof": {
-    "method": "lidar only",
-    "usable_area_m2": 528.2,
-    "free_area_m2": 561.2,
-    "obstacle_area_m2": 233.0,
-    "existing_panels_m2": null,
-    "confidence": "medium",
-    "lower_roof_m2": 20.8,
-    "excluded": null,
-    "roof_source": "lidar",
-    "existing_pv_checked": false,
-    "roof_state": "empty",
-    "existing_pv_note": "not checked: study assumption, the roof is treated as empty (ASSUMPTION)",
-    "edge_setback_m": 0.0,
-    "obstacle_clearance_m": 0.0
-  },
-  "photo_error": null
-}
-
-
-
-$ py -m step03_simulate_generation.shade_yield --lat 41.4110005 --lon 2.2029643 --footprint data/roof/smart22_3448948_footprint.geojson --usable data/roof/smart22_3448948_usable.geojson --panel cep9_540 --compare-wp 420,540 --layout neat --orient eastwest --name smart22_3448948 --out data/pv/smart22_3448948_blocks
-note: lidar-territorial-v3r1-full1km433584-2021-2023.laz has no building class; using its unclassified points as building
-{
-  "building": {
-    "refcat": "3448948DF3834G",
-    "address": "CL PERE IV 323(I) BARCELONA (BARCELONA)",
-    "query": "41.4110005,2.2029643"
-  },
-  "roof_source": "lidar",
-  "yield": {
-    "panels": 42,
-    "kwp": 22.68,
-    "tilt_deg": 10.0,
-    "azimuth_deg": 211.7,
-    "layout_kind": "ew",
-    "azimuths_deg": [
-      31.7,
-      211.7
-    ],
-    "yearly_kwh": 27239,
-    "kwh_per_kwp": 1201,
-    "mean_shade_loss": 0.124,
-    "monthly_kwh": [
-      994,
-      1356,
-      2369,
-      3010,
-      3465,
-      3570,
-      3641,
-      3376,
-      2222,
-      1174,
-      1097,
-      965
-    ],
-    "peak_hour_kw": 17.25,
-    "panels_left_out": 0,
-    "max_shade_loss": 0.4,
-    "panel_wp": 540,
-    "layout": "neat"
-  },
-  "usable_area_m2": 528.2
-}
-
-Layout options (choose with --panel-wp and --layout):
-  420 W  max   Fill the roof   180 panels   75.60 kWp   86,227 kWh/yr   1141 kWh/kWp
-  420 W  neat  Neat blocks      80 panels   33.60 kWp   39,708 kWh/yr   1182 kWh/kWp
-  540 W  max   Fill the roof   134 panels   72.36 kWp   81,949 kWh/yr   1133 kWh/kWp
-  540 W  neat  Neat blocks      42 panels   22.68 kWp   27,239 kWh/yr   1201 kWh/kWp
-Pictures: data/pv/smart22_3448948_blocks_options.png
-
-
-
-$ py -m step03_simulate_generation.combine_roofs --roof 3448947=data/pv/smart22_3448947_blocks_yield.json --roof 3448948=data/pv/smart22_3448948_blocks_yield.json --out data/pv/smart22_blocks
-66 panels, 35.64 kWp, 42,711 kWh a year on 2 roofs
-
-
-
-$ py -m step05_forecast_demand.office_demand
-12 building-scenarios, 105120 rows -> ..\Datasets\synthetic\offices_pseudo_demand_bcn_2025\offices_hourly_demand_scenarios.csv
-scenario           low       base       high
-building_id                                 
-ATRIUM_22    2454451.0  3013693.0  3572935.0
-P180          738729.0   907047.0  1075365.0
-SA65          483638.0   593834.0   704030.0
-SMART22      1408412.0  1729316.0  2050220.0
-
-
-
-$ py -m step04_read_host_demand.research_solar_replay --solar data/pv/smart22_blocks_hourly_540_neat.csv --dataset ../Datasets/synthetic/offices_pseudo_demand_bcn_2025/offices_hourly_demand_scenarios.csv --building-id SMART22 --dest data/research/smart22_2025_replay --case "Smart 22@ screening office; synthetic demand, hypothetical panels"
-Research-only replay: 8760 hours, 42,711.9 kWh -> data\research\smart22_2025_replay\hypothetical_solar_2025_replay.csv
-
-
-
-$ py -m step04_read_host_demand.host_table --solar data/research/smart22_2025_replay/hypothetical_solar_2025_replay.csv --host-kind office --building-id SMART22 --dataset ../Datasets/synthetic/offices_pseudo_demand_bcn_2025/offices_hourly_demand_scenarios.csv --dataset-id SMART22 --dataset-scenario low --allow-ineligible-demand --out data/host/smart22_low
-{
-  "building_id": "SMART22",
-  "solar_file": "data/research/smart22_2025_replay/hypothetical_solar_2025_replay.csv",
-  "demand_source": "dataset:SYNTHETIC_GOIENER_BCN2025_FIT:low",
-  "dataset_file": "../Datasets/synthetic/offices_pseudo_demand_bcn_2025/offices_hourly_demand_scenarios.csv",
-  "metered_file": null,
-  "roof_source": "lidar",
-  "generation_kwh": 42712,
-  "host_demand_kwh": 1408412,
-  "self_consumed_kwh": 42712,
-  "self_consumption_ratio": 1.0,
-  "surplus_kwh": 0,
-  "surplus_share": 0.0,
-  "hours_with_surplus": 0,
-  "surplus_weekday_kwh": 0,
-  "surplus_weekend_kwh": 0,
-  "surplus_by_month_kwh": {
-    "Jan": 0,
-    "Feb": 0,
-    "Mar": 0,
-    "Apr": 0,
-    "May": 0,
-    "Jun": 0,
-    "Jul": 0,
-    "Aug": 0,
-    "Sep": 0,
-    "Oct": 0,
-    "Nov": 0,
-    "Dec": 0
-  }
-}
--> data/host/smart22_low
-
-
-
-$ py -m step04_read_host_demand.host_table --solar data/research/smart22_2025_replay/hypothetical_solar_2025_replay.csv --host-kind office --building-id SMART22 --dataset ../Datasets/synthetic/offices_pseudo_demand_bcn_2025/offices_hourly_demand_scenarios.csv --dataset-id SMART22 --dataset-scenario base --allow-ineligible-demand --out data/host/smart22_base
-{
-  "building_id": "SMART22",
-  "solar_file": "data/research/smart22_2025_replay/hypothetical_solar_2025_replay.csv",
-  "demand_source": "dataset:SYNTHETIC_GOIENER_BCN2025_FIT:base",
-  "dataset_file": "../Datasets/synthetic/offices_pseudo_demand_bcn_2025/offices_hourly_demand_scenarios.csv",
-  "metered_file": null,
-  "roof_source": "lidar",
-  "generation_kwh": 42712,
-  "host_demand_kwh": 1729317,
-  "self_consumed_kwh": 42712,
-  "self_consumption_ratio": 1.0,
-  "surplus_kwh": 0,
-  "surplus_share": 0.0,
-  "hours_with_surplus": 0,
-  "surplus_weekday_kwh": 0,
-  "surplus_weekend_kwh": 0,
-  "surplus_by_month_kwh": {
-    "Jan": 0,
-    "Feb": 0,
-    "Mar": 0,
-    "Apr": 0,
-    "May": 0,
-    "Jun": 0,
-    "Jul": 0,
-    "Aug": 0,
-    "Sep": 0,
-    "Oct": 0,
-    "Nov": 0,
-    "Dec": 0
-  }
-}
--> data/host/smart22_base
-
-
-
-$ py -m step04_read_host_demand.host_table --solar data/research/smart22_2025_replay/hypothetical_solar_2025_replay.csv --host-kind office --building-id SMART22 --dataset ../Datasets/synthetic/offices_pseudo_demand_bcn_2025/offices_hourly_demand_scenarios.csv --dataset-id SMART22 --dataset-scenario high --allow-ineligible-demand --out data/host/smart22_high
-{
-  "building_id": "SMART22",
-  "solar_file": "data/research/smart22_2025_replay/hypothetical_solar_2025_replay.csv",
-  "demand_source": "dataset:SYNTHETIC_GOIENER_BCN2025_FIT:high",
-  "dataset_file": "../Datasets/synthetic/offices_pseudo_demand_bcn_2025/offices_hourly_demand_scenarios.csv",
-  "metered_file": null,
-  "roof_source": "lidar",
-  "generation_kwh": 42712,
-  "host_demand_kwh": 2050221,
-  "self_consumed_kwh": 42712,
-  "self_consumption_ratio": 1.0,
-  "surplus_kwh": 0,
-  "surplus_share": 0.0,
-  "hours_with_surplus": 0,
-  "surplus_weekday_kwh": 0,
-  "surplus_weekend_kwh": 0,
-  "surplus_by_month_kwh": {
-    "Jan": 0,
-    "Feb": 0,
-    "Mar": 0,
-    "Apr": 0,
-    "May": 0,
-    "Jun": 0,
-    "Jul": 0,
-    "Aug": 0,
-    "Sep": 0,
-    "Oct": 0,
-    "Nov": 0,
-    "Dec": 0
-  }
-}
--> data/host/smart22_high
-
-
-
-$ py -m step06_prices_and_battery.replay_prices --host-dir data/host/smart22_base --out data/prices/smart22_2025
-8760 hours from 2024-12-31T23:30 UTC, ree_rebuild_whole_week_shift:
-      2023: PVPC mean 0.146 EUR/kWh, spot mean 0.087
-      2024: PVPC mean 0.128 EUR/kWh, spot mean 0.063
-      2025: PVPC mean 0.136 EUR/kWh, spot mean 0.065
-   typical: PVPC mean 0.137 EUR/kWh, spot mean 0.072
--> data/prices/smart22_2025
-
-
-
-$ py -m step07_share_energy.candidates --host-dir data/host/smart22_low --lat 41.410532 --lon 2.2032494 --host-refcat 3448947DF3834G --exclude-refcat 3448948DF3834G --catastro-cache data/neighbours/catastro_cache.json --dataset ../Datasets/synthetic/offices_pseudo_demand_bcn_2025/offices_hourly_demand_scenarios.csv --dataset-scenario low --allow-ineligible-demand --out data/neighbours/smart22_low
+$ py -m step07_share_energy.candidates --host-dir data/host/smart22_base --lat 41.410532 --lon 2.2032494 --host-refcat 3448947DF3834G --exclude-refcat 3448948DF3834G --host-footprint data/neighbours/smart22_host_outline.geojson --catastro-cache data/neighbours/catastro_cache.json --dataset ../Datasets/synthetic/offices_pseudo_demand_bcn_2025/offices_hourly_demand_scenarios.csv --dataset-scenario base --allow-ineligible-demand --shortlist 0 --rank fit --out data/neighbours/smart22_base_legal
+skip 3448906DF3834G: No building with a footprint found on plot 3448906DF3834G
+skip 3448941DF3834G: No building with a footprint found on plot 3448941DF3834G
+skip 3349530DF3834G: No building with a footprint found on plot 3349530DF3834G
+skip 3448957DF3834G: No building with a footprint found on plot 3448957DF3834G
+skip 3448958DF3834G: No building with a footprint found on plot 3448958DF3834G
 skip 3547789DF3834F: No building with a footprint found on plot 3547789DF3834F
+skip 3547791DF3834F: No building with a footprint found on plot 3547791DF3834F
 skip 3448959DF3834G: No building with a footprint found on plot 3448959DF3834G
-18 candidates, 0 shortlisted -> data/neighbours/smart22_low
+skip 3547766DF3834F: No building with a footprint found on plot 3547766DF3834F
+71 candidates, 0 shortlisted -> data/neighbours/smart22_base_legal
 
 
 
-$ py -m step07_share_energy.candidates --host-dir data/host/smart22_base --lat 41.410532 --lon 2.2032494 --host-refcat 3448947DF3834G --exclude-refcat 3448948DF3834G --catastro-cache data/neighbours/catastro_cache.json --dataset ../Datasets/synthetic/offices_pseudo_demand_bcn_2025/offices_hourly_demand_scenarios.csv --dataset-scenario base --allow-ineligible-demand --out data/neighbours/smart22_base
-skip 3547789DF3834F: No building with a footprint found on plot 3547789DF3834F
-skip 3448959DF3834G: No building with a footprint found on plot 3448959DF3834G
-18 candidates, 0 shortlisted -> data/neighbours/smart22_base
-
-
-
-$ py -m step07_share_energy.candidates --host-dir data/host/smart22_high --lat 41.410532 --lon 2.2032494 --host-refcat 3448947DF3834G --exclude-refcat 3448948DF3834G --catastro-cache data/neighbours/catastro_cache.json --dataset ../Datasets/synthetic/offices_pseudo_demand_bcn_2025/offices_hourly_demand_scenarios.csv --dataset-scenario high --allow-ineligible-demand --out data/neighbours/smart22_high
-skip 3547789DF3834F: No building with a footprint found on plot 3547789DF3834F
-skip 3448959DF3834G: No building with a footprint found on plot 3448959DF3834G
-18 candidates, 0 shortlisted -> data/neighbours/smart22_high
-
-
-
-$ py -m step06_prices_and_battery.battery_size --host-dir data/host/smart22_low --prices-dir data/prices/smart22_2025 --compare-types --out data/battery/smart22_low
-Screen: 0 kWh surplus a year; at most 0 kWh could be moved to the host's own later use (0 days with more than 1 kWh).
-  type             kWh  used  wasted kWh  cycles/yr  gain EUR/yr  cost EUR/yr  net EUR/yr  payback  break-even EUR/kWh
-  lfp                0  100%           0        0.0            0            0           0        -  -
-  lfp                5  100%           0        0.0            0          270        -270        -  -
-  lfp               10  100%           0        0.0            0          541        -541        -  -
-  lfp               20  100%           0        0.0            0        1,082      -1,082        -  -
-  lfp               30  100%           0        0.0            0        1,622      -1,622        -  -
-  lfp               50  100%           0        0.0            0        2,704      -2,704        -  -
-  lfp               75  100%           0        0.0            0        4,056      -4,056        -  -
-  lfp              100  100%           0        0.0            0        5,408      -5,408        -  -
-  lfp              150  100%           0        0.0            0        8,112      -8,112        -  -
-  lfp              200  100%           0        0.0            0       10,817     -10,817        -  -
-  nmc                0  100%           0        0.0            0            0           0        -  -
-  nmc                5  100%           0        0.0            0          340        -340        -  -
-  nmc               10  100%           0        0.0            0          679        -679        -  -
-  nmc               20  100%           0        0.0            0        1,359      -1,359        -  -
-  nmc               30  100%           0        0.0            0        2,038      -2,038        -  -
-  nmc               50  100%           0        0.0            0        3,397      -3,397        -  -
-  nmc               75  100%           0        0.0            0        5,096      -5,096        -  -
-  nmc              100  100%           0        0.0            0        6,794      -6,794        -  -
-  nmc              150  100%           0        0.0            0       10,192     -10,192        -  -
-  nmc              200  100%           0        0.0            0       13,589     -13,589        -  -
-lfp: no size pays for itself for the host alone (check again with guests in step 07)
-nmc: no size pays for itself for the host alone (check again with guests in step 07)
--> data\battery\smart22_low
-
-
-
-$ py -m step06_prices_and_battery.battery_size --host-dir data/host/smart22_base --prices-dir data/prices/smart22_2025 --compare-types --out data/battery/smart22_base
-Screen: 0 kWh surplus a year; at most 0 kWh could be moved to the host's own later use (0 days with more than 1 kWh).
-  type             kWh  used  wasted kWh  cycles/yr  gain EUR/yr  cost EUR/yr  net EUR/yr  payback  break-even EUR/kWh
-  lfp                0  100%           0        0.0            0            0           0        -  -
-  lfp                5  100%           0        0.0            0          270        -270        -  -
-  lfp               10  100%           0        0.0            0          541        -541        -  -
-  lfp               20  100%           0        0.0            0        1,082      -1,082        -  -
-  lfp               30  100%           0        0.0            0        1,622      -1,622        -  -
-  lfp               50  100%           0        0.0            0        2,704      -2,704        -  -
-  lfp               75  100%           0        0.0            0        4,056      -4,056        -  -
-  lfp              100  100%           0        0.0            0        5,408      -5,408        -  -
-  lfp              150  100%           0        0.0            0        8,112      -8,112        -  -
-  lfp              200  100%           0        0.0            0       10,817     -10,817        -  -
-  nmc                0  100%           0        0.0            0            0           0        -  -
-  nmc                5  100%           0        0.0            0          340        -340        -  -
-  nmc               10  100%           0        0.0            0          679        -679        -  -
-  nmc               20  100%           0        0.0            0        1,359      -1,359        -  -
-  nmc               30  100%           0        0.0            0        2,038      -2,038        -  -
-  nmc               50  100%           0        0.0            0        3,397      -3,397        -  -
-  nmc               75  100%           0        0.0            0        5,096      -5,096        -  -
-  nmc              100  100%           0        0.0            0        6,794      -6,794        -  -
-  nmc              150  100%           0        0.0            0       10,192     -10,192        -  -
-  nmc              200  100%           0        0.0            0       13,589     -13,589        -  -
-lfp: no size pays for itself for the host alone (check again with guests in step 07)
-nmc: no size pays for itself for the host alone (check again with guests in step 07)
--> data\battery\smart22_base
-
-
-
-$ py -m step06_prices_and_battery.battery_size --host-dir data/host/smart22_high --prices-dir data/prices/smart22_2025 --compare-types --out data/battery/smart22_high
-Screen: 0 kWh surplus a year; at most 0 kWh could be moved to the host's own later use (0 days with more than 1 kWh).
-  type             kWh  used  wasted kWh  cycles/yr  gain EUR/yr  cost EUR/yr  net EUR/yr  payback  break-even EUR/kWh
-  lfp                0  100%           0        0.0            0            0           0        -  -
-  lfp                5  100%           0        0.0            0          270        -270        -  -
-  lfp               10  100%           0        0.0            0          541        -541        -  -
-  lfp               20  100%           0        0.0            0        1,082      -1,082        -  -
-  lfp               30  100%           0        0.0            0        1,622      -1,622        -  -
-  lfp               50  100%           0        0.0            0        2,704      -2,704        -  -
-  lfp               75  100%           0        0.0            0        4,056      -4,056        -  -
-  lfp              100  100%           0        0.0            0        5,408      -5,408        -  -
-  lfp              150  100%           0        0.0            0        8,112      -8,112        -  -
-  lfp              200  100%           0        0.0            0       10,817     -10,817        -  -
-  nmc                0  100%           0        0.0            0            0           0        -  -
-  nmc                5  100%           0        0.0            0          340        -340        -  -
-  nmc               10  100%           0        0.0            0          679        -679        -  -
-  nmc               20  100%           0        0.0            0        1,359      -1,359        -  -
-  nmc               30  100%           0        0.0            0        2,038      -2,038        -  -
-  nmc               50  100%           0        0.0            0        3,397      -3,397        -  -
-  nmc               75  100%           0        0.0            0        5,096      -5,096        -  -
-  nmc              100  100%           0        0.0            0        6,794      -6,794        -  -
-  nmc              150  100%           0        0.0            0       10,192     -10,192        -  -
-  nmc              200  100%           0        0.0            0       13,589     -13,589        -  -
-lfp: no size pays for itself for the host alone (check again with guests in step 07)
-nmc: no size pays for itself for the host alone (check again with guests in step 07)
--> data\battery\smart22_high
-
-
-
-$ py -m step07_share_energy.fixed_shares --host-dir data/host/smart22_base --neighbours-dir data/neighbours/smart22_base --prices-dir data/prices/smart22_2025 --rule host_first --out data/sharing/smart22_base_fixed
+$ py -m step07_share_energy.fixed_shares --host-dir data/host/smart22_base --neighbours-dir data/neighbours/smart22_base_legal --prices-dir data/prices/smart22_2025 --rule host_first --grow-until 0.05 --out data/sharing/smart22_base_fixed
 Shares: host 1.0000
+Kept 0 of 0 guests; 0.0% of the solar goes to the grid
 Fixed shares (assumed_fixed_coefficients): 100% of the solar used; host excess 0 kWh, guests' excess 0 kWh
   owner, typical-year prices: own use EUR 5,001, guest sales EUR 0
 -> data\sharing\smart22_base_fixed
 
 
 
-$ py -m step07_share_energy.fixed_shares --host-dir data/host/smart22_low --neighbours-dir data/neighbours/smart22_low --prices-dir data/prices/smart22_2025 --shares-from data/sharing/smart22_base_fixed/fixed_share_summary.json --out data/sharing/smart22_low_fixed
+$ py -m step07_share_energy.fixed_shares --host-dir data/host/smart22_low --neighbours-dir data/neighbours/smart22_base_legal --prices-dir data/prices/smart22_2025 --shares-from data/sharing/smart22_base_fixed/fixed_share_summary.json --out data/sharing/smart22_low_fixed
 Shares: host 1.0000
 Fixed shares (assumed_fixed_coefficients): 100% of the solar used; host excess 0 kWh, guests' excess 0 kWh
   owner, typical-year prices: own use EUR 5,001, guest sales EUR 0
@@ -432,7 +30,7 @@ Fixed shares (assumed_fixed_coefficients): 100% of the solar used; host excess 0
 
 
 
-$ py -m step07_share_energy.fixed_shares --host-dir data/host/smart22_high --neighbours-dir data/neighbours/smart22_high --prices-dir data/prices/smart22_2025 --shares-from data/sharing/smart22_base_fixed/fixed_share_summary.json --out data/sharing/smart22_high_fixed
+$ py -m step07_share_energy.fixed_shares --host-dir data/host/smart22_high --neighbours-dir data/neighbours/smart22_base_legal --prices-dir data/prices/smart22_2025 --shares-from data/sharing/smart22_base_fixed/fixed_share_summary.json --out data/sharing/smart22_high_fixed
 Shares: host 1.0000
 Fixed shares (assumed_fixed_coefficients): 100% of the solar used; host excess 0 kWh, guests' excess 0 kWh
   owner, typical-year prices: own use EUR 5,001, guest sales EUR 0
@@ -440,167 +38,86 @@ Fixed shares (assumed_fixed_coefficients): 100% of the solar used; host excess 0
 
 
 
-$ py -m step07_share_energy.battery_agent --host-dir data/host/smart22_low --neighbours-dir data/neighbours/smart22_low --prices-dir data/prices/smart22_2025 --out data/sharing/smart22_low
-Re-checking the battery size with 0 guests ...
-Battery: 0 kWh lfp. Typical-year prices:
-  without battery: 100% of solar used, 0 kWh wasted, owner 5,001 EUR/yr, guests save 0 EUR/yr
-  with battery   : 100% of solar used, 0 kWh wasted, owner 5,001 EUR/yr, guests save 0 EUR/yr
-  battery gain per price year: typical +0 EUR, 2023 +0 EUR, 2024 +0 EUR, 2025 +0 EUR
-  with a 10 kWh battery, a perfect price forecast would add at most 0 EUR in 2025 over the typical-year forecast
--> data\sharing\smart22_low
-
-
-
-$ py -m step07_share_energy.battery_agent --host-dir data/host/smart22_base --neighbours-dir data/neighbours/smart22_base --prices-dir data/prices/smart22_2025 --out data/sharing/smart22_base
-Re-checking the battery size with 0 guests ...
-Battery: 0 kWh lfp. Typical-year prices:
-  without battery: 100% of solar used, 0 kWh wasted, owner 5,001 EUR/yr, guests save 0 EUR/yr
-  with battery   : 100% of solar used, 0 kWh wasted, owner 5,001 EUR/yr, guests save 0 EUR/yr
-  battery gain per price year: typical +0 EUR, 2023 +0 EUR, 2024 +0 EUR, 2025 +0 EUR
-  with a 10 kWh battery, a perfect price forecast would add at most 0 EUR in 2025 over the typical-year forecast
--> data\sharing\smart22_base
-
-
-
-$ py -m step07_share_energy.battery_agent --host-dir data/host/smart22_high --neighbours-dir data/neighbours/smart22_high --prices-dir data/prices/smart22_2025 --out data/sharing/smart22_high
-Re-checking the battery size with 0 guests ...
-Battery: 0 kWh lfp. Typical-year prices:
-  without battery: 100% of solar used, 0 kWh wasted, owner 5,001 EUR/yr, guests save 0 EUR/yr
-  with battery   : 100% of solar used, 0 kWh wasted, owner 5,001 EUR/yr, guests save 0 EUR/yr
-  battery gain per price year: typical +0 EUR, 2023 +0 EUR, 2024 +0 EUR, 2025 +0 EUR
-  with a 10 kWh battery, a perfect price forecast would add at most 0 EUR in 2025 over the typical-year forecast
--> data\sharing\smart22_high
-
-
-
-$ py -m step08_compare_investment.roi --host-dir data/host/smart22_low --battery-dir data/battery/smart22_low --match-dir data/neighbours/smart22_low --prices-dir data/prices/smart22_2025 --kwp 35.64 --sharing-dir data/sharing/smart22_low_fixed --connection legal --out data/roi/smart22_low_legal
+$ py -m step08_compare_investment.roi --host-dir data/host/smart22_low --battery-dir data/battery/smart22_low --prices-dir data/prices/smart22_2025 --kwp 35.64 --match-dir data/neighbours/smart22_base_legal --sharing-dir data/sharing/smart22_low_fixed --connection legal --out data/roi/smart22_low_legal
 Connection: legal, 35.64 kWp, prices: typical year, cable 0 m
   option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
   A         37,814     5,001        0        0         0     19,999   167%      8.5       12  
-  C         40,764     5,001        0        0         0     14,592   136%      9.3       16  5 kWh
   EUR; own use, guests, grid and lost cap are year 1. *ROI over the life, NOT discounted.
-  Recommended: sell the surplus to the grid. Payback 8.5 years, NPV EUR 19,999, ROI 167% over 25 years. A battery pays only below EUR 0/kWh installed.
-  Moves the answer most: battery_installed_eur_per_kwh (margin swings EUR 2,383), discount_rate (margin swings EUR 1,460), panel_degradation_per_yr (margin swings EUR 1)
+  Recommended: sell the surplus to the grid. Payback 8.5 years, NPV EUR 19,999, ROI 167% over 25 years. A battery is not useful: there is no surplus to store.
+  Moves the answer most: panel_capex_eur_per_kwp (margin swings EUR 0), panel_degradation_per_yr (margin swings EUR 0), grid_compensation_eur_per_kwh (margin swings EUR 0)
   NOTE: 35.64 kWp is at most 100 kW: exports earn compensation, capped each month at the host's grid energy bill.
   NOTE: Prices are PVPC for every building; supplies over 15 kW really pay the 3.0TD tariff (step 06).
 -> data/roi/smart22_low_legal
 
 
 
-$ py -m step08_compare_investment.roi --host-dir data/host/smart22_low --battery-dir data/battery/smart22_low --match-dir data/neighbours/smart22_low --prices-dir data/prices/smart22_2025 --kwp 35.64 --sharing-dir data/sharing/smart22_low_fixed --connection legal --manager-fee-eur-per-member 0 --out data/roi/smart22_low_legal_fee0
+$ py -m step08_compare_investment.roi --host-dir data/host/smart22_low --battery-dir data/battery/smart22_low --prices-dir data/prices/smart22_2025 --kwp 35.64 --match-dir data/neighbours/smart22_base_legal --sharing-dir data/sharing/smart22_low_fixed --connection legal --manager-fee-eur-per-member 0 --out data/roi/smart22_low_legal_fee0
 Connection: legal, 35.64 kWp, prices: typical year, cable 0 m
   option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
   A         37,814     5,001        0        0         0     19,999   167%      8.5       12  
-  C         40,764     5,001        0        0         0     14,592   136%      9.3       16  5 kWh
   EUR; own use, guests, grid and lost cap are year 1. *ROI over the life, NOT discounted.
-  Recommended: sell the surplus to the grid. Payback 8.5 years, NPV EUR 19,999, ROI 167% over 25 years. A battery pays only below EUR 0/kWh installed.
-  Moves the answer most: battery_installed_eur_per_kwh (margin swings EUR 2,383), discount_rate (margin swings EUR 1,460), panel_degradation_per_yr (margin swings EUR 1)
+  Recommended: sell the surplus to the grid. Payback 8.5 years, NPV EUR 19,999, ROI 167% over 25 years. A battery is not useful: there is no surplus to store.
+  Moves the answer most: panel_capex_eur_per_kwp (margin swings EUR 0), panel_degradation_per_yr (margin swings EUR 0), grid_compensation_eur_per_kwh (margin swings EUR 0)
   NOTE: 35.64 kWp is at most 100 kW: exports earn compensation, capped each month at the host's grid energy bill.
   NOTE: Prices are PVPC for every building; supplies over 15 kW really pay the 3.0TD tariff (step 06).
 -> data/roi/smart22_low_legal_fee0
 
 
 
-$ py -m step08_compare_investment.roi --host-dir data/host/smart22_low --battery-dir data/battery/smart22_low --match-dir data/neighbours/smart22_low --prices-dir data/prices/smart22_2025 --kwp 35.64 --sharing-dir data/sharing/smart22_low --connection wired --out data/roi/smart22_low_wired
-Connection: wired, 35.64 kWp, prices: typical year, cable 0 m
-  option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
-  A         37,814     5,001        0        0         0     19,999   167%      8.5       12  
-  C         40,764     5,001        0        0         0     14,592   136%      9.3       16  5 kWh
-  EUR; own use, guests, grid and lost cap are year 1. *ROI over the life, NOT discounted.
-  Recommended: sell the surplus to the grid. Payback 8.5 years, NPV EUR 19,999, ROI 167% over 25 years. A battery pays only below EUR 0/kWh installed.
-  Moves the answer most: battery_installed_eur_per_kwh (margin swings EUR 2,383), discount_rate (margin swings EUR 1,460), panel_degradation_per_yr (margin swings EUR 1)
-  NOTE: 35.64 kWp is at most 100 kW: exports earn compensation, capped each month at the host's grid energy bill.
-  NOTE: Prices are PVPC for every building; supplies over 15 kW really pay the 3.0TD tariff (step 06).
--> data/roi/smart22_low_wired
-
-
-
-$ py -m step08_compare_investment.roi --host-dir data/host/smart22_base --battery-dir data/battery/smart22_base --match-dir data/neighbours/smart22_base --prices-dir data/prices/smart22_2025 --kwp 35.64 --sharing-dir data/sharing/smart22_base_fixed --connection legal --out data/roi/smart22_base_legal
+$ py -m step08_compare_investment.roi --host-dir data/host/smart22_base --battery-dir data/battery/smart22_base --prices-dir data/prices/smart22_2025 --kwp 35.64 --match-dir data/neighbours/smart22_base_legal --sharing-dir data/sharing/smart22_base_fixed --connection legal --out data/roi/smart22_base_legal
 Connection: legal, 35.64 kWp, prices: typical year, cable 0 m
   option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
   A         37,814     5,001        0        0         0     19,999   167%      8.5       12  
-  C         40,764     5,001        0        0         0     14,592   136%      9.3       16  5 kWh
   EUR; own use, guests, grid and lost cap are year 1. *ROI over the life, NOT discounted.
-  Recommended: sell the surplus to the grid. Payback 8.5 years, NPV EUR 19,999, ROI 167% over 25 years. A battery pays only below EUR 0/kWh installed.
-  Moves the answer most: battery_installed_eur_per_kwh (margin swings EUR 2,383), discount_rate (margin swings EUR 1,460), panel_degradation_per_yr (margin swings EUR 1)
+  Recommended: sell the surplus to the grid. Payback 8.5 years, NPV EUR 19,999, ROI 167% over 25 years. A battery is not useful: there is no surplus to store.
+  Moves the answer most: panel_capex_eur_per_kwp (margin swings EUR 0), panel_degradation_per_yr (margin swings EUR 0), grid_compensation_eur_per_kwh (margin swings EUR 0)
   NOTE: 35.64 kWp is at most 100 kW: exports earn compensation, capped each month at the host's grid energy bill.
   NOTE: Prices are PVPC for every building; supplies over 15 kW really pay the 3.0TD tariff (step 06).
 -> data/roi/smart22_base_legal
 
 
 
-$ py -m step08_compare_investment.roi --host-dir data/host/smart22_base --battery-dir data/battery/smart22_base --match-dir data/neighbours/smart22_base --prices-dir data/prices/smart22_2025 --kwp 35.64 --sharing-dir data/sharing/smart22_base_fixed --connection legal --manager-fee-eur-per-member 0 --out data/roi/smart22_base_legal_fee0
+$ py -m step08_compare_investment.roi --host-dir data/host/smart22_base --battery-dir data/battery/smart22_base --prices-dir data/prices/smart22_2025 --kwp 35.64 --match-dir data/neighbours/smart22_base_legal --sharing-dir data/sharing/smart22_base_fixed --connection legal --manager-fee-eur-per-member 0 --out data/roi/smart22_base_legal_fee0
 Connection: legal, 35.64 kWp, prices: typical year, cable 0 m
   option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
   A         37,814     5,001        0        0         0     19,999   167%      8.5       12  
-  C         40,764     5,001        0        0         0     14,592   136%      9.3       16  5 kWh
   EUR; own use, guests, grid and lost cap are year 1. *ROI over the life, NOT discounted.
-  Recommended: sell the surplus to the grid. Payback 8.5 years, NPV EUR 19,999, ROI 167% over 25 years. A battery pays only below EUR 0/kWh installed.
-  Moves the answer most: battery_installed_eur_per_kwh (margin swings EUR 2,383), discount_rate (margin swings EUR 1,460), panel_degradation_per_yr (margin swings EUR 1)
+  Recommended: sell the surplus to the grid. Payback 8.5 years, NPV EUR 19,999, ROI 167% over 25 years. A battery is not useful: there is no surplus to store.
+  Moves the answer most: panel_capex_eur_per_kwp (margin swings EUR 0), panel_degradation_per_yr (margin swings EUR 0), grid_compensation_eur_per_kwh (margin swings EUR 0)
   NOTE: 35.64 kWp is at most 100 kW: exports earn compensation, capped each month at the host's grid energy bill.
   NOTE: Prices are PVPC for every building; supplies over 15 kW really pay the 3.0TD tariff (step 06).
 -> data/roi/smart22_base_legal_fee0
 
 
 
-$ py -m step08_compare_investment.roi --host-dir data/host/smart22_base --battery-dir data/battery/smart22_base --match-dir data/neighbours/smart22_base --prices-dir data/prices/smart22_2025 --kwp 35.64 --sharing-dir data/sharing/smart22_base --connection wired --out data/roi/smart22_base_wired
-Connection: wired, 35.64 kWp, prices: typical year, cable 0 m
-  option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
-  A         37,814     5,001        0        0         0     19,999   167%      8.5       12  
-  C         40,764     5,001        0        0         0     14,592   136%      9.3       16  5 kWh
-  EUR; own use, guests, grid and lost cap are year 1. *ROI over the life, NOT discounted.
-  Recommended: sell the surplus to the grid. Payback 8.5 years, NPV EUR 19,999, ROI 167% over 25 years. A battery pays only below EUR 0/kWh installed.
-  Moves the answer most: battery_installed_eur_per_kwh (margin swings EUR 2,383), discount_rate (margin swings EUR 1,460), panel_degradation_per_yr (margin swings EUR 1)
-  NOTE: 35.64 kWp is at most 100 kW: exports earn compensation, capped each month at the host's grid energy bill.
-  NOTE: Prices are PVPC for every building; supplies over 15 kW really pay the 3.0TD tariff (step 06).
--> data/roi/smart22_base_wired
-
-
-
-$ py -m step08_compare_investment.roi --host-dir data/host/smart22_high --battery-dir data/battery/smart22_high --match-dir data/neighbours/smart22_high --prices-dir data/prices/smart22_2025 --kwp 35.64 --sharing-dir data/sharing/smart22_high_fixed --connection legal --out data/roi/smart22_high_legal
+$ py -m step08_compare_investment.roi --host-dir data/host/smart22_high --battery-dir data/battery/smart22_high --prices-dir data/prices/smart22_2025 --kwp 35.64 --match-dir data/neighbours/smart22_base_legal --sharing-dir data/sharing/smart22_high_fixed --connection legal --out data/roi/smart22_high_legal
 Connection: legal, 35.64 kWp, prices: typical year, cable 0 m
   option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
   A         37,814     5,001        0        0         0     19,999   167%      8.5       12  
-  C         40,764     5,001        0        0         0     14,592   136%      9.3       16  5 kWh
   EUR; own use, guests, grid and lost cap are year 1. *ROI over the life, NOT discounted.
-  Recommended: sell the surplus to the grid. Payback 8.5 years, NPV EUR 19,999, ROI 167% over 25 years. A battery pays only below EUR 0/kWh installed.
-  Moves the answer most: battery_installed_eur_per_kwh (margin swings EUR 2,383), discount_rate (margin swings EUR 1,460), panel_degradation_per_yr (margin swings EUR 1)
+  Recommended: sell the surplus to the grid. Payback 8.5 years, NPV EUR 19,999, ROI 167% over 25 years. A battery is not useful: there is no surplus to store.
+  Moves the answer most: panel_capex_eur_per_kwp (margin swings EUR 0), panel_degradation_per_yr (margin swings EUR 0), grid_compensation_eur_per_kwh (margin swings EUR 0)
   NOTE: 35.64 kWp is at most 100 kW: exports earn compensation, capped each month at the host's grid energy bill.
   NOTE: Prices are PVPC for every building; supplies over 15 kW really pay the 3.0TD tariff (step 06).
 -> data/roi/smart22_high_legal
 
 
 
-$ py -m step08_compare_investment.roi --host-dir data/host/smart22_high --battery-dir data/battery/smart22_high --match-dir data/neighbours/smart22_high --prices-dir data/prices/smart22_2025 --kwp 35.64 --sharing-dir data/sharing/smart22_high_fixed --connection legal --manager-fee-eur-per-member 0 --out data/roi/smart22_high_legal_fee0
+$ py -m step08_compare_investment.roi --host-dir data/host/smart22_high --battery-dir data/battery/smart22_high --prices-dir data/prices/smart22_2025 --kwp 35.64 --match-dir data/neighbours/smart22_base_legal --sharing-dir data/sharing/smart22_high_fixed --connection legal --manager-fee-eur-per-member 0 --out data/roi/smart22_high_legal_fee0
 Connection: legal, 35.64 kWp, prices: typical year, cable 0 m
   option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
   A         37,814     5,001        0        0         0     19,999   167%      8.5       12  
-  C         40,764     5,001        0        0         0     14,592   136%      9.3       16  5 kWh
   EUR; own use, guests, grid and lost cap are year 1. *ROI over the life, NOT discounted.
-  Recommended: sell the surplus to the grid. Payback 8.5 years, NPV EUR 19,999, ROI 167% over 25 years. A battery pays only below EUR 0/kWh installed.
-  Moves the answer most: battery_installed_eur_per_kwh (margin swings EUR 2,383), discount_rate (margin swings EUR 1,460), panel_degradation_per_yr (margin swings EUR 1)
+  Recommended: sell the surplus to the grid. Payback 8.5 years, NPV EUR 19,999, ROI 167% over 25 years. A battery is not useful: there is no surplus to store.
+  Moves the answer most: panel_capex_eur_per_kwp (margin swings EUR 0), panel_degradation_per_yr (margin swings EUR 0), grid_compensation_eur_per_kwh (margin swings EUR 0)
   NOTE: 35.64 kWp is at most 100 kW: exports earn compensation, capped each month at the host's grid energy bill.
   NOTE: Prices are PVPC for every building; supplies over 15 kW really pay the 3.0TD tariff (step 06).
 -> data/roi/smart22_high_legal_fee0
 
 
 
-$ py -m step08_compare_investment.roi --host-dir data/host/smart22_high --battery-dir data/battery/smart22_high --match-dir data/neighbours/smart22_high --prices-dir data/prices/smart22_2025 --kwp 35.64 --sharing-dir data/sharing/smart22_high --connection wired --out data/roi/smart22_high_wired
-Connection: wired, 35.64 kWp, prices: typical year, cable 0 m
-  option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
-  A         37,814     5,001        0        0         0     19,999   167%      8.5       12  
-  C         40,764     5,001        0        0         0     14,592   136%      9.3       16  5 kWh
-  EUR; own use, guests, grid and lost cap are year 1. *ROI over the life, NOT discounted.
-  Recommended: sell the surplus to the grid. Payback 8.5 years, NPV EUR 19,999, ROI 167% over 25 years. A battery pays only below EUR 0/kWh installed.
-  Moves the answer most: battery_installed_eur_per_kwh (margin swings EUR 2,383), discount_rate (margin swings EUR 1,460), panel_degradation_per_yr (margin swings EUR 1)
-  NOTE: 35.64 kWp is at most 100 kW: exports earn compensation, capped each month at the host's grid energy bill.
-  NOTE: Prices are PVPC for every building; supplies over 15 kW really pay the 3.0TD tariff (step 06).
--> data/roi/smart22_high_wired
-
-
-
 $ py -m step09_publish_report.export_owner_data --id smart22 --name "Smart 22@" --address "Carrer de Pere IV 313–323, Barcelona" --kind "Office · screening candidate" --lat 41.410532 --lon 2.2032494 --yield data/pv/smart22_blocks_yield.json --footprints step01_select_host\cases\smart22_map.geojson --usable data/roof/smart22_3448947_usable.geojson --usable data/roof/smart22_3448948_usable.geojson --terraces-m2 327.0 --treated-empty --note "Screening estimate: synthetic demand, hypothetical panels, not measured. Neighbours searched within 100 m only (both routes)." --main-option neat
-C:\Users\breno\rooftops_repowered_v2\UI\data\buildings.json: ['cep9', 'a160', 'sa65', 'p180', 'atrium_22', 'smart22']; layouts ['420_max', '420_neat', '540_max', '540_neat']; real plant no
+C:\Users\breno\rooftops_repowered_v2\UI\data\buildings.json: ['cep9', 'a160', 'incubadora_165', 'one_parc', 'mediatic', 'cem_marbella', 'cem_bogatell', 'esc_bogatell', 'esc_pereiv', 'esc_marbella', 'p180', 'sa65', 'atrium_22', 'smart22']; layouts ['420_max', '420_neat', '540_max', '540_neat']; real plant no
 
 
 

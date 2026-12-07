@@ -10,7 +10,8 @@ WEB = Path(__file__).resolve().parents[1]
 
 def main():
     handler = functools.partial(http.server.SimpleHTTPRequestHandler, directory=str(WEB))
-    server = http.server.ThreadingHTTPServer(('127.0.0.1', 0), handler)
+    # the research card loads 10 files at once: Python's default queue of 5 refuses some on Windows
+    server = type('Server', (http.server.ThreadingHTTPServer,), {'request_queue_size': 64})(('127.0.0.1', 0), handler)
     threading.Thread(target=server.serve_forever, daemon=True).start()
     try:
         with sync_playwright() as p:

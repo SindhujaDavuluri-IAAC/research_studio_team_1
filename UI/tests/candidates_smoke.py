@@ -1,5 +1,7 @@
 """Owner interface checks for studied roofs and unassessed candidates."""
 import functools
+import json
+import re
 import http.server
 import threading
 from pathlib import Path
@@ -8,9 +10,114 @@ from playwright.sync_api import expect, sync_playwright
 WEB = Path(__file__).resolve().parents[1]
 
 
+LOCK_NOTE = 'Wider ranges available on request as a service'
+# 7 Dec 2026: the same three representative days on every day chart, both tabs, every worked example
+DAY_BUTTONS = ['Open weekday', 'Closed weekend day', 'August weekday']
+
+
+def fits(page, chart, bid):
+    """No line or dot of the day chart above its top gridline or below 0."""
+    svg = page.locator(f'{chart} svg')
+    top, base = float(svg.get_attribute('data-y-top')), float(svg.get_attribute('data-y-base'))
+    cys = [float(c) for c in page.eval_on_selector_all(f'{chart} circle', 'cs => cs.map(c => c.getAttribute("cy"))')]
+    assert cys and all(top - 1e-6 <= c <= base + 1e-6 for c in cys), (bid, chart, top, base, min(cys), max(cys))
+    for pl in page.eval_on_selector_all(f'{chart} polyline', 'ps => ps.map(p => p.getAttribute("points"))'):
+        ys = [float(xy.split(',')[1]) for xy in pl.split()]
+        assert all(top - 1e-6 <= v <= base + 1e-6 for v in ys), (bid, chart)
+
+
+def radar_checks(p, port):
+    """Sharing tab radar (sharing-radar.js, 6 Dec 2026). It needs the live ArcGIS map, so this part lets the page reach
+    the map service (the checks above block it); offline it says so and skips instead of failing."""
+    browser = p.chromium.launch(channel='chrome', headless=True, args=['--use-angle=swiftshader', '--enable-unsafe-swiftshader'])
+    showcase = [x for x in json.loads((WEB / 'data' / 'buildings.json').read_text(encoding='utf-8'))['buildings'] if x.get('showcase')]
+    try:
+        for viewport, ids in (({'width': 1440, 'height': 900}, [x['id'] for x in showcase]), ({'width': 390, 'height': 844}, ['cep9', 'esc_pereiv'])):
+            page = browser.new_page(viewport=viewport)
+            errors = []
+            page.on('pageerror', lambda error: errors.append(str(error)))
+            page.goto(f'http://127.0.0.1:{port}/', wait_until='domcontentloaded')
+            try:
+                page.wait_for_function("document.querySelector('#map canvas') !== null", timeout=30000)
+            except Exception:
+                print('Radar check skipped: the ArcGIS map did not start (no network?)')
+                page.close()
+                return
+            for bid in ids:
+                x = next(b for b in showcase if b['id'] == bid)
+                if page.get_by_role('button', name='Change building').is_visible():
+                    page.get_by_role('tab', name='Roof potential').click()
+                    page.get_by_role('button', name='Change building').click()
+                page.get_by_label('START WITH A BUILDING').fill(x['name'])
+                page.locator(f'[data-id="{bid}"]').click()
+                expect(page.locator('#case-name')).to_contain_text(x['name'])
+                page.get_by_role('tab', name='Sharing').click()
+                radar = page.locator('#radar-overlay')
+                expect(radar).to_have_attribute('data-building', bid, timeout=20000)
+                expect(radar).to_have_attribute('data-state', 'scanning')
+                # rings and locks: 100 m active, 500 m dashed and locked, 1 km and 2 km as locked chips with the range note
+                expect(page.locator('#radar-overlay .radar-ring-100')).to_have_count(1)
+                expect(page.locator('#radar-overlay .radar-ring-500.locked')).to_have_count(1)
+                page.wait_for_function("(document.querySelector('#radar-overlay .radar-ring-100').getAttribute('d') || '').length > 20", timeout=5000)
+                expect(page.locator('#radar-overlay .radar-chip.locked')).to_have_count(2)
+                for r in ('1 km', '2 km'):
+                    expect(page.locator(f'#radar-overlay .radar-chip[data-range="{r}"]')).to_have_attribute('title', re.compile(LOCK_NOTE))
+                expect(page.locator('#radar-overlay [data-ring="500-hit"] title')).to_contain_text(LOCK_NOTE)
+                expect(page.locator('#radar-count')).to_contain_text('Scanning')
+                # ends in the static state: beam gone, counter final, Scan again offered
+                expect(radar).to_have_attribute('data-state', 'done', timeout=15000)
+                expect(page.locator('#radar-count')).to_contain_text(re.compile(r'eligible neighbours? within 100 m|Not run yet'))
+                expect(page.locator('#radar-replay')).to_be_visible()
+                page.wait_for_function("getComputedStyle(document.querySelector('#radar-overlay .radar-beam')).opacity === '0'", timeout=3000)
+                if bid == 'esc_pereiv':   # the top-5 search now runs for Pere IV (7 Dec 2026): no "Not run yet"
+                    expect(page.locator('#radar-count')).to_contain_text(re.compile(r'eligible neighbours? within 100 m'))
+                    expect(page.locator('#radar-status')).not_to_contain_text('Not run yet')
+                # leaving removes it; coming back shows the end state without scanning again
+                page.get_by_role('tab', name='Roof potential').click()
+                expect(radar).to_have_count(0)
+                page.get_by_role('tab', name='Sharing').click()
+                expect(radar).to_have_attribute('data-state', 'done', timeout=1500)
+                # 7 Dec 2026: the spare-solar chart moved to the Energy to spare tab; no green button here
+                expect(page.locator('#spare-toggle')).to_have_count(0)
+                page.locator('#radar-replay').click()
+                expect(radar).to_have_attribute('data-state', 'scanning')
+                expect(radar).to_have_attribute('data-state', 'done', timeout=15000)
+                # 7 Dec 2026: click a top partner on the map to remove it (its link and arrow go, grey, "removed"); again
+                # to add it back. CEP9's members are its real agreement: nothing to click.
+                partners = page.locator('#map').get_attribute('data-partners') or ''
+                if bid == 'cep9':
+                    assert partners == ''
+                elif partners and viewport['width'] > 1000:
+                    first = partners.split('|')[0]
+                    page.wait_for_timeout(1500)       # the camera settles after the scan
+                    at = page.evaluate(f"window.OwnerPartners.screenOf('{first}')")
+                    box = page.locator('#map').bounding_box()
+                    if at and 0 < at['x'] < box['width'] and 0 < at['y'] < box['height']:
+                        page.mouse.click(box['x'] + at['x'], box['y'] + at['y'])
+                        expect(page.locator('#map')).to_have_attribute('data-removed', first, timeout=5000)
+                        expect(page.locator(f'#s-community li.removed[data-partner="{first}"]')).to_have_count(1)
+                        page.wait_for_timeout(500)
+                        page.mouse.click(box['x'] + at['x'], box['y'] + at['y'])
+                        expect(page.locator('#map')).to_have_attribute('data-removed', '', timeout=5000)
+                    else:
+                        print(f'{bid}: top partner {first} is off screen, map click not tried')
+            assert not errors, errors
+            assert page.evaluate('document.documentElement.scrollWidth <= window.innerWidth')
+            page.close()
+        # prefers-reduced-motion: no sweep, the end state at once
+        page = browser.new_page(viewport={'width': 1440, 'height': 900}, reduced_motion='reduce')
+        page.goto(f'http://127.0.0.1:{port}/?building=cep9&tab=sharing', wait_until='domcontentloaded')
+        expect(page.locator('#radar-overlay')).to_have_attribute('data-state', 'done', timeout=30000)
+        page.close()
+        print('Sharing radar: desktop, mobile and reduced motion passed')
+    finally:
+        browser.close()
+
+
 def main():
     handler = functools.partial(http.server.SimpleHTTPRequestHandler, directory=str(WEB))
-    server = http.server.ThreadingHTTPServer(('127.0.0.1', 0), handler)
+    # the research card loads 10 files at once: Python's default queue of 5 refuses some on Windows
+    server = type('Server', (http.server.ThreadingHTTPServer,), {'request_queue_size': 64})(('127.0.0.1', 0), handler)
     threading.Thread(target=server.serve_forever, daemon=True).start()
     try:
         with sync_playwright() as p:
@@ -41,15 +148,51 @@ def main():
                     assert page.locator('#roof-pvgis').is_hidden()          # all 5 on LiDAR now
                     page.get_by_role('tab', name='Sharing').click()
                     expect(page.locator('#s-guests')).to_be_visible()
+                    # neighbour range (4 Dec 2026): 100 m active, 500 m / 1 km / 2 km locked with the service note
+                    expect(page.locator('#s-range button[aria-pressed=true]')).to_have_text('100 m')
+                    expect(page.locator('#s-range button.locked:disabled')).to_have_count(3)
+                    expect(page.locator('#s-range')).to_contain_text('Wider ranges available on request as a service (Spanish rules allow up to 5 km for solar up to 5 MW, RDL 7/2026)')
                     if beach:
                         expect(page.locator('#s-guests')).to_contain_text('No buildings within 100 m')
+                    elif bid == 'esc_marbella':     # under 5% to the grid with no guest (4 Dec 2026): none added
+                        expect(page.locator('#s-guests')).to_contain_text('none is added on the legal route')
+                    else:                           # fixed shares: why sharing can earn less (4 Dec 2026)
+                        expect(page.locator('#s-fixed-why')).to_be_visible()
                     page.get_by_role('tab', name='Investment').click()
                     expect(page.locator('#invest-full')).to_be_visible()
                     expect(page.locator('#map-investment')).to_be_visible()
-                    expect(page.locator('#seg-conn button[aria-pressed="true"]')).to_have_text('Legal, no fee')
-                    expect(page.locator('#seg-conn')).to_contain_text('Legal, €25 fee (ASSUMPTION)')
+                    # option cards (4 Dec 2026): gain / loss wording and colours, discounted payback
+                    expect(page.locator('#options-head h3')).to_have_text("What you'd gain or lose over 25 years")
+                    expect(page.locator('#options-head')).to_contain_text('future money discounted at 5% a year, ASSUMPTION')
+                    for v in page.locator('#options b.value').all():
+                        t, cls = v.inner_text(), v.get_attribute('class')
+                        if t.startswith('not useful'):
+                            continue
+                        assert (t.startswith('+€') and ' gain' in t and 'gain' in cls) or \
+                               (t.startswith('−€') and ' loss' in t and 'loss' in cls) or t.startswith('€0'), t
+                        if not t.startswith('+€'):
+                            assert "Doesn't pay back in 25 years" in t, t
+                    # each case opens on its own default route (4 Dec 2026: legal_hourly once rerun with hourly coefficients)
+                    conn = json.loads((WEB / 'data' / f'{bid}_case.json').read_text(encoding='utf-8')).get('default_conn')
+                    expect(page.locator('#seg-conn button[aria-pressed="true"]')).to_have_text(
+                        {'legal_hourly': 'Legal, hourly coefficients', 'legal_fee0': 'Legal, fixed'}[conn])
+                    expect(page.locator('#seg-conn')).not_to_contain_text('€25')
+                    if conn == 'legal_hourly':
+                        expect(page.locator('#conn-note')).to_contain_text('our proposed table, not a signed agreement')
                     expect(page.locator('#lc-body tr')).to_have_count(4)
                     expect(page.locator('#lc-body')).not_to_contain_text('ecommended')
+                    # 7 Dec 2026: the layouts as gain / loss bars by business model, the table behind "Show as table"
+                    expect(page.locator('#lc-chart .lc-row')).to_have_count(12)
+                    expect(page.locator('#lc-chart .lc-chart-title')).to_contain_text('TOTAL over 25 years, not per year')
+                    expect(page.locator('#lc-chart')).not_to_contain_text("doesn't pay back")
+                    expect(page.locator('#lc-chart .lc-row .lc-shown')).to_have_count(3)
+                    expect(page.locator('#lc-table')).to_be_hidden()
+                    page.locator('#lc-toggle').click()
+                    expect(page.locator('#lc-table')).to_be_visible()
+                    expect(page.locator('#lc-chart')).to_be_hidden()
+                    expect(page.locator('#lc-toggle')).to_have_text('Show as chart')
+                    page.locator('#lc-toggle').click()
+                    expect(page.locator('#lc-chart .lc-row')).to_have_count(12)
                     first = page.locator('#lc-body tr.shown td').first.inner_text()
                     page.get_by_role('tab', name='Roof potential').click()
                     other = 'neat' if bid == 'esc_marbella' else 'max'        # Escola La Mar Bella opens on fill (no neat block fits)
@@ -82,6 +225,7 @@ def main():
                 page.get_by_role('button', name='Change building').click()
                 page.get_by_label('START WITH A BUILDING').fill('Sancho')
                 page.locator('[data-id="sa65"]').click()
+                expect(page.locator('#case-example')).to_have_text('Screening only, not a worked example')
                 expect(page.locator('#roof-note')).to_contain_text('Study assumption: the roof is treated as empty')
                 page.get_by_role('tab', name='Sharing').click()
                 expect(page.locator('#sharing-none-text')).to_contain_text('nothing is left to share')
@@ -99,6 +243,7 @@ def main():
                 page.get_by_label('START WITH A BUILDING').fill('Pallars 180')
                 expect(page.locator('[data-id="p180"]')).to_have_count(1)
                 page.locator('[data-id="p180"]').click()
+                expect(page.locator('#case-example')).to_have_text('Worked example')       # 4 Dec 2026: one of the five
                 expect(page.locator('#kwp-foot')).to_contain_text('180')
                 assert page.locator('#roof-state-box').is_hidden()
                 expect(page.get_by_text('screening estimate: synthetic demand, hypothetical panels, not measured').first).to_be_attached()
@@ -113,7 +258,8 @@ def main():
                 assert page.locator('#roof-pending').is_hidden()
                 page.get_by_role('tab', name='Research').click()
                 expect(page.locator('#research-case-name')).to_have_text('A160')
-                expect(page.locator('#research-demand-value')).to_have_text('865,279 kWh/year')
+                # 6 Dec 2026: same method as the other offices (Catastro 8,168 m2 office x 97 kWh/m2, examples/properties.json)
+                expect(page.locator('#research-demand-value')).to_have_text('792,296 kWh/year')
                 page.get_by_role('button', name='Change building').click()
                 page.get_by_label('START WITH A BUILDING').fill('Quatre Cantons')
                 page.locator('[data-id="cep9"]').click()
@@ -122,19 +268,259 @@ def main():
                 page.get_by_role('tab', name='Sharing').click()
                 expect(page.locator('#sharing-profile')).to_be_visible()
                 expect(page.locator('#sharing-profile-chart svg')).to_have_count(1)
-                expect(page.locator('#sharing-profile-chart svg')).to_have_attribute('aria-label', 'Summer weekday hourly comparison. Solar generated, host electricity use, nearby building use, solar used by the host and solar shared nearby.')
-                page.get_by_role('button', name='Winter weekday').click()
-                expect(page.locator('#profile-day-options button[aria-pressed="true"]')).to_have_text('Winter weekday')
-                page.get_by_role('button', name='Summer weekday').click()
-                expect(page.locator('#profile-day-options button[aria-pressed="true"]')).to_have_text('Summer weekday')
+                # 7 Dec 2026: CEP9's partners' consumption = its real members' hourly demand (step 7 guest demand file),
+                # on the same three days as the other worked examples; its 124 kWh peak fits one axis
+                expect(page.locator('#sharing-profile-chart svg')).to_have_attribute('aria-label', "Open weekday hourly comparison. Production, Host consumption, Sharing partners' consumption, Shared nearby and Still to the grid.")
+                expect(page.locator('#profile-day-options button')).to_have_text(DAY_BUTTONS)
+                page.get_by_role('button', name='August weekday').click()
+                expect(page.locator('#profile-day-options button[aria-pressed="true"]')).to_have_text('August weekday')
+                page.get_by_role('button', name='Open weekday').click()
+                expect(page.locator('#sharing-profile-chart svg')).not_to_have_attribute('data-y-max-right', re.compile('.*'))
+                assert 124 <= float(page.locator('#sharing-profile-chart svg').get_attribute('data-y-max')) <= 200
+                expect(page.locator('#sharing-profile-gap')).to_contain_text('Wed 17 May 2023 · Open weekday.')
+                expect(page.locator('#sharing-profile-gap')).to_contain_text('the 4 real community members')
+                expect(page.locator('#sharing-profile-gap')).not_to_contain_text('right-hand scale')
                 page.get_by_role('tab', name='Investment').click()
                 expect(page.locator('#invest-full')).to_be_visible()
-                expect(page.locator('#seg-conn button[aria-pressed="true"]')).to_have_text('Legal, no fee')   # CEP9 pays no fee
+                expect(page.locator('#seg-conn button[aria-pressed="true"]')).to_have_text('Legal, fixed')   # CEP9: real fixed shares
+                expect(page.locator('#seg-conn')).to_contain_text('What if: Legal, hourly coefficients')
                 expect(page.locator('#i-npv')).not_to_have_text('—')
+                # 6 Dec 2026: every worked example shows the hourly day chart in the Sharing tab, and (7 Dec 2026) the
+                # 8,760-hour spare chart in the Energy to spare tab (hourly-charts.js, data/hourly/<id>.json); one
+                # layout charted, the others locked
+                showcase = [x for x in json.loads((WEB / 'data' / 'buildings.json').read_text(encoding='utf-8'))['buildings'] if x.get('showcase')]
+                for x in showcase:
+                    page.get_by_role('tab', name='Roof potential').click()
+                    page.get_by_role('button', name='Change building').click()
+                    page.get_by_label('START WITH A BUILDING').fill(x['name'])
+                    page.locator(f'[data-id="{x["id"]}"]').click()
+                    page.get_by_role('tab', name='Sharing').click()
+                    expect(page.locator('#spare-toggle')).to_have_count(0)
+                    if not x.get('hourly'):
+                        page.get_by_role('tab', name='Energy to spare').click()
+                        expect(page.locator('#spare-not-run')).to_contain_text('Not run yet')
+                        continue
+                    # Sharing (7 Dec 2026): "Production vs consumption" with the chosen partners' consumption (purple), shaded
+                    # Shared nearby = min(spare, partners) and Still to the grid; solid lines only
+                    expect(page.locator('#sharing-profile-title')).to_have_text('Production vs consumption')
+                    expect(page.locator('#hourly-day-chart')).to_have_count(0)
+                    hd = json.loads((WEB / 'data' / x['hourly']).read_text(encoding='utf-8'))
+                    partners = not hd.get('partner_demand_note')
+                    expect(page.locator('#sharing-profile-chart polyline')).to_have_count(3 if partners else 2)
+                    if partners:
+                        expect(page.locator('#sharing-profile-chart polyline[data-series="partners"]')).to_have_attribute('stroke', '#6b4bc4')
+                        expect(page.locator('#sharing-profile-legend')).to_contain_text("Sharing partners' consumption")
+                        expect(page.locator('#sharing-profile-legend')).to_contain_text('Shared nearby')
+                        expect(page.locator('#sharing-profile-legend')).to_contain_text('Still to the grid')
+                    else:
+                        expect(page.locator('#sharing-profile-gap')).to_contain_text("Partners' hourly use not exported yet.")
+                    expect(page.locator('#sharing-profile-chart polyline[stroke-dasharray]')).to_have_count(0)
+                    expect(page.locator('#sharing-profile-legend')).to_contain_text('Production')
+                    expect(page.locator('#sharing-profile-legend')).to_contain_text('Host consumption')
+                    expect(page.locator('#profile-day-options button')).to_have_text(DAY_BUTTONS)
+                    for btn in page.locator('#profile-day-options button').all():
+                        btn.click()
+                        fits(page, '#sharing-profile-chart', x['id'])
+                        expect(page.locator('#sharing-profile-chart [data-offscale]')).to_have_count(0)
+                        lines = page.locator('#sharing-profile-chart polyline')
+                        assert lines.nth(0).get_attribute('points') != lines.nth(1).get_attribute('points'), (x['id'], btn.inner_text())
+                        assert page.locator('#sharing-profile-chart polygon').count() <= 2
+                        assert page.locator('#sharing-profile-chart polygon:not(.profile-spare-area):not(.profile-shared-area)').count() == 0
+                        # shared never above the spare solar or the partners' line; host + shared + to grid = production
+                        for h in json.loads(page.locator('#sharing-profile-chart svg').get_attribute('data-hours')):
+                            if h['shared'] is None:
+                                continue
+                            assert h['shared'] <= h['spare'] + 1e-9 and h['shared'] <= h['partners'] + 1e-9, (x['id'], h)
+                            if h['production'] > h['host']:
+                                assert abs(h['host'] + h['shared'] + h['to_grid'] - h['production']) < 1e-6, (x['id'], h)
+                    if x['id'] == 'esc_pereiv':   # the brief's check: Base, 21 May 2025, the purple line drawn
+                        page.locator('#profile-day-options button', has_text='Open weekday').click()
+                        expect(page.locator('#sharing-profile-gap')).to_contain_text('Wed 21 May 2025')
+                        expect(page.locator('#sharing-profile-chart polyline[data-series="partners"]')).to_have_count(1)
+                        # 28 partners dwarf the building: the purple line on its own right-hand axis, the solar on the left
+                        # axis as in the Energy to spare tab
+                        expect(page.locator('#sharing-profile-chart polyline[data-series="partners"]')).to_have_attribute('data-axis', 'right')
+                        expect(page.locator('#sharing-profile-chart polyline[data-series=""]').first).to_have_attribute('data-axis', 'left')
+                        expect(page.locator('#sharing-profile-chart [data-axis="right"]').filter(has_text='Partners, kWh each hour')).to_have_count(1)
+                        expect(page.locator('#sharing-profile-gap')).to_contain_text("Partners' use is on the right-hand scale.")
+                        sharing_left = page.locator('#sharing-profile-chart svg').get_attribute('data-y-max')
+                        page.get_by_role('tab', name='Energy to spare').click()
+                        page.locator('#spare-day-options button', has_text='Open weekday').click()
+                        expect(page.locator('#spare-day-chart svg')).to_have_attribute('data-y-max', sharing_left)
+                        page.get_by_role('tab', name='Sharing').click()
+                    if page.locator('#s-community input[type=range]').count():   # the N slider redraws the purple line
+                        slider = page.locator('#s-community input[type=range]')
+                        top = slider.get_attribute('max')
+                        slider.fill('1')
+                        expect(page.locator('#sharing-profile-gap')).to_contain_text('the one partner chosen')
+                        slider.fill(top)
+                        if top != '1':
+                            expect(page.locator('#sharing-profile-gap')).to_contain_text(f'the {top} partners chosen')
+                    # 7 Dec 2026: remove a partner (map click or the list's link, the same toggle); the numbers come from
+                    # the precomputed subsets (step 07 --partner-subsets, step 08 roi subsets), never worked out here
+                    toggles = page.locator('#s-community [data-partner-toggle]')
+                    if x['id'] == 'cep9':
+                        expect(toggles).to_have_count(0)
+                    elif toggles.count():
+                        n = toggles.count()
+                        page.locator('#s-community input[type=range]').fill(str(n))
+                        before = page.locator('#s-community .scen-note').inner_text()
+                        first = toggles.first.get_attribute('data-partner-toggle')
+                        toggles.first.click()
+                        expect(page.locator('#s-community li.removed')).to_have_count(1)
+                        expect(page.locator('#s-community .community-n')).to_contain_text('1 removed by you')
+                        expect(page.locator(f'#s-community [data-partner-toggle="{first}"]')).to_have_text('Add back')
+                        expect(page.locator('#partners-reset')).to_be_visible()
+                        expect(page.locator('#partners-no-replace')).to_have_text('Removed partners are not replaced; the search only ranks the top 5 (ASSUMPTION).')
+                        summary = page.locator('#s-community p.scen-note[data-subset]')
+                        assert summary.get_attribute('data-subset') != 'missing', (x['id'], 'subset not exported')
+                        if n == 1:
+                            expect(summary).to_contain_text('No partners: the host uses its own solar and the rest goes to the grid')
+                        else:
+                            assert summary.inner_text() != before
+                            expect(page.locator('#sharing-profile-gap')).to_contain_text('(1 removed by you)')
+                        page.get_by_role('tab', name='Investment').click()
+                        expect(page.locator('#i-partners')).to_be_visible()
+                        assert page.locator('#i-partners').get_attribute('data-subset') != 'missing', x['id']
+                        page.get_by_role('tab', name='Sharing').click()
+                        for t in page.locator('#s-community [data-partner-toggle]').all():   # remove everyone left
+                            if t.inner_text() == 'Remove':
+                                t.click()
+                        expect(page.locator('#s-community p.scen-note[data-subset]')).to_contain_text('No partners: the host uses its own solar')
+                        expect(page.locator('#sharing-profile-gap')).to_contain_text('No partners: the host uses its own solar')
+                        page.get_by_role('tab', name='Investment').click()
+                        expect(page.locator('#i-partners')).to_contain_text('No partners')
+                        expect(page.locator('#options')).not_to_contain_text('Share with neighbours')
+                        page.get_by_role('tab', name='Sharing').click()
+                        page.locator('#partners-reset').click()
+                        expect(page.locator('#s-community li.removed')).to_have_count(0)
+                        expect(page.locator('#s-community p.scen-note[data-subset]')).to_have_text(before)
+                    if x['id'] == 'esc_bogatell':   # the route (Investment tab) redraws the partners
+                        page.get_by_role('tab', name='Investment').click()
+                        fixed = page.locator('#seg-conn button', has_text='Legal, fixed')
+                        if fixed.count():
+                            fixed.click()
+                            page.get_by_role('tab', name='Sharing').click()
+                            expect(page.locator('#sharing-profile-gap')).to_contain_text('(Legal, fixed)')
+                            page.get_by_role('tab', name='Investment').click()
+                            page.locator('#seg-conn button', has_text='Legal, hourly coefficients').click()
+                        page.get_by_role('tab', name='Sharing').click()
+                        expect(page.locator('#sharing-profile-gap')).to_contain_text('(Legal, hourly coefficients)')
+                    # Energy to spare: the plain day chart (moved here, 7 Dec 2026), Production and Host consumption
+                    page.get_by_role('tab', name='Energy to spare').click()
+                    expect(page.locator('#spare-day-title')).to_have_text('Production vs consumption')
+                    expect(page.locator('#spare-day-chart polyline')).to_have_count(2)
+                    expect(page.locator('#spare-day-legend')).to_contain_text('Spare solar')
+                    expect(page.locator('#spare-day-note')).not_to_contain_text('Sharing not rerun yet')
+                    expect(page.locator('#spare-day-note')).to_contain_text("Host consumption = the building's hourly demand")
+                    expect(page.locator('#spare-day-options button')).to_have_text(DAY_BUTTONS)
+                    expect(page.locator('#spare-day').get_by_text('Modelled example day')).to_have_count(1)
+                    for btn in page.locator('#spare-day-options button').all():
+                        btn.click()
+                        fits(page, '#spare-day-chart', x['id'])
+                        expect(page.locator('#spare-day-note')).to_contain_text(f"· {btn.inner_text()}.")
+                    page.get_by_role('tab', name='Sharing').click()
+                    # Energy to spare: the charted layout selected and named, the others locked with the note;
+                    # produced, used by the building (= produced - spare), spare and its share from the same file
+                    page.get_by_role('tab', name='Energy to spare').click()
+                    # 7 Dec 2026: a scrolling panel replaces the 3D map (hidden, kept): the plan on top, then the charts;
+                    # the switches and the four numbers stay in the tab
+                    expect(page.locator('#spare-left')).to_be_visible()
+                    expect(page.locator('#spare-charts')).to_have_attribute('data-building', x['id'])
+                    expect(page.locator('#spare-left #spare-heatmap svg')).to_have_count(1)
+                    expect(page.locator('#view-spare #spare-totals')).to_have_count(1)
+                    if viewport['width'] > 900:   # desktop: the map is only hidden; a phone hides the map column, the panel sits in the tab
+                        assert page.evaluate("getComputedStyle(document.getElementById('map')).visibility") == 'hidden'
+                        assert page.evaluate("document.getElementById('map').clientWidth") > 300, 'the map keeps its size'
+                    else:
+                        expect(page.locator('#spare-stage-slot #spare-left')).to_have_count(1)
+                    owner = json.loads((WEB / 'data' / x['map']).read_text(encoding='utf-8'))
+                    if x['id'] == 'cep9':
+                        expect(page.locator('#spare-plan-title')).to_have_text('Panel placement · As installed')
+                        expect(page.locator('#spare-plan-svg')).to_have_attribute('data-real-blocks', str(len(owner['real']['outline']['features'])))
+                    else:
+                        expect(page.locator('#spare-plan-title')).to_have_text('Panel placement · 540 W neat')
+                        expect(page.locator('#spare-plan-svg')).to_have_attribute('data-panel-shapes', str(len(owner['layouts']['540_neat']['geojson']['features'])))
+                    expect(page.locator('#spare-plan-svg image, #spare-plan-svg .plan-bg')).not_to_have_count(0)
+                    main_layout = 'As installed' if x['id'] == 'cep9' else '540 W neat'
+                    expect(page.locator('#spare-title')).to_have_text(f'Spare solar, every hour of the year · {main_layout} layout · Base demand')
+                    expect(page.locator('#spare-layouts button[aria-pressed="true"]')).to_have_text(main_layout)
+                    # 7 Dec 2026: every layout has hourly results (step 03) for the 5 worked examples: nothing locked
+                    expect(page.locator('#spare-layouts button.locked')).to_have_count(0)
+                    expect(page.locator('#spare-layout-note')).to_have_count(0)
+                    if x['id'] == 'cep9':   # low / high stay locked for CEP9
+                        expect(page.locator('#spare-scenario button.locked:disabled')).to_have_count(2)
+                        expect(page.locator('#spare-scenario-note')).to_contain_text('Not run yet: no hourly results for this option.')
+                    expect(page.locator('#spare-label')).to_contain_text('Actual case study' if x['id'] == 'cep9' else 'Worked example · modelled from synthetic demand')
+                    for scen in ['low', 'high', 'base'] if len(hd['scenarios']) == 3 else ['base']:
+                        page.locator('#spare-scenario button', has_text=scen.title()).click()
+                        P, S = hd['production_kwh_year'], hd['totals'][scen]['spare_kwh']
+                        share = round(S / P * 1000) / 10
+                        expect(page.locator('#spare-totals [data-fact="produced"] strong')).to_have_text(f'{P:,} kWh')
+                        expect(page.locator('#spare-totals [data-fact="used"] strong')).to_have_text(f'{P - S:,} kWh · {100 - share:.1f}%')
+                        expect(page.locator('#spare-totals [data-fact="spare"] strong')).to_have_text(f'{S:,} kWh')
+                        expect(page.locator('#spare-totals [data-fact="share"] strong')).to_have_text(f'{share:.1f}%')
+                        # the day chart follows the scenario switch
+                        expect(page.locator('#spare-day-note')).to_contain_text(f'{scen} demand scenario')
+                    if x['id'] == 'cep9':   # As installed / Base keeps CEP9's figures
+                        expect(page.locator('#spare-totals [data-fact="produced"] strong')).to_have_text('77,405 kWh')
+                        expect(page.locator('#spare-totals [data-fact="used"] strong')).to_contain_text('43,251 kWh')
+                        expect(page.locator('#spare-totals [data-fact="spare"] strong')).to_have_text('34,154 kWh')
+                    # each layout x scenario: used + spare = produced, from its own block; the title, the plan, the day
+                    # chart and the Roof tab's switches follow; the loop ends on the default layout, base demand
+                    labels = {'540_neat': '540 W neat', '540_max': '540 W max', '420_neat': '420 W neat', '420_max': '420 W max', 'as_installed': 'As installed'}
+                    order = [k for k in ['540_neat', '540_max', '420_neat', '420_max', 'as_installed'] if k != hd['layout'] and (k != 'as_installed' or x['id'] == 'cep9')] + [hd['layout']]
+                    days = []
+                    for k in order:
+                        lab = labels[k]
+                        page.locator('#spare-layouts button', has_text=lab).click()
+                        L = hd if k == hd['layout'] else hd['layouts'][k]
+                        for scen in [sc for sc in ['low', 'high', 'base'] if sc in L['scenarios']]:
+                            page.locator('#spare-scenario button', has_text=scen.title()).click()
+                            P, S = L['production_kwh_year'], L['totals'][scen]['spare_kwh']
+                            share = round(S / P * 1000) / 10
+                            expect(page.locator('#spare-title')).to_have_text(f'Spare solar, every hour of the year · {lab} layout · {scen.title()} demand')
+                            expect(page.locator('#spare-totals [data-fact="produced"] strong')).to_have_text(f'{P:,} kWh')
+                            expect(page.locator('#spare-totals [data-fact="used"] strong')).to_have_text(f'{P - S:,} kWh · {100 - share:.1f}%')
+                            expect(page.locator('#spare-totals [data-fact="spare"] strong')).to_have_text(f'{S:,} kWh')
+                            if k != 'as_installed':   # the Roof table's kWh for this layout
+                                assert abs(P - owner['layouts'][k]['yearly_kwh']) <= 0.01 * owner['layouts'][k]['yearly_kwh']
+                        days.append(page.locator('#spare-day-chart polyline').first.get_attribute('points'))
+                        expect(page.locator('#spare-plan-title')).to_have_text(f'Panel placement · {lab}')   # the plan follows
+                        if k != 'as_installed':   # the plan and the map follow the layout picked here
+                            expect(page.locator('#spare-plan-svg')).to_have_attribute('data-panel-shapes', str(len(owner['layouts'][k]['geojson']['features'])))
+                            expect(page.locator('#seg-wp button[aria-pressed="true"]')).to_contain_text(k[:3])
+                            expect(page.locator(f'#seg-option button[data-option="{k[4:]}"]')).to_have_attribute('aria-pressed', 'true')
+                    assert len(set(days)) == len(order), 'the day chart follows the layout'
+                    if x['id'] == 'esc_pereiv':   # the brief's check (7 Dec 2026), base
+                        expect(page.locator('#spare-totals [data-fact="used"] strong')).to_have_text('54,410 kWh · 43.3%')
+                        expect(page.locator('#spare-totals [data-fact="spare"] strong')).to_have_text('71,155 kWh')
+                    page.get_by_role('tab', name='Sharing').click()
+                    expect(page.locator('#spare-left')).to_be_hidden()
+                    assert page.evaluate("getComputedStyle(document.getElementById('map')).visibility") == 'visible'
+                # a building with no hourly results: the note, no numbers
+                other = next(x for x in json.loads((WEB / 'data' / 'buildings.json').read_text(encoding='utf-8'))['buildings'] if not x.get('hourly'))
+                page.get_by_role('tab', name='Roof potential').click()
+                page.get_by_role('button', name='Change building').click()
+                page.get_by_label('START WITH A BUILDING').fill(other['name'])
+                page.locator(f'[data-id="{other["id"]}"]').click()
+                page.get_by_role('tab', name='Energy to spare').click()
+                expect(page.locator('#spare-not-run')).to_contain_text('Not run yet')
+                expect(page.locator('#spare-totals')).to_have_count(0)
+                # keyboard: the new tab sits between Roof potential and Sharing
+                page.locator('#tab-spare').focus()
+                page.keyboard.press('ArrowRight')
+                expect(page.locator('#tab-sharing')).to_be_focused()
+                page.keyboard.press('ArrowLeft')
+                page.keyboard.press('ArrowLeft')
+                expect(page.locator('#tab-roof')).to_be_focused()
+                page.keyboard.press('ArrowRight')
+                expect(page.locator('#tab-spare')).to_have_attribute('aria-selected', 'true')
                 assert not errors, errors
                 assert page.evaluate('document.documentElement.scrollWidth <= window.innerWidth')
                 page.close()
             browser.close()
+            radar_checks(p, server.server_port)
     finally:
         server.shutdown()
         server.server_close()

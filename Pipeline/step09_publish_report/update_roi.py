@@ -27,13 +27,27 @@ Two ways to run it:
 roi_allocation_verified is true only when every run's option B uses the sharing its route allows:
 legal = fixed shares (sourced, or the labelled host-first ASSUMPTION), wired = the battery agent.
 The owner view hides the investment tab when it is false.
+
+Owner schedules and hourly coefficients (4 Dec 2026), new fields only (nothing renamed or removed):
+  --schedules typical closed_weekends --default-schedule closed_weekends
+     the top-level blocks are the DEFAULT schedule's folders (<case><suffix>_<s>: "" typical, "__closed" closed at
+     weekends); "schedules" lists each one {label, case, default} and the other schedules' own scenarios, members
+     and layouts, for the website's schedule switch.
+  each scenario block gets "agreed_hourly" (data/sharing/<case>_<s>_hourly: the hourly-coefficient result, same
+     fields as "agreed" plus the coefficient table) and the roi run "legal_hourly"; the base scenario's table is
+     copied to UI/data/coefficients/<case>_hourly_coefficients.csv (our proposed table; the distributor's .txt
+     format is not written).
 """
 import argparse
 import json
+import shutil
 from pathlib import Path
 
 from step09_publish_report.export_site_data import ROI_RUNS, fact, roi_allocation_verified, roi_runs
 from step02_pv_capacity.roof_source import NOTE as ROOF_NOTE, NOTE_CHECK
+from step05_forecast_demand.owner_schedule import DEFAULT_SCHEDULE, SCHEDULES
+
+SCHEDULE_SUFFIX = {"typical": "", "closed_weekends": "__closed"}     # the same folders as run_all_properties.py
 
 WEB_DATA = Path(__file__).resolve().parents[2] / "UI" / "data"
 SITE_DATA = WEB_DATA / "site_data.json"
@@ -70,6 +84,16 @@ def update_roi(name, data_dir="data", site_data=SITE_DATA, roi_dirs=None, text=N
     data = _read(site_data)
     data["roi"] = roi
     data["roi_allocation_verified"] = roi_allocation_verified(roi)
+    # hourly coefficients as a "What if" (CEP9, 4 Dec 2026): the sharing result and the table, new fields only
+    hourly = Path(data_dir) / "sharing" / f"{name}_hourly" / "fixed_share_summary.json"
+    if "legal_hourly" in roi and hourly.exists():
+        data["agreed_hourly"] = agreed_block(_read(hourly))
+        src = hourly.parent / "hourly_coefficients.csv"
+        if src.exists():
+            dest = site_data.parent / "coefficients" / f"{name}_hourly_coefficients.csv"
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(src, dest)
+            data["agreed_hourly"]["csv"] = f"data/coefficients/{dest.name}"
     if text:
         data["text"] = text
     _write(site_data, data)
@@ -129,19 +153,33 @@ def guests_summary(case, s, data_dir, agreed, spare_kwh):
             "kept_share": round((spare_kwh - left) / spare_kwh, 3) if spare_kwh > 0 else None}
 
 
+def agreed_block(fixed):
+    """A fixed_share_summary.json -> the website's "agreed" block (fixed shares or hourly coefficients)."""
+    typ = fixed["price_years"]["typical"]["without_battery"]
+    out = {"generated_kwh": typ["generated_kwh"], "used_kwh": typ["used_by_buildings_kwh"],
+           "to_grid_kwh": typ["generated_kwh"] - typ["used_by_buildings_kwh"], "used_share": typ["used_share"],
+           "guest_price_share_of_grid": fixed["guest_price_share_of_grid"],
+           "allocation_method": fixed["allocation_method"], "share_rule": fixed.get("share_rule"),
+           "shares_source": fixed["shares_source"], "shares_frozen_from": fixed.get("shares_frozen_from"),
+           "per_building": typ["per_building"]}
+    if fixed.get("coefficients"):
+        out["coefficients"] = fixed["coefficients"]
+    if fixed.get("community"):        # ranked neighbours, top-N communities and the default N (4 Dec 2026)
+        out["community"] = fixed["community"]
+    if fixed.get("partner_subsets"):  # every subset of the top partners (7 Dec 2026): the website's "remove a partner"
+        out["partner_subsets"] = fixed["partner_subsets"]
+    return out
+
+
 def scenario_block(case, s, data_dir, kwp):
     """One demand scenario: the fixed-share result (legal route), the facts the sharing tab shows and the ROI."""
     d = Path(data_dir)
     hs = _read(d / "host" / f"{case}_{s}" / "host_summary.json")
     fixed = _read(d / "sharing" / f"{case}_{s}_fixed" / "fixed_share_summary.json")
     agent = _read(d / "sharing" / f"{case}_{s}" / "battery_agent_summary.json")
-    typ = fixed["price_years"]["typical"]["without_battery"]
-    agreed = {"generated_kwh": typ["generated_kwh"], "used_kwh": typ["used_by_buildings_kwh"],
-              "to_grid_kwh": typ["generated_kwh"] - typ["used_by_buildings_kwh"], "used_share": typ["used_share"],
-              "guest_price_share_of_grid": fixed["guest_price_share_of_grid"],
-              "allocation_method": fixed["allocation_method"], "share_rule": fixed.get("share_rule"),
-              "shares_source": fixed["shares_source"], "shares_frozen_from": fixed.get("shares_frozen_from"),
-              "per_building": typ["per_building"]}
+    agreed = agreed_block(fixed)
+    hourly_path = d / "sharing" / f"{case}_{s}_hourly" / "fixed_share_summary.json"
+    hourly = agreed_block(_read(hourly_path)) if hourly_path.exists() else None
     facts = {"host_self_share": fact(hs["self_consumption_ratio"], "modelled", "step 04"),
              "surplus_kwh": fact(hs["surplus_kwh"], "modelled", "step 04", "kWh/yr"),
              "surplus_weekend_kwh": fact(hs["surplus_weekend_kwh"], "modelled", "step 04", "kWh/yr"),
@@ -154,6 +192,8 @@ def scenario_block(case, s, data_dir, kwp):
         raise SystemExit(f"no roi_summary.json in {d}/roi/{case}_{s}_<run> for runs {ROI_RUNS}")
     return {"agreed": agreed, "facts": facts, "roi": roi, "roi_allocation_verified": roi_allocation_verified(roi),
             "guests": guests_summary(case, s, data_dir, agreed, hs["surplus_kwh"]),
+            **({"agreed_hourly": hourly, "guests_hourly": guests_summary(case, s, data_dir, hourly, hs["surplus_kwh"])}
+               if hourly else {}),
             "demand_source": hs["demand_source"], "roof_source": hs.get("roof_source") or "lidar"}
 
 
@@ -174,8 +214,46 @@ def case_blocks(case, scenarios, default, text, data_dir):
     return blocks, buildings, kwp
 
 
+def case_view(case, scenarios, default, text, data_dir, layouts, web_data):
+    """One schedule's blocks: {scenarios, buildings, kwp, shares_same_in_every_scenario, layouts?}.
+    Copies each run's base hourly-coefficient table to <web_data>/coefficients/ (a link in agreed_hourly.csv)."""
+    blocks, buildings, kwp = case_blocks(case, scenarios, default, text, data_dir)
+    shares = {s: {k: v["share"] for k, v in b["agreed"]["per_building"].items()} for s, b in blocks.items()}
+    view = {"buildings": buildings, "shares_same_in_every_scenario": all(v == shares[default] for v in shares.values()),
+            "scenarios": blocks, "kwp": kwp}
+    _export_coefficients(case, blocks, data_dir, web_data)
+    if layouts:
+        view["layout_order"] = list(layouts)
+        view["layouts"] = {}
+        for key, tag in layouts.items():
+            if not tag:
+                view["layouts"][key] = {"fits": False}
+                continue
+            if tag == case:      # the case's own layout: its blocks are the top-level ones (not stored twice)
+                view["layouts"][key] = {"fits": True, "case": tag, "kwp": kwp, "main": True}
+                continue
+            b2, m2, k2 = case_blocks(tag, scenarios, default, text, data_dir)
+            _export_coefficients(tag, b2, data_dir, web_data)
+            view["layouts"][key] = {"fits": True, "case": tag, "kwp": k2, "buildings": m2, "scenarios": b2}
+    return view
+
+
+def _export_coefficients(case, blocks, data_dir, web_data):
+    """data/sharing/<case>_base_hourly/hourly_coefficients.csv -> <web_data>/coefficients/<case>_hourly_coefficients.csv;
+    every scenario's agreed_hourly gets the link (low and high reuse the base table, frozen)."""
+    src = Path(data_dir) / "sharing" / f"{case}_base_hourly" / "hourly_coefficients.csv"
+    if not src.exists():
+        return
+    dest = Path(web_data) / "coefficients" / f"{case}_hourly_coefficients.csv"
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copyfile(src, dest)
+    for b in blocks.values():
+        if b.get("agreed_hourly"):
+            b["agreed_hourly"]["csv"] = f"data/coefficients/{dest.name}"
+
+
 def write_case(case, scenarios, default, text, data_dir="data", web_data=WEB_DATA, building=None, layouts=None,
-               default_conn=None):
+               default_conn=None, schedules=None, default_schedule=None):
     """Write <web_data>/<case>_case.json and point the building's "full" at it. -> (path, {scenario: verified}).
     layouts: {key: folder name, or '' when the layout does not fit}: each layout's own sharing and investment
     (the Roof tab's layout switch picks one); the top-level blocks stay the case's own (main) layout.
@@ -183,27 +261,37 @@ def write_case(case, scenarios, default, text, data_dir="data", web_data=WEB_DAT
     if default not in scenarios:
         raise SystemExit(f"--default-scenario {default} is not one of {scenarios}")
     web_data = Path(web_data)
-    blocks, buildings, kwp = case_blocks(case, scenarios, default, text, data_dir)
-    shares = {s: {k: v["share"] for k, v in b["agreed"]["per_building"].items()} for s, b in blocks.items()}
+    schedules = list(schedules or [])
+    if default_schedule and default_schedule not in schedules:
+        raise SystemExit(f"--default-schedule {default_schedule} is not one of {schedules}")
+    default_schedule = default_schedule or (schedules[0] if schedules else None)
+    suf = SCHEDULE_SUFFIX[default_schedule] if default_schedule else ""
+
+    def with_suffix(lay, sx):
+        return {k: (t + sx if t else t) for k, t in lay.items()} if lay else None
+
+    view = case_view(case + suf, scenarios, default, text, data_dir, with_suffix(layouts, suf), web_data)
+    blocks, kwp = view["scenarios"], view["kwp"]
     out = {"case": case, "text": text or {}, "default_scenario": default, "scenario_order": list(scenarios),
-           "buildings": buildings,
-           "shares_same_in_every_scenario": all(v == shares[default] for v in shares.values()),
+           "buildings": view["buildings"],
+           "shares_same_in_every_scenario": view["shares_same_in_every_scenario"],
            "scenarios": blocks}
+    if schedules:
+        out["default_schedule"] = default_schedule
+        out["schedule_order"] = schedules
+        out["schedules"] = {}
+        for sch in schedules:
+            entry = {"label": SCHEDULES[sch]["label"], "case": case + SCHEDULE_SUFFIX[sch], "default": sch == default_schedule}
+            if sch != default_schedule:
+                entry.update(case_view(case + SCHEDULE_SUFFIX[sch], scenarios, default, text, data_dir,
+                                       with_suffix(layouts, SCHEDULE_SUFFIX[sch]), web_data))
+            out["schedules"][sch] = entry
     # lidar / pvgis_only: one PVGIS-only scenario makes the case PVGIS-only (the website's asterisk and note)
     if default_conn:
         out["default_conn"] = default_conn
     if layouts:
-        out["layout_order"] = list(layouts)
-        out["layouts"] = {}
-        for key, tag in layouts.items():
-            if not tag:
-                out["layouts"][key] = {"fits": False}
-                continue
-            if tag == case:      # the case's own layout: its blocks are the top-level ones (not stored twice)
-                out["layouts"][key] = {"fits": True, "case": tag, "kwp": kwp, "main": True}
-                continue
-            b2, m2, k2 = case_blocks(tag, scenarios, default, text, data_dir)
-            out["layouts"][key] = {"fits": True, "case": tag, "kwp": k2, "buildings": m2, "scenarios": b2}
+        out["layout_order"] = view["layout_order"]
+        out["layouts"] = view["layouts"]
     out["roof_source"] = "pvgis_only" if any(b["roof_source"] == "pvgis_only" for b in blocks.values()) else "lidar"
     if out["roof_source"] == "pvgis_only":
         out["roof_source_note"] = f"{ROOF_NOTE} {NOTE_CHECK}"
@@ -232,7 +320,11 @@ def main():
     ap.add_argument("--layout", action="append", default=[],
                     help="(--case) KEY=FOLDER of one layout's step 04-08 runs, e.g. 540_max=esc_pereiv__540_max; "
                          "KEY= (empty) = the layout does not fit. Repeat it")
-    ap.add_argument("--default-conn", choices=["legal", "legal_fee0", "wired"],
+    ap.add_argument("--schedules", nargs="+", choices=list(SCHEDULE_SUFFIX), default=[],
+                    help="(--case) owner schedules run (step05 owner_schedule.py); default: none (the folders as named)")
+    ap.add_argument("--default-schedule", choices=list(SCHEDULE_SUFFIX),
+                    help=f"(--case) the schedule the website opens on (4 Dec 2026: {DEFAULT_SCHEDULE})")
+    ap.add_argument("--default-conn", choices=["legal", "legal_fee0", "wired", "legal_hourly"],
                     help="(--case) the route the Investment tab opens on")
     ap.add_argument("--data-dir", default="data")
     ap.add_argument("--site-data", default=str(SITE_DATA))
@@ -247,7 +339,8 @@ def main():
     else:
         layouts = dict(x.split("=", 1) for x in args.layout) or None
         path, oks = write_case(args.case, args.scenarios, args.default_scenario, text, args.data_dir,
-                               args.web_data, args.building, layouts, args.default_conn)
+                               args.web_data, args.building, layouts, args.default_conn, args.schedules,
+                               args.default_schedule)
         print(f"{args.case}: scenarios {', '.join(args.scenarios)} (default {args.default_scenario}) -> {path}")
     for s, ok in oks.items():
         print(f"Investment tab{' ' + s if s else ''}: " + ("shown (each route's sharing method checked)" if ok else

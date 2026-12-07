@@ -10,6 +10,8 @@
   <link rel="stylesheet" href="https://js.arcgis.com/4.33/esri/themes/light/main.css">
   <link rel="stylesheet" href="owner.css">
   <script id="arcgis-script" defer src="https://js.arcgis.com/4.33/"></script>
+  <script defer src="hourly-charts.js"></script>
+  <script defer src="sharing-radar.js"></script>
   <script defer src="owner.js"></script>
 </head>
 <body>
@@ -45,6 +47,12 @@
         <div id="map-investment-rows"></div>
         <small>25-year modelled comparison · see Investment for assumptions</small>
       </aside>
+      <!-- Energy to spare tab (7 Dec 2026): in place of the 3D map (hidden, not destroyed), a scrolling panel with the
+           panel-layout plan, the 8,760-hour chart and the day chart (hourly-charts.js; on a phone it moves into the tab) -->
+      <section id="spare-left" class="spare-left" aria-label="Energy to spare: panel placement and spare solar" hidden>
+        <section id="spare-plan" class="spare-plan" aria-labelledby="spare-plan-title"></section>
+        <div id="spare-charts" class="spare-charts"></div>
+      </section>
     </section>
 
     <section class="panel" aria-live="polite">
@@ -67,9 +75,10 @@
 
         <div id="study" hidden>
           <button class="back" id="change-building" type="button">‹ &nbsp; Change building</button>
-          <div class="case-header"><div><div class="case-kicker">YOUR SELECTED BUILDING</div><h1 id="case-name">—<span class="heading-dot">.</span></h1><p id="case-address"></p><span class="kind" id="case-kind"></span></div><div class="case-icon" aria-hidden="true">⌂</div></div>
+          <div class="case-header"><div><div class="case-kicker">YOUR SELECTED BUILDING</div><h1 id="case-name">—<span class="heading-dot">.</span></h1><p id="case-address"></p><span class="kind" id="case-kind"></span> <span class="example-label" id="case-example" hidden></span></div><div class="case-icon" aria-hidden="true">⌂</div></div>
           <div class="tabs" role="tablist" aria-label="Explore this building">
             <button type="button" id="tab-roof" role="tab" aria-selected="true" aria-controls="view-roof" data-view="roof">Roof potential</button>
+            <button type="button" id="tab-spare" role="tab" aria-selected="false" aria-controls="view-spare" data-view="spare" tabindex="-1">Energy to spare</button>
             <button type="button" id="tab-sharing" role="tab" aria-selected="false" aria-controls="view-sharing" data-view="sharing" tabindex="-1">Sharing</button>
             <button type="button" id="tab-investment" role="tab" aria-selected="false" aria-controls="view-investment" data-view="investment" tabindex="-1">Investment</button>
             <button type="button" id="tab-research" role="tab" aria-selected="false" aria-controls="view-research" data-view="research" tabindex="-1">Research</button>
@@ -113,6 +122,14 @@
             </div>
           </section>
 
+          <section id="view-spare" role="tabpanel" aria-labelledby="tab-spare" class="topic" hidden>
+            <div class="topic-header"><div><span class="tag">ENERGY TO SPARE</span><h2>What is left after<br>the building's own use?</h2></div><div class="sun-mark" aria-hidden="true">✳</div></div>
+            <p class="topic-copy" id="spare-copy">The building on its own, before any neighbours: how much solar the roof makes, how much the building uses itself in the same hour, and how much is left over to share.</p>
+            <div id="spare-controls"></div>
+            <p class="smallprint spare-where">On the left: where the panels of this layout sit on the roof, then the chart of every hour of the year and one day.</p>
+            <div id="spare-stage-slot"></div>
+          </section>
+
           <section id="view-sharing" role="tabpanel" aria-labelledby="tab-sharing" class="topic" hidden>
             <div class="topic-header"><div><span class="tag">SHARING POSSIBILITIES</span><h2>Good energy<br>can go further.</h2></div><div class="sun-mark" aria-hidden="true">◎</div></div>
             <div id="sharing-full" hidden>
@@ -125,7 +142,7 @@
               <p class="evidence-link"><span>Scenario evidence</span><a href="research.html#synthetic-replay">Compare host-only and sharing cases ↗</a></p>
               <div class="facts"><div><span>Used by the host alone</span><strong id="s-host">—</strong></div><div><span>Spare solar a year</span><strong id="s-spare">—</strong></div><div><span>Spare at weekends</span><strong id="s-weekend">—</strong></div></div>
               <section id="sharing-profile" class="profile-comparison" hidden aria-labelledby="sharing-profile-title">
-                <div class="profile-heading"><div><span class="tag">HOURLY MATCH</span><h3 id="sharing-profile-title">See how the day lines up</h3></div><span class="profile-unit">kWh each hour</span></div>
+                <div class="profile-heading"><div><span class="tag">HOURLY MATCH</span><h3 id="sharing-profile-title">Production vs consumption</h3></div><span class="profile-unit">kWh each hour</span></div>
                 <p class="profile-note">Modelled example day: compare rooftop solar with building use and the energy matched locally.</p>
                 <div id="profile-day-options" class="profile-day-options" role="group" aria-label="Choose a representative day"></div>
                 <div id="sharing-profile-chart" class="profile-chart"></div>
@@ -133,6 +150,7 @@
               </section>
               <div class="neighbour-heading"><span id="s-case">THE COMMUNITY</span><strong>Who shares the solar</strong><p id="s-members-note"></p></div>
               <p class="guests-line" id="s-guests" hidden></p>
+              <p class="smallprint" id="s-fixed-why" hidden>Why sharing can earn less than selling to the grid: with fixed shares (legal route) the building gets the same slice of the solar every hour, so in sunny hours it uses less of its own solar, and a guest's unused slice is credited on the guest's bill, not the owner's.</p>
               <div id="member-list" class="neighbour-list"></div>
               <p class="smallprint" id="s-small"></p>
             </div>
@@ -166,10 +184,12 @@
               <div class="comparison" id="options"></div>
               <div class="layout-compare" id="layout-compare" hidden>
                 <div class="investment-chart-title">COMPARE THE LAYOUTS <span id="lc-note">base scenario · this route</span></div>
-                <div class="layout-compare-scroll"><table>
+                <div class="lc-chart" id="lc-chart"></div>
+                <div class="layout-compare-scroll" id="lc-table" hidden><table>
                   <thead><tr><th scope="col">Layout</th><th scope="col">Size · output</th><th scope="col">On site · surplus</th><th scope="col">A · sell</th><th scope="col">B · share</th><th scope="col">C · battery</th></tr></thead>
                   <tbody id="lc-body"></tbody>
                 </table></div>
+                <button type="button" class="link-button lc-toggle" id="lc-toggle" aria-controls="lc-chart lc-table" aria-pressed="false">Show as table</button>
                 <p class="smallprint">Pick a layout on the Roof tab to see its sharing and money here. NPV over 25 years, payback in years below. No layout is recommended: the owner chooses.</p>
               </div>
               <p class="evidence-link"><span>Assumptions behind this comparison</span><a href="research.html#roi">Review costs, tariffs, and sensitivities ↗</a></p>
