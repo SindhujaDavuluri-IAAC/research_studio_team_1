@@ -32,8 +32,8 @@ A step 7 result from before the 4 Dec 2026 changes is not exported (the chart sa
 no hourly coefficients, no top-5 partner rule in its partner search, or a money step whose export price is not
 costs.csv's grid_compensation_eur_per_kwh (0.05 since 4 Dec).
 
-Which run: the building's main layout (data/run_all/status.json main_layout; the other 3 layouts are not charted
-yet) and its default schedule (UI/data/<id>_case.json default_schedule: "closed_weekends" -> the "__closed" tags).
+Which run: the building's main layout (data/run_all/status.json main_layout; the other 3 are under layouts[k], see
+below) and its default schedule (UI/data/<id>_case.json default_schedule: "closed_weekends" -> the "__closed" tags).
 CEP9 is the actual case study (real published case, never rerun): its existing step 04 run data/host/cep9, the
 installed array, school proxy demand, base scenario only, on the 2023 calendar its typical solar year was laid on.
 
@@ -55,6 +55,14 @@ kWh are the layout figures in UI/data/site_data.json roof.variants; checked to 1
 "As installed" (school proxy profile, base): production_kwh, totals, spare_kwh and the days. The top level stays
 "As installed". Low and high demand are not added: step 05's CEP9 size cases are GoiEner profiles on the 2025
 calendar, not the school proxy profile on the 2023 calendar the solar is laid on, so they would not pair hour by hour.
+
+The worked examples' other layouts (7 Dec 2026), for the Energy to spare tab: layouts[k] for each of 540_neat,
+540_max, 420_neat, 420_max that is not the main layout = step 03's hourly solar of that layout
+(<pv>_hourly_<k>.csv, pv = properties.json "pv" or data/pv/<id>_blocks) put on the host table's UTC hours by step 04's
+replay rule (step04 research_solar_replay: the 2023 value at the same UTC month, day, hour and minute), with the
+same low / base / high host demand as the main layout. Checked: the rule gives the host table's own solar back for the
+main layout (to 0.01 kWh an hour), and each layout's year is its kWh in the Roof table (UI/data/<map> layouts, 1 kWh).
+Where steps 04-08 were also run per layout (data/host/<id>__<k>__closed_<s>) they hold the same hours (tests).
 
 A building whose host tables are missing gets no file and is listed as "Not run yet" (no data is invented).
 """
@@ -289,6 +297,29 @@ ACTUAL_SCEN_NOTE = ("Low and high demand: step 05's size cases for this school e
                     "the 2025 calendar, not as its school proxy profile on the 2023 calendar the solar is laid on.")
 
 
+def layout_block(path, g, times, demand, base_days, year, dates, hours):
+    """One layout's block (layouts[k]): its hourly solar g on the host calendar with the building's own demand."""
+    total = float(g.sum())
+    days = {}
+    for key, label, month, wd in DAYS:
+        day = day_of(year, month, wd)
+        days[key] = {**{x: base_days[key][x] for x in ("label", "date", "day", "demand_kwh")},
+                     "production_kwh": r1(local_day(times, dates, hours, g, day))}
+    return {"source": path.relative_to(HERE).as_posix(), "production_kwh_year": round(total),
+            "scenarios": [s for s in SCENARIOS if s in demand],
+            "totals": {s: {"demand_kwh": round(float(d.sum())), "spare_kwh": round(float(spare(g, d).sum())),
+                           "share_of_solar": round(float(spare(g, d).sum() / total), 4)} for s, d in demand.items()},
+            "production_kwh": r1(g), "spare_kwh": {s: r1(spare(g, d)) for s, d in demand.items()}, "days": days}
+
+
+def read_pv(path):
+    t, g = [], []
+    with open(path, newline="", encoding="utf-8") as f:
+        for r in csv.DictReader(f):
+            t.append(r["time_utc"].rstrip("Z")); g.append(float(r["kwh"]))
+    return np.array(t, dtype="datetime64[m]"), np.array(g)
+
+
 def actual_layouts(pid, times, demand, base_days, year, dates, hours, web=WEB):
     """-> ({layout: block}, {layout: reason}) for the real case's other layouts (see the module note)."""
     pattern = ACTUAL_LAYOUT_PV.get(pid)
@@ -303,28 +334,57 @@ def actual_layouts(pid, times, demand, base_days, year, dates, hours, web=WEB):
         if not path.exists():
             missing[k] = f"no step 03 run ({path.relative_to(HERE).as_posix()})"
             continue
-        t, g = [], []
-        with open(path, newline="", encoding="utf-8") as f:
-            for r in csv.DictReader(f):
-                t.append(r["time_utc"].rstrip("Z")); g.append(float(r["kwh"]))
-        t, g = np.array(t, dtype="datetime64[m]"), np.array(g)
+        t, g = read_pv(path)
         if len(t) != len(times) or (t != times).any():
             missing[k] = "step 03 run on another calendar than the host table"
             continue
         if variants.get(k) is None or abs(g.sum() - variants[k]) > 1:
             missing[k] = f"step 03 run gives {g.sum():,.0f} kWh, not the layout's {variants.get(k)} kWh"
             continue
-        total = float(g.sum())
-        days = {}
-        for key, label, month, wd in DAYS:
-            day = day_of(year, month, wd)
-            days[key] = {**{x: base_days[key][x] for x in ("label", "date", "day", "demand_kwh")},
-                         "production_kwh": r1(local_day(times, dates, hours, g, day))}
-        out[k] = {"source": path.relative_to(HERE).as_posix(), "production_kwh_year": round(total),
-                  "scenarios": [s for s in SCENARIOS if s in demand],
-                  "totals": {s: {"demand_kwh": round(float(d.sum())), "spare_kwh": round(float(spare(g, d).sum())),
-                                 "share_of_solar": round(float(spare(g, d).sum() / total), 4)} for s, d in demand.items()},
-                  "production_kwh": r1(g), "spare_kwh": {s: r1(spare(g, d)) for s, d in demand.items()}, "days": days}
+        out[k] = layout_block(path, g, times, demand, base_days, year, dates, hours)
+    return out, missing
+
+
+def replay(path, times):
+    """Step 03's hourly solar (2023 typical year) on the host table's UTC hours by step 04's replay rule
+    (research_solar_replay: the value at the same UTC month, day, hour and minute; no averaging)."""
+    t, g = read_pv(path)
+    by_key = {str(x)[5:]: v for x, v in zip(t, g)}
+    keys = [str(x)[5:] for x in times]
+    if len(by_key) != len(t) or any(k not in by_key for k in keys):
+        return None
+    return np.array([by_key[k] for k in keys])
+
+
+def example_layouts(prop, main, times, production, demand, base_days, year, dates, hours, web=WEB):
+    """-> ({layout: block}, {layout: reason}) for a worked example's layouts other than the main one (see the module
+    note): step 03's hourly solar of each layout, replayed onto the host calendar as step 04 does, with the same demand."""
+    pid = prop["id"]
+    stem = HERE / (prop.get("pv") or f"data/pv/{pid}_blocks")
+    entry = next((b for b in json.loads((web / "buildings.json").read_text(encoding="utf-8"))["buildings"]
+                  if b["id"] == pid), None) if (web / "buildings.json").exists() else None
+    owner = json.loads((web / entry["map"]).read_text(encoding="utf-8")) if entry and entry.get("map") and \
+        (web / entry["map"]).exists() else {}
+    yearly = {k: v.get("yearly_kwh") for k, v in owner.get("layouts", {}).items()}
+    # the rule must give the host table's own solar back for the main layout, or nothing is added
+    main_path = Path(f"{stem}_hourly_{main}.csv")
+    g0 = replay(main_path, times) if main_path.exists() else None
+    if g0 is None or not np.allclose(g0, production, atol=0.01):
+        return {}, {k: f"step 04's replay rule does not give the host table's solar back from {main_path.name}"
+                    for k in LAYOUTS if k != main}
+    out, missing = {}, {}
+    for k in LAYOUTS:
+        if k == main:
+            continue
+        path = Path(f"{stem}_hourly_{k}.csv")
+        g = replay(path, times) if path.exists() else None
+        if g is None:
+            missing[k] = f"no step 03 hourly run on a full year ({path.relative_to(HERE).as_posix()})"
+            continue
+        if yearly.get(k) is None or abs(g.sum() - yearly[k]) > 1:
+            missing[k] = f"step 03 run gives {g.sum():,.0f} kWh, not the Roof table's {yearly.get(k)} kWh"
+            continue
+        out[k] = layout_block(path, g, times, demand, base_days, year, dates, hours)
     return out, missing
 
 
@@ -402,7 +462,8 @@ def build(prop, web=WEB):
             partners_default[s], partners_demand[s] = ids, r1(total)
             for key, label, month, wd in DAYS:
                 days[key].setdefault("partners_demand_kwh", {})[s] = r1(local_day(times, dates, hours, total, day_of(year, month, wd)))
-    layouts, layouts_missing = actual_layouts(pid, times, demand, days, year, dates, hours, web) if actual else ({}, {})
+    layouts, layouts_missing = actual_layouts(pid, times, demand, days, year, dates, hours, web) if actual else \
+        example_layouts(prop, main or "540_neat", times, production, demand, days, year, dates, hours, web)
     gen_total = float(production.sum())
     totals = {}
     for s, d in demand.items():
@@ -419,7 +480,7 @@ def build(prop, web=WEB):
                          f"step 05 synthetic demand, {schedule.replace('_', ' ')} schedule",
         "schedule": schedule,
         "layout": "as_installed" if actual else (main or "540_neat"),
-        "layouts_charted": (["as_installed"] + list(layouts)) if actual else [main or "540_neat"],
+        "layouts_charted": (["as_installed"] + list(layouts)) if actual else [k for k in LAYOUTS if k == (main or "540_neat") or k in layouts],
         "layout_order": list(LAYOUTS),
         "scenarios": [s for s in SCENARIOS if s in demand],
         "scenarios_missing": [s for s in SCENARIOS if s not in demand],
@@ -448,7 +509,7 @@ def build(prop, web=WEB):
         "partner_demand_note": partner_note,
         "partners_default": partners_default,
         "partners_demand_kwh": partners_demand,
-        # the real case's other layouts and why a scenario is missing, new fields (7 Dec 2026)
+        # the other layouts (CEP9 and, since 7 Dec 2026, the worked examples) and why a scenario is missing (7 Dec 2026)
         "layouts": layouts,
         "layouts_missing": layouts_missing,
         "scenarios_missing_note": ACTUAL_SCEN_NOTE if actual and len(demand) < len(SCENARIOS) else None,

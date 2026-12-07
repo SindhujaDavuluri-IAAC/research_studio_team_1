@@ -174,3 +174,31 @@ def test_cep9_layouts_are_step03_runs_with_the_as_installed_demand():
         for key, day in L["days"].items():
             assert day["demand_kwh"] == d["days"][key]["demand_kwh"] and len(day["production_kwh"]) == 24
     assert d["scenarios_missing_note"]
+
+
+@pytest.mark.parametrize("pid", ["esc_pereiv", "esc_bogatell", "p180", "a160"])
+def test_worked_example_layouts_are_step03_runs_with_the_same_demand(pid):
+    """7 Dec 2026: every layout of a worked example, step 03's hours by step 04's replay rule, the main run's demand."""
+    path = WEB / "hourly" / f"{pid}.json"
+    if not path.exists():
+        pytest.skip(f"no {pid} export")
+    d = json.loads(path.read_text(encoding="utf-8"))
+    b = next(x for x in json.loads((WEB / "buildings.json").read_text(encoding="utf-8"))["buildings"] if x["id"] == pid)
+    yearly = {k: v["yearly_kwh"] for k, v in json.loads((WEB / b["map"]).read_text(encoding="utf-8"))["layouts"].items()}
+    assert d["layouts_missing"] == {} and set(d["layouts"]) | {d["layout"]} == set(export_hourly.LAYOUTS)
+    if pid == "esc_pereiv":   # the main layout's figures are unchanged
+        assert (d["production_kwh_year"], d["totals"]["base"]["spare_kwh"]) == (125565, 71155)
+    for k, L in [(d["layout"], d), *d["layouts"].items()]:
+        prod = np.array(L["production_kwh"])
+        assert abs(L["production_kwh_year"] - yearly[k]) <= 1                      # the Roof table's kWh
+        assert L["scenarios"] == d["scenarios"]
+        for s in L["scenarios"]:
+            demand = np.array(d["demand_kwh"][s])
+            sp = np.array(L["spare_kwh"][s])
+            assert np.abs(sp - np.maximum(prod - demand, 0)).max() <= 0.1 + 1e-9
+            assert abs(sp.sum() - L["totals"][s]["spare_kwh"]) <= 0.05 * 8760
+        # where steps 04-08 ran for this layout too, its host table holds the same hours
+        host = export_hourly.HERE / "data" / "host" / f"{pid}__{k}__closed_base" / "host_table.csv"
+        if k != d["layout"] and host.exists():
+            _, g, _ = export_hourly.read_table(host)
+            assert np.abs(prod - g).max() <= 0.05 + 1e-9
