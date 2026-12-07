@@ -1,4 +1,49 @@
 
+$ py -m step07_share_energy.candidates --host-dir data/host/p180_low --lat 41.40027897 --lon 2.19680451 --host-refcat 2936566DF3823F --host-footprint data/neighbours/p180_host_outline.geojson --catastro-cache data/neighbours/catastro_cache.json --dataset ../Datasets/synthetic/offices_pseudo_demand_bcn_2025/offices_hourly_demand_scenarios.csv --dataset-scenario low --allow-ineligible-demand --guest-schedule typical --out data/neighbours/p180_low
+skip 2937220DF3823F: No building with a footprint found on plot 2937220DF3823F
+skip 2936558DF3823F: No building with a footprint found on plot 2936558DF3823F
+skip 2936559DF3823F: No building with a footprint found on plot 2936559DF3823F
+skip 2936561DF3823F: No building with a footprint found on plot 2936561DF3823F
+skip 3037614DF3833G: No building with a footprint found on plot 3037614DF3833G
+119 candidates, 5 shortlisted -> data/neighbours/p180_low
+  2936540DF3823F: home, 2 m, could take 16 kWh of surplus a year
+  2936539DF3823F: home, 3 m, could take 16 kWh of surplus a year
+  2936541DF3823F: home, 6 m, could take 15 kWh of surplus a year
+  2936505DF3823F: home, 7 m, could take 22 kWh of surplus a year
+  2936560DF3823F: office, 8 m, could take 587 kWh of surplus a year
+
+
+
+$ py -m step07_share_energy.candidates --host-dir data/host/p180_base --lat 41.40027897 --lon 2.19680451 --host-refcat 2936566DF3823F --host-footprint data/neighbours/p180_host_outline.geojson --catastro-cache data/neighbours/catastro_cache.json --dataset ../Datasets/synthetic/offices_pseudo_demand_bcn_2025/offices_hourly_demand_scenarios.csv --dataset-scenario base --allow-ineligible-demand --guest-schedule typical --out data/neighbours/p180_base
+skip 2937220DF3823F: No building with a footprint found on plot 2937220DF3823F
+skip 2936558DF3823F: No building with a footprint found on plot 2936558DF3823F
+skip 2936559DF3823F: No building with a footprint found on plot 2936559DF3823F
+skip 2936561DF3823F: No building with a footprint found on plot 2936561DF3823F
+skip 3037614DF3833G: No building with a footprint found on plot 3037614DF3833G
+119 candidates, 5 shortlisted -> data/neighbours/p180_base
+  2936540DF3823F: home, 2 m, could take 6 kWh of surplus a year
+  2936539DF3823F: home, 3 m, could take 6 kWh of surplus a year
+  2936541DF3823F: home, 6 m, could take 5 kWh of surplus a year
+  2936505DF3823F: home, 7 m, could take 8 kWh of surplus a year
+  2936560DF3823F: office, 8 m, could take 137 kWh of surplus a year
+
+
+
+$ py -m step07_share_energy.candidates --host-dir data/host/p180_high --lat 41.40027897 --lon 2.19680451 --host-refcat 2936566DF3823F --host-footprint data/neighbours/p180_host_outline.geojson --catastro-cache data/neighbours/catastro_cache.json --dataset ../Datasets/synthetic/offices_pseudo_demand_bcn_2025/offices_hourly_demand_scenarios.csv --dataset-scenario high --allow-ineligible-demand --guest-schedule typical --out data/neighbours/p180_high
+skip 2937220DF3823F: No building with a footprint found on plot 2937220DF3823F
+skip 2936558DF3823F: No building with a footprint found on plot 2936558DF3823F
+skip 2936559DF3823F: No building with a footprint found on plot 2936559DF3823F
+skip 2936561DF3823F: No building with a footprint found on plot 2936561DF3823F
+skip 3037614DF3833G: No building with a footprint found on plot 3037614DF3833G
+119 candidates, 5 shortlisted -> data/neighbours/p180_high
+  2936540DF3823F: home, 2 m, could take 1 kWh of surplus a year
+  2936539DF3823F: home, 3 m, could take 1 kWh of surplus a year
+  2936541DF3823F: home, 6 m, could take 1 kWh of surplus a year
+  2936505DF3823F: home, 7 m, could take 1 kWh of surplus a year
+  2936560DF3823F: office, 8 m, could take 13 kWh of surplus a year
+
+
+
 $ py -m step07_share_energy.candidates --host-dir data/host/p180_base --lat 41.40027897 --lon 2.19680451 --host-refcat 2936566DF3823F --host-footprint data/neighbours/p180_host_outline.geojson --catastro-cache data/neighbours/catastro_cache.json --dataset ../Datasets/synthetic/offices_pseudo_demand_bcn_2025/offices_hourly_demand_scenarios.csv --dataset-scenario base --allow-ineligible-demand --shortlist 0 --guest-schedule typical --rank fit --out data/neighbours/p180_base_legal
 skip 2937220DF3823F: No building with a footprint found on plot 2937220DF3823F
 skip 2936558DF3823F: No building with a footprint found on plot 2936558DF3823F
@@ -129,9 +174,14 @@ skip 3037614DF3833G: No building with a footprint found on plot 3037614DF3833G
 
 
 $ py -m step07_share_energy.fixed_shares --host-dir data/host/p180_base --neighbours-dir data/neighbours/p180_base_legal --prices-dir data/prices/p180_2025 --rule host_first_hourly --host-kind office --communities --partner-subsets self --out data/sharing/p180_base_hourly
-119 found within 100 m, top 0 shown
+119 found within 100 m � top 5 listed � 0 in the default community
+  1. 2936560DF3823F (office), 8 m: 133 kWh used, owner sells EUR 8, guest saves EUR 1 a year
+  2. 2936540DF3823F (home), 2 m: 1 kWh used, owner sells EUR 0, guest saves EUR 0 a year
+  3. 2936539DF3823F (home), 3 m: 1 kWh used, owner sells EUR 0, guest saves EUR 0 a year
+  4. 2936541DF3823F (home), 6 m: 1 kWh used, owner sells EUR 0, guest saves EUR 0 a year
+  5. 2936505DF3823F (home), 7 m: 1 kWh used, owner sells EUR 0, guest saves EUR 0 a year
 Shares: host 1.0000
-Partner subsets: 1 of top 0 -> data\sharing\p180_base_hourly\partner_subsets.json
+Partner subsets: 32 of top 5 -> data\sharing\p180_base_hourly\partner_subsets.json
 Fixed shares (hourly_coefficients): 100% of the solar used; host excess 137 kWh, guests' excess 0 kWh
   owner, typical-year prices: own use EUR 15,537, guest sales EUR 0
 -> data\sharing\p180_base_hourly
@@ -140,7 +190,7 @@ Fixed shares (hourly_coefficients): 100% of the solar used; host excess 137 kWh,
 
 $ py -m step07_share_energy.fixed_shares --host-dir data/host/p180_low --neighbours-dir data/neighbours/p180_base_legal --prices-dir data/prices/p180_2025 --host-kind office --shares-from data/sharing/p180_base_hourly/fixed_share_summary.json --partner-subsets data/sharing/p180_base_hourly/fixed_share_summary.json --out data/sharing/p180_low_hourly
 Shares: host 1.0000
-Partner subsets: 1 of top 0 -> data\sharing\p180_low_hourly\partner_subsets.json
+Partner subsets: 32 of top 5 -> data\sharing\p180_low_hourly\partner_subsets.json
 Fixed shares (hourly_coefficients): 100% of the solar used; host excess 587 kWh, guests' excess 0 kWh
   owner, typical-year prices: own use EUR 15,508, guest sales EUR 0
 -> data\sharing\p180_low_hourly
@@ -149,7 +199,7 @@ Fixed shares (hourly_coefficients): 100% of the solar used; host excess 587 kWh,
 
 $ py -m step07_share_energy.fixed_shares --host-dir data/host/p180_high --neighbours-dir data/neighbours/p180_base_legal --prices-dir data/prices/p180_2025 --host-kind office --shares-from data/sharing/p180_base_hourly/fixed_share_summary.json --partner-subsets data/sharing/p180_base_hourly/fixed_share_summary.json --out data/sharing/p180_high_hourly
 Shares: host 1.0000
-Partner subsets: 1 of top 0 -> data\sharing\p180_high_hourly\partner_subsets.json
+Partner subsets: 32 of top 5 -> data\sharing\p180_high_hourly\partner_subsets.json
 Fixed shares (hourly_coefficients): 100% of the solar used; host excess 13 kWh, guests' excess 0 kWh
   owner, typical-year prices: own use EUR 15,545, guest sales EUR 0
 -> data\sharing\p180_high_hourly
@@ -159,7 +209,7 @@ Fixed shares (hourly_coefficients): 100% of the solar used; host excess 13 kWh, 
 $ py -m step07_share_energy.fixed_shares --host-dir data/host/p180_base --neighbours-dir data/neighbours/p180_base_legal --prices-dir data/prices/p180_2025 --rule host_first --grow-until 0.05 --partner-subsets data/sharing/p180_base_hourly/fixed_share_summary.json --out data/sharing/p180_base_fixed
 Shares: host 1.0000
 Kept 0 of 119 guests; 0.1% of the solar goes to the grid
-Partner subsets: 1 of top 0 -> data\sharing\p180_base_fixed\partner_subsets.json
+Partner subsets: 32 of top 5 -> data\sharing\p180_base_fixed\partner_subsets.json
 Fixed shares (assumed_fixed_coefficients): 100% of the solar used; host excess 137 kWh, guests' excess 0 kWh
   owner, typical-year prices: own use EUR 15,537, guest sales EUR 0
 -> data\sharing\p180_base_fixed
@@ -168,7 +218,7 @@ Fixed shares (assumed_fixed_coefficients): 100% of the solar used; host excess 1
 
 $ py -m step07_share_energy.fixed_shares --host-dir data/host/p180_low --neighbours-dir data/neighbours/p180_base_legal --prices-dir data/prices/p180_2025 --shares-from data/sharing/p180_base_fixed/fixed_share_summary.json --partner-subsets data/sharing/p180_base_hourly/fixed_share_summary.json --out data/sharing/p180_low_fixed
 Shares: host 1.0000
-Partner subsets: 1 of top 0 -> data\sharing\p180_low_fixed\partner_subsets.json
+Partner subsets: 32 of top 5 -> data\sharing\p180_low_fixed\partner_subsets.json
 Fixed shares (assumed_fixed_coefficients): 100% of the solar used; host excess 587 kWh, guests' excess 0 kWh
   owner, typical-year prices: own use EUR 15,508, guest sales EUR 0
 -> data\sharing\p180_low_fixed
@@ -177,10 +227,43 @@ Fixed shares (assumed_fixed_coefficients): 100% of the solar used; host excess 5
 
 $ py -m step07_share_energy.fixed_shares --host-dir data/host/p180_high --neighbours-dir data/neighbours/p180_base_legal --prices-dir data/prices/p180_2025 --shares-from data/sharing/p180_base_fixed/fixed_share_summary.json --partner-subsets data/sharing/p180_base_hourly/fixed_share_summary.json --out data/sharing/p180_high_fixed
 Shares: host 1.0000
-Partner subsets: 1 of top 0 -> data\sharing\p180_high_fixed\partner_subsets.json
+Partner subsets: 32 of top 5 -> data\sharing\p180_high_fixed\partner_subsets.json
 Fixed shares (assumed_fixed_coefficients): 100% of the solar used; host excess 13 kWh, guests' excess 0 kWh
   owner, typical-year prices: own use EUR 15,545, guest sales EUR 0
 -> data\sharing\p180_high_fixed
+
+
+
+$ py -m step07_share_energy.battery_agent --host-dir data/host/p180_low --neighbours-dir data/neighbours/p180_low --prices-dir data/prices/p180_2025 --out data/sharing/p180_low
+Re-checking the battery size with 5 guests ...
+Battery: 0 kWh lfp. Typical-year prices:
+  without battery: 100% of solar used, 0 kWh wasted, owner 15,543 EUR/yr, guests save 4 EUR/yr
+  with battery   : 100% of solar used, 0 kWh wasted, owner 15,543 EUR/yr, guests save 4 EUR/yr
+  battery gain per price year: typical +0 EUR, 2023 +0 EUR, 2024 +0 EUR, 2025 +0 EUR
+  with a 10 kWh battery, a perfect price forecast would add at most 0 EUR in 2025 over the typical-year forecast
+-> data\sharing\p180_low
+
+
+
+$ py -m step07_share_energy.battery_agent --host-dir data/host/p180_base --neighbours-dir data/neighbours/p180_base --prices-dir data/prices/p180_2025 --out data/sharing/p180_base
+Re-checking the battery size with 5 guests ...
+Battery: 0 kWh lfp. Typical-year prices:
+  without battery: 100% of solar used, 0 kWh wasted, owner 15,546 EUR/yr, guests save 1 EUR/yr
+  with battery   : 100% of solar used, 0 kWh wasted, owner 15,546 EUR/yr, guests save 1 EUR/yr
+  battery gain per price year: typical +0 EUR, 2023 +0 EUR, 2024 +0 EUR, 2025 +0 EUR
+  with a 10 kWh battery, a perfect price forecast would add at most 0 EUR in 2025 over the typical-year forecast
+-> data\sharing\p180_base
+
+
+
+$ py -m step07_share_energy.battery_agent --host-dir data/host/p180_high --neighbours-dir data/neighbours/p180_high --prices-dir data/prices/p180_2025 --out data/sharing/p180_high
+Re-checking the battery size with 5 guests ...
+Battery: 0 kWh lfp. Typical-year prices:
+  without battery: 100% of solar used, 0 kWh wasted, owner 15,547 EUR/yr, guests save 0 EUR/yr
+  with battery   : 100% of solar used, 0 kWh wasted, owner 15,547 EUR/yr, guests save 0 EUR/yr
+  battery gain per price year: typical +0 EUR, 2023 +0 EUR, 2024 +0 EUR, 2025 +0 EUR
+  with a 10 kWh battery, a perfect price forecast would add at most 0 EUR in 2025 over the typical-year forecast
+-> data\sharing\p180_high
 
 
 
@@ -212,6 +295,22 @@ Connection: legal, 97.2 kWp, prices: typical year, cable 0 m
 
 
 
+$ py -m step08_compare_investment.roi --host-dir data/host/p180_low --battery-dir data/battery/p180_low --prices-dir data/prices/p180_2025 --kwp 97.2 --match-dir data/neighbours/p180_low --sharing-dir data/sharing/p180_low --connection wired --out data/roi/p180_low_wired
+Connection: wired, 97.2 kWp, prices: typical year, cable 34 m
+  option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
+  A        103,129    15,508        0       29         0     80,065   210%      7.3       10  
+  B        116,526    15,508       35        0         0     66,747   175%      8.3       12  
+  C        106,079    15,522        0       14         0     74,641   197%      7.6       11  5 kWh
+  B+C      122,426    15,508       35        0         0     55,930   154%      8.8       14  10 kWh
+  EUR; own use, guests, grid and lost cap are year 1. *ROI over the life, NOT discounted.
+  Recommended: sell the surplus to the grid. Discounted payback 9.6 years, NPV EUR 80,065, ROI 210% over 25 years. A battery pays only below EUR 9/kWh installed. Wires never beat selling to the grid.
+  Moves the answer most: battery_installed_eur_per_kwh (margin swings EUR 2,384), discount_rate (margin swings EUR 1,468), grid_compensation_eur_per_kwh (margin swings EUR 166)
+  NOTE: 97.2 kWp is at most 100 kW: exports earn compensation, capped each month at the host's grid energy bill.
+  NOTE: Prices are PVPC for every building; supplies over 15 kW really pay the 3.0TD tariff (step 06).
+-> data/roi/p180_low_wired
+
+
+
 $ py -m step08_compare_investment.roi --host-dir data/host/p180_base --battery-dir data/battery/p180_base --prices-dir data/prices/p180_2025 --kwp 97.2 --match-dir data/neighbours/p180_base_legal --sharing-dir data/sharing/p180_base_fixed --connection legal --out data/roi/p180_base_legal
 Connection: legal, 97.2 kWp, prices: typical year, cable 0 m
   option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
@@ -240,6 +339,22 @@ Connection: legal, 97.2 kWp, prices: typical year, cable 0 m
 
 
 
+$ py -m step08_compare_investment.roi --host-dir data/host/p180_base --battery-dir data/battery/p180_base --prices-dir data/prices/p180_2025 --kwp 97.2 --match-dir data/neighbours/p180_base --sharing-dir data/sharing/p180_base --connection wired --out data/roi/p180_base_wired
+Connection: wired, 97.2 kWp, prices: typical year, cable 34 m
+  option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
+  A        103,129    15,537        0        7         0     80,152   210%      7.3       10  
+  B        116,526    15,537        9        0         0     66,787   175%      8.3       12  
+  C        106,079    15,543        0        2         0     74,764   197%      7.6       11  5 kWh
+  B+C      122,426    15,537        9        0         0     55,970   154%      8.8       14  10 kWh
+  EUR; own use, guests, grid and lost cap are year 1. *ROI over the life, NOT discounted.
+  Recommended: sell the surplus to the grid. Discounted payback 9.6 years, NPV EUR 80,152, ROI 210% over 25 years. A battery pays only below EUR 5/kWh installed. Wires never beat selling to the grid.
+  Moves the answer most: battery_installed_eur_per_kwh (margin swings EUR 2,384), discount_rate (margin swings EUR 1,452), grid_compensation_eur_per_kwh (margin swings EUR 51)
+  NOTE: 97.2 kWp is at most 100 kW: exports earn compensation, capped each month at the host's grid energy bill.
+  NOTE: Prices are PVPC for every building; supplies over 15 kW really pay the 3.0TD tariff (step 06).
+-> data/roi/p180_base_wired
+
+
+
 $ py -m step08_compare_investment.roi --host-dir data/host/p180_high --battery-dir data/battery/p180_high --prices-dir data/prices/p180_2025 --kwp 97.2 --match-dir data/neighbours/p180_base_legal --sharing-dir data/sharing/p180_high_fixed --connection legal --out data/roi/p180_high_legal
 Connection: legal, 97.2 kWp, prices: typical year, cable 0 m
   option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
@@ -265,6 +380,67 @@ Connection: legal, 97.2 kWp, prices: typical year, cable 0 m
   NOTE: 97.2 kWp is at most 100 kW: exports earn compensation, capped each month at the host's grid energy bill.
   NOTE: Prices are PVPC for every building; supplies over 15 kW really pay the 3.0TD tariff (step 06).
 -> data/roi/p180_high_legal_hourly
+
+
+
+$ py -m step08_compare_investment.roi --host-dir data/host/p180_high --battery-dir data/battery/p180_high --prices-dir data/prices/p180_2025 --kwp 97.2 --match-dir data/neighbours/p180_high --sharing-dir data/sharing/p180_high --connection wired --out data/roi/p180_high_wired
+Connection: wired, 97.2 kWp, prices: typical year, cable 34 m
+  option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
+  A        103,129    15,545        0        1         0     80,182   210%      7.3       10  
+  B        116,526    15,545        2        0         0     66,801   175%      8.3       12  
+  C        106,079    15,546        0        0         0     74,781   197%      7.6       11  5 kWh
+  B+C      122,426    15,545        2        0         0     55,984   154%      8.8       14  10 kWh
+  EUR; own use, guests, grid and lost cap are year 1. *ROI over the life, NOT discounted.
+  Recommended: sell the surplus to the grid. Discounted payback 9.6 years, NPV EUR 80,182, ROI 210% over 25 years. A battery pays only below EUR 1/kWh installed. Wires never beat selling to the grid.
+  Moves the answer most: battery_installed_eur_per_kwh (margin swings EUR 2,384), discount_rate (margin swings EUR 1,457), price_escalation_per_yr (margin swings EUR 3)
+  NOTE: 97.2 kWp is at most 100 kW: exports earn compensation, capped each month at the host's grid energy bill.
+  NOTE: Prices are PVPC for every building; supplies over 15 kW really pay the 3.0TD tariff (step 06).
+-> data/roi/p180_high_wired
+
+
+
+$ py -m step07_share_energy.candidates --host-dir data/host/p180__closed_low --lat 41.40027897 --lon 2.19680451 --host-refcat 2936566DF3823F --host-footprint data/neighbours/p180_host_outline.geojson --catastro-cache data/neighbours/catastro_cache.json --dataset ../Datasets/synthetic/offices_pseudo_demand_bcn_2025/offices_hourly_demand_scenarios.csv --dataset-scenario low --allow-ineligible-demand --guest-schedule closed_weekends --out data/neighbours/p180__closed_low
+skip 2937220DF3823F: No building with a footprint found on plot 2937220DF3823F
+skip 2936558DF3823F: No building with a footprint found on plot 2936558DF3823F
+skip 2936559DF3823F: No building with a footprint found on plot 2936559DF3823F
+skip 2936561DF3823F: No building with a footprint found on plot 2936561DF3823F
+skip 3037614DF3833G: No building with a footprint found on plot 3037614DF3833G
+119 candidates, 5 shortlisted -> data/neighbours/p180__closed_low
+  2936540DF3823F: home, 2 m, could take 172 kWh of surplus a year
+  2936539DF3823F: home, 3 m, could take 179 kWh of surplus a year
+  2936541DF3823F: home, 6 m, could take 160 kWh of surplus a year
+  2936505DF3823F: home, 7 m, could take 241 kWh of surplus a year
+  2936560DF3823F: office, 8 m, could take 11,683 kWh of surplus a year
+
+
+
+$ py -m step07_share_energy.candidates --host-dir data/host/p180__closed_base --lat 41.40027897 --lon 2.19680451 --host-refcat 2936566DF3823F --host-footprint data/neighbours/p180_host_outline.geojson --catastro-cache data/neighbours/catastro_cache.json --dataset ../Datasets/synthetic/offices_pseudo_demand_bcn_2025/offices_hourly_demand_scenarios.csv --dataset-scenario base --allow-ineligible-demand --guest-schedule closed_weekends --out data/neighbours/p180__closed_base
+skip 2937220DF3823F: No building with a footprint found on plot 2937220DF3823F
+skip 2936558DF3823F: No building with a footprint found on plot 2936558DF3823F
+skip 2936559DF3823F: No building with a footprint found on plot 2936559DF3823F
+skip 2936561DF3823F: No building with a footprint found on plot 2936561DF3823F
+skip 3037614DF3833G: No building with a footprint found on plot 3037614DF3833G
+119 candidates, 5 shortlisted -> data/neighbours/p180__closed_base
+  2936540DF3823F: home, 2 m, could take 100 kWh of surplus a year
+  2936539DF3823F: home, 3 m, could take 104 kWh of surplus a year
+  2936541DF3823F: home, 6 m, could take 93 kWh of surplus a year
+  2936505DF3823F: home, 7 m, could take 140 kWh of surplus a year
+  2936560DF3823F: office, 8 m, could take 5,502 kWh of surplus a year
+
+
+
+$ py -m step07_share_energy.candidates --host-dir data/host/p180__closed_high --lat 41.40027897 --lon 2.19680451 --host-refcat 2936566DF3823F --host-footprint data/neighbours/p180_host_outline.geojson --catastro-cache data/neighbours/catastro_cache.json --dataset ../Datasets/synthetic/offices_pseudo_demand_bcn_2025/offices_hourly_demand_scenarios.csv --dataset-scenario high --allow-ineligible-demand --guest-schedule closed_weekends --out data/neighbours/p180__closed_high
+skip 2937220DF3823F: No building with a footprint found on plot 2937220DF3823F
+skip 2936558DF3823F: No building with a footprint found on plot 2936558DF3823F
+skip 2936559DF3823F: No building with a footprint found on plot 2936559DF3823F
+skip 2936561DF3823F: No building with a footprint found on plot 2936561DF3823F
+skip 3037614DF3833G: No building with a footprint found on plot 3037614DF3833G
+119 candidates, 5 shortlisted -> data/neighbours/p180__closed_high
+  2936540DF3823F: home, 2 m, could take 27 kWh of surplus a year
+  2936539DF3823F: home, 3 m, could take 28 kWh of surplus a year
+  2936541DF3823F: home, 6 m, could take 25 kWh of surplus a year
+  2936505DF3823F: home, 7 m, could take 38 kWh of surplus a year
+  2936560DF3823F: office, 8 m, could take 668 kWh of surplus a year
 
 
 
@@ -398,10 +574,14 @@ skip 3037614DF3833G: No building with a footprint found on plot 3037614DF3833G
 
 
 $ py -m step07_share_energy.fixed_shares --host-dir data/host/p180__closed_base --neighbours-dir data/neighbours/p180__closed_base_legal --prices-dir data/prices/p180__closed_2025 --rule host_first_hourly --host-kind office --communities --partner-subsets self --out data/sharing/p180__closed_base_hourly
-119 found within 100 m, top 1 shown
-  1. 2936560DF3823F (office), 8 m: 5,731 kWh used, owner sells EUR 342, guest saves EUR 38 a year
+119 found within 100 m � top 5 listed � 1 in the default community
+  1. 2936560DF3823F (office), 8 m: 1,362 kWh used, owner sells EUR 81, guest saves EUR 9 a year
+  2. 3037611DF3833G (office), 20 m: 1,427 kWh used, owner sells EUR 85, guest saves EUR 9 a year
+  3. 2937223DF3823F (office), 20 m: 945 kWh used, owner sells EUR 56, guest saves EUR 6 a year
+  4. 2937219DF3823F (office), 23 m: 1,987 kWh used, owner sells EUR 119, guest saves EUR 13 a year
+  5. 2936543DF3823F (home), 15 m: 10 kWh used, owner sells EUR 1, guest saves EUR 0 a year
 Shares: host 0.9563, 2936560DF3823F 0.0437
-Partner subsets: 2 of top 1 -> data\sharing\p180__closed_base_hourly\partner_subsets.json
+Partner subsets: 32 of top 5 -> data\sharing\p180__closed_base_hourly\partner_subsets.json
 Fixed shares (hourly_coefficients): 98% of the solar used; host excess 2,214 kWh, guests' excess 0 kWh
   owner, typical-year prices: own use EUR 15,035, guest sales EUR 342
 -> data\sharing\p180__closed_base_hourly
@@ -410,7 +590,7 @@ Fixed shares (hourly_coefficients): 98% of the solar used; host excess 2,214 kWh
 
 $ py -m step07_share_energy.fixed_shares --host-dir data/host/p180__closed_low --neighbours-dir data/neighbours/p180__closed_base_legal --prices-dir data/prices/p180__closed_2025 --host-kind office --shares-from data/sharing/p180__closed_base_hourly/fixed_share_summary.json --partner-subsets data/sharing/p180__closed_base_hourly/fixed_share_summary.json --out data/sharing/p180__closed_low_hourly
 Shares: host 0.9563, 2936560DF3823F 0.0437
-Partner subsets: 2 of top 1 -> data\sharing\p180__closed_low_hourly\partner_subsets.json
+Partner subsets: 32 of top 5 -> data\sharing\p180__closed_low_hourly\partner_subsets.json
 Fixed shares (hourly_coefficients): 92% of the solar used; host excess 10,005 kWh, guests' excess 0 kWh
   owner, typical-year prices: own use EUR 14,542, guest sales EUR 342
 -> data\sharing\p180__closed_low_hourly
@@ -419,7 +599,7 @@ Fixed shares (hourly_coefficients): 92% of the solar used; host excess 10,005 kW
 
 $ py -m step07_share_energy.fixed_shares --host-dir data/host/p180__closed_high --neighbours-dir data/neighbours/p180__closed_base_legal --prices-dir data/prices/p180__closed_2025 --host-kind office --shares-from data/sharing/p180__closed_base_hourly/fixed_share_summary.json --partner-subsets data/sharing/p180__closed_base_hourly/fixed_share_summary.json --out data/sharing/p180__closed_high_hourly
 Shares: host 0.9563, 2936560DF3823F 0.0437
-Partner subsets: 2 of top 1 -> data\sharing\p180__closed_high_hourly\partner_subsets.json
+Partner subsets: 32 of top 5 -> data\sharing\p180__closed_high_hourly\partner_subsets.json
 Fixed shares (hourly_coefficients): 100% of the solar used; host excess 0 kWh, guests' excess 0 kWh
   owner, typical-year prices: own use EUR 15,167, guest sales EUR 342
 -> data\sharing\p180__closed_high_hourly
@@ -429,7 +609,7 @@ Fixed shares (hourly_coefficients): 100% of the solar used; host excess 0 kWh, g
 $ py -m step07_share_energy.fixed_shares --host-dir data/host/p180__closed_base --neighbours-dir data/neighbours/p180__closed_base_legal --prices-dir data/prices/p180__closed_2025 --rule host_first --grow-until 0.05 --partner-subsets data/sharing/p180__closed_base_hourly/fixed_share_summary.json --out data/sharing/p180__closed_base_fixed
 Shares: host 1.0000
 Kept 0 of 119 guests; 4.4% of the solar goes to the grid
-Partner subsets: 2 of top 1 -> data\sharing\p180__closed_base_fixed\partner_subsets.json
+Partner subsets: 32 of top 5 -> data\sharing\p180__closed_base_fixed\partner_subsets.json
 Fixed shares (assumed_fixed_coefficients): 96% of the solar used; host excess 5,731 kWh, guests' excess 0 kWh
   owner, typical-year prices: own use EUR 15,206, guest sales EUR 0
 -> data\sharing\p180__closed_base_fixed
@@ -438,7 +618,7 @@ Fixed shares (assumed_fixed_coefficients): 96% of the solar used; host excess 5,
 
 $ py -m step07_share_energy.fixed_shares --host-dir data/host/p180__closed_low --neighbours-dir data/neighbours/p180__closed_base_legal --prices-dir data/prices/p180__closed_2025 --shares-from data/sharing/p180__closed_base_fixed/fixed_share_summary.json --partner-subsets data/sharing/p180__closed_base_hourly/fixed_share_summary.json --out data/sharing/p180__closed_low_fixed
 Shares: host 1.0000
-Partner subsets: 2 of top 1 -> data\sharing\p180__closed_low_fixed\partner_subsets.json
+Partner subsets: 32 of top 5 -> data\sharing\p180__closed_low_fixed\partner_subsets.json
 Fixed shares (assumed_fixed_coefficients): 89% of the solar used; host excess 14,796 kWh, guests' excess 0 kWh
   owner, typical-year prices: own use EUR 14,625, guest sales EUR 0
 -> data\sharing\p180__closed_low_fixed
@@ -447,10 +627,43 @@ Fixed shares (assumed_fixed_coefficients): 89% of the solar used; host excess 14
 
 $ py -m step07_share_energy.fixed_shares --host-dir data/host/p180__closed_high --neighbours-dir data/neighbours/p180__closed_base_legal --prices-dir data/prices/p180__closed_2025 --shares-from data/sharing/p180__closed_base_fixed/fixed_share_summary.json --partner-subsets data/sharing/p180__closed_base_hourly/fixed_share_summary.json --out data/sharing/p180__closed_high_fixed
 Shares: host 1.0000
-Partner subsets: 2 of top 1 -> data\sharing\p180__closed_high_fixed\partner_subsets.json
+Partner subsets: 32 of top 5 -> data\sharing\p180__closed_high_fixed\partner_subsets.json
 Fixed shares (assumed_fixed_coefficients): 100% of the solar used; host excess 668 kWh, guests' excess 0 kWh
   owner, typical-year prices: own use EUR 15,509, guest sales EUR 0
 -> data\sharing\p180__closed_high_fixed
+
+
+
+$ py -m step07_share_energy.battery_agent --host-dir data/host/p180__closed_low --neighbours-dir data/neighbours/p180__closed_low --prices-dir data/prices/p180__closed_2025 --out data/sharing/p180__closed_low
+Re-checking the battery size with 5 guests ...
+Battery: 0 kWh lfp. Typical-year prices:
+  without battery: 98% of solar used, 2,801 kWh wasted, owner 15,355 EUR/yr, guests save 75 EUR/yr
+  with battery   : 98% of solar used, 2,801 kWh wasted, owner 15,355 EUR/yr, guests save 75 EUR/yr
+  battery gain per price year: typical +0 EUR, 2023 +0 EUR, 2024 +0 EUR, 2025 +0 EUR
+  with a 10 kWh battery, a perfect price forecast would add at most 3 EUR in 2025 over the typical-year forecast
+-> data\sharing\p180__closed_low
+
+
+
+$ py -m step07_share_energy.battery_agent --host-dir data/host/p180__closed_base --neighbours-dir data/neighbours/p180__closed_base --prices-dir data/prices/p180__closed_2025 --out data/sharing/p180__closed_base
+Re-checking the battery size with 5 guests ...
+Battery: 0 kWh lfp. Typical-year prices:
+  without battery: 100% of solar used, 202 kWh wasted, owner 15,508 EUR/yr, guests save 33 EUR/yr
+  with battery   : 100% of solar used, 202 kWh wasted, owner 15,508 EUR/yr, guests save 33 EUR/yr
+  battery gain per price year: typical +0 EUR, 2023 +0 EUR, 2024 +0 EUR, 2025 +0 EUR
+  with a 10 kWh battery, a perfect price forecast would add at most 0 EUR in 2025 over the typical-year forecast
+-> data\sharing\p180__closed_base
+
+
+
+$ py -m step07_share_energy.battery_agent --host-dir data/host/p180__closed_high --neighbours-dir data/neighbours/p180__closed_high --prices-dir data/prices/p180__closed_2025 --out data/sharing/p180__closed_high
+Re-checking the battery size with 5 guests ...
+Battery: 0 kWh lfp. Typical-year prices:
+  without battery: 100% of solar used, 0 kWh wasted, owner 15,543 EUR/yr, guests save 4 EUR/yr
+  with battery   : 100% of solar used, 0 kWh wasted, owner 15,543 EUR/yr, guests save 4 EUR/yr
+  battery gain per price year: typical +0 EUR, 2023 +0 EUR, 2024 +0 EUR, 2025 +0 EUR
+  with a 10 kWh battery, a perfect price forecast would add at most 0 EUR in 2025 over the typical-year forecast
+-> data\sharing\p180__closed_high
 
 
 
@@ -483,6 +696,22 @@ Connection: legal, 97.2 kWp, prices: typical year, cable 10 m
 
 
 
+$ py -m step08_compare_investment.roi --host-dir data/host/p180__closed_low --battery-dir data/battery/p180__closed_low --prices-dir data/prices/p180__closed_2025 --kwp 97.2 --match-dir data/neighbours/p180__closed_low --sharing-dir data/sharing/p180__closed_low --connection wired --out data/roi/p180__closed_low_wired
+Connection: wired, 97.2 kWp, prices: typical year, cable 34 m
+  option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
+  A        103,129    14,625        0      740         0     77,752   206%      7.4       10  
+  B        116,526    14,625      682      116         0     65,139   172%      8.3       12  
+  C        106,079    14,705        0      623         0     71,844   192%      7.7       11  5 kWh
+  B+C      122,426    14,700      684       98         0     55,107   152%      8.8       14  10 kWh
+  EUR; own use, guests, grid and lost cap are year 1. *ROI over the life, NOT discounted.
+  Recommended: sell the surplus to the grid. Discounted payback 9.8 years, NPV EUR 77,752, ROI 206% over 25 years. A battery pays only below EUR 56/kWh installed. Wires never beat selling to the grid.
+  Moves the answer most: battery_installed_eur_per_kwh (margin swings EUR 2,383), discount_rate (margin swings EUR 1,694), grid_compensation_eur_per_kwh (margin swings EUR 1,257)
+  NOTE: 97.2 kWp is at most 100 kW: exports earn compensation, capped each month at the host's grid energy bill.
+  NOTE: Prices are PVPC for every building; supplies over 15 kW really pay the 3.0TD tariff (step 06).
+-> data/roi/p180__closed_low_wired
+
+
+
 $ py -m step08_compare_investment.roi --host-dir data/host/p180__closed_base --battery-dir data/battery/p180__closed_base --prices-dir data/prices/p180__closed_2025 --kwp 97.2 --match-dir data/neighbours/p180__closed_base_legal --sharing-dir data/sharing/p180__closed_base_fixed --connection legal --out data/roi/p180__closed_base_legal
 Connection: legal, 97.2 kWp, prices: typical year, cable 0 m
   option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
@@ -512,6 +741,22 @@ Connection: legal, 97.2 kWp, prices: typical year, cable 10 m
 
 
 
+$ py -m step08_compare_investment.roi --host-dir data/host/p180__closed_base --battery-dir data/battery/p180__closed_base --prices-dir data/prices/p180__closed_2025 --kwp 97.2 --match-dir data/neighbours/p180__closed_base --sharing-dir data/sharing/p180__closed_base --connection wired --out data/roi/p180__closed_base_wired
+Connection: wired, 97.2 kWp, prices: typical year, cable 34 m
+  option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
+  A        103,129    15,206        0      287         0     79,465   209%      7.3       10  
+  B        116,526    15,206      298        9         0     66,341   174%      8.3       12  
+  C        106,079    15,256        0      225         0     73,897   196%      7.6       11  5 kWh
+  B+C      122,426    15,219      298        6         0     55,664   153%      8.8       14  10 kWh
+  EUR; own use, guests, grid and lost cap are year 1. *ROI over the life, NOT discounted.
+  Recommended: sell the surplus to the grid. Discounted payback 9.7 years, NPV EUR 79,465, ROI 209% over 25 years. A battery pays only below EUR 41/kWh installed. Wires never beat selling to the grid.
+  Moves the answer most: battery_installed_eur_per_kwh (margin swings EUR 2,383), discount_rate (margin swings EUR 1,534), grid_compensation_eur_per_kwh (margin swings EUR 665)
+  NOTE: 97.2 kWp is at most 100 kW: exports earn compensation, capped each month at the host's grid energy bill.
+  NOTE: Prices are PVPC for every building; supplies over 15 kW really pay the 3.0TD tariff (step 06).
+-> data/roi/p180__closed_base_wired
+
+
+
 $ py -m step08_compare_investment.roi --host-dir data/host/p180__closed_high --battery-dir data/battery/p180__closed_high --prices-dir data/prices/p180__closed_2025 --kwp 97.2 --match-dir data/neighbours/p180__closed_base_legal --sharing-dir data/sharing/p180__closed_high_fixed --connection legal --out data/roi/p180__closed_high_legal
 Connection: legal, 97.2 kWp, prices: typical year, cable 0 m
   option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
@@ -538,6 +783,67 @@ Connection: legal, 97.2 kWp, prices: typical year, cable 10 m
   NOTE: 97.2 kWp is at most 100 kW: exports earn compensation, capped each month at the host's grid energy bill.
   NOTE: Prices are PVPC for every building; supplies over 15 kW really pay the 3.0TD tariff (step 06).
 -> data/roi/p180__closed_high_legal_hourly
+
+
+
+$ py -m step08_compare_investment.roi --host-dir data/host/p180__closed_high --battery-dir data/battery/p180__closed_high --prices-dir data/prices/p180__closed_2025 --kwp 97.2 --match-dir data/neighbours/p180__closed_high --sharing-dir data/sharing/p180__closed_high --connection wired --out data/roi/p180__closed_high_wired
+Connection: wired, 97.2 kWp, prices: typical year, cable 34 m
+  option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
+  A        103,129    15,509        0       33         0     80,140   210%      7.3       10  
+  B        116,526    15,509       34        0         0     66,747   175%      8.3       12  
+  C        106,079    15,532        0       19         0     74,838   197%      7.6       11  5 kWh
+  B+C      122,426    15,509       34        0         0     55,930   154%      8.8       14  10 kWh
+  EUR; own use, guests, grid and lost cap are year 1. *ROI over the life, NOT discounted.
+  Recommended: sell the surplus to the grid. Discounted payback 9.6 years, NPV EUR 80,140, ROI 210% over 25 years. A battery pays only below EUR 16/kWh installed. Wires never beat selling to the grid.
+  Moves the answer most: battery_installed_eur_per_kwh (margin swings EUR 2,383), discount_rate (margin swings EUR 1,411), grid_compensation_eur_per_kwh (margin swings EUR 159)
+  NOTE: 97.2 kWp is at most 100 kW: exports earn compensation, capped each month at the host's grid energy bill.
+  NOTE: Prices are PVPC for every building; supplies over 15 kW really pay the 3.0TD tariff (step 06).
+-> data/roi/p180__closed_high_wired
+
+
+
+$ py -m step07_share_energy.candidates --host-dir data/host/p180__540_max_low --lat 41.40027897 --lon 2.19680451 --host-refcat 2936566DF3823F --host-footprint data/neighbours/p180_host_outline.geojson --catastro-cache data/neighbours/catastro_cache.json --dataset ../Datasets/synthetic/offices_pseudo_demand_bcn_2025/offices_hourly_demand_scenarios.csv --dataset-scenario low --allow-ineligible-demand --guest-schedule typical --out data/neighbours/p180__540_max_low
+skip 2937220DF3823F: No building with a footprint found on plot 2937220DF3823F
+skip 2936558DF3823F: No building with a footprint found on plot 2936558DF3823F
+skip 2936559DF3823F: No building with a footprint found on plot 2936559DF3823F
+skip 2936561DF3823F: No building with a footprint found on plot 2936561DF3823F
+skip 3037614DF3833G: No building with a footprint found on plot 3037614DF3833G
+119 candidates, 5 shortlisted -> data/neighbours/p180__540_max_low
+  2936540DF3823F: home, 2 m, could take 32 kWh of surplus a year
+  2936539DF3823F: home, 3 m, could take 33 kWh of surplus a year
+  2936541DF3823F: home, 6 m, could take 29 kWh of surplus a year
+  2936505DF3823F: home, 7 m, could take 44 kWh of surplus a year
+  2936560DF3823F: office, 8 m, could take 1,253 kWh of surplus a year
+
+
+
+$ py -m step07_share_energy.candidates --host-dir data/host/p180__540_max_base --lat 41.40027897 --lon 2.19680451 --host-refcat 2936566DF3823F --host-footprint data/neighbours/p180_host_outline.geojson --catastro-cache data/neighbours/catastro_cache.json --dataset ../Datasets/synthetic/offices_pseudo_demand_bcn_2025/offices_hourly_demand_scenarios.csv --dataset-scenario base --allow-ineligible-demand --guest-schedule typical --out data/neighbours/p180__540_max_base
+skip 2937220DF3823F: No building with a footprint found on plot 2937220DF3823F
+skip 2936558DF3823F: No building with a footprint found on plot 2936558DF3823F
+skip 2936559DF3823F: No building with a footprint found on plot 2936559DF3823F
+skip 2936561DF3823F: No building with a footprint found on plot 2936561DF3823F
+skip 3037614DF3833G: No building with a footprint found on plot 3037614DF3833G
+119 candidates, 5 shortlisted -> data/neighbours/p180__540_max_base
+  2936540DF3823F: home, 2 m, could take 11 kWh of surplus a year
+  2936539DF3823F: home, 3 m, could take 11 kWh of surplus a year
+  2936541DF3823F: home, 6 m, could take 10 kWh of surplus a year
+  2936505DF3823F: home, 7 m, could take 15 kWh of surplus a year
+  2936560DF3823F: office, 8 m, could take 385 kWh of surplus a year
+
+
+
+$ py -m step07_share_energy.candidates --host-dir data/host/p180__540_max_high --lat 41.40027897 --lon 2.19680451 --host-refcat 2936566DF3823F --host-footprint data/neighbours/p180_host_outline.geojson --catastro-cache data/neighbours/catastro_cache.json --dataset ../Datasets/synthetic/offices_pseudo_demand_bcn_2025/offices_hourly_demand_scenarios.csv --dataset-scenario high --allow-ineligible-demand --guest-schedule typical --out data/neighbours/p180__540_max_high
+skip 2937220DF3823F: No building with a footprint found on plot 2937220DF3823F
+skip 2936558DF3823F: No building with a footprint found on plot 2936558DF3823F
+skip 2936559DF3823F: No building with a footprint found on plot 2936559DF3823F
+skip 2936561DF3823F: No building with a footprint found on plot 2936561DF3823F
+skip 3037614DF3833G: No building with a footprint found on plot 3037614DF3833G
+119 candidates, 5 shortlisted -> data/neighbours/p180__540_max_high
+  2936540DF3823F: home, 2 m, could take 5 kWh of surplus a year
+  2936539DF3823F: home, 3 m, could take 5 kWh of surplus a year
+  2936541DF3823F: home, 6 m, could take 4 kWh of surplus a year
+  2936505DF3823F: home, 7 m, could take 6 kWh of surplus a year
+  2936560DF3823F: office, 8 m, could take 87 kWh of surplus a year
 
 
 
@@ -671,9 +977,14 @@ skip 3037614DF3833G: No building with a footprint found on plot 3037614DF3833G
 
 
 $ py -m step07_share_energy.fixed_shares --host-dir data/host/p180__540_max_base --neighbours-dir data/neighbours/p180__540_max_base_legal --prices-dir data/prices/p180__540_max_2025 --rule host_first_hourly --host-kind office --communities --partner-subsets self --out data/sharing/p180__540_max_base_hourly
-119 found within 100 m, top 0 shown
+119 found within 100 m � top 5 listed � 0 in the default community
+  1. 2936560DF3823F (office), 8 m: 372 kWh used, owner sells EUR 23, guest saves EUR 3 a year
+  2. 2936540DF3823F (home), 2 m: 3 kWh used, owner sells EUR 0, guest saves EUR 0 a year
+  3. 2936539DF3823F (home), 3 m: 3 kWh used, owner sells EUR 0, guest saves EUR 0 a year
+  4. 2936541DF3823F (home), 6 m: 3 kWh used, owner sells EUR 0, guest saves EUR 0 a year
+  5. 2936505DF3823F (home), 7 m: 4 kWh used, owner sells EUR 0, guest saves EUR 0 a year
 Shares: host 1.0000
-Partner subsets: 1 of top 0 -> data\sharing\p180__540_max_base_hourly\partner_subsets.json
+Partner subsets: 32 of top 5 -> data\sharing\p180__540_max_base_hourly\partner_subsets.json
 Fixed shares (hourly_coefficients): 100% of the solar used; host excess 385 kWh, guests' excess 0 kWh
   owner, typical-year prices: own use EUR 17,427, guest sales EUR 0
 -> data\sharing\p180__540_max_base_hourly
@@ -682,7 +993,7 @@ Fixed shares (hourly_coefficients): 100% of the solar used; host excess 385 kWh,
 
 $ py -m step07_share_energy.fixed_shares --host-dir data/host/p180__540_max_low --neighbours-dir data/neighbours/p180__540_max_base_legal --prices-dir data/prices/p180__540_max_2025 --host-kind office --shares-from data/sharing/p180__540_max_base_hourly/fixed_share_summary.json --partner-subsets data/sharing/p180__540_max_base_hourly/fixed_share_summary.json --out data/sharing/p180__540_max_low_hourly
 Shares: host 1.0000
-Partner subsets: 1 of top 0 -> data\sharing\p180__540_max_low_hourly\partner_subsets.json
+Partner subsets: 32 of top 5 -> data\sharing\p180__540_max_low_hourly\partner_subsets.json
 Fixed shares (hourly_coefficients): 99% of the solar used; host excess 1,253 kWh, guests' excess 0 kWh
   owner, typical-year prices: own use EUR 17,373, guest sales EUR 0
 -> data\sharing\p180__540_max_low_hourly
@@ -691,7 +1002,7 @@ Fixed shares (hourly_coefficients): 99% of the solar used; host excess 1,253 kWh
 
 $ py -m step07_share_energy.fixed_shares --host-dir data/host/p180__540_max_high --neighbours-dir data/neighbours/p180__540_max_base_legal --prices-dir data/prices/p180__540_max_2025 --host-kind office --shares-from data/sharing/p180__540_max_base_hourly/fixed_share_summary.json --partner-subsets data/sharing/p180__540_max_base_hourly/fixed_share_summary.json --out data/sharing/p180__540_max_high_hourly
 Shares: host 1.0000
-Partner subsets: 1 of top 0 -> data\sharing\p180__540_max_high_hourly\partner_subsets.json
+Partner subsets: 32 of top 5 -> data\sharing\p180__540_max_high_hourly\partner_subsets.json
 Fixed shares (hourly_coefficients): 100% of the solar used; host excess 87 kWh, guests' excess 0 kWh
   owner, typical-year prices: own use EUR 17,447, guest sales EUR 0
 -> data\sharing\p180__540_max_high_hourly
@@ -701,7 +1012,7 @@ Fixed shares (hourly_coefficients): 100% of the solar used; host excess 87 kWh, 
 $ py -m step07_share_energy.fixed_shares --host-dir data/host/p180__540_max_base --neighbours-dir data/neighbours/p180__540_max_base_legal --prices-dir data/prices/p180__540_max_2025 --rule host_first --grow-until 0.05 --partner-subsets data/sharing/p180__540_max_base_hourly/fixed_share_summary.json --out data/sharing/p180__540_max_base_fixed
 Shares: host 1.0000
 Kept 0 of 119 guests; 0.3% of the solar goes to the grid
-Partner subsets: 1 of top 0 -> data\sharing\p180__540_max_base_fixed\partner_subsets.json
+Partner subsets: 32 of top 5 -> data\sharing\p180__540_max_base_fixed\partner_subsets.json
 Fixed shares (assumed_fixed_coefficients): 100% of the solar used; host excess 385 kWh, guests' excess 0 kWh
   owner, typical-year prices: own use EUR 17,427, guest sales EUR 0
 -> data\sharing\p180__540_max_base_fixed
@@ -710,7 +1021,7 @@ Fixed shares (assumed_fixed_coefficients): 100% of the solar used; host excess 3
 
 $ py -m step07_share_energy.fixed_shares --host-dir data/host/p180__540_max_low --neighbours-dir data/neighbours/p180__540_max_base_legal --prices-dir data/prices/p180__540_max_2025 --shares-from data/sharing/p180__540_max_base_fixed/fixed_share_summary.json --partner-subsets data/sharing/p180__540_max_base_hourly/fixed_share_summary.json --out data/sharing/p180__540_max_low_fixed
 Shares: host 1.0000
-Partner subsets: 1 of top 0 -> data\sharing\p180__540_max_low_fixed\partner_subsets.json
+Partner subsets: 32 of top 5 -> data\sharing\p180__540_max_low_fixed\partner_subsets.json
 Fixed shares (assumed_fixed_coefficients): 99% of the solar used; host excess 1,253 kWh, guests' excess 0 kWh
   owner, typical-year prices: own use EUR 17,373, guest sales EUR 0
 -> data\sharing\p180__540_max_low_fixed
@@ -719,10 +1030,43 @@ Fixed shares (assumed_fixed_coefficients): 99% of the solar used; host excess 1,
 
 $ py -m step07_share_energy.fixed_shares --host-dir data/host/p180__540_max_high --neighbours-dir data/neighbours/p180__540_max_base_legal --prices-dir data/prices/p180__540_max_2025 --shares-from data/sharing/p180__540_max_base_fixed/fixed_share_summary.json --partner-subsets data/sharing/p180__540_max_base_hourly/fixed_share_summary.json --out data/sharing/p180__540_max_high_fixed
 Shares: host 1.0000
-Partner subsets: 1 of top 0 -> data\sharing\p180__540_max_high_fixed\partner_subsets.json
+Partner subsets: 32 of top 5 -> data\sharing\p180__540_max_high_fixed\partner_subsets.json
 Fixed shares (assumed_fixed_coefficients): 100% of the solar used; host excess 87 kWh, guests' excess 0 kWh
   owner, typical-year prices: own use EUR 17,447, guest sales EUR 0
 -> data\sharing\p180__540_max_high_fixed
+
+
+
+$ py -m step07_share_energy.battery_agent --host-dir data/host/p180__540_max_low --neighbours-dir data/neighbours/p180__540_max_low --prices-dir data/prices/p180__540_max_2025 --out data/sharing/p180__540_max_low
+Re-checking the battery size with 5 guests ...
+Battery: 0 kWh lfp. Typical-year prices:
+  without battery: 100% of solar used, 0 kWh wasted, owner 17,446 EUR/yr, guests save 8 EUR/yr
+  with battery   : 100% of solar used, 0 kWh wasted, owner 17,446 EUR/yr, guests save 8 EUR/yr
+  battery gain per price year: typical +0 EUR, 2023 +0 EUR, 2024 +0 EUR, 2025 +0 EUR
+  with a 10 kWh battery, a perfect price forecast would add at most 0 EUR in 2025 over the typical-year forecast
+-> data\sharing\p180__540_max_low
+
+
+
+$ py -m step07_share_energy.battery_agent --host-dir data/host/p180__540_max_base --neighbours-dir data/neighbours/p180__540_max_base --prices-dir data/prices/p180__540_max_2025 --out data/sharing/p180__540_max_base
+Re-checking the battery size with 5 guests ...
+Battery: 0 kWh lfp. Typical-year prices:
+  without battery: 100% of solar used, 0 kWh wasted, owner 17,451 EUR/yr, guests save 3 EUR/yr
+  with battery   : 100% of solar used, 0 kWh wasted, owner 17,451 EUR/yr, guests save 3 EUR/yr
+  battery gain per price year: typical +0 EUR, 2023 +0 EUR, 2024 +0 EUR, 2025 +0 EUR
+  with a 10 kWh battery, a perfect price forecast would add at most 0 EUR in 2025 over the typical-year forecast
+-> data\sharing\p180__540_max_base
+
+
+
+$ py -m step07_share_energy.battery_agent --host-dir data/host/p180__540_max_high --neighbours-dir data/neighbours/p180__540_max_high --prices-dir data/prices/p180__540_max_2025 --out data/sharing/p180__540_max_high
+Re-checking the battery size with 5 guests ...
+Battery: 0 kWh lfp. Typical-year prices:
+  without battery: 100% of solar used, 0 kWh wasted, owner 17,454 EUR/yr, guests save 1 EUR/yr
+  with battery   : 100% of solar used, 0 kWh wasted, owner 17,454 EUR/yr, guests save 1 EUR/yr
+  battery gain per price year: typical +0 EUR, 2023 +0 EUR, 2024 +0 EUR, 2025 +0 EUR
+  with a 10 kWh battery, a perfect price forecast would add at most 0 EUR in 2025 over the typical-year forecast
+-> data\sharing\p180__540_max_high
 
 
 
@@ -752,6 +1096,21 @@ Connection: legal, 109.08 kWp, prices: typical year, cable 0 m
 
 
 
+$ py -m step08_compare_investment.roi --host-dir data/host/p180__540_max_low --battery-dir data/battery/p180__540_max_low --prices-dir data/prices/p180__540_max_2025 --kwp 109.08 --match-dir data/neighbours/p180__540_max_low --sharing-dir data/sharing/p180__540_max_low --connection wired --out data/roi/p180__540_max_low_wired
+Connection: wired, 109.08 kWp, prices: typical year, cable 34 m
+  option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
+  A        115,734    17,373        0       12         0     89,170   209%      7.3       10  
+  B        129,131    17,373       73        0         0     76,587   178%      8.2       12  
+  C        118,684    17,397        0       11         0     84,069   198%      7.6       11  5 kWh
+  B+C      135,031    17,373       73        0         0     65,770   159%      8.6       12  10 kWh
+  EUR; own use, guests, grid and lost cap are year 1. *ROI over the life, NOT discounted.
+  Recommended: sell the surplus to the grid. Discounted payback 9.7 years, NPV EUR 89,170, ROI 209% over 25 years. A battery pays only below EUR 33/kWh installed. Wires never beat selling to the grid.
+  Moves the answer most: battery_installed_eur_per_kwh (margin swings EUR 2,383), discount_rate (margin swings EUR 1,317), price_escalation_per_yr (margin swings EUR 115)
+  NOTE: Prices are PVPC for every building; supplies over 15 kW really pay the 3.0TD tariff (step 06).
+-> data/roi/p180__540_max_low_wired
+
+
+
 $ py -m step08_compare_investment.roi --host-dir data/host/p180__540_max_base --battery-dir data/battery/p180__540_max_base --prices-dir data/prices/p180__540_max_2025 --kwp 109.08 --match-dir data/neighbours/p180__540_max_base_legal --sharing-dir data/sharing/p180__540_max_base_fixed --connection legal --out data/roi/p180__540_max_base_legal
 Connection: legal, 109.08 kWp, prices: typical year, cable 0 m
   option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
@@ -778,6 +1137,21 @@ Connection: legal, 109.08 kWp, prices: typical year, cable 0 m
 
 
 
+$ py -m step08_compare_investment.roi --host-dir data/host/p180__540_max_base --battery-dir data/battery/p180__540_max_base --prices-dir data/prices/p180__540_max_2025 --kwp 109.08 --match-dir data/neighbours/p180__540_max_base --sharing-dir data/sharing/p180__540_max_base --connection wired --out data/roi/p180__540_max_base_wired
+Connection: wired, 109.08 kWp, prices: typical year, cable 34 m
+  option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
+  A        115,734    17,427        0        3         0     89,774   210%      7.3       10  
+  B        129,131    17,427       24        0         0     76,654   178%      8.2       12  
+  C        118,684    17,437        0        3         0     84,492   198%      7.5       10  5 kWh
+  B+C      135,031    17,427       24        0         0     65,837   159%      8.6       12  10 kWh
+  EUR; own use, guests, grid and lost cap are year 1. *ROI over the life, NOT discounted.
+  Recommended: sell the surplus to the grid. Discounted payback 9.6 years, NPV EUR 89,774, ROI 210% over 25 years. A battery pays only below EUR 14/kWh installed. Wires never beat selling to the grid.
+  Moves the answer most: battery_installed_eur_per_kwh (margin swings EUR 2,384), discount_rate (margin swings EUR 1,401), price_escalation_per_yr (margin swings EUR 48)
+  NOTE: Prices are PVPC for every building; supplies over 15 kW really pay the 3.0TD tariff (step 06).
+-> data/roi/p180__540_max_base_wired
+
+
+
 $ py -m step08_compare_investment.roi --host-dir data/host/p180__540_max_high --battery-dir data/battery/p180__540_max_high --prices-dir data/prices/p180__540_max_2025 --kwp 109.08 --match-dir data/neighbours/p180__540_max_base_legal --sharing-dir data/sharing/p180__540_max_high_fixed --connection legal --out data/roi/p180__540_max_high_legal
 Connection: legal, 109.08 kWp, prices: typical year, cable 0 m
   option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
@@ -801,6 +1175,66 @@ Connection: legal, 109.08 kWp, prices: typical year, cable 0 m
   Moves the answer most: battery_installed_eur_per_kwh (margin swings EUR 2,383), discount_rate (margin swings EUR 1,428), price_escalation_per_yr (margin swings EUR 26)
   NOTE: Prices are PVPC for every building; supplies over 15 kW really pay the 3.0TD tariff (step 06).
 -> data/roi/p180__540_max_high_legal_hourly
+
+
+
+$ py -m step08_compare_investment.roi --host-dir data/host/p180__540_max_high --battery-dir data/battery/p180__540_max_high --prices-dir data/prices/p180__540_max_2025 --kwp 109.08 --match-dir data/neighbours/p180__540_max_high --sharing-dir data/sharing/p180__540_max_high --connection wired --out data/roi/p180__540_max_high_wired
+Connection: wired, 109.08 kWp, prices: typical year, cable 34 m
+  option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
+  A        115,734    17,447        0        1         0     90,002   210%      7.3       10  
+  B        129,131    17,447        7        0         0     76,694   178%      8.2       12  
+  C        118,684    17,452        0        1         0     84,664   199%      7.5       10  5 kWh
+  B+C      135,031    17,447        7        0         0     65,877   159%      8.6       12  10 kWh
+  EUR; own use, guests, grid and lost cap are year 1. *ROI over the life, NOT discounted.
+  Recommended: sell the surplus to the grid. Discounted payback 9.6 years, NPV EUR 90,002, ROI 210% over 25 years. A battery pays only below EUR 8/kWh installed. Wires never beat selling to the grid.
+  Moves the answer most: battery_installed_eur_per_kwh (margin swings EUR 2,383), discount_rate (margin swings EUR 1,428), price_escalation_per_yr (margin swings EUR 26)
+  NOTE: Prices are PVPC for every building; supplies over 15 kW really pay the 3.0TD tariff (step 06).
+-> data/roi/p180__540_max_high_wired
+
+
+
+$ py -m step07_share_energy.candidates --host-dir data/host/p180__540_max__closed_low --lat 41.40027897 --lon 2.19680451 --host-refcat 2936566DF3823F --host-footprint data/neighbours/p180_host_outline.geojson --catastro-cache data/neighbours/catastro_cache.json --dataset ../Datasets/synthetic/offices_pseudo_demand_bcn_2025/offices_hourly_demand_scenarios.csv --dataset-scenario low --allow-ineligible-demand --guest-schedule closed_weekends --out data/neighbours/p180__540_max__closed_low
+skip 2937220DF3823F: No building with a footprint found on plot 2937220DF3823F
+skip 2936558DF3823F: No building with a footprint found on plot 2936558DF3823F
+skip 2936559DF3823F: No building with a footprint found on plot 2936559DF3823F
+skip 2936561DF3823F: No building with a footprint found on plot 2936561DF3823F
+skip 3037614DF3833G: No building with a footprint found on plot 3037614DF3833G
+119 candidates, 5 shortlisted -> data/neighbours/p180__540_max__closed_low
+  2936540DF3823F: home, 2 m, could take 184 kWh of surplus a year
+  2936539DF3823F: home, 3 m, could take 193 kWh of surplus a year
+  2936541DF3823F: home, 6 m, could take 172 kWh of surplus a year
+  2936505DF3823F: home, 7 m, could take 259 kWh of surplus a year
+  2936560DF3823F: office, 8 m, could take 13,627 kWh of surplus a year
+
+
+
+$ py -m step07_share_energy.candidates --host-dir data/host/p180__540_max__closed_base --lat 41.40027897 --lon 2.19680451 --host-refcat 2936566DF3823F --host-footprint data/neighbours/p180_host_outline.geojson --catastro-cache data/neighbours/catastro_cache.json --dataset ../Datasets/synthetic/offices_pseudo_demand_bcn_2025/offices_hourly_demand_scenarios.csv --dataset-scenario base --allow-ineligible-demand --guest-schedule closed_weekends --out data/neighbours/p180__540_max__closed_base
+skip 2937220DF3823F: No building with a footprint found on plot 2937220DF3823F
+skip 2936558DF3823F: No building with a footprint found on plot 2936558DF3823F
+skip 2936559DF3823F: No building with a footprint found on plot 2936559DF3823F
+skip 2936561DF3823F: No building with a footprint found on plot 2936561DF3823F
+skip 3037614DF3833G: No building with a footprint found on plot 3037614DF3833G
+119 candidates, 5 shortlisted -> data/neighbours/p180__540_max__closed_base
+  2936540DF3823F: home, 2 m, could take 115 kWh of surplus a year
+  2936539DF3823F: home, 3 m, could take 120 kWh of surplus a year
+  2936541DF3823F: home, 6 m, could take 108 kWh of surplus a year
+  2936505DF3823F: home, 7 m, could take 161 kWh of surplus a year
+  2936560DF3823F: office, 8 m, could take 7,964 kWh of surplus a year
+
+
+
+$ py -m step07_share_energy.candidates --host-dir data/host/p180__540_max__closed_high --lat 41.40027897 --lon 2.19680451 --host-refcat 2936566DF3823F --host-footprint data/neighbours/p180_host_outline.geojson --catastro-cache data/neighbours/catastro_cache.json --dataset ../Datasets/synthetic/offices_pseudo_demand_bcn_2025/offices_hourly_demand_scenarios.csv --dataset-scenario high --allow-ineligible-demand --guest-schedule closed_weekends --out data/neighbours/p180__540_max__closed_high
+skip 2937220DF3823F: No building with a footprint found on plot 2937220DF3823F
+skip 2936558DF3823F: No building with a footprint found on plot 2936558DF3823F
+skip 2936559DF3823F: No building with a footprint found on plot 2936559DF3823F
+skip 2936561DF3823F: No building with a footprint found on plot 2936561DF3823F
+skip 3037614DF3833G: No building with a footprint found on plot 3037614DF3833G
+119 candidates, 5 shortlisted -> data/neighbours/p180__540_max__closed_high
+  2936540DF3823F: home, 2 m, could take 52 kWh of surplus a year
+  2936539DF3823F: home, 3 m, could take 55 kWh of surplus a year
+  2936541DF3823F: home, 6 m, could take 49 kWh of surplus a year
+  2936505DF3823F: home, 7 m, could take 73 kWh of surplus a year
+  2936560DF3823F: office, 8 m, could take 1,971 kWh of surplus a year
 
 
 
@@ -934,10 +1368,14 @@ skip 3037614DF3833G: No building with a footprint found on plot 3037614DF3833G
 
 
 $ py -m step07_share_energy.fixed_shares --host-dir data/host/p180__540_max__closed_base --neighbours-dir data/neighbours/p180__540_max__closed_base_legal --prices-dir data/prices/p180__540_max__closed_2025 --rule host_first_hourly --host-kind office --communities --partner-subsets self --out data/sharing/p180__540_max__closed_base_hourly
-119 found within 100 m, top 1 shown
-  1. 2937219DF3823F (office), 23 m: 8,673 kWh used, owner sells EUR 521, guest saves EUR 58 a year
+119 found within 100 m � top 5 listed � 1 in the default community
+  1. 2937219DF3823F (office), 23 m: 2,828 kWh used, owner sells EUR 170, guest saves EUR 19 a year
+  2. 2936560DF3823F (office), 8 m: 1,868 kWh used, owner sells EUR 112, guest saves EUR 12 a year
+  3. 3037611DF3833G (office), 20 m: 1,962 kWh used, owner sells EUR 118, guest saves EUR 13 a year
+  4. 2937223DF3823F (office), 20 m: 1,281 kWh used, owner sells EUR 77, guest saves EUR 9 a year
+  5. 2937204DF3823F (office), 41 m: 735 kWh used, owner sells EUR 44, guest saves EUR 5 a year
 Shares: host 0.9412, 2937219DF3823F 0.0588
-Partner subsets: 2 of top 1 -> data\sharing\p180__540_max__closed_base_hourly\partner_subsets.json
+Partner subsets: 32 of top 5 -> data\sharing\p180__540_max__closed_base_hourly\partner_subsets.json
 Fixed shares (hourly_coefficients): 98% of the solar used; host excess 3,004 kWh, guests' excess 0 kWh
   owner, typical-year prices: own use EUR 16,695, guest sales EUR 521
 -> data\sharing\p180__540_max__closed_base_hourly
@@ -946,7 +1384,7 @@ Fixed shares (hourly_coefficients): 98% of the solar used; host excess 3,004 kWh
 
 $ py -m step07_share_energy.fixed_shares --host-dir data/host/p180__540_max__closed_low --neighbours-dir data/neighbours/p180__540_max__closed_base_legal --prices-dir data/prices/p180__540_max__closed_2025 --host-kind office --shares-from data/sharing/p180__540_max__closed_base_hourly/fixed_share_summary.json --partner-subsets data/sharing/p180__540_max__closed_base_hourly/fixed_share_summary.json --out data/sharing/p180__540_max__closed_low_hourly
 Shares: host 0.9412, 2937219DF3823F 0.0588
-Partner subsets: 2 of top 1 -> data\sharing\p180__540_max__closed_low_hourly\partner_subsets.json
+Partner subsets: 32 of top 5 -> data\sharing\p180__540_max__closed_low_hourly\partner_subsets.json
 Fixed shares (hourly_coefficients): 92% of the solar used; host excess 11,552 kWh, guests' excess 0 kWh
   owner, typical-year prices: own use EUR 16,145, guest sales EUR 521
 -> data\sharing\p180__540_max__closed_low_hourly
@@ -955,7 +1393,7 @@ Fixed shares (hourly_coefficients): 92% of the solar used; host excess 11,552 kW
 
 $ py -m step07_share_energy.fixed_shares --host-dir data/host/p180__540_max__closed_high --neighbours-dir data/neighbours/p180__540_max__closed_base_legal --prices-dir data/prices/p180__540_max__closed_2025 --host-kind office --shares-from data/sharing/p180__540_max__closed_base_hourly/fixed_share_summary.json --partner-subsets data/sharing/p180__540_max__closed_base_hourly/fixed_share_summary.json --out data/sharing/p180__540_max__closed_high_hourly
 Shares: host 0.9412, 2937219DF3823F 0.0588
-Partner subsets: 2 of top 1 -> data\sharing\p180__540_max__closed_high_hourly\partner_subsets.json
+Partner subsets: 32 of top 5 -> data\sharing\p180__540_max__closed_high_hourly\partner_subsets.json
 Fixed shares (hourly_coefficients): 100% of the solar used; host excess 18 kWh, guests' excess 0 kWh
   owner, typical-year prices: own use EUR 16,874, guest sales EUR 521
 -> data\sharing\p180__540_max__closed_high_hourly
@@ -965,7 +1403,7 @@ Fixed shares (hourly_coefficients): 100% of the solar used; host excess 18 kWh, 
 $ py -m step07_share_energy.fixed_shares --host-dir data/host/p180__540_max__closed_base --neighbours-dir data/neighbours/p180__540_max__closed_base_legal --prices-dir data/prices/p180__540_max__closed_2025 --rule host_first --grow-until 0.05 --partner-subsets data/sharing/p180__540_max__closed_base_hourly/fixed_share_summary.json --out data/sharing/p180__540_max__closed_base_fixed
 Shares: host 0.9412, 3037612DF3833G 0.0588
 Kept 1 of 119 guests; 4.8% of the solar goes to the grid
-Partner subsets: 2 of top 1 -> data\sharing\p180__540_max__closed_base_fixed\partner_subsets.json
+Partner subsets: 32 of top 5 -> data\sharing\p180__540_max__closed_base_fixed\partner_subsets.json
 Fixed shares (assumed_fixed_coefficients): 95% of the solar used; host excess 7,047 kWh, guests' excess 0 kWh
   owner, typical-year prices: own use EUR 16,005, guest sales EUR 924
 -> data\sharing\p180__540_max__closed_base_fixed
@@ -974,7 +1412,7 @@ Fixed shares (assumed_fixed_coefficients): 95% of the solar used; host excess 7,
 
 $ py -m step07_share_energy.fixed_shares --host-dir data/host/p180__540_max__closed_low --neighbours-dir data/neighbours/p180__540_max__closed_base_legal --prices-dir data/prices/p180__540_max__closed_2025 --shares-from data/sharing/p180__540_max__closed_base_fixed/fixed_share_summary.json --partner-subsets data/sharing/p180__540_max__closed_base_hourly/fixed_share_summary.json --out data/sharing/p180__540_max__closed_low_fixed
 Shares: host 0.9412, 3037612DF3833G 0.0588
-Partner subsets: 2 of top 1 -> data\sharing\p180__540_max__closed_low_fixed\partner_subsets.json
+Partner subsets: 32 of top 5 -> data\sharing\p180__540_max__closed_low_fixed\partner_subsets.json
 Fixed shares (assumed_fixed_coefficients): 89% of the solar used; host excess 16,757 kWh, guests' excess 0 kWh
   owner, typical-year prices: own use EUR 15,375, guest sales EUR 924
 -> data\sharing\p180__540_max__closed_low_fixed
@@ -983,10 +1421,43 @@ Fixed shares (assumed_fixed_coefficients): 89% of the solar used; host excess 16
 
 $ py -m step07_share_energy.fixed_shares --host-dir data/host/p180__540_max__closed_high --neighbours-dir data/neighbours/p180__540_max__closed_base_legal --prices-dir data/prices/p180__540_max__closed_2025 --shares-from data/sharing/p180__540_max__closed_base_fixed/fixed_share_summary.json --partner-subsets data/sharing/p180__540_max__closed_base_hourly/fixed_share_summary.json --out data/sharing/p180__540_max__closed_high_fixed
 Shares: host 0.9412, 3037612DF3833G 0.0588
-Partner subsets: 2 of top 1 -> data\sharing\p180__540_max__closed_high_fixed\partner_subsets.json
+Partner subsets: 32 of top 5 -> data\sharing\p180__540_max__closed_high_fixed\partner_subsets.json
 Fixed shares (assumed_fixed_coefficients): 99% of the solar used; host excess 1,203 kWh, guests' excess 0 kWh
   owner, typical-year prices: own use EUR 16,358, guest sales EUR 924
 -> data\sharing\p180__540_max__closed_high_fixed
+
+
+
+$ py -m step07_share_energy.battery_agent --host-dir data/host/p180__540_max__closed_low --neighbours-dir data/neighbours/p180__540_max__closed_low --prices-dir data/prices/p180__540_max__closed_2025 --out data/sharing/p180__540_max__closed_low
+Re-checking the battery size with 5 guests ...
+Battery: 0 kWh lfp. Typical-year prices:
+  without battery: 97% of solar used, 5,072 kWh wasted, owner 17,147 EUR/yr, guests save 92 EUR/yr
+  with battery   : 97% of solar used, 5,072 kWh wasted, owner 17,147 EUR/yr, guests save 92 EUR/yr
+  battery gain per price year: typical +0 EUR, 2023 +0 EUR, 2024 +0 EUR, 2025 +0 EUR
+  with a 10 kWh battery, a perfect price forecast would add at most 2 EUR in 2025 over the typical-year forecast
+-> data\sharing\p180__540_max__closed_low
+
+
+
+$ py -m step07_share_energy.battery_agent --host-dir data/host/p180__540_max__closed_base --neighbours-dir data/neighbours/p180__540_max__closed_base --prices-dir data/prices/p180__540_max__closed_2025 --out data/sharing/p180__540_max__closed_base
+Re-checking the battery size with 5 guests ...
+Battery: 0 kWh lfp. Typical-year prices:
+  without battery: 100% of solar used, 631 kWh wasted, owner 17,383 EUR/yr, guests save 48 EUR/yr
+  with battery   : 100% of solar used, 631 kWh wasted, owner 17,383 EUR/yr, guests save 48 EUR/yr
+  battery gain per price year: typical +0 EUR, 2023 +0 EUR, 2024 +0 EUR, 2025 +0 EUR
+  with a 10 kWh battery, a perfect price forecast would add at most 0 EUR in 2025 over the typical-year forecast
+-> data\sharing\p180__540_max__closed_base
+
+
+
+$ py -m step07_share_energy.battery_agent --host-dir data/host/p180__540_max__closed_high --neighbours-dir data/neighbours/p180__540_max__closed_high --prices-dir data/prices/p180__540_max__closed_2025 --out data/sharing/p180__540_max__closed_high
+Re-checking the battery size with 5 guests ...
+Battery: 0 kWh lfp. Typical-year prices:
+  without battery: 100% of solar used, 12 kWh wasted, owner 17,442 EUR/yr, guests save 11 EUR/yr
+  with battery   : 100% of solar used, 12 kWh wasted, owner 17,442 EUR/yr, guests save 11 EUR/yr
+  battery gain per price year: typical +0 EUR, 2023 +0 EUR, 2024 +0 EUR, 2025 +0 EUR
+  with a 10 kWh battery, a perfect price forecast would add at most 0 EUR in 2025 over the typical-year forecast
+-> data\sharing\p180__540_max__closed_high
 
 
 
@@ -1018,6 +1489,21 @@ Connection: legal, 109.08 kWp, prices: typical year, cable 30 m
 
 
 
+$ py -m step08_compare_investment.roi --host-dir data/host/p180__540_max__closed_low --battery-dir data/battery/p180__540_max__closed_low --prices-dir data/prices/p180__540_max__closed_2025 --kwp 109.08 --match-dir data/neighbours/p180__540_max__closed_low --sharing-dir data/sharing/p180__540_max__closed_low --connection wired --out data/roi/p180__540_max__closed_low_wired
+Connection: wired, 109.08 kWp, prices: typical year, cable 34 m
+  option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
+  A        115,734    16,247        0      363         0     78,743   193%      7.7       11  
+  B        129,131    16,247      816       84         0     72,566   173%      8.3       12  
+  C        118,684    16,331        0      354         0     74,348   183%      7.9       11  5 kWh
+  B+C      135,031    16,338      818       77         0     62,901   155%      8.7       13  10 kWh
+  EUR; own use, guests, grid and lost cap are year 1. *ROI over the life, NOT discounted.
+  Recommended: sell the surplus to the grid. Discounted payback 10.3 years, NPV EUR 78,743, ROI 193% over 25 years. A battery pays only below EUR 111/kWh installed. Wires never beat selling to the grid.
+  Moves the answer most: battery_installed_eur_per_kwh (margin swings EUR 2,384), discount_rate (margin swings EUR 624), price_escalation_per_yr (margin swings EUR 381)
+  NOTE: Prices are PVPC for every building; supplies over 15 kW really pay the 3.0TD tariff (step 06).
+-> data/roi/p180__540_max__closed_low_wired
+
+
+
 $ py -m step08_compare_investment.roi --host-dir data/host/p180__540_max__closed_base --battery-dir data/battery/p180__540_max__closed_base --prices-dir data/prices/p180__540_max__closed_2025 --kwp 109.08 --match-dir data/neighbours/p180__540_max__closed_base_legal --sharing-dir data/sharing/p180__540_max__closed_base_fixed --connection legal --out data/roi/p180__540_max__closed_base_legal
 Connection: legal, 109.08 kWp, prices: typical year, cable 104 m
   option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
@@ -1046,6 +1532,21 @@ Connection: legal, 109.08 kWp, prices: typical year, cable 30 m
 
 
 
+$ py -m step08_compare_investment.roi --host-dir data/host/p180__540_max__closed_base --battery-dir data/battery/p180__540_max__closed_base --prices-dir data/prices/p180__540_max__closed_2025 --kwp 109.08 --match-dir data/neighbours/p180__540_max__closed_base --sharing-dir data/sharing/p180__540_max__closed_base --connection wired --out data/roi/p180__540_max__closed_base_wired
+Connection: wired, 109.08 kWp, prices: typical year, cable 34 m
+  option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
+  A        115,734    16,933        0      135         0     84,908   203%      7.5       10  
+  B        129,131    16,933      438       12         0     75,736   177%      8.2       12  
+  C        118,684    16,986        0      133         0     80,181   192%      7.7       11  5 kWh
+  B+C      135,031    16,955      438        9         0     65,184   158%      8.6       13  10 kWh
+  EUR; own use, guests, grid and lost cap are year 1. *ROI over the life, NOT discounted.
+  Recommended: sell the surplus to the grid. Discounted payback 9.9 years, NPV EUR 84,908, ROI 203% over 25 years. A battery pays only below EUR 74/kWh installed. Wires never beat selling to the grid.
+  Moves the answer most: battery_installed_eur_per_kwh (margin swings EUR 2,383), discount_rate (margin swings EUR 1,141), price_escalation_per_yr (margin swings EUR 257)
+  NOTE: Prices are PVPC for every building; supplies over 15 kW really pay the 3.0TD tariff (step 06).
+-> data/roi/p180__540_max__closed_base_wired
+
+
+
 $ py -m step08_compare_investment.roi --host-dir data/host/p180__540_max__closed_high --battery-dir data/battery/p180__540_max__closed_high --prices-dir data/prices/p180__540_max__closed_2025 --kwp 109.08 --match-dir data/neighbours/p180__540_max__closed_base_legal --sharing-dir data/sharing/p180__540_max__closed_high_fixed --connection legal --out data/roi/p180__540_max__closed_high_legal
 Connection: legal, 109.08 kWp, prices: typical year, cable 104 m
   option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
@@ -1071,6 +1572,66 @@ Connection: legal, 109.08 kWp, prices: typical year, cable 30 m
   Moves the answer most: legal_manager_eur_per_member_yr (margin swings EUR 1,410), discount_rate (margin swings EUR 181), price_escalation_per_yr (margin swings EUR 145)
   NOTE: Prices are PVPC for every building; supplies over 15 kW really pay the 3.0TD tariff (step 06).
 -> data/roi/p180__540_max__closed_high_legal_hourly
+
+
+
+$ py -m step08_compare_investment.roi --host-dir data/host/p180__540_max__closed_high --battery-dir data/battery/p180__540_max__closed_high --prices-dir data/prices/p180__540_max__closed_2025 --kwp 109.08 --match-dir data/neighbours/p180__540_max__closed_high --sharing-dir data/sharing/p180__540_max__closed_high --connection wired --out data/roi/p180__540_max__closed_high_wired
+Connection: wired, 109.08 kWp, prices: typical year, cable 34 m
+  option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
+  A        115,734    17,339        0       28         0     88,913   209%      7.4       10  
+  B        129,131    17,339      103        0         0     76,534   178%      8.2       12  
+  C        118,684    17,374        0       26         0     83,957   198%      7.6       11  5 kWh
+  B+C      135,031    17,341      103        0         0     65,743   159%      8.6       12  10 kWh
+  EUR; own use, guests, grid and lost cap are year 1. *ROI over the life, NOT discounted.
+  Recommended: sell the surplus to the grid. Discounted payback 9.7 years, NPV EUR 88,913, ROI 209% over 25 years. A battery pays only below EUR 49/kWh installed. Wires never beat selling to the grid.
+  Moves the answer most: battery_installed_eur_per_kwh (margin swings EUR 2,384), discount_rate (margin swings EUR 1,249), price_escalation_per_yr (margin swings EUR 171)
+  NOTE: Prices are PVPC for every building; supplies over 15 kW really pay the 3.0TD tariff (step 06).
+-> data/roi/p180__540_max__closed_high_wired
+
+
+
+$ py -m step07_share_energy.candidates --host-dir data/host/p180__420_neat_low --lat 41.40027897 --lon 2.19680451 --host-refcat 2936566DF3823F --host-footprint data/neighbours/p180_host_outline.geojson --catastro-cache data/neighbours/catastro_cache.json --dataset ../Datasets/synthetic/offices_pseudo_demand_bcn_2025/offices_hourly_demand_scenarios.csv --dataset-scenario low --allow-ineligible-demand --guest-schedule typical --out data/neighbours/p180__420_neat_low
+skip 2937220DF3823F: No building with a footprint found on plot 2937220DF3823F
+skip 2936558DF3823F: No building with a footprint found on plot 2936558DF3823F
+skip 2936559DF3823F: No building with a footprint found on plot 2936559DF3823F
+skip 2936561DF3823F: No building with a footprint found on plot 2936561DF3823F
+skip 3037614DF3833G: No building with a footprint found on plot 3037614DF3833G
+119 candidates, 5 shortlisted -> data/neighbours/p180__420_neat_low
+  2936540DF3823F: home, 2 m, could take 16 kWh of surplus a year
+  2936539DF3823F: home, 3 m, could take 16 kWh of surplus a year
+  2936541DF3823F: home, 6 m, could take 15 kWh of surplus a year
+  2936505DF3823F: home, 7 m, could take 22 kWh of surplus a year
+  2936560DF3823F: office, 8 m, could take 574 kWh of surplus a year
+
+
+
+$ py -m step07_share_energy.candidates --host-dir data/host/p180__420_neat_base --lat 41.40027897 --lon 2.19680451 --host-refcat 2936566DF3823F --host-footprint data/neighbours/p180_host_outline.geojson --catastro-cache data/neighbours/catastro_cache.json --dataset ../Datasets/synthetic/offices_pseudo_demand_bcn_2025/offices_hourly_demand_scenarios.csv --dataset-scenario base --allow-ineligible-demand --guest-schedule typical --out data/neighbours/p180__420_neat_base
+skip 2937220DF3823F: No building with a footprint found on plot 2937220DF3823F
+skip 2936558DF3823F: No building with a footprint found on plot 2936558DF3823F
+skip 2936559DF3823F: No building with a footprint found on plot 2936559DF3823F
+skip 2936561DF3823F: No building with a footprint found on plot 2936561DF3823F
+skip 3037614DF3833G: No building with a footprint found on plot 3037614DF3833G
+119 candidates, 5 shortlisted -> data/neighbours/p180__420_neat_base
+  2936540DF3823F: home, 2 m, could take 6 kWh of surplus a year
+  2936539DF3823F: home, 3 m, could take 6 kWh of surplus a year
+  2936541DF3823F: home, 6 m, could take 5 kWh of surplus a year
+  2936505DF3823F: home, 7 m, could take 8 kWh of surplus a year
+  2936560DF3823F: office, 8 m, could take 134 kWh of surplus a year
+
+
+
+$ py -m step07_share_energy.candidates --host-dir data/host/p180__420_neat_high --lat 41.40027897 --lon 2.19680451 --host-refcat 2936566DF3823F --host-footprint data/neighbours/p180_host_outline.geojson --catastro-cache data/neighbours/catastro_cache.json --dataset ../Datasets/synthetic/offices_pseudo_demand_bcn_2025/offices_hourly_demand_scenarios.csv --dataset-scenario high --allow-ineligible-demand --guest-schedule typical --out data/neighbours/p180__420_neat_high
+skip 2937220DF3823F: No building with a footprint found on plot 2937220DF3823F
+skip 2936558DF3823F: No building with a footprint found on plot 2936558DF3823F
+skip 2936559DF3823F: No building with a footprint found on plot 2936559DF3823F
+skip 2936561DF3823F: No building with a footprint found on plot 2936561DF3823F
+skip 3037614DF3833G: No building with a footprint found on plot 3037614DF3833G
+119 candidates, 5 shortlisted -> data/neighbours/p180__420_neat_high
+  2936539DF3823F: home, 3 m, could take 1 kWh of surplus a year
+  2936505DF3823F: home, 7 m, could take 1 kWh of surplus a year
+  2936560DF3823F: office, 8 m, could take 12 kWh of surplus a year
+  2936538DF3823F: home, 9 m, could take 1 kWh of surplus a year
+  2936529DF3823F: shop, 13 m, could take 12 kWh of surplus a year
 
 
 
@@ -1204,9 +1765,14 @@ skip 3037614DF3833G: No building with a footprint found on plot 3037614DF3833G
 
 
 $ py -m step07_share_energy.fixed_shares --host-dir data/host/p180__420_neat_base --neighbours-dir data/neighbours/p180__420_neat_base_legal --prices-dir data/prices/p180__420_neat_2025 --rule host_first_hourly --host-kind office --communities --partner-subsets self --out data/sharing/p180__420_neat_base_hourly
-119 found within 100 m, top 0 shown
+119 found within 100 m � top 5 listed � 0 in the default community
+  1. 2936560DF3823F (office), 8 m: 130 kWh used, owner sells EUR 8, guest saves EUR 1 a year
+  2. 2936540DF3823F (home), 2 m: 1 kWh used, owner sells EUR 0, guest saves EUR 0 a year
+  3. 2936539DF3823F (home), 3 m: 1 kWh used, owner sells EUR 0, guest saves EUR 0 a year
+  4. 2936541DF3823F (home), 6 m: 1 kWh used, owner sells EUR 0, guest saves EUR 0 a year
+  5. 2936505DF3823F (home), 7 m: 1 kWh used, owner sells EUR 0, guest saves EUR 0 a year
 Shares: host 1.0000
-Partner subsets: 1 of top 0 -> data\sharing\p180__420_neat_base_hourly\partner_subsets.json
+Partner subsets: 32 of top 5 -> data\sharing\p180__420_neat_base_hourly\partner_subsets.json
 Fixed shares (hourly_coefficients): 100% of the solar used; host excess 134 kWh, guests' excess 0 kWh
   owner, typical-year prices: own use EUR 15,510, guest sales EUR 0
 -> data\sharing\p180__420_neat_base_hourly
@@ -1215,7 +1781,7 @@ Fixed shares (hourly_coefficients): 100% of the solar used; host excess 134 kWh,
 
 $ py -m step07_share_energy.fixed_shares --host-dir data/host/p180__420_neat_low --neighbours-dir data/neighbours/p180__420_neat_base_legal --prices-dir data/prices/p180__420_neat_2025 --host-kind office --shares-from data/sharing/p180__420_neat_base_hourly/fixed_share_summary.json --partner-subsets data/sharing/p180__420_neat_base_hourly/fixed_share_summary.json --out data/sharing/p180__420_neat_low_hourly
 Shares: host 1.0000
-Partner subsets: 1 of top 0 -> data\sharing\p180__420_neat_low_hourly\partner_subsets.json
+Partner subsets: 32 of top 5 -> data\sharing\p180__420_neat_low_hourly\partner_subsets.json
 Fixed shares (hourly_coefficients): 100% of the solar used; host excess 574 kWh, guests' excess 0 kWh
   owner, typical-year prices: own use EUR 15,482, guest sales EUR 0
 -> data\sharing\p180__420_neat_low_hourly
@@ -1224,7 +1790,7 @@ Fixed shares (hourly_coefficients): 100% of the solar used; host excess 574 kWh,
 
 $ py -m step07_share_energy.fixed_shares --host-dir data/host/p180__420_neat_high --neighbours-dir data/neighbours/p180__420_neat_base_legal --prices-dir data/prices/p180__420_neat_2025 --host-kind office --shares-from data/sharing/p180__420_neat_base_hourly/fixed_share_summary.json --partner-subsets data/sharing/p180__420_neat_base_hourly/fixed_share_summary.json --out data/sharing/p180__420_neat_high_hourly
 Shares: host 1.0000
-Partner subsets: 1 of top 0 -> data\sharing\p180__420_neat_high_hourly\partner_subsets.json
+Partner subsets: 32 of top 5 -> data\sharing\p180__420_neat_high_hourly\partner_subsets.json
 Fixed shares (hourly_coefficients): 100% of the solar used; host excess 12 kWh, guests' excess 0 kWh
   owner, typical-year prices: own use EUR 15,518, guest sales EUR 0
 -> data\sharing\p180__420_neat_high_hourly
@@ -1234,7 +1800,7 @@ Fixed shares (hourly_coefficients): 100% of the solar used; host excess 12 kWh, 
 $ py -m step07_share_energy.fixed_shares --host-dir data/host/p180__420_neat_base --neighbours-dir data/neighbours/p180__420_neat_base_legal --prices-dir data/prices/p180__420_neat_2025 --rule host_first --grow-until 0.05 --partner-subsets data/sharing/p180__420_neat_base_hourly/fixed_share_summary.json --out data/sharing/p180__420_neat_base_fixed
 Shares: host 1.0000
 Kept 0 of 119 guests; 0.1% of the solar goes to the grid
-Partner subsets: 1 of top 0 -> data\sharing\p180__420_neat_base_fixed\partner_subsets.json
+Partner subsets: 32 of top 5 -> data\sharing\p180__420_neat_base_fixed\partner_subsets.json
 Fixed shares (assumed_fixed_coefficients): 100% of the solar used; host excess 134 kWh, guests' excess 0 kWh
   owner, typical-year prices: own use EUR 15,510, guest sales EUR 0
 -> data\sharing\p180__420_neat_base_fixed
@@ -1243,7 +1809,7 @@ Fixed shares (assumed_fixed_coefficients): 100% of the solar used; host excess 1
 
 $ py -m step07_share_energy.fixed_shares --host-dir data/host/p180__420_neat_low --neighbours-dir data/neighbours/p180__420_neat_base_legal --prices-dir data/prices/p180__420_neat_2025 --shares-from data/sharing/p180__420_neat_base_fixed/fixed_share_summary.json --partner-subsets data/sharing/p180__420_neat_base_hourly/fixed_share_summary.json --out data/sharing/p180__420_neat_low_fixed
 Shares: host 1.0000
-Partner subsets: 1 of top 0 -> data\sharing\p180__420_neat_low_fixed\partner_subsets.json
+Partner subsets: 32 of top 5 -> data\sharing\p180__420_neat_low_fixed\partner_subsets.json
 Fixed shares (assumed_fixed_coefficients): 100% of the solar used; host excess 574 kWh, guests' excess 0 kWh
   owner, typical-year prices: own use EUR 15,482, guest sales EUR 0
 -> data\sharing\p180__420_neat_low_fixed
@@ -1252,10 +1818,43 @@ Fixed shares (assumed_fixed_coefficients): 100% of the solar used; host excess 5
 
 $ py -m step07_share_energy.fixed_shares --host-dir data/host/p180__420_neat_high --neighbours-dir data/neighbours/p180__420_neat_base_legal --prices-dir data/prices/p180__420_neat_2025 --shares-from data/sharing/p180__420_neat_base_fixed/fixed_share_summary.json --partner-subsets data/sharing/p180__420_neat_base_hourly/fixed_share_summary.json --out data/sharing/p180__420_neat_high_fixed
 Shares: host 1.0000
-Partner subsets: 1 of top 0 -> data\sharing\p180__420_neat_high_fixed\partner_subsets.json
+Partner subsets: 32 of top 5 -> data\sharing\p180__420_neat_high_fixed\partner_subsets.json
 Fixed shares (assumed_fixed_coefficients): 100% of the solar used; host excess 12 kWh, guests' excess 0 kWh
   owner, typical-year prices: own use EUR 15,518, guest sales EUR 0
 -> data\sharing\p180__420_neat_high_fixed
+
+
+
+$ py -m step07_share_energy.battery_agent --host-dir data/host/p180__420_neat_low --neighbours-dir data/neighbours/p180__420_neat_low --prices-dir data/prices/p180__420_neat_2025 --out data/sharing/p180__420_neat_low
+Re-checking the battery size with 5 guests ...
+Battery: 0 kWh lfp. Typical-year prices:
+  without battery: 100% of solar used, 0 kWh wasted, owner 15,517 EUR/yr, guests save 4 EUR/yr
+  with battery   : 100% of solar used, 0 kWh wasted, owner 15,517 EUR/yr, guests save 4 EUR/yr
+  battery gain per price year: typical +0 EUR, 2023 +0 EUR, 2024 +0 EUR, 2025 +0 EUR
+  with a 10 kWh battery, a perfect price forecast would add at most 0 EUR in 2025 over the typical-year forecast
+-> data\sharing\p180__420_neat_low
+
+
+
+$ py -m step07_share_energy.battery_agent --host-dir data/host/p180__420_neat_base --neighbours-dir data/neighbours/p180__420_neat_base --prices-dir data/prices/p180__420_neat_2025 --out data/sharing/p180__420_neat_base
+Re-checking the battery size with 5 guests ...
+Battery: 0 kWh lfp. Typical-year prices:
+  without battery: 100% of solar used, 0 kWh wasted, owner 15,519 EUR/yr, guests save 1 EUR/yr
+  with battery   : 100% of solar used, 0 kWh wasted, owner 15,519 EUR/yr, guests save 1 EUR/yr
+  battery gain per price year: typical +0 EUR, 2023 +0 EUR, 2024 +0 EUR, 2025 +0 EUR
+  with a 10 kWh battery, a perfect price forecast would add at most 0 EUR in 2025 over the typical-year forecast
+-> data\sharing\p180__420_neat_base
+
+
+
+$ py -m step07_share_energy.battery_agent --host-dir data/host/p180__420_neat_high --neighbours-dir data/neighbours/p180__420_neat_high --prices-dir data/prices/p180__420_neat_2025 --out data/sharing/p180__420_neat_high
+Re-checking the battery size with 5 guests ...
+Battery: 0 kWh lfp. Typical-year prices:
+  without battery: 100% of solar used, 0 kWh wasted, owner 15,520 EUR/yr, guests save 0 EUR/yr
+  with battery   : 100% of solar used, 0 kWh wasted, owner 15,520 EUR/yr, guests save 0 EUR/yr
+  battery gain per price year: typical +0 EUR, 2023 +0 EUR, 2024 +0 EUR, 2025 +0 EUR
+  with a 10 kWh battery, a perfect price forecast would add at most 0 EUR in 2025 over the typical-year forecast
+-> data\sharing\p180__420_neat_high
 
 
 
@@ -1287,6 +1886,22 @@ Connection: legal, 96.6 kWp, prices: typical year, cable 0 m
 
 
 
+$ py -m step08_compare_investment.roi --host-dir data/host/p180__420_neat_low --battery-dir data/battery/p180__420_neat_low --prices-dir data/prices/p180__420_neat_2025 --kwp 96.6 --match-dir data/neighbours/p180__420_neat_low --sharing-dir data/sharing/p180__420_neat_low --connection wired --out data/roi/p180__420_neat_low_wired
+Connection: wired, 96.6 kWp, prices: typical year, cable 34 m
+  option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
+  A        102,493    15,482        0       29         0     80,498   212%      7.3       10  
+  B        115,889    15,482       35        0         0     67,193   176%      8.2       12  
+  C        105,443    15,495        0       14         0     75,069   198%      7.5       10  5 kWh
+  B+C      121,789    15,482       35        0         0     56,376   155%      8.7       13  10 kWh
+  EUR; own use, guests, grid and lost cap are year 1. *ROI over the life, NOT discounted.
+  Recommended: sell the surplus to the grid. Discounted payback 9.6 years, NPV EUR 80,498, ROI 212% over 25 years. A battery pays only below EUR 9/kWh installed. Wires never beat selling to the grid.
+  Moves the answer most: battery_installed_eur_per_kwh (margin swings EUR 2,384), discount_rate (margin swings EUR 1,470), grid_compensation_eur_per_kwh (margin swings EUR 162)
+  NOTE: 96.6 kWp is at most 100 kW: exports earn compensation, capped each month at the host's grid energy bill.
+  NOTE: Prices are PVPC for every building; supplies over 15 kW really pay the 3.0TD tariff (step 06).
+-> data/roi/p180__420_neat_low_wired
+
+
+
 $ py -m step08_compare_investment.roi --host-dir data/host/p180__420_neat_base --battery-dir data/battery/p180__420_neat_base --prices-dir data/prices/p180__420_neat_2025 --kwp 96.6 --match-dir data/neighbours/p180__420_neat_base_legal --sharing-dir data/sharing/p180__420_neat_base_fixed --connection legal --out data/roi/p180__420_neat_base_legal
 Connection: legal, 96.6 kWp, prices: typical year, cable 0 m
   option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
@@ -1315,6 +1930,22 @@ Connection: legal, 96.6 kWp, prices: typical year, cable 0 m
 
 
 
+$ py -m step08_compare_investment.roi --host-dir data/host/p180__420_neat_base --battery-dir data/battery/p180__420_neat_base --prices-dir data/prices/p180__420_neat_2025 --kwp 96.6 --match-dir data/neighbours/p180__420_neat_base --sharing-dir data/sharing/p180__420_neat_base --connection wired --out data/roi/p180__420_neat_base_wired
+Connection: wired, 96.6 kWp, prices: typical year, cable 34 m
+  option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
+  A        102,493    15,510        0        7         0     80,585   212%      7.3       10  
+  B        115,889    15,510        9        0         0     67,219   176%      8.2       12  
+  C        105,443    15,516        0        2         0     75,195   199%      7.5       10  5 kWh
+  B+C      121,789    15,510        9        0         0     56,403   155%      8.7       13  10 kWh
+  EUR; own use, guests, grid and lost cap are year 1. *ROI over the life, NOT discounted.
+  Recommended: sell the surplus to the grid. Discounted payback 9.5 years, NPV EUR 80,585, ROI 212% over 25 years. A battery pays only below EUR 5/kWh installed. Wires never beat selling to the grid.
+  Moves the answer most: battery_installed_eur_per_kwh (margin swings EUR 2,383), discount_rate (margin swings EUR 1,451), grid_compensation_eur_per_kwh (margin swings EUR 49)
+  NOTE: 96.6 kWp is at most 100 kW: exports earn compensation, capped each month at the host's grid energy bill.
+  NOTE: Prices are PVPC for every building; supplies over 15 kW really pay the 3.0TD tariff (step 06).
+-> data/roi/p180__420_neat_base_wired
+
+
+
 $ py -m step08_compare_investment.roi --host-dir data/host/p180__420_neat_high --battery-dir data/battery/p180__420_neat_high --prices-dir data/prices/p180__420_neat_2025 --kwp 96.6 --match-dir data/neighbours/p180__420_neat_base_legal --sharing-dir data/sharing/p180__420_neat_high_fixed --connection legal --out data/roi/p180__420_neat_high_legal
 Connection: legal, 96.6 kWp, prices: typical year, cable 0 m
   option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
@@ -1340,6 +1971,67 @@ Connection: legal, 96.6 kWp, prices: typical year, cable 0 m
   NOTE: 96.6 kWp is at most 100 kW: exports earn compensation, capped each month at the host's grid energy bill.
   NOTE: Prices are PVPC for every building; supplies over 15 kW really pay the 3.0TD tariff (step 06).
 -> data/roi/p180__420_neat_high_legal_hourly
+
+
+
+$ py -m step08_compare_investment.roi --host-dir data/host/p180__420_neat_high --battery-dir data/battery/p180__420_neat_high --prices-dir data/prices/p180__420_neat_2025 --kwp 96.6 --match-dir data/neighbours/p180__420_neat_high --sharing-dir data/sharing/p180__420_neat_high --connection wired --out data/roi/p180__420_neat_high_wired
+Connection: wired, 96.6 kWp, prices: typical year, cable 52 m
+  option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
+  A        102,493    15,518        0        1         0     80,614   212%      7.3       10  
+  B        119,065    15,518        2        0         0     64,058   169%      8.5       12  
+  C        105,443    15,519        0        0         0     75,213   199%      7.5       10  5 kWh
+  B+C      124,965    15,518        2        0         0     53,241   148%      9.0       14  10 kWh
+  EUR; own use, guests, grid and lost cap are year 1. *ROI over the life, NOT discounted.
+  Recommended: sell the surplus to the grid. Discounted payback 9.5 years, NPV EUR 80,614, ROI 212% over 25 years. A battery pays only below EUR 1/kWh installed. Wires never beat selling to the grid.
+  Moves the answer most: battery_installed_eur_per_kwh (margin swings EUR 2,384), discount_rate (margin swings EUR 1,457), price_escalation_per_yr (margin swings EUR 3)
+  NOTE: 96.6 kWp is at most 100 kW: exports earn compensation, capped each month at the host's grid energy bill.
+  NOTE: Prices are PVPC for every building; supplies over 15 kW really pay the 3.0TD tariff (step 06).
+-> data/roi/p180__420_neat_high_wired
+
+
+
+$ py -m step07_share_energy.candidates --host-dir data/host/p180__420_neat__closed_low --lat 41.40027897 --lon 2.19680451 --host-refcat 2936566DF3823F --host-footprint data/neighbours/p180_host_outline.geojson --catastro-cache data/neighbours/catastro_cache.json --dataset ../Datasets/synthetic/offices_pseudo_demand_bcn_2025/offices_hourly_demand_scenarios.csv --dataset-scenario low --allow-ineligible-demand --guest-schedule closed_weekends --out data/neighbours/p180__420_neat__closed_low
+skip 2937220DF3823F: No building with a footprint found on plot 2937220DF3823F
+skip 2936558DF3823F: No building with a footprint found on plot 2936558DF3823F
+skip 2936559DF3823F: No building with a footprint found on plot 2936559DF3823F
+skip 2936561DF3823F: No building with a footprint found on plot 2936561DF3823F
+skip 3037614DF3833G: No building with a footprint found on plot 3037614DF3833G
+119 candidates, 5 shortlisted -> data/neighbours/p180__420_neat__closed_low
+  2936540DF3823F: home, 2 m, could take 172 kWh of surplus a year
+  2936539DF3823F: home, 3 m, could take 179 kWh of surplus a year
+  2936541DF3823F: home, 6 m, could take 160 kWh of surplus a year
+  2936505DF3823F: home, 7 m, could take 241 kWh of surplus a year
+  2936560DF3823F: office, 8 m, could take 11,653 kWh of surplus a year
+
+
+
+$ py -m step07_share_energy.candidates --host-dir data/host/p180__420_neat__closed_base --lat 41.40027897 --lon 2.19680451 --host-refcat 2936566DF3823F --host-footprint data/neighbours/p180_host_outline.geojson --catastro-cache data/neighbours/catastro_cache.json --dataset ../Datasets/synthetic/offices_pseudo_demand_bcn_2025/offices_hourly_demand_scenarios.csv --dataset-scenario base --allow-ineligible-demand --guest-schedule closed_weekends --out data/neighbours/p180__420_neat__closed_base
+skip 2937220DF3823F: No building with a footprint found on plot 2937220DF3823F
+skip 2936558DF3823F: No building with a footprint found on plot 2936558DF3823F
+skip 2936559DF3823F: No building with a footprint found on plot 2936559DF3823F
+skip 2936561DF3823F: No building with a footprint found on plot 2936561DF3823F
+skip 3037614DF3833G: No building with a footprint found on plot 3037614DF3833G
+119 candidates, 5 shortlisted -> data/neighbours/p180__420_neat__closed_base
+  2936540DF3823F: home, 2 m, could take 99 kWh of surplus a year
+  2936539DF3823F: home, 3 m, could take 104 kWh of surplus a year
+  2936541DF3823F: home, 6 m, could take 93 kWh of surplus a year
+  2936505DF3823F: home, 7 m, could take 140 kWh of surplus a year
+  2936560DF3823F: office, 8 m, could take 5,417 kWh of surplus a year
+
+
+
+$ py -m step07_share_energy.candidates --host-dir data/host/p180__420_neat__closed_high --lat 41.40027897 --lon 2.19680451 --host-refcat 2936566DF3823F --host-footprint data/neighbours/p180_host_outline.geojson --catastro-cache data/neighbours/catastro_cache.json --dataset ../Datasets/synthetic/offices_pseudo_demand_bcn_2025/offices_hourly_demand_scenarios.csv --dataset-scenario high --allow-ineligible-demand --guest-schedule closed_weekends --out data/neighbours/p180__420_neat__closed_high
+skip 2937220DF3823F: No building with a footprint found on plot 2937220DF3823F
+skip 2936558DF3823F: No building with a footprint found on plot 2936558DF3823F
+skip 2936559DF3823F: No building with a footprint found on plot 2936559DF3823F
+skip 2936561DF3823F: No building with a footprint found on plot 2936561DF3823F
+skip 3037614DF3833G: No building with a footprint found on plot 3037614DF3833G
+119 candidates, 5 shortlisted -> data/neighbours/p180__420_neat__closed_high
+  2936540DF3823F: home, 2 m, could take 27 kWh of surplus a year
+  2936539DF3823F: home, 3 m, could take 28 kWh of surplus a year
+  2936541DF3823F: home, 6 m, could take 25 kWh of surplus a year
+  2936505DF3823F: home, 7 m, could take 37 kWh of surplus a year
+  2936560DF3823F: office, 8 m, could take 640 kWh of surplus a year
 
 
 
@@ -1473,10 +2165,14 @@ skip 3037614DF3833G: No building with a footprint found on plot 3037614DF3833G
 
 
 $ py -m step07_share_energy.fixed_shares --host-dir data/host/p180__420_neat__closed_base --neighbours-dir data/neighbours/p180__420_neat__closed_base_legal --prices-dir data/prices/p180__420_neat__closed_2025 --rule host_first_hourly --host-kind office --communities --partner-subsets self --out data/sharing/p180__420_neat__closed_base_hourly
-119 found within 100 m, top 1 shown
-  1. 2936560DF3823F (office), 8 m: 5,638 kWh used, owner sells EUR 337, guest saves EUR 37 a year
+119 found within 100 m � top 5 listed � 1 in the default community
+  1. 2936560DF3823F (office), 8 m: 1,341 kWh used, owner sells EUR 80, guest saves EUR 9 a year
+  2. 3037611DF3833G (office), 20 m: 1,404 kWh used, owner sells EUR 84, guest saves EUR 9 a year
+  3. 2937223DF3823F (office), 20 m: 929 kWh used, owner sells EUR 55, guest saves EUR 6 a year
+  4. 2937219DF3823F (office), 23 m: 1,954 kWh used, owner sells EUR 117, guest saves EUR 13 a year
+  5. 2936537DF3823F (home), 14 m: 10 kWh used, owner sells EUR 1, guest saves EUR 0 a year
 Shares: host 0.9570, 2936560DF3823F 0.0430
-Partner subsets: 2 of top 1 -> data\sharing\p180__420_neat__closed_base_hourly\partner_subsets.json
+Partner subsets: 32 of top 5 -> data\sharing\p180__420_neat__closed_base_hourly\partner_subsets.json
 Fixed shares (hourly_coefficients): 98% of the solar used; host excess 2,189 kWh, guests' excess 0 kWh
   owner, typical-year prices: own use EUR 15,016, guest sales EUR 337
 -> data\sharing\p180__420_neat__closed_base_hourly
@@ -1485,7 +2181,7 @@ Fixed shares (hourly_coefficients): 98% of the solar used; host excess 2,189 kWh
 
 $ py -m step07_share_energy.fixed_shares --host-dir data/host/p180__420_neat__closed_low --neighbours-dir data/neighbours/p180__420_neat__closed_base_legal --prices-dir data/prices/p180__420_neat__closed_2025 --host-kind office --shares-from data/sharing/p180__420_neat__closed_base_hourly/fixed_share_summary.json --partner-subsets data/sharing/p180__420_neat__closed_base_hourly/fixed_share_summary.json --out data/sharing/p180__420_neat__closed_low_hourly
 Shares: host 0.9570, 2936560DF3823F 0.0430
-Partner subsets: 2 of top 1 -> data\sharing\p180__420_neat__closed_low_hourly\partner_subsets.json
+Partner subsets: 32 of top 5 -> data\sharing\p180__420_neat__closed_low_hourly\partner_subsets.json
 Fixed shares (hourly_coefficients): 92% of the solar used; host excess 9,978 kWh, guests' excess 0 kWh
   owner, typical-year prices: own use EUR 14,523, guest sales EUR 337
 -> data\sharing\p180__420_neat__closed_low_hourly
@@ -1494,7 +2190,7 @@ Fixed shares (hourly_coefficients): 92% of the solar used; host excess 9,978 kWh
 
 $ py -m step07_share_energy.fixed_shares --host-dir data/host/p180__420_neat__closed_high --neighbours-dir data/neighbours/p180__420_neat__closed_base_legal --prices-dir data/prices/p180__420_neat__closed_2025 --host-kind office --shares-from data/sharing/p180__420_neat__closed_base_hourly/fixed_share_summary.json --partner-subsets data/sharing/p180__420_neat__closed_base_hourly/fixed_share_summary.json --out data/sharing/p180__420_neat__closed_high_hourly
 Shares: host 0.9570, 2936560DF3823F 0.0430
-Partner subsets: 2 of top 1 -> data\sharing\p180__420_neat__closed_high_hourly\partner_subsets.json
+Partner subsets: 32 of top 5 -> data\sharing\p180__420_neat__closed_high_hourly\partner_subsets.json
 Fixed shares (hourly_coefficients): 100% of the solar used; host excess 0 kWh, guests' excess 0 kWh
   owner, typical-year prices: own use EUR 15,146, guest sales EUR 337
 -> data\sharing\p180__420_neat__closed_high_hourly
@@ -1504,7 +2200,7 @@ Fixed shares (hourly_coefficients): 100% of the solar used; host excess 0 kWh, g
 $ py -m step07_share_energy.fixed_shares --host-dir data/host/p180__420_neat__closed_base --neighbours-dir data/neighbours/p180__420_neat__closed_base_legal --prices-dir data/prices/p180__420_neat__closed_2025 --rule host_first --grow-until 0.05 --partner-subsets data/sharing/p180__420_neat__closed_base_hourly/fixed_share_summary.json --out data/sharing/p180__420_neat__closed_base_fixed
 Shares: host 1.0000
 Kept 0 of 119 guests; 4.3% of the solar goes to the grid
-Partner subsets: 2 of top 1 -> data\sharing\p180__420_neat__closed_base_fixed\partner_subsets.json
+Partner subsets: 32 of top 5 -> data\sharing\p180__420_neat__closed_base_fixed\partner_subsets.json
 Fixed shares (assumed_fixed_coefficients): 96% of the solar used; host excess 5,638 kWh, guests' excess 0 kWh
   owner, typical-year prices: own use EUR 15,184, guest sales EUR 0
 -> data\sharing\p180__420_neat__closed_base_fixed
@@ -1513,7 +2209,7 @@ Fixed shares (assumed_fixed_coefficients): 96% of the solar used; host excess 5,
 
 $ py -m step07_share_energy.fixed_shares --host-dir data/host/p180__420_neat__closed_low --neighbours-dir data/neighbours/p180__420_neat__closed_base_legal --prices-dir data/prices/p180__420_neat__closed_2025 --shares-from data/sharing/p180__420_neat__closed_base_fixed/fixed_share_summary.json --partner-subsets data/sharing/p180__420_neat__closed_base_hourly/fixed_share_summary.json --out data/sharing/p180__420_neat__closed_low_fixed
 Shares: host 1.0000
-Partner subsets: 2 of top 1 -> data\sharing\p180__420_neat__closed_low_fixed\partner_subsets.json
+Partner subsets: 32 of top 5 -> data\sharing\p180__420_neat__closed_low_fixed\partner_subsets.json
 Fixed shares (assumed_fixed_coefficients): 89% of the solar used; host excess 14,694 kWh, guests' excess 0 kWh
   owner, typical-year prices: own use EUR 14,604, guest sales EUR 0
 -> data\sharing\p180__420_neat__closed_low_fixed
@@ -1522,10 +2218,43 @@ Fixed shares (assumed_fixed_coefficients): 89% of the solar used; host excess 14
 
 $ py -m step07_share_energy.fixed_shares --host-dir data/host/p180__420_neat__closed_high --neighbours-dir data/neighbours/p180__420_neat__closed_base_legal --prices-dir data/prices/p180__420_neat__closed_2025 --shares-from data/sharing/p180__420_neat__closed_base_fixed/fixed_share_summary.json --partner-subsets data/sharing/p180__420_neat__closed_base_hourly/fixed_share_summary.json --out data/sharing/p180__420_neat__closed_high_fixed
 Shares: host 1.0000
-Partner subsets: 2 of top 1 -> data\sharing\p180__420_neat__closed_high_fixed\partner_subsets.json
+Partner subsets: 32 of top 5 -> data\sharing\p180__420_neat__closed_high_fixed\partner_subsets.json
 Fixed shares (assumed_fixed_coefficients): 100% of the solar used; host excess 640 kWh, guests' excess 0 kWh
   owner, typical-year prices: own use EUR 15,484, guest sales EUR 0
 -> data\sharing\p180__420_neat__closed_high_fixed
+
+
+
+$ py -m step07_share_energy.battery_agent --host-dir data/host/p180__420_neat__closed_low --neighbours-dir data/neighbours/p180__420_neat__closed_low --prices-dir data/prices/p180__420_neat__closed_2025 --out data/sharing/p180__420_neat__closed_low
+Re-checking the battery size with 5 guests ...
+Battery: 0 kWh lfp. Typical-year prices:
+  without battery: 98% of solar used, 2,733 kWh wasted, owner 15,331 EUR/yr, guests save 75 EUR/yr
+  with battery   : 98% of solar used, 2,733 kWh wasted, owner 15,331 EUR/yr, guests save 75 EUR/yr
+  battery gain per price year: typical +0 EUR, 2023 +0 EUR, 2024 +0 EUR, 2025 +0 EUR
+  with a 10 kWh battery, a perfect price forecast would add at most 2 EUR in 2025 over the typical-year forecast
+-> data\sharing\p180__420_neat__closed_low
+
+
+
+$ py -m step07_share_energy.battery_agent --host-dir data/host/p180__420_neat__closed_base --neighbours-dir data/neighbours/p180__420_neat__closed_base --prices-dir data/prices/p180__420_neat__closed_2025 --out data/sharing/p180__420_neat__closed_base
+Re-checking the battery size with 5 guests ...
+Battery: 0 kWh lfp. Typical-year prices:
+  without battery: 100% of solar used, 195 kWh wasted, owner 15,481 EUR/yr, guests save 32 EUR/yr
+  with battery   : 100% of solar used, 195 kWh wasted, owner 15,481 EUR/yr, guests save 32 EUR/yr
+  battery gain per price year: typical +0 EUR, 2023 +0 EUR, 2024 +0 EUR, 2025 +0 EUR
+  with a 10 kWh battery, a perfect price forecast would add at most 0 EUR in 2025 over the typical-year forecast
+-> data\sharing\p180__420_neat__closed_base
+
+
+
+$ py -m step07_share_energy.battery_agent --host-dir data/host/p180__420_neat__closed_high --neighbours-dir data/neighbours/p180__420_neat__closed_high --prices-dir data/prices/p180__420_neat__closed_2025 --out data/sharing/p180__420_neat__closed_high
+Re-checking the battery size with 5 guests ...
+Battery: 0 kWh lfp. Typical-year prices:
+  without battery: 100% of solar used, 0 kWh wasted, owner 15,517 EUR/yr, guests save 4 EUR/yr
+  with battery   : 100% of solar used, 0 kWh wasted, owner 15,517 EUR/yr, guests save 4 EUR/yr
+  battery gain per price year: typical +0 EUR, 2023 +0 EUR, 2024 +0 EUR, 2025 +0 EUR
+  with a 10 kWh battery, a perfect price forecast would add at most 0 EUR in 2025 over the typical-year forecast
+-> data\sharing\p180__420_neat__closed_high
 
 
 
@@ -1558,6 +2287,22 @@ Connection: legal, 96.6 kWp, prices: typical year, cable 10 m
 
 
 
+$ py -m step08_compare_investment.roi --host-dir data/host/p180__420_neat__closed_low --battery-dir data/battery/p180__420_neat__closed_low --prices-dir data/prices/p180__420_neat__closed_2025 --kwp 96.6 --match-dir data/neighbours/p180__420_neat__closed_low --sharing-dir data/sharing/p180__420_neat__closed_low --connection wired --out data/roi/p180__420_neat__closed_low_wired
+Connection: wired, 96.6 kWp, prices: typical year, cable 34 m
+  option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
+  A        102,493    14,604        0      735         0     78,197   208%      7.4       10  
+  B        115,889    14,604      681      114         0     65,600   173%      8.3       12  
+  C        105,443    14,684        0      619         0     72,297   194%      7.7       11  5 kWh
+  B+C      121,789    14,679      682       95         0     55,556   153%      8.8       14  10 kWh
+  EUR; own use, guests, grid and lost cap are year 1. *ROI over the life, NOT discounted.
+  Recommended: sell the surplus to the grid. Discounted payback 9.7 years, NPV EUR 78,197, ROI 208% over 25 years. A battery pays only below EUR 56/kWh installed. Wires never beat selling to the grid.
+  Moves the answer most: battery_installed_eur_per_kwh (margin swings EUR 2,383), discount_rate (margin swings EUR 1,690), grid_compensation_eur_per_kwh (margin swings EUR 1,250)
+  NOTE: 96.6 kWp is at most 100 kW: exports earn compensation, capped each month at the host's grid energy bill.
+  NOTE: Prices are PVPC for every building; supplies over 15 kW really pay the 3.0TD tariff (step 06).
+-> data/roi/p180__420_neat__closed_low_wired
+
+
+
 $ py -m step08_compare_investment.roi --host-dir data/host/p180__420_neat__closed_base --battery-dir data/battery/p180__420_neat__closed_base --prices-dir data/prices/p180__420_neat__closed_2025 --kwp 96.6 --match-dir data/neighbours/p180__420_neat__closed_base_legal --sharing-dir data/sharing/p180__420_neat__closed_base_fixed --connection legal --out data/roi/p180__420_neat__closed_base_legal
 Connection: legal, 96.6 kWp, prices: typical year, cable 0 m
   option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
@@ -1587,6 +2332,22 @@ Connection: legal, 96.6 kWp, prices: typical year, cable 10 m
 
 
 
+$ py -m step08_compare_investment.roi --host-dir data/host/p180__420_neat__closed_base --battery-dir data/battery/p180__420_neat__closed_base --prices-dir data/prices/p180__420_neat__closed_2025 --kwp 96.6 --match-dir data/neighbours/p180__420_neat__closed_base --sharing-dir data/sharing/p180__420_neat__closed_base --connection wired --out data/roi/p180__420_neat__closed_base_wired
+Connection: wired, 96.6 kWp, prices: typical year, cable 34 m
+  option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
+  A        102,493    15,184        0      282         0     79,909   211%      7.3       10  
+  B        115,889    15,184      293        9         0     66,769   175%      8.3       12  
+  C        105,443    15,234        0      221         0     74,343   197%      7.6       11  5 kWh
+  B+C      121,789    15,197      293        6         0     56,092   154%      8.8       14  10 kWh
+  EUR; own use, guests, grid and lost cap are year 1. *ROI over the life, NOT discounted.
+  Recommended: sell the surplus to the grid. Discounted payback 9.6 years, NPV EUR 79,909, ROI 211% over 25 years. A battery pays only below EUR 41/kWh installed. Wires never beat selling to the grid.
+  Moves the answer most: battery_installed_eur_per_kwh (margin swings EUR 2,383), discount_rate (margin swings EUR 1,534), grid_compensation_eur_per_kwh (margin swings EUR 659)
+  NOTE: 96.6 kWp is at most 100 kW: exports earn compensation, capped each month at the host's grid energy bill.
+  NOTE: Prices are PVPC for every building; supplies over 15 kW really pay the 3.0TD tariff (step 06).
+-> data/roi/p180__420_neat__closed_base_wired
+
+
+
 $ py -m step08_compare_investment.roi --host-dir data/host/p180__420_neat__closed_high --battery-dir data/battery/p180__420_neat__closed_high --prices-dir data/prices/p180__420_neat__closed_2025 --kwp 96.6 --match-dir data/neighbours/p180__420_neat__closed_base_legal --sharing-dir data/sharing/p180__420_neat__closed_high_fixed --connection legal --out data/roi/p180__420_neat__closed_high_legal
 Connection: legal, 96.6 kWp, prices: typical year, cable 0 m
   option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
@@ -1613,6 +2374,67 @@ Connection: legal, 96.6 kWp, prices: typical year, cable 10 m
   NOTE: 96.6 kWp is at most 100 kW: exports earn compensation, capped each month at the host's grid energy bill.
   NOTE: Prices are PVPC for every building; supplies over 15 kW really pay the 3.0TD tariff (step 06).
 -> data/roi/p180__420_neat__closed_high_legal_hourly
+
+
+
+$ py -m step08_compare_investment.roi --host-dir data/host/p180__420_neat__closed_high --battery-dir data/battery/p180__420_neat__closed_high --prices-dir data/prices/p180__420_neat__closed_2025 --kwp 96.6 --match-dir data/neighbours/p180__420_neat__closed_high --sharing-dir data/sharing/p180__420_neat__closed_high --connection wired --out data/roi/p180__420_neat__closed_high_wired
+Connection: wired, 96.6 kWp, prices: typical year, cable 34 m
+  option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
+  A        102,493    15,484        0       32         0     80,574   212%      7.3       10  
+  B        115,889    15,484       33        0         0     67,193   176%      8.2       12  
+  C        105,443    15,506        0       18         0     75,271   199%      7.5       10  5 kWh
+  B+C      121,789    15,484       33        0         0     56,376   155%      8.7       13  10 kWh
+  EUR; own use, guests, grid and lost cap are year 1. *ROI over the life, NOT discounted.
+  Recommended: sell the surplus to the grid. Discounted payback 9.5 years, NPV EUR 80,574, ROI 212% over 25 years. A battery pays only below EUR 15/kWh installed. Wires never beat selling to the grid.
+  Moves the answer most: battery_installed_eur_per_kwh (margin swings EUR 2,383), discount_rate (margin swings EUR 1,411), grid_compensation_eur_per_kwh (margin swings EUR 154)
+  NOTE: 96.6 kWp is at most 100 kW: exports earn compensation, capped each month at the host's grid energy bill.
+  NOTE: Prices are PVPC for every building; supplies over 15 kW really pay the 3.0TD tariff (step 06).
+-> data/roi/p180__420_neat__closed_high_wired
+
+
+
+$ py -m step07_share_energy.candidates --host-dir data/host/p180__420_max_low --lat 41.40027897 --lon 2.19680451 --host-refcat 2936566DF3823F --host-footprint data/neighbours/p180_host_outline.geojson --catastro-cache data/neighbours/catastro_cache.json --dataset ../Datasets/synthetic/offices_pseudo_demand_bcn_2025/offices_hourly_demand_scenarios.csv --dataset-scenario low --allow-ineligible-demand --guest-schedule typical --out data/neighbours/p180__420_max_low
+skip 2937220DF3823F: No building with a footprint found on plot 2937220DF3823F
+skip 2936558DF3823F: No building with a footprint found on plot 2936558DF3823F
+skip 2936559DF3823F: No building with a footprint found on plot 2936559DF3823F
+skip 2936561DF3823F: No building with a footprint found on plot 2936561DF3823F
+skip 3037614DF3833G: No building with a footprint found on plot 3037614DF3833G
+119 candidates, 5 shortlisted -> data/neighbours/p180__420_max_low
+  2936540DF3823F: home, 2 m, could take 38 kWh of surplus a year
+  2936539DF3823F: home, 3 m, could take 40 kWh of surplus a year
+  2936541DF3823F: home, 6 m, could take 35 kWh of surplus a year
+  2936505DF3823F: home, 7 m, could take 53 kWh of surplus a year
+  2936560DF3823F: office, 8 m, could take 1,597 kWh of surplus a year
+
+
+
+$ py -m step07_share_energy.candidates --host-dir data/host/p180__420_max_base --lat 41.40027897 --lon 2.19680451 --host-refcat 2936566DF3823F --host-footprint data/neighbours/p180_host_outline.geojson --catastro-cache data/neighbours/catastro_cache.json --dataset ../Datasets/synthetic/offices_pseudo_demand_bcn_2025/offices_hourly_demand_scenarios.csv --dataset-scenario base --allow-ineligible-demand --guest-schedule typical --out data/neighbours/p180__420_max_base
+skip 2937220DF3823F: No building with a footprint found on plot 2937220DF3823F
+skip 2936558DF3823F: No building with a footprint found on plot 2936558DF3823F
+skip 2936559DF3823F: No building with a footprint found on plot 2936559DF3823F
+skip 2936561DF3823F: No building with a footprint found on plot 2936561DF3823F
+skip 3037614DF3833G: No building with a footprint found on plot 3037614DF3833G
+119 candidates, 5 shortlisted -> data/neighbours/p180__420_max_base
+  2936540DF3823F: home, 2 m, could take 13 kWh of surplus a year
+  2936539DF3823F: home, 3 m, could take 14 kWh of surplus a year
+  2936541DF3823F: home, 6 m, could take 12 kWh of surplus a year
+  2936505DF3823F: home, 7 m, could take 18 kWh of surplus a year
+  2936560DF3823F: office, 8 m, could take 511 kWh of surplus a year
+
+
+
+$ py -m step07_share_energy.candidates --host-dir data/host/p180__420_max_high --lat 41.40027897 --lon 2.19680451 --host-refcat 2936566DF3823F --host-footprint data/neighbours/p180_host_outline.geojson --catastro-cache data/neighbours/catastro_cache.json --dataset ../Datasets/synthetic/offices_pseudo_demand_bcn_2025/offices_hourly_demand_scenarios.csv --dataset-scenario high --allow-ineligible-demand --guest-schedule typical --out data/neighbours/p180__420_max_high
+skip 2937220DF3823F: No building with a footprint found on plot 2937220DF3823F
+skip 2936558DF3823F: No building with a footprint found on plot 2936558DF3823F
+skip 2936559DF3823F: No building with a footprint found on plot 2936559DF3823F
+skip 2936561DF3823F: No building with a footprint found on plot 2936561DF3823F
+skip 3037614DF3833G: No building with a footprint found on plot 3037614DF3833G
+119 candidates, 5 shortlisted -> data/neighbours/p180__420_max_high
+  2936540DF3823F: home, 2 m, could take 5 kWh of surplus a year
+  2936539DF3823F: home, 3 m, could take 5 kWh of surplus a year
+  2936541DF3823F: home, 6 m, could take 5 kWh of surplus a year
+  2936505DF3823F: home, 7 m, could take 7 kWh of surplus a year
+  2936560DF3823F: office, 8 m, could take 140 kWh of surplus a year
 
 
 
@@ -1746,9 +2568,14 @@ skip 3037614DF3833G: No building with a footprint found on plot 3037614DF3833G
 
 
 $ py -m step07_share_energy.fixed_shares --host-dir data/host/p180__420_max_base --neighbours-dir data/neighbours/p180__420_max_base_legal --prices-dir data/prices/p180__420_max_2025 --rule host_first_hourly --host-kind office --communities --partner-subsets self --out data/sharing/p180__420_max_base_hourly
-119 found within 100 m, top 0 shown
+119 found within 100 m � top 5 listed � 0 in the default community
+  1. 2936560DF3823F (office), 8 m: 495 kWh used, owner sells EUR 31, guest saves EUR 3 a year
+  2. 2936540DF3823F (home), 2 m: 4 kWh used, owner sells EUR 0, guest saves EUR 0 a year
+  3. 2936539DF3823F (home), 3 m: 4 kWh used, owner sells EUR 0, guest saves EUR 0 a year
+  4. 2936541DF3823F (home), 6 m: 3 kWh used, owner sells EUR 0, guest saves EUR 0 a year
+  5. 2936505DF3823F (home), 7 m: 5 kWh used, owner sells EUR 0, guest saves EUR 0 a year
 Shares: host 1.0000
-Partner subsets: 1 of top 0 -> data\sharing\p180__420_max_base_hourly\partner_subsets.json
+Partner subsets: 32 of top 5 -> data\sharing\p180__420_max_base_hourly\partner_subsets.json
 Fixed shares (hourly_coefficients): 100% of the solar used; host excess 511 kWh, guests' excess 0 kWh
   owner, typical-year prices: own use EUR 18,047, guest sales EUR 0
 -> data\sharing\p180__420_max_base_hourly
@@ -1757,7 +2584,7 @@ Fixed shares (hourly_coefficients): 100% of the solar used; host excess 511 kWh,
 
 $ py -m step07_share_energy.fixed_shares --host-dir data/host/p180__420_max_low --neighbours-dir data/neighbours/p180__420_max_base_legal --prices-dir data/prices/p180__420_max_2025 --host-kind office --shares-from data/sharing/p180__420_max_base_hourly/fixed_share_summary.json --partner-subsets data/sharing/p180__420_max_base_hourly/fixed_share_summary.json --out data/sharing/p180__420_max_low_hourly
 Shares: host 1.0000
-Partner subsets: 1 of top 0 -> data\sharing\p180__420_max_low_hourly\partner_subsets.json
+Partner subsets: 32 of top 5 -> data\sharing\p180__420_max_low_hourly\partner_subsets.json
 Fixed shares (hourly_coefficients): 99% of the solar used; host excess 1,602 kWh, guests' excess 0 kWh
   owner, typical-year prices: own use EUR 17,980, guest sales EUR 0
 -> data\sharing\p180__420_max_low_hourly
@@ -1766,7 +2593,7 @@ Fixed shares (hourly_coefficients): 99% of the solar used; host excess 1,602 kWh
 
 $ py -m step07_share_energy.fixed_shares --host-dir data/host/p180__420_max_high --neighbours-dir data/neighbours/p180__420_max_base_legal --prices-dir data/prices/p180__420_max_2025 --host-kind office --shares-from data/sharing/p180__420_max_base_hourly/fixed_share_summary.json --partner-subsets data/sharing/p180__420_max_base_hourly/fixed_share_summary.json --out data/sharing/p180__420_max_high_hourly
 Shares: host 1.0000
-Partner subsets: 1 of top 0 -> data\sharing\p180__420_max_high_hourly\partner_subsets.json
+Partner subsets: 32 of top 5 -> data\sharing\p180__420_max_high_hourly\partner_subsets.json
 Fixed shares (hourly_coefficients): 100% of the solar used; host excess 140 kWh, guests' excess 0 kWh
   owner, typical-year prices: own use EUR 18,072, guest sales EUR 0
 -> data\sharing\p180__420_max_high_hourly
@@ -1776,7 +2603,7 @@ Fixed shares (hourly_coefficients): 100% of the solar used; host excess 140 kWh,
 $ py -m step07_share_energy.fixed_shares --host-dir data/host/p180__420_max_base --neighbours-dir data/neighbours/p180__420_max_base_legal --prices-dir data/prices/p180__420_max_2025 --rule host_first --grow-until 0.05 --partner-subsets data/sharing/p180__420_max_base_hourly/fixed_share_summary.json --out data/sharing/p180__420_max_base_fixed
 Shares: host 1.0000
 Kept 0 of 119 guests; 0.3% of the solar goes to the grid
-Partner subsets: 1 of top 0 -> data\sharing\p180__420_max_base_fixed\partner_subsets.json
+Partner subsets: 32 of top 5 -> data\sharing\p180__420_max_base_fixed\partner_subsets.json
 Fixed shares (assumed_fixed_coefficients): 100% of the solar used; host excess 511 kWh, guests' excess 0 kWh
   owner, typical-year prices: own use EUR 18,047, guest sales EUR 0
 -> data\sharing\p180__420_max_base_fixed
@@ -1785,7 +2612,7 @@ Fixed shares (assumed_fixed_coefficients): 100% of the solar used; host excess 5
 
 $ py -m step07_share_energy.fixed_shares --host-dir data/host/p180__420_max_low --neighbours-dir data/neighbours/p180__420_max_base_legal --prices-dir data/prices/p180__420_max_2025 --shares-from data/sharing/p180__420_max_base_fixed/fixed_share_summary.json --partner-subsets data/sharing/p180__420_max_base_hourly/fixed_share_summary.json --out data/sharing/p180__420_max_low_fixed
 Shares: host 1.0000
-Partner subsets: 1 of top 0 -> data\sharing\p180__420_max_low_fixed\partner_subsets.json
+Partner subsets: 32 of top 5 -> data\sharing\p180__420_max_low_fixed\partner_subsets.json
 Fixed shares (assumed_fixed_coefficients): 99% of the solar used; host excess 1,602 kWh, guests' excess 0 kWh
   owner, typical-year prices: own use EUR 17,980, guest sales EUR 0
 -> data\sharing\p180__420_max_low_fixed
@@ -1794,10 +2621,43 @@ Fixed shares (assumed_fixed_coefficients): 99% of the solar used; host excess 1,
 
 $ py -m step07_share_energy.fixed_shares --host-dir data/host/p180__420_max_high --neighbours-dir data/neighbours/p180__420_max_base_legal --prices-dir data/prices/p180__420_max_2025 --shares-from data/sharing/p180__420_max_base_fixed/fixed_share_summary.json --partner-subsets data/sharing/p180__420_max_base_hourly/fixed_share_summary.json --out data/sharing/p180__420_max_high_fixed
 Shares: host 1.0000
-Partner subsets: 1 of top 0 -> data\sharing\p180__420_max_high_fixed\partner_subsets.json
+Partner subsets: 32 of top 5 -> data\sharing\p180__420_max_high_fixed\partner_subsets.json
 Fixed shares (assumed_fixed_coefficients): 100% of the solar used; host excess 140 kWh, guests' excess 0 kWh
   owner, typical-year prices: own use EUR 18,072, guest sales EUR 0
 -> data\sharing\p180__420_max_high_fixed
+
+
+
+$ py -m step07_share_energy.battery_agent --host-dir data/host/p180__420_max_low --neighbours-dir data/neighbours/p180__420_max_low --prices-dir data/prices/p180__420_max_2025 --out data/sharing/p180__420_max_low
+Re-checking the battery size with 5 guests ...
+Battery: 0 kWh lfp. Typical-year prices:
+  without battery: 100% of solar used, 1 kWh wasted, owner 18,072 EUR/yr, guests save 10 EUR/yr
+  with battery   : 100% of solar used, 1 kWh wasted, owner 18,072 EUR/yr, guests save 10 EUR/yr
+  battery gain per price year: typical +0 EUR, 2023 +0 EUR, 2024 +0 EUR, 2025 +0 EUR
+  with a 10 kWh battery, a perfect price forecast would add at most 0 EUR in 2025 over the typical-year forecast
+-> data\sharing\p180__420_max_low
+
+
+
+$ py -m step07_share_energy.battery_agent --host-dir data/host/p180__420_max_base --neighbours-dir data/neighbours/p180__420_max_base --prices-dir data/prices/p180__420_max_2025 --out data/sharing/p180__420_max_base
+Re-checking the battery size with 5 guests ...
+Battery: 0 kWh lfp. Typical-year prices:
+  without battery: 100% of solar used, 0 kWh wasted, owner 18,078 EUR/yr, guests save 3 EUR/yr
+  with battery   : 100% of solar used, 0 kWh wasted, owner 18,078 EUR/yr, guests save 3 EUR/yr
+  battery gain per price year: typical +0 EUR, 2023 +0 EUR, 2024 +0 EUR, 2025 +0 EUR
+  with a 10 kWh battery, a perfect price forecast would add at most 0 EUR in 2025 over the typical-year forecast
+-> data\sharing\p180__420_max_base
+
+
+
+$ py -m step07_share_energy.battery_agent --host-dir data/host/p180__420_max_high --neighbours-dir data/neighbours/p180__420_max_high --prices-dir data/prices/p180__420_max_2025 --out data/sharing/p180__420_max_high
+Re-checking the battery size with 5 guests ...
+Battery: 0 kWh lfp. Typical-year prices:
+  without battery: 100% of solar used, 0 kWh wasted, owner 18,082 EUR/yr, guests save 1 EUR/yr
+  with battery   : 100% of solar used, 0 kWh wasted, owner 18,082 EUR/yr, guests save 1 EUR/yr
+  battery gain per price year: typical +0 EUR, 2023 +0 EUR, 2024 +0 EUR, 2025 +0 EUR
+  with a 10 kWh battery, a perfect price forecast would add at most 0 EUR in 2025 over the typical-year forecast
+-> data\sharing\p180__420_max_high
 
 
 
@@ -1827,6 +2687,21 @@ Connection: legal, 113.4 kWp, prices: typical year, cable 0 m
 
 
 
+$ py -m step08_compare_investment.roi --host-dir data/host/p180__420_max_low --battery-dir data/battery/p180__420_max_low --prices-dir data/prices/p180__420_max_2025 --kwp 113.4 --match-dir data/neighbours/p180__420_max_low --sharing-dir data/sharing/p180__420_max_low --connection wired --out data/roi/p180__420_max_low_wired
+Connection: wired, 113.4 kWp, prices: typical year, cable 34 m
+  option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
+  A        120,317    17,980        0       17         0     91,660   208%      7.4       10  
+  B        133,714    17,980       92        0         0     79,277   178%      8.2       12  
+  C        123,267    18,009        0       15         0     86,622   197%      7.6       11  5 kWh
+  B+C      139,614    17,980       92        0         0     68,460   159%      8.6       12  10 kWh
+  EUR; own use, guests, grid and lost cap are year 1. *ROI over the life, NOT discounted.
+  Recommended: sell the surplus to the grid. Discounted payback 9.7 years, NPV EUR 91,660, ROI 208% over 25 years. A battery pays only below EUR 40/kWh installed. Wires never beat selling to the grid.
+  Moves the answer most: battery_installed_eur_per_kwh (margin swings EUR 2,384), discount_rate (margin swings EUR 1,287), price_escalation_per_yr (margin swings EUR 139)
+  NOTE: Prices are PVPC for every building; supplies over 15 kW really pay the 3.0TD tariff (step 06).
+-> data/roi/p180__420_max_low_wired
+
+
+
 $ py -m step08_compare_investment.roi --host-dir data/host/p180__420_max_base --battery-dir data/battery/p180__420_max_base --prices-dir data/prices/p180__420_max_2025 --kwp 113.4 --match-dir data/neighbours/p180__420_max_base_legal --sharing-dir data/sharing/p180__420_max_base_fixed --connection legal --out data/roi/p180__420_max_base_legal
 Connection: legal, 113.4 kWp, prices: typical year, cable 0 m
   option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
@@ -1853,6 +2728,21 @@ Connection: legal, 113.4 kWp, prices: typical year, cable 0 m
 
 
 
+$ py -m step08_compare_investment.roi --host-dir data/host/p180__420_max_base --battery-dir data/battery/p180__420_max_base --prices-dir data/prices/p180__420_max_2025 --kwp 113.4 --match-dir data/neighbours/p180__420_max_base --sharing-dir data/sharing/p180__420_max_base --connection wired --out data/roi/p180__420_max_base_wired
+Connection: wired, 113.4 kWp, prices: typical year, cable 34 m
+  option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
+  A        120,317    18,047        0        4         0     92,400   209%      7.4       10  
+  B        133,714    18,047       31        0         0     79,358   178%      8.2       12  
+  C        123,267    18,059        0        4         0     87,143   198%      7.6       11  5 kWh
+  B+C      139,614    18,047       31        0         0     68,541   160%      8.6       12  10 kWh
+  EUR; own use, guests, grid and lost cap are year 1. *ROI over the life, NOT discounted.
+  Recommended: sell the surplus to the grid. Discounted payback 9.7 years, NPV EUR 92,400, ROI 209% over 25 years. A battery pays only below EUR 16/kWh installed. Wires never beat selling to the grid.
+  Moves the answer most: battery_installed_eur_per_kwh (margin swings EUR 2,383), discount_rate (margin swings EUR 1,390), price_escalation_per_yr (margin swings EUR 57)
+  NOTE: Prices are PVPC for every building; supplies over 15 kW really pay the 3.0TD tariff (step 06).
+-> data/roi/p180__420_max_base_wired
+
+
+
 $ py -m step08_compare_investment.roi --host-dir data/host/p180__420_max_high --battery-dir data/battery/p180__420_max_high --prices-dir data/prices/p180__420_max_2025 --kwp 113.4 --match-dir data/neighbours/p180__420_max_base_legal --sharing-dir data/sharing/p180__420_max_high_fixed --connection legal --out data/roi/p180__420_max_high_legal
 Connection: legal, 113.4 kWp, prices: typical year, cable 0 m
   option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
@@ -1876,6 +2766,66 @@ Connection: legal, 113.4 kWp, prices: typical year, cable 0 m
   Moves the answer most: battery_installed_eur_per_kwh (margin swings EUR 2,383), discount_rate (margin swings EUR 1,427), price_escalation_per_yr (margin swings EUR 27)
   NOTE: Prices are PVPC for every building; supplies over 15 kW really pay the 3.0TD tariff (step 06).
 -> data/roi/p180__420_max_high_legal_hourly
+
+
+
+$ py -m step08_compare_investment.roi --host-dir data/host/p180__420_max_high --battery-dir data/battery/p180__420_max_high --prices-dir data/prices/p180__420_max_2025 --kwp 113.4 --match-dir data/neighbours/p180__420_max_high --sharing-dir data/sharing/p180__420_max_high --connection wired --out data/roi/p180__420_max_high_wired
+Connection: wired, 113.4 kWp, prices: typical year, cable 34 m
+  option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
+  A        120,317    18,072        0        1         0     92,682   209%      7.3       10  
+  B        133,714    18,072       10        0         0     79,412   178%      8.2       12  
+  C        123,267    18,077        0        1         0     87,346   198%      7.6       11  5 kWh
+  B+C      139,614    18,072       10        0         0     68,595   160%      8.6       12  10 kWh
+  EUR; own use, guests, grid and lost cap are year 1. *ROI over the life, NOT discounted.
+  Recommended: sell the surplus to the grid. Discounted payback 9.7 years, NPV EUR 92,682, ROI 209% over 25 years. A battery pays only below EUR 8/kWh installed. Wires never beat selling to the grid.
+  Moves the answer most: battery_installed_eur_per_kwh (margin swings EUR 2,383), discount_rate (margin swings EUR 1,427), price_escalation_per_yr (margin swings EUR 27)
+  NOTE: Prices are PVPC for every building; supplies over 15 kW really pay the 3.0TD tariff (step 06).
+-> data/roi/p180__420_max_high_wired
+
+
+
+$ py -m step07_share_energy.candidates --host-dir data/host/p180__420_max__closed_low --lat 41.40027897 --lon 2.19680451 --host-refcat 2936566DF3823F --host-footprint data/neighbours/p180_host_outline.geojson --catastro-cache data/neighbours/catastro_cache.json --dataset ../Datasets/synthetic/offices_pseudo_demand_bcn_2025/offices_hourly_demand_scenarios.csv --dataset-scenario low --allow-ineligible-demand --guest-schedule closed_weekends --out data/neighbours/p180__420_max__closed_low
+skip 2937220DF3823F: No building with a footprint found on plot 2937220DF3823F
+skip 2936558DF3823F: No building with a footprint found on plot 2936558DF3823F
+skip 2936559DF3823F: No building with a footprint found on plot 2936559DF3823F
+skip 2936561DF3823F: No building with a footprint found on plot 2936561DF3823F
+skip 3037614DF3833G: No building with a footprint found on plot 3037614DF3833G
+119 candidates, 5 shortlisted -> data/neighbours/p180__420_max__closed_low
+  2936540DF3823F: home, 2 m, could take 188 kWh of surplus a year
+  2936539DF3823F: home, 3 m, could take 196 kWh of surplus a year
+  2936541DF3823F: home, 6 m, could take 175 kWh of surplus a year
+  2936505DF3823F: home, 7 m, could take 263 kWh of surplus a year
+  2936560DF3823F: office, 8 m, could take 14,178 kWh of surplus a year
+
+
+
+$ py -m step07_share_energy.candidates --host-dir data/host/p180__420_max__closed_base --lat 41.40027897 --lon 2.19680451 --host-refcat 2936566DF3823F --host-footprint data/neighbours/p180_host_outline.geojson --catastro-cache data/neighbours/catastro_cache.json --dataset ../Datasets/synthetic/offices_pseudo_demand_bcn_2025/offices_hourly_demand_scenarios.csv --dataset-scenario base --allow-ineligible-demand --guest-schedule closed_weekends --out data/neighbours/p180__420_max__closed_base
+skip 2937220DF3823F: No building with a footprint found on plot 2937220DF3823F
+skip 2936558DF3823F: No building with a footprint found on plot 2936558DF3823F
+skip 2936559DF3823F: No building with a footprint found on plot 2936559DF3823F
+skip 2936561DF3823F: No building with a footprint found on plot 2936561DF3823F
+skip 3037614DF3833G: No building with a footprint found on plot 3037614DF3833G
+119 candidates, 5 shortlisted -> data/neighbours/p180__420_max__closed_base
+  2936540DF3823F: home, 2 m, could take 120 kWh of surplus a year
+  2936539DF3823F: home, 3 m, could take 125 kWh of surplus a year
+  2936541DF3823F: home, 6 m, could take 112 kWh of surplus a year
+  2936505DF3823F: home, 7 m, could take 168 kWh of surplus a year
+  2936560DF3823F: office, 8 m, could take 8,771 kWh of surplus a year
+
+
+
+$ py -m step07_share_energy.candidates --host-dir data/host/p180__420_max__closed_high --lat 41.40027897 --lon 2.19680451 --host-refcat 2936566DF3823F --host-footprint data/neighbours/p180_host_outline.geojson --catastro-cache data/neighbours/catastro_cache.json --dataset ../Datasets/synthetic/offices_pseudo_demand_bcn_2025/offices_hourly_demand_scenarios.csv --dataset-scenario high --allow-ineligible-demand --guest-schedule closed_weekends --out data/neighbours/p180__420_max__closed_high
+skip 2937220DF3823F: No building with a footprint found on plot 2937220DF3823F
+skip 2936558DF3823F: No building with a footprint found on plot 2936558DF3823F
+skip 2936559DF3823F: No building with a footprint found on plot 2936559DF3823F
+skip 2936561DF3823F: No building with a footprint found on plot 2936561DF3823F
+skip 3037614DF3833G: No building with a footprint found on plot 3037614DF3833G
+119 candidates, 5 shortlisted -> data/neighbours/p180__420_max__closed_high
+  2936540DF3823F: home, 2 m, could take 63 kWh of surplus a year
+  2936539DF3823F: home, 3 m, could take 65 kWh of surplus a year
+  2936541DF3823F: home, 6 m, could take 58 kWh of surplus a year
+  2936505DF3823F: home, 7 m, could take 88 kWh of surplus a year
+  2936560DF3823F: office, 8 m, could take 2,557 kWh of surplus a year
 
 
 
@@ -2009,10 +2959,14 @@ skip 3037614DF3833G: No building with a footprint found on plot 3037614DF3833G
 
 
 $ py -m step07_share_energy.fixed_shares --host-dir data/host/p180__420_max__closed_base --neighbours-dir data/neighbours/p180__420_max__closed_base_legal --prices-dir data/prices/p180__420_max__closed_2025 --rule host_first_hourly --host-kind office --communities --partner-subsets self --out data/sharing/p180__420_max__closed_base_hourly
-119 found within 100 m, top 1 shown
-  1. 2937219DF3823F (office), 23 m: 9,772 kWh used, owner sells EUR 588, guest saves EUR 65 a year
+119 found within 100 m � top 5 listed � 1 in the default community
+  1. 2937219DF3823F (office), 23 m: 3,207 kWh used, owner sells EUR 193, guest saves EUR 21 a year
+  2. 2936560DF3823F (office), 8 m: 2,099 kWh used, owner sells EUR 126, guest saves EUR 14 a year
+  3. 3037611DF3833G (office), 20 m: 2,206 kWh used, owner sells EUR 133, guest saves EUR 15 a year
+  4. 2937223DF3823F (office), 20 m: 1,436 kWh used, owner sells EUR 86, guest saves EUR 10 a year
+  5. 2937204DF3823F (office), 41 m: 823 kWh used, owner sells EUR 50, guest saves EUR 6 a year
 Shares: host 0.9360, 2937219DF3823F 0.0640
-Partner subsets: 2 of top 1 -> data\sharing\p180__420_max__closed_base_hourly\partner_subsets.json
+Partner subsets: 32 of top 5 -> data\sharing\p180__420_max__closed_base_hourly\partner_subsets.json
 Fixed shares (hourly_coefficients): 98% of the solar used; host excess 3,277 kWh, guests' excess 0 kWh
   owner, typical-year prices: own use EUR 17,231, guest sales EUR 588
 -> data\sharing\p180__420_max__closed_base_hourly
@@ -2021,7 +2975,7 @@ Fixed shares (hourly_coefficients): 98% of the solar used; host excess 3,277 kWh
 
 $ py -m step07_share_energy.fixed_shares --host-dir data/host/p180__420_max__closed_low --neighbours-dir data/neighbours/p180__420_max__closed_base_legal --prices-dir data/prices/p180__420_max__closed_2025 --host-kind office --shares-from data/sharing/p180__420_max__closed_base_hourly/fixed_share_summary.json --partner-subsets data/sharing/p180__420_max__closed_base_hourly/fixed_share_summary.json --out data/sharing/p180__420_max__closed_low_hourly
 Shares: host 0.9360, 2937219DF3823F 0.0640
-Partner subsets: 2 of top 1 -> data\sharing\p180__420_max__closed_low_hourly\partner_subsets.json
+Partner subsets: 32 of top 5 -> data\sharing\p180__420_max__closed_low_hourly\partner_subsets.json
 Fixed shares (hourly_coefficients): 92% of the solar used; host excess 12,020 kWh, guests' excess 0 kWh
   owner, typical-year prices: own use EUR 16,667, guest sales EUR 588
 -> data\sharing\p180__420_max__closed_low_hourly
@@ -2030,7 +2984,7 @@ Fixed shares (hourly_coefficients): 92% of the solar used; host excess 12,020 kW
 
 $ py -m step07_share_energy.fixed_shares --host-dir data/host/p180__420_max__closed_high --neighbours-dir data/neighbours/p180__420_max__closed_base_legal --prices-dir data/prices/p180__420_max__closed_2025 --host-kind office --shares-from data/sharing/p180__420_max__closed_base_hourly/fixed_share_summary.json --partner-subsets data/sharing/p180__420_max__closed_base_hourly/fixed_share_summary.json --out data/sharing/p180__420_max__closed_high_hourly
 Shares: host 0.9360, 2937219DF3823F 0.0640
-Partner subsets: 2 of top 1 -> data\sharing\p180__420_max__closed_high_hourly\partner_subsets.json
+Partner subsets: 32 of top 5 -> data\sharing\p180__420_max__closed_high_hourly\partner_subsets.json
 Fixed shares (hourly_coefficients): 100% of the solar used; host excess 31 kWh, guests' excess 0 kWh
   owner, typical-year prices: own use EUR 17,428, guest sales EUR 588
 -> data\sharing\p180__420_max__closed_high_hourly
@@ -2040,7 +2994,7 @@ Fixed shares (hourly_coefficients): 100% of the solar used; host excess 31 kWh, 
 $ py -m step07_share_energy.fixed_shares --host-dir data/host/p180__420_max__closed_base --neighbours-dir data/neighbours/p180__420_max__closed_base_legal --prices-dir data/prices/p180__420_max__closed_2025 --rule host_first --grow-until 0.05 --partner-subsets data/sharing/p180__420_max__closed_base_hourly/fixed_share_summary.json --out data/sharing/p180__420_max__closed_base_fixed
 Shares: host 0.9360, 3037612DF3833G 0.0031, 3037613DF3833G 0.0031, 3038447DF3833G 0.0031, 2937219DF3823F 0.0030, 3037611DF3833G 0.0027, 3037615DF3833G 0.0020, 2936560DF3823F 0.0027, 3035918DF3833E 0.0025, 3037608DF3833G 0.0024, 2936529DF3823F 0.0021, 3038435DF3833G 0.0025, 2937223DF3823F 0.0025, 3035901DF3833E 0.0018, 2837507DF3823H 0.0017, 2937214DF3823F 0.0013, 3038431DF3833G 0.0013, 2936562DF3823F 0.0012, 3135302DF3833E 0.0011, 2937204DF3823F 0.0022, 2937201DF3823F 0.0007, 2835608DF3823F 0.0009, 2937203DF3823F 0.0009, 2936528DF3823F 0.0008, 2936511DF3823F 0.0006, 3037610DF3833G 0.0006, 2837504DF3823H 0.0007, 2936526DF3823F 0.0006, 2837508DF3823H 0.0006, 2836806DF3823F 0.0006, 3135322DF3833E 0.0005, 2936527DF3823F 0.0006, 2937213DF3823F 0.0004, 3038434DF3833G 0.0004, 3038401DF3833G 0.0004, 2835616DF3823F 0.0004, 2936512DF3823F 0.0004, 3037609DF3833G 0.0004, 2937218DF3823F 0.0004, 2837510DF3823H 0.0003, 2835615DF3823F 0.0004, 3037603DF3833G 0.0003, 2836809DF3823F 0.0004, 3135319DF3833E 0.0003, 3037605DF3833G 0.0003, 3037604DF3833G 0.0003, 2936521DF3823F 0.0003, 2835607DF3823F 0.0003, 3135303DF3833E 0.0003, 2835618DF3823F 0.0003, 2837512DF3823H 0.0003, 2835620DF3823F 0.0003, 2937215DF3823F 0.0002, 2936520DF3823F 0.0003, 2835613DF3823F 0.0002, 3038433DF3833G 0.0002, 3135301DF3833E 0.0002, 2837511DF3823H 0.0003, 2936517DF3823F 0.0002, 2936519DF3823F 0.0002, 2835614DF3823F 0.0002, 2835609DF3823F 0.0002, 2835612DF3823F 0.0002, 2836810DF3823F 0.0002, 2936513DF3823F 0.0002, 3037606DF3833G 0.0002, 2937212DF3823F 0.0002, 2835619DF3823F 0.0002, 2937202DF3823F 0.0002, 2936522DF3823F 0.0002, 3035903DF3833E 0.0002, 2936523DF3823F 0.0002, 2936502DF3823F 0.0002, 3037607DF3833G 0.0002, 2835610DF3823F 0.0001, 2936514DF3823F 0.0001, 2936518DF3823F 0.0002, 2937211DF3823F 0.0001, 2936525DF3823F 0.0002, 2936504DF3823F 0.0002, 2837509DF3823H 0.0001, 2835617DF3823F 0.0005, 2836808DF3823F 0.0001, 2936516DF3823F 0.0001, 2936530DF3823F 0.0001, 2836811DF3823F 0.0001, 2835611DF3823F 0.0001, 2936531DF3823F 0.0001, 2836807DF3823F 0.0001, 2936524DF3823F 0.0001, 2936515DF3823F 0.0001, 3035902DF3833E 0.0001, 2736506DF3823F 0.0000, 2936565DF3823F 0.0000, 2936505DF3823F 0.0000, 2936539DF3823F 0.0000, 2936557DF3823F 0.0000, 2936538DF3823F 0.0000, 2936553DF3823F 0.0000, 2936540DF3823F 0.0000, 2936542DF3823F 0.0000, 2936546DF3823F 0.0000, 2936556DF3823F 0.0000, 2936541DF3823F 0.0000, 2936550DF3823F 0.0000, 2936552DF3823F 0.0000, 2936551DF3823F 0.0000, 2936555DF3823F 0.0000, 2936544DF3823F 0.0000, 2936548DF3823F 0.0000, 2936554DF3823F 0.0000, 2936533DF3823F 0.0000, 2936534DF3823F 0.0000, 2936537DF3823F 0.0000, 2936536DF3823F 0.0000, 2936545DF3823F 0.0000, 2936549DF3823F 0.0000, 2936535DF3823F 0.0000, 2936543DF3823F 0.0000, 2936547DF3823F 0.0000
 Kept 119 of 119 guests; 5.3% of the solar goes to the grid
-Partner subsets: 2 of top 1 -> data\sharing\p180__420_max__closed_base_fixed\partner_subsets.json
+Partner subsets: 32 of top 5 -> data\sharing\p180__420_max__closed_base_fixed\partner_subsets.json
 Fixed shares (assumed_fixed_coefficients): 95% of the solar used; host excess 7,882 kWh, guests' excess 241 kWh
   owner, typical-year prices: own use EUR 16,453, guest sales EUR 1,010
 -> data\sharing\p180__420_max__closed_base_fixed
@@ -2049,7 +3003,7 @@ Fixed shares (assumed_fixed_coefficients): 95% of the solar used; host excess 7,
 
 $ py -m step07_share_energy.fixed_shares --host-dir data/host/p180__420_max__closed_low --neighbours-dir data/neighbours/p180__420_max__closed_base_legal --prices-dir data/prices/p180__420_max__closed_2025 --shares-from data/sharing/p180__420_max__closed_base_fixed/fixed_share_summary.json --partner-subsets data/sharing/p180__420_max__closed_base_hourly/fixed_share_summary.json --out data/sharing/p180__420_max__closed_low_fixed
 Shares: host 0.9360, 3037612DF3833G 0.0031, 3037613DF3833G 0.0031, 3038447DF3833G 0.0031, 2937219DF3823F 0.0030, 3037611DF3833G 0.0027, 3037615DF3833G 0.0020, 2936560DF3823F 0.0027, 3035918DF3833E 0.0025, 3037608DF3833G 0.0024, 2936529DF3823F 0.0021, 3038435DF3833G 0.0025, 2937223DF3823F 0.0025, 3035901DF3833E 0.0018, 2837507DF3823H 0.0017, 2937214DF3823F 0.0013, 3038431DF3833G 0.0013, 2936562DF3823F 0.0012, 3135302DF3833E 0.0011, 2937204DF3823F 0.0022, 2937201DF3823F 0.0007, 2835608DF3823F 0.0009, 2937203DF3823F 0.0009, 2936528DF3823F 0.0008, 2936511DF3823F 0.0006, 3037610DF3833G 0.0006, 2837504DF3823H 0.0007, 2936526DF3823F 0.0006, 2837508DF3823H 0.0006, 2836806DF3823F 0.0006, 3135322DF3833E 0.0005, 2936527DF3823F 0.0006, 2937213DF3823F 0.0004, 3038434DF3833G 0.0004, 3038401DF3833G 0.0004, 2835616DF3823F 0.0004, 2936512DF3823F 0.0004, 3037609DF3833G 0.0004, 2937218DF3823F 0.0004, 2837510DF3823H 0.0003, 2835615DF3823F 0.0004, 3037603DF3833G 0.0003, 2836809DF3823F 0.0004, 3135319DF3833E 0.0003, 3037605DF3833G 0.0003, 3037604DF3833G 0.0003, 2936521DF3823F 0.0003, 2835607DF3823F 0.0003, 3135303DF3833E 0.0003, 2835618DF3823F 0.0003, 2837512DF3823H 0.0003, 2835620DF3823F 0.0003, 2937215DF3823F 0.0002, 2936520DF3823F 0.0003, 2835613DF3823F 0.0002, 3038433DF3833G 0.0002, 3135301DF3833E 0.0002, 2837511DF3823H 0.0003, 2936517DF3823F 0.0002, 2936519DF3823F 0.0002, 2835614DF3823F 0.0002, 2835609DF3823F 0.0002, 2835612DF3823F 0.0002, 2836810DF3823F 0.0002, 2936513DF3823F 0.0002, 3037606DF3833G 0.0002, 2937212DF3823F 0.0002, 2835619DF3823F 0.0002, 2937202DF3823F 0.0002, 2936522DF3823F 0.0002, 3035903DF3833E 0.0002, 2936523DF3823F 0.0002, 2936502DF3823F 0.0002, 3037607DF3833G 0.0002, 2835610DF3823F 0.0001, 2936514DF3823F 0.0001, 2936518DF3823F 0.0002, 2937211DF3823F 0.0001, 2936525DF3823F 0.0002, 2936504DF3823F 0.0002, 2837509DF3823H 0.0001, 2835617DF3823F 0.0005, 2836808DF3823F 0.0001, 2936516DF3823F 0.0001, 2936530DF3823F 0.0001, 2836811DF3823F 0.0001, 2835611DF3823F 0.0001, 2936531DF3823F 0.0001, 2836807DF3823F 0.0001, 2936524DF3823F 0.0001, 2936515DF3823F 0.0001, 3035902DF3833E 0.0001, 2736506DF3823F 0.0000, 2936565DF3823F 0.0000, 2936505DF3823F 0.0000, 2936539DF3823F 0.0000, 2936557DF3823F 0.0000, 2936538DF3823F 0.0000, 2936553DF3823F 0.0000, 2936540DF3823F 0.0000, 2936542DF3823F 0.0000, 2936546DF3823F 0.0000, 2936556DF3823F 0.0000, 2936541DF3823F 0.0000, 2936550DF3823F 0.0000, 2936552DF3823F 0.0000, 2936551DF3823F 0.0000, 2936555DF3823F 0.0000, 2936544DF3823F 0.0000, 2936548DF3823F 0.0000, 2936554DF3823F 0.0000, 2936533DF3823F 0.0000, 2936534DF3823F 0.0000, 2936537DF3823F 0.0000, 2936536DF3823F 0.0000, 2936545DF3823F 0.0000, 2936549DF3823F 0.0000, 2936535DF3823F 0.0000, 2936543DF3823F 0.0000, 2936547DF3823F 0.0000
-Partner subsets: 2 of top 1 -> data\sharing\p180__420_max__closed_low_fixed\partner_subsets.json
+Partner subsets: 32 of top 5 -> data\sharing\p180__420_max__closed_low_fixed\partner_subsets.json
 Fixed shares (assumed_fixed_coefficients): 88% of the solar used; host excess 17,909 kWh, guests' excess 241 kWh
   owner, typical-year prices: own use EUR 15,799, guest sales EUR 1,010
 -> data\sharing\p180__420_max__closed_low_fixed
@@ -2058,10 +3012,43 @@ Fixed shares (assumed_fixed_coefficients): 88% of the solar used; host excess 17
 
 $ py -m step07_share_energy.fixed_shares --host-dir data/host/p180__420_max__closed_high --neighbours-dir data/neighbours/p180__420_max__closed_base_legal --prices-dir data/prices/p180__420_max__closed_2025 --shares-from data/sharing/p180__420_max__closed_base_fixed/fixed_share_summary.json --partner-subsets data/sharing/p180__420_max__closed_base_hourly/fixed_share_summary.json --out data/sharing/p180__420_max__closed_high_fixed
 Shares: host 0.9360, 3037612DF3833G 0.0031, 3037613DF3833G 0.0031, 3038447DF3833G 0.0031, 2937219DF3823F 0.0030, 3037611DF3833G 0.0027, 3037615DF3833G 0.0020, 2936560DF3823F 0.0027, 3035918DF3833E 0.0025, 3037608DF3833G 0.0024, 2936529DF3823F 0.0021, 3038435DF3833G 0.0025, 2937223DF3823F 0.0025, 3035901DF3833E 0.0018, 2837507DF3823H 0.0017, 2937214DF3823F 0.0013, 3038431DF3833G 0.0013, 2936562DF3823F 0.0012, 3135302DF3833E 0.0011, 2937204DF3823F 0.0022, 2937201DF3823F 0.0007, 2835608DF3823F 0.0009, 2937203DF3823F 0.0009, 2936528DF3823F 0.0008, 2936511DF3823F 0.0006, 3037610DF3833G 0.0006, 2837504DF3823H 0.0007, 2936526DF3823F 0.0006, 2837508DF3823H 0.0006, 2836806DF3823F 0.0006, 3135322DF3833E 0.0005, 2936527DF3823F 0.0006, 2937213DF3823F 0.0004, 3038434DF3833G 0.0004, 3038401DF3833G 0.0004, 2835616DF3823F 0.0004, 2936512DF3823F 0.0004, 3037609DF3833G 0.0004, 2937218DF3823F 0.0004, 2837510DF3823H 0.0003, 2835615DF3823F 0.0004, 3037603DF3833G 0.0003, 2836809DF3823F 0.0004, 3135319DF3833E 0.0003, 3037605DF3833G 0.0003, 3037604DF3833G 0.0003, 2936521DF3823F 0.0003, 2835607DF3823F 0.0003, 3135303DF3833E 0.0003, 2835618DF3823F 0.0003, 2837512DF3823H 0.0003, 2835620DF3823F 0.0003, 2937215DF3823F 0.0002, 2936520DF3823F 0.0003, 2835613DF3823F 0.0002, 3038433DF3833G 0.0002, 3135301DF3833E 0.0002, 2837511DF3823H 0.0003, 2936517DF3823F 0.0002, 2936519DF3823F 0.0002, 2835614DF3823F 0.0002, 2835609DF3823F 0.0002, 2835612DF3823F 0.0002, 2836810DF3823F 0.0002, 2936513DF3823F 0.0002, 3037606DF3833G 0.0002, 2937212DF3823F 0.0002, 2835619DF3823F 0.0002, 2937202DF3823F 0.0002, 2936522DF3823F 0.0002, 3035903DF3833E 0.0002, 2936523DF3823F 0.0002, 2936502DF3823F 0.0002, 3037607DF3833G 0.0002, 2835610DF3823F 0.0001, 2936514DF3823F 0.0001, 2936518DF3823F 0.0002, 2937211DF3823F 0.0001, 2936525DF3823F 0.0002, 2936504DF3823F 0.0002, 2837509DF3823H 0.0001, 2835617DF3823F 0.0005, 2836808DF3823F 0.0001, 2936516DF3823F 0.0001, 2936530DF3823F 0.0001, 2836811DF3823F 0.0001, 2835611DF3823F 0.0001, 2936531DF3823F 0.0001, 2836807DF3823F 0.0001, 2936524DF3823F 0.0001, 2936515DF3823F 0.0001, 3035902DF3833E 0.0001, 2736506DF3823F 0.0000, 2936565DF3823F 0.0000, 2936505DF3823F 0.0000, 2936539DF3823F 0.0000, 2936557DF3823F 0.0000, 2936538DF3823F 0.0000, 2936553DF3823F 0.0000, 2936540DF3823F 0.0000, 2936542DF3823F 0.0000, 2936546DF3823F 0.0000, 2936556DF3823F 0.0000, 2936541DF3823F 0.0000, 2936550DF3823F 0.0000, 2936552DF3823F 0.0000, 2936551DF3823F 0.0000, 2936555DF3823F 0.0000, 2936544DF3823F 0.0000, 2936548DF3823F 0.0000, 2936554DF3823F 0.0000, 2936533DF3823F 0.0000, 2936534DF3823F 0.0000, 2936537DF3823F 0.0000, 2936536DF3823F 0.0000, 2936545DF3823F 0.0000, 2936549DF3823F 0.0000, 2936535DF3823F 0.0000, 2936543DF3823F 0.0000, 2936547DF3823F 0.0000
-Partner subsets: 2 of top 1 -> data\sharing\p180__420_max__closed_high_fixed\partner_subsets.json
+Partner subsets: 32 of top 5 -> data\sharing\p180__420_max__closed_high_fixed\partner_subsets.json
 Fixed shares (assumed_fixed_coefficients): 99% of the solar used; host excess 1,597 kWh, guests' excess 241 kWh
   owner, typical-year prices: own use EUR 16,833, guest sales EUR 1,010
 -> data\sharing\p180__420_max__closed_high_fixed
+
+
+
+$ py -m step07_share_energy.battery_agent --host-dir data/host/p180__420_max__closed_low --neighbours-dir data/neighbours/p180__420_max__closed_low --prices-dir data/prices/p180__420_max__closed_2025 --out data/sharing/p180__420_max__closed_low
+Re-checking the battery size with 5 guests ...
+Battery: 0 kWh lfp. Typical-year prices:
+  without battery: 96% of solar used, 5,974 kWh wasted, owner 17,732 EUR/yr, guests save 97 EUR/yr
+  with battery   : 96% of solar used, 5,974 kWh wasted, owner 17,732 EUR/yr, guests save 97 EUR/yr
+  battery gain per price year: typical +0 EUR, 2023 +0 EUR, 2024 +0 EUR, 2025 +0 EUR
+  with a 10 kWh battery, a perfect price forecast would add at most 2 EUR in 2025 over the typical-year forecast
+-> data\sharing\p180__420_max__closed_low
+
+
+
+$ py -m step07_share_energy.battery_agent --host-dir data/host/p180__420_max__closed_base --neighbours-dir data/neighbours/p180__420_max__closed_base --prices-dir data/prices/p180__420_max__closed_2025 --out data/sharing/p180__420_max__closed_base
+Re-checking the battery size with 5 guests ...
+Battery: 0 kWh lfp. Typical-year prices:
+  without battery: 99% of solar used, 885 kWh wasted, owner 17,996 EUR/yr, guests save 53 EUR/yr
+  with battery   : 99% of solar used, 885 kWh wasted, owner 17,996 EUR/yr, guests save 53 EUR/yr
+  battery gain per price year: typical +0 EUR, 2023 +0 EUR, 2024 +0 EUR, 2025 +0 EUR
+  with a 10 kWh battery, a perfect price forecast would add at most 1 EUR in 2025 over the typical-year forecast
+-> data\sharing\p180__420_max__closed_base
+
+
+
+$ py -m step07_share_energy.battery_agent --host-dir data/host/p180__420_max__closed_high --neighbours-dir data/neighbours/p180__420_max__closed_high --prices-dir data/prices/p180__420_max__closed_2025 --out data/sharing/p180__420_max__closed_high
+Re-checking the battery size with 5 guests ...
+Battery: 0 kWh lfp. Typical-year prices:
+  without battery: 100% of solar used, 38 kWh wasted, owner 18,066 EUR/yr, guests save 15 EUR/yr
+  with battery   : 100% of solar used, 38 kWh wasted, owner 18,066 EUR/yr, guests save 15 EUR/yr
+  battery gain per price year: typical +0 EUR, 2023 +0 EUR, 2024 +0 EUR, 2025 +0 EUR
+  with a 10 kWh battery, a perfect price forecast would add at most 0 EUR in 2025 over the typical-year forecast
+-> data\sharing\p180__420_max__closed_high
 
 
 
@@ -2093,6 +3080,21 @@ Connection: legal, 113.4 kWp, prices: typical year, cable 30 m
 
 
 
+$ py -m step08_compare_investment.roi --host-dir data/host/p180__420_max__closed_low --battery-dir data/battery/p180__420_max__closed_low --prices-dir data/prices/p180__420_max__closed_2025 --kwp 113.4 --match-dir data/neighbours/p180__420_max__closed_low --sharing-dir data/sharing/p180__420_max__closed_low --connection wired --out data/roi/p180__420_max__closed_low_wired
+Connection: wired, 113.4 kWp, prices: typical year, cable 34 m
+  option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
+  A        120,317    16,778        0      395         0     80,582   191%      7.8       11  
+  B        133,714    16,778      856       99         0     74,714   172%      8.3       12  
+  C        123,267    16,863        0      386         0     76,204   182%      8.0       11  5 kWh
+  B+C      139,614    16,872      856       91         0     65,060   155%      8.7       13  10 kWh
+  EUR; own use, guests, grid and lost cap are year 1. *ROI over the life, NOT discounted.
+  Recommended: sell the surplus to the grid. Discounted payback 10.4 years, NPV EUR 80,582, ROI 191% over 25 years. A battery pays only below EUR 112/kWh installed. Wires pay only if the guests are within 0 m of cable in total.
+  Moves the answer most: battery_installed_eur_per_kwh (margin swings EUR 2,383), price_escalation_per_yr (margin swings EUR 388), discount_rate (margin swings EUR 257)
+  NOTE: Prices are PVPC for every building; supplies over 15 kW really pay the 3.0TD tariff (step 06).
+-> data/roi/p180__420_max__closed_low_wired
+
+
+
 $ py -m step08_compare_investment.roi --host-dir data/host/p180__420_max__closed_base --battery-dir data/battery/p180__420_max__closed_base --prices-dir data/prices/p180__420_max__closed_2025 --kwp 113.4 --match-dir data/neighbours/p180__420_max__closed_base_legal --sharing-dir data/sharing/p180__420_max__closed_base_fixed --connection legal --out data/roi/p180__420_max__closed_base_legal
 Connection: legal, 113.4 kWp, prices: typical year, cable 8,106 m
   option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
@@ -2118,6 +3120,21 @@ Connection: legal, 113.4 kWp, prices: typical year, cable 30 m
   Moves the answer most: legal_manager_eur_per_member_yr (margin swings EUR 1,410), discount_rate (margin swings EUR 1,390), price_escalation_per_yr (margin swings EUR 1,120)
   NOTE: Prices are PVPC for every building; supplies over 15 kW really pay the 3.0TD tariff (step 06).
 -> data/roi/p180__420_max__closed_base_legal_hourly
+
+
+
+$ py -m step08_compare_investment.roi --host-dir data/host/p180__420_max__closed_base --battery-dir data/battery/p180__420_max__closed_base --prices-dir data/prices/p180__420_max__closed_2025 --kwp 113.4 --match-dir data/neighbours/p180__420_max__closed_base --sharing-dir data/sharing/p180__420_max__closed_base --connection wired --out data/roi/p180__420_max__closed_base_wired
+Connection: wired, 113.4 kWp, prices: typical year, cable 34 m
+  option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
+  A        120,317    17,494        0      154         0     86,975   201%      7.5       10  
+  B        133,714    17,494      486       16         0     78,255   177%      8.2       12  
+  C        123,267    17,548        0      152         0     82,260   191%      7.7       11  5 kWh
+  B+C      139,614    17,527      487       13         0     67,856   159%      8.6       13  10 kWh
+  EUR; own use, guests, grid and lost cap are year 1. *ROI over the life, NOT discounted.
+  Recommended: sell the surplus to the grid. Discounted payback 10.0 years, NPV EUR 86,975, ROI 201% over 25 years. A battery pays only below EUR 76/kWh installed. Wires never beat selling to the grid.
+  Moves the answer most: battery_installed_eur_per_kwh (margin swings EUR 2,384), discount_rate (margin swings EUR 1,136), price_escalation_per_yr (margin swings EUR 261)
+  NOTE: Prices are PVPC for every building; supplies over 15 kW really pay the 3.0TD tariff (step 06).
+-> data/roi/p180__420_max__closed_base_wired
 
 
 
@@ -2149,8 +3166,23 @@ Connection: legal, 113.4 kWp, prices: typical year, cable 30 m
 
 
 
+$ py -m step08_compare_investment.roi --host-dir data/host/p180__420_max__closed_high --battery-dir data/battery/p180__420_max__closed_high --prices-dir data/prices/p180__420_max__closed_2025 --kwp 113.4 --match-dir data/neighbours/p180__420_max__closed_high --sharing-dir data/sharing/p180__420_max__closed_high --connection wired --out data/roi/p180__420_max__closed_high_wired
+Connection: wired, 113.4 kWp, prices: typical year, cable 34 m
+  option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
+  A        120,317    17,930        0       37         0     91,264   207%      7.4       10  
+  B        133,714    17,930      135        1         0     79,190   178%      8.2       12  
+  C        123,267    17,967        0       35         0     86,328   196%      7.6       11  5 kWh
+  B+C      139,614    17,936      135        0         0     68,447   159%      8.6       12  10 kWh
+  EUR; own use, guests, grid and lost cap are year 1. *ROI over the life, NOT discounted.
+  Recommended: sell the surplus to the grid. Discounted payback 9.7 years, NPV EUR 91,264, ROI 207% over 25 years. A battery pays only below EUR 52/kWh installed. Wires never beat selling to the grid.
+  Moves the answer most: battery_installed_eur_per_kwh (margin swings EUR 2,384), discount_rate (margin swings EUR 1,240), price_escalation_per_yr (margin swings EUR 178)
+  NOTE: Prices are PVPC for every building; supplies over 15 kW really pay the 3.0TD tariff (step 06).
+-> data/roi/p180__420_max__closed_high_wired
+
+
+
 $ py -m step09_publish_report.export_owner_data --id p180 --name "Pallars 180 (P180)" --address "Carrer de Pallars 180, Barcelona" --kind "Office · screening candidate" --lat 41.40027897 --lon 2.19680451 --yield data/pv/p180_empty_blocks_yield.json --footprints step01_select_host\cases\p180_map.geojson --usable data/roof/p180_empty_usable.geojson --terraces-m2 507.2 --treated-empty --note "Screening estimate: synthetic demand, hypothetical panels, not measured. Neighbours searched within 100 m only (both routes)." --main-option neat
-C:\Users\breno\rooftops_repowered_v2\UI\data\buildings.json: ['cep9', 'incubadora_165', 'cem_marbella', 'cem_bogatell', 'esc_marbella', 'sa65', 'atrium_22', 'smart22', 'one_parc', 'mediatic', 'a160', 'esc_bogatell', 'esc_pereiv', 'p180']; layouts ['420_max', '420_neat', '540_max', '540_neat']; real plant no
+C:\Users\breno\rooftops_repowered_v2\UI\data\buildings.json: ['cep9', 'incubadora_165', 'cem_marbella', 'cem_bogatell', 'esc_marbella', 'sa65', 'atrium_22', 'smart22', 'one_parc', 'mediatic', 'esc_pereiv', 'a160', 'esc_bogatell', 'p180']; layouts ['420_max', '420_neat', '540_max', '540_neat']; real plant no
 
 
 

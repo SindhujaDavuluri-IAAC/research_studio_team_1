@@ -1,4 +1,49 @@
 
+$ py -m step07_share_energy.candidates --host-dir data/host/esc_bogatell_low --lat 41.3934008 --lon 2.1944483 --host-refcat 2729701DF3822H --host-footprint data/neighbours/esc_bogatell_host_outline.geojson --catastro-cache data/neighbours/catastro_cache.json --dataset ../Datasets/synthetic/hosts_pseudo_demand_bcn_2025/hosts_hourly_demand_scenarios.csv --dataset-scenario low --allow-ineligible-demand --guest-schedule typical --out data/neighbours/esc_bogatell_low
+skip 2529717DF3822H: No building with a footprint found on plot 2529717DF3822H
+skip 2630707DF3823B: No building with a footprint found on plot 2630707DF3823B
+skip 2731704DF3823B: No building with a footprint found on plot 2731704DF3823B
+skip 2830702DF3823B: No building with a footprint found on plot 2830702DF3823B
+skip 2830703DF3823B: No building with a footprint found on plot 2830703DF3823B
+19 candidates, 5 shortlisted -> data/neighbours/esc_bogatell_low
+  2729702DF3822H: shop, 4 m, could take 11,530 kWh of surplus a year
+  2729708DF3822H: shop, 8 m, could take 5,499 kWh of surplus a year
+  2729707DF3822H: home, 11 m, could take 20,128 kWh of surplus a year
+  2729703DF3822H: shop, 14 m, could take 4,510 kWh of surplus a year
+  2729704DF3822H: home, 20 m, could take 1,866 kWh of surplus a year
+
+
+
+$ py -m step07_share_energy.candidates --host-dir data/host/esc_bogatell_base --lat 41.3934008 --lon 2.1944483 --host-refcat 2729701DF3822H --host-footprint data/neighbours/esc_bogatell_host_outline.geojson --catastro-cache data/neighbours/catastro_cache.json --dataset ../Datasets/synthetic/hosts_pseudo_demand_bcn_2025/hosts_hourly_demand_scenarios.csv --dataset-scenario base --allow-ineligible-demand --guest-schedule typical --out data/neighbours/esc_bogatell_base
+skip 2529717DF3822H: No building with a footprint found on plot 2529717DF3822H
+skip 2630707DF3823B: No building with a footprint found on plot 2630707DF3823B
+skip 2731704DF3823B: No building with a footprint found on plot 2731704DF3823B
+skip 2830702DF3823B: No building with a footprint found on plot 2830702DF3823B
+skip 2830703DF3823B: No building with a footprint found on plot 2830703DF3823B
+19 candidates, 5 shortlisted -> data/neighbours/esc_bogatell_base
+  2729702DF3822H: shop, 4 m, could take 10,065 kWh of surplus a year
+  2729708DF3822H: shop, 8 m, could take 4,807 kWh of surplus a year
+  2729707DF3822H: home, 11 m, could take 17,457 kWh of surplus a year
+  2729703DF3822H: shop, 14 m, could take 3,940 kWh of surplus a year
+  2729704DF3822H: home, 20 m, could take 1,601 kWh of surplus a year
+
+
+
+$ py -m step07_share_energy.candidates --host-dir data/host/esc_bogatell_high --lat 41.3934008 --lon 2.1944483 --host-refcat 2729701DF3822H --host-footprint data/neighbours/esc_bogatell_host_outline.geojson --catastro-cache data/neighbours/catastro_cache.json --dataset ../Datasets/synthetic/hosts_pseudo_demand_bcn_2025/hosts_hourly_demand_scenarios.csv --dataset-scenario high --allow-ineligible-demand --guest-schedule typical --out data/neighbours/esc_bogatell_high
+skip 2529717DF3822H: No building with a footprint found on plot 2529717DF3822H
+skip 2630707DF3823B: No building with a footprint found on plot 2630707DF3823B
+skip 2731704DF3823B: No building with a footprint found on plot 2731704DF3823B
+skip 2830702DF3823B: No building with a footprint found on plot 2830702DF3823B
+skip 2830703DF3823B: No building with a footprint found on plot 2830703DF3823B
+19 candidates, 5 shortlisted -> data/neighbours/esc_bogatell_high
+  2729702DF3822H: shop, 4 m, could take 9,450 kWh of surplus a year
+  2729708DF3822H: shop, 8 m, could take 4,503 kWh of surplus a year
+  2729707DF3822H: home, 11 m, could take 16,389 kWh of surplus a year
+  2729703DF3822H: shop, 14 m, could take 3,691 kWh of surplus a year
+  2729704DF3822H: home, 20 m, could take 1,492 kWh of surplus a year
+
+
+
 $ py -m step07_share_energy.candidates --host-dir data/host/esc_bogatell_base --lat 41.3934008 --lon 2.1944483 --host-refcat 2729701DF3822H --host-footprint data/neighbours/esc_bogatell_host_outline.geojson --catastro-cache data/neighbours/catastro_cache.json --dataset ../Datasets/synthetic/hosts_pseudo_demand_bcn_2025/hosts_hourly_demand_scenarios.csv --dataset-scenario base --allow-ineligible-demand --shortlist 0 --guest-schedule typical --rank fit --out data/neighbours/esc_bogatell_base_legal
 skip 2529717DF3822H: No building with a footprint found on plot 2529717DF3822H
 skip 2630707DF3823B: No building with a footprint found on plot 2630707DF3823B
@@ -29,12 +74,14 @@ skip 2830703DF3823B: No building with a footprint found on plot 2830703DF3823B
 
 
 $ py -m step07_share_energy.fixed_shares --host-dir data/host/esc_bogatell_base --neighbours-dir data/neighbours/esc_bogatell_base_legal --prices-dir data/prices/esc_bogatell_2025 --rule host_first_hourly --host-kind school --communities --partner-subsets self --out data/sharing/esc_bogatell_base_hourly
-19 found within 100 m, top 3 shown
-  1. 2827118DF3822F (home), 47 m: 75,545 kWh used, owner sells EUR 7,104, guest saves EUR 789 a year
-  2. 2929601DF3822H (school), 81 m: 36,616 kWh used, owner sells EUR 3,844, guest saves EUR 427 a year
-  3. 2830701DF3823B (school), 48 m: 31,287 kWh used, owner sells EUR 3,359, guest saves EUR 373 a year
+19 found within 100 m � top 5 listed � 3 in the default community
+  1. 2827118DF3822F (home), 47 m: 74,260 kWh used, owner sells EUR 6,983, guest saves EUR 776 a year
+  2. 2929601DF3822H (school), 81 m: 36,046 kWh used, owner sells EUR 3,785, guest saves EUR 421 a year
+  3. 2830701DF3823B (school), 48 m: 30,845 kWh used, owner sells EUR 3,311, guest saves EUR 368 a year
+  4. 2729704DF3822H (home), 20 m: 607 kWh used, owner sells EUR 60, guest saves EUR 7 a year
+  5. 2729705DF3822H (home), 26 m: 1,665 kWh used, owner sells EUR 164, guest saves EUR 18 a year
 Shares: host 0.3250, 2827118DF3822F 0.3602, 2929601DF3822H 0.1693, 2830701DF3823B 0.1455
-Partner subsets: 8 of top 3 -> data\sharing\esc_bogatell_base_hourly\partner_subsets.json
+Partner subsets: 32 of top 5 -> data\sharing\esc_bogatell_base_hourly\partner_subsets.json
 Fixed shares (hourly_coefficients): 92% of the solar used; host excess 14,456 kWh, guests' excess 2,808 kWh
   owner, typical-year prices: own use EUR 7,629, guest sales EUR 14,307
 -> data\sharing\esc_bogatell_base_hourly
@@ -43,7 +90,7 @@ Fixed shares (hourly_coefficients): 92% of the solar used; host excess 14,456 kW
 
 $ py -m step07_share_energy.fixed_shares --host-dir data/host/esc_bogatell_low --neighbours-dir data/neighbours/esc_bogatell_base_legal --prices-dir data/prices/esc_bogatell_2025 --host-kind school --shares-from data/sharing/esc_bogatell_base_hourly/fixed_share_summary.json --partner-subsets data/sharing/esc_bogatell_base_hourly/fixed_share_summary.json --out data/sharing/esc_bogatell_low_hourly
 Shares: host 0.3250, 2827118DF3822F 0.3602, 2929601DF3822H 0.1693, 2830701DF3823B 0.1455
-Partner subsets: 8 of top 3 -> data\sharing\esc_bogatell_low_hourly\partner_subsets.json
+Partner subsets: 32 of top 5 -> data\sharing\esc_bogatell_low_hourly\partner_subsets.json
 Fixed shares (hourly_coefficients): 82% of the solar used; host excess 36,450 kWh, guests' excess 2,808 kWh
   owner, typical-year prices: own use EUR 4,760, guest sales EUR 14,307
 -> data\sharing\esc_bogatell_low_hourly
@@ -52,7 +99,7 @@ Fixed shares (hourly_coefficients): 82% of the solar used; host excess 36,450 kW
 
 $ py -m step07_share_energy.fixed_shares --host-dir data/host/esc_bogatell_high --neighbours-dir data/neighbours/esc_bogatell_base_legal --prices-dir data/prices/esc_bogatell_2025 --host-kind school --shares-from data/sharing/esc_bogatell_base_hourly/fixed_share_summary.json --partner-subsets data/sharing/esc_bogatell_base_hourly/fixed_share_summary.json --out data/sharing/esc_bogatell_high_hourly
 Shares: host 0.3250, 2827118DF3822F 0.3602, 2929601DF3822H 0.1693, 2830701DF3823B 0.1455
-Partner subsets: 8 of top 3 -> data\sharing\esc_bogatell_high_hourly\partner_subsets.json
+Partner subsets: 32 of top 5 -> data\sharing\esc_bogatell_high_hourly\partner_subsets.json
 Fixed shares (hourly_coefficients): 95% of the solar used; host excess 8,404 kWh, guests' excess 2,808 kWh
   owner, typical-year prices: own use EUR 8,358, guest sales EUR 14,307
 -> data\sharing\esc_bogatell_high_hourly
@@ -62,7 +109,7 @@ Fixed shares (hourly_coefficients): 95% of the solar used; host excess 8,404 kWh
 $ py -m step07_share_energy.fixed_shares --host-dir data/host/esc_bogatell_base --neighbours-dir data/neighbours/esc_bogatell_base_legal --prices-dir data/prices/esc_bogatell_2025 --rule host_first --grow-until 0.05 --partner-subsets data/sharing/esc_bogatell_base_hourly/fixed_share_summary.json --out data/sharing/esc_bogatell_base_fixed
 Shares: host 0.3250, 2827118DF3822F 0.0765, 2529725DF3822H 0.0749, 2529705DF3822H 0.0741, 2728104DF3822H 0.0723, 2827106DF3822F 0.0636, 2731702DF3823B 0.0510, 2630708DF3823B 0.0410, 2929601DF3822H 0.0492, 2731703DF3823B 0.0364, 2830701DF3823B 0.0451, 2729709DF3822H 0.0339, 2630706DF3823B 0.0329, 2729707DF3822H 0.0084, 2729702DF3822H 0.0047, 2729706DF3822H 0.0042, 2729708DF3822H 0.0022, 2729705DF3822H 0.0021, 2729703DF3822H 0.0018, 2729704DF3822H 0.0008
 Kept 19 of 19 guests; 11.9% of the solar goes to the grid
-Partner subsets: 8 of top 3 -> data\sharing\esc_bogatell_base_fixed\partner_subsets.json
+Partner subsets: 32 of top 5 -> data\sharing\esc_bogatell_base_fixed\partner_subsets.json
 Fixed shares (assumed_fixed_coefficients): 88% of the solar used; host excess 21,576 kWh, guests' excess 4,259 kWh
   owner, typical-year prices: own use EUR 6,308, guest sales EUR 14,965
 -> data\sharing\esc_bogatell_base_fixed
@@ -71,7 +118,7 @@ Fixed shares (assumed_fixed_coefficients): 88% of the solar used; host excess 21
 
 $ py -m step07_share_energy.fixed_shares --host-dir data/host/esc_bogatell_low --neighbours-dir data/neighbours/esc_bogatell_base_legal --prices-dir data/prices/esc_bogatell_2025 --shares-from data/sharing/esc_bogatell_base_fixed/fixed_share_summary.json --partner-subsets data/sharing/esc_bogatell_base_hourly/fixed_share_summary.json --out data/sharing/esc_bogatell_low_fixed
 Shares: host 0.3250, 2827118DF3822F 0.0765, 2529725DF3822H 0.0749, 2529705DF3822H 0.0741, 2728104DF3822H 0.0723, 2827106DF3822F 0.0636, 2731702DF3823B 0.0510, 2630708DF3823B 0.0410, 2929601DF3822H 0.0492, 2731703DF3823B 0.0364, 2830701DF3823B 0.0451, 2729709DF3822H 0.0339, 2630706DF3823B 0.0329, 2729707DF3822H 0.0084, 2729702DF3822H 0.0047, 2729706DF3822H 0.0042, 2729708DF3822H 0.0022, 2729705DF3822H 0.0021, 2729703DF3822H 0.0018, 2729704DF3822H 0.0008
-Partner subsets: 8 of top 3 -> data\sharing\esc_bogatell_low_fixed\partner_subsets.json
+Partner subsets: 32 of top 5 -> data\sharing\esc_bogatell_low_fixed\partner_subsets.json
 Fixed shares (assumed_fixed_coefficients): 80% of the solar used; host excess 39,440 kWh, guests' excess 4,259 kWh
   owner, typical-year prices: own use EUR 4,210, guest sales EUR 14,965
 -> data\sharing\esc_bogatell_low_fixed
@@ -80,10 +127,43 @@ Fixed shares (assumed_fixed_coefficients): 80% of the solar used; host excess 39
 
 $ py -m step07_share_energy.fixed_shares --host-dir data/host/esc_bogatell_high --neighbours-dir data/neighbours/esc_bogatell_base_legal --prices-dir data/prices/esc_bogatell_2025 --shares-from data/sharing/esc_bogatell_base_fixed/fixed_share_summary.json --partner-subsets data/sharing/esc_bogatell_base_hourly/fixed_share_summary.json --out data/sharing/esc_bogatell_high_fixed
 Shares: host 0.3250, 2827118DF3822F 0.0765, 2529725DF3822H 0.0749, 2529705DF3822H 0.0741, 2728104DF3822H 0.0723, 2827106DF3822F 0.0636, 2731702DF3823B 0.0510, 2630708DF3823B 0.0410, 2929601DF3822H 0.0492, 2731703DF3823B 0.0364, 2830701DF3823B 0.0451, 2729709DF3822H 0.0339, 2630706DF3823B 0.0329, 2729707DF3822H 0.0084, 2729702DF3822H 0.0047, 2729706DF3822H 0.0042, 2729708DF3822H 0.0022, 2729705DF3822H 0.0021, 2729703DF3822H 0.0018, 2729704DF3822H 0.0008
-Partner subsets: 8 of top 3 -> data\sharing\esc_bogatell_high_fixed\partner_subsets.json
+Partner subsets: 32 of top 5 -> data\sharing\esc_bogatell_high_fixed\partner_subsets.json
 Fixed shares (assumed_fixed_coefficients): 90% of the solar used; host excess 16,405 kWh, guests' excess 4,259 kWh
   owner, typical-year prices: own use EUR 6,852, guest sales EUR 14,965
 -> data\sharing\esc_bogatell_high_fixed
+
+
+
+$ py -m step07_share_energy.battery_agent --host-dir data/host/esc_bogatell_low --neighbours-dir data/neighbours/esc_bogatell_low --prices-dir data/prices/esc_bogatell_2025 --out data/sharing/esc_bogatell_low
+Re-checking the battery size with 5 guests ...
+Battery: 0 kWh lfp. Typical-year prices:
+  without battery: 36% of solar used, 138,577 kWh wasted, owner 15,345 EUR/yr, guests save 516 EUR/yr
+  with battery   : 36% of solar used, 138,577 kWh wasted, owner 15,345 EUR/yr, guests save 516 EUR/yr
+  battery gain per price year: typical +0 EUR, 2023 +0 EUR, 2024 +0 EUR, 2025 +0 EUR
+  with a 10 kWh battery, a perfect price forecast would add at most 2 EUR in 2025 over the typical-year forecast
+-> data\sharing\esc_bogatell_low
+
+
+
+$ py -m step07_share_energy.battery_agent --host-dir data/host/esc_bogatell_base --neighbours-dir data/neighbours/esc_bogatell_base --prices-dir data/prices/esc_bogatell_2025 --out data/sharing/esc_bogatell_base
+Re-checking the battery size with 5 guests ...
+Battery: 0 kWh lfp. Typical-year prices:
+  without battery: 49% of solar used, 110,374 kWh wasted, owner 17,715 EUR/yr, guests save 435 EUR/yr
+  with battery   : 49% of solar used, 110,374 kWh wasted, owner 17,715 EUR/yr, guests save 435 EUR/yr
+  battery gain per price year: typical +0 EUR, 2023 +0 EUR, 2024 +0 EUR, 2025 +0 EUR
+  with a 10 kWh battery, a perfect price forecast would add at most 2 EUR in 2025 over the typical-year forecast
+-> data\sharing\esc_bogatell_base
+
+
+
+$ py -m step07_share_energy.battery_agent --host-dir data/host/esc_bogatell_high --neighbours-dir data/neighbours/esc_bogatell_high --prices-dir data/prices/esc_bogatell_2025 --out data/sharing/esc_bogatell_high
+Re-checking the battery size with 5 guests ...
+Battery: 0 kWh lfp. Typical-year prices:
+  without battery: 54% of solar used, 99,068 kWh wasted, owner 18,643 EUR/yr, guests save 397 EUR/yr
+  with battery   : 54% of solar used, 99,068 kWh wasted, owner 18,643 EUR/yr, guests save 397 EUR/yr
+  battery gain per price year: typical +0 EUR, 2023 +0 EUR, 2024 +0 EUR, 2025 +0 EUR
+  with a 10 kWh battery, a perfect price forecast would add at most 3 EUR in 2025 over the typical-year forecast
+-> data\sharing\esc_bogatell_high
 
 
 
@@ -115,6 +195,21 @@ Connection: legal, 170.64 kWp, prices: typical year, cable 229 m
 
 
 
+$ py -m step08_compare_investment.roi --host-dir data/host/esc_bogatell_low --battery-dir data/battery/esc_bogatell_low --prices-dir data/prices/esc_bogatell_2025 --kwp 170.64 --match-dir data/neighbours/esc_bogatell_low --sharing-dir data/sharing/esc_bogatell_low --connection wired --out data/roi/esc_bogatell_low_wired
+Connection: wired, 170.64 kWp, prices: typical year, cable 74 m
+  option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
+  A        181,049     5,210        0    7,559         0    -54,496    21%     17.7        -  
+  B        201,477     5,210    4,646    5,489         0    -40,284    39%     15.8        -  
+  C        183,999     5,500        0    7,498         0    -61,386    15%     17.8        -  5 kWh
+  B+C      207,377     5,725    4,704    5,352         0    -54,370    27%     15.9        -  10 kWh
+  EUR; own use, guests, grid and lost cap are year 1. *ROI over the life, NOT discounted.
+  Least bad (no option pays back): share with 5 neighbouring buildings (30 guests) with a cable to each. It doesn't pay back in 25 years, NPV EUR -40,284, ROI 39% over 25 years. A battery pays only below EUR 182/kWh installed. Wires pay only if the guests are within 156 m of cable in total.
+  Moves the answer most: discount_rate (margin swings EUR 10,729), battery_installed_eur_per_kwh (margin swings EUR 4,521), price_escalation_per_yr (margin swings EUR 4,273)
+  NOTE: Prices are PVPC for every building; supplies over 15 kW really pay the 3.0TD tariff (step 06).
+-> data/roi/esc_bogatell_low_wired
+
+
+
 $ py -m step08_compare_investment.roi --host-dir data/host/esc_bogatell_base --battery-dir data/battery/esc_bogatell_base --prices-dir data/prices/esc_bogatell_2025 --kwp 170.64 --match-dir data/neighbours/esc_bogatell_base_legal --sharing-dir data/sharing/esc_bogatell_base_fixed --connection legal --out data/roi/esc_bogatell_base_legal
 Connection: legal, 170.64 kWp, prices: typical year, cable 1,121 m
   option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
@@ -143,6 +238,21 @@ Connection: legal, 170.64 kWp, prices: typical year, cable 229 m
 
 
 
+$ py -m step08_compare_investment.roi --host-dir data/host/esc_bogatell_base --battery-dir data/battery/esc_bogatell_base --prices-dir data/prices/esc_bogatell_2025 --kwp 170.64 --match-dir data/neighbours/esc_bogatell_base --sharing-dir data/sharing/esc_bogatell_base --connection wired --out data/roi/esc_bogatell_base_wired
+Connection: wired, 170.64 kWp, prices: typical year, cable 74 m
+  option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
+  A        181,049     9,738        0    5,765         0    -17,726    57%     14.0        -  
+  B        201,477     9,738    3,908    4,069         0     -8,426    67%     13.3        -  
+  C        183,999    10,026        0    5,706         0    -24,625    50%     14.0        -  5 kWh
+  B+C      207,377    10,265    3,925    3,945         0    -22,727    54%     13.4        -  10 kWh
+  EUR; own use, guests, grid and lost cap are year 1. *ROI over the life, NOT discounted.
+  Least bad (no option pays back): share with 5 neighbouring buildings (30 guests) with a cable to each. It doesn't pay back in 25 years, NPV EUR -8,426, ROI 67% over 25 years. A battery pays only below EUR 182/kWh installed. Wires pay only if the guests are within 127 m of cable in total.
+  Moves the answer most: discount_rate (margin swings EUR 13,894), price_escalation_per_yr (margin swings EUR 8,644), trench_and_repave_eur_per_m (margin swings EUR 7,410)
+  NOTE: Prices are PVPC for every building; supplies over 15 kW really pay the 3.0TD tariff (step 06).
+-> data/roi/esc_bogatell_base_wired
+
+
+
 $ py -m step08_compare_investment.roi --host-dir data/host/esc_bogatell_high --battery-dir data/battery/esc_bogatell_high --prices-dir data/prices/esc_bogatell_2025 --kwp 170.64 --match-dir data/neighbours/esc_bogatell_base_legal --sharing-dir data/sharing/esc_bogatell_high_fixed --connection legal --out data/roi/esc_bogatell_high_legal
 Connection: legal, 170.64 kWp, prices: typical year, cable 1,121 m
   option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
@@ -168,6 +278,66 @@ Connection: legal, 170.64 kWp, prices: typical year, cable 229 m
   Moves the answer most: legal_manager_eur_per_member_yr (FLIPS it), discount_rate (margin swings EUR 39,774), price_escalation_per_yr (margin swings EUR 32,035)
   NOTE: Prices are PVPC for every building; supplies over 15 kW really pay the 3.0TD tariff (step 06).
 -> data/roi/esc_bogatell_high_legal_hourly
+
+
+
+$ py -m step08_compare_investment.roi --host-dir data/host/esc_bogatell_high --battery-dir data/battery/esc_bogatell_high --prices-dir data/prices/esc_bogatell_2025 --kwp 170.64 --match-dir data/neighbours/esc_bogatell_high --sharing-dir data/sharing/esc_bogatell_high --connection wired --out data/roi/esc_bogatell_high_wired
+Connection: wired, 170.64 kWp, prices: typical year, cable 74 m
+  option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
+  A        181,049    11,520        0    5,081         0     -2,972    71%     12.9        -  
+  B        201,477    11,520    3,581    3,542         0      4,053    78%     12.5       25  
+  C        183,999    11,798        0    5,026         0     -9,946    64%     13.0        -  5 kWh
+  B+C      207,377    12,019    3,595    3,428         0     -7,850    67%     12.7        -  10 kWh
+  EUR; own use, guests, grid and lost cap are year 1. *ROI over the life, NOT discounted.
+  Recommended: share with 5 neighbouring buildings (30 guests) with a cable to each. Discounted payback 24.0 years, NPV EUR 4,053, ROI 78% over 25 years. A battery pays only below EUR 188/kWh installed. Wires pay only if the guests are within 114 m of cable in total.
+  Moves the answer most: discount_rate (margin swings EUR 12,830), price_escalation_per_yr (margin swings EUR 8,211), trench_and_repave_eur_per_m (margin swings EUR 7,410)
+  NOTE: Prices are PVPC for every building; supplies over 15 kW really pay the 3.0TD tariff (step 06).
+-> data/roi/esc_bogatell_high_wired
+
+
+
+$ py -m step07_share_energy.candidates --host-dir data/host/esc_bogatell__closed_low --lat 41.3934008 --lon 2.1944483 --host-refcat 2729701DF3822H --host-footprint data/neighbours/esc_bogatell_host_outline.geojson --catastro-cache data/neighbours/catastro_cache.json --dataset ../Datasets/synthetic/hosts_pseudo_demand_bcn_2025/hosts_hourly_demand_scenarios.csv --dataset-scenario low --allow-ineligible-demand --guest-schedule closed_weekends --out data/neighbours/esc_bogatell__closed_low
+skip 2529717DF3822H: No building with a footprint found on plot 2529717DF3822H
+skip 2630707DF3823B: No building with a footprint found on plot 2630707DF3823B
+skip 2731704DF3823B: No building with a footprint found on plot 2731704DF3823B
+skip 2830702DF3823B: No building with a footprint found on plot 2830702DF3823B
+skip 2830703DF3823B: No building with a footprint found on plot 2830703DF3823B
+19 candidates, 5 shortlisted -> data/neighbours/esc_bogatell__closed_low
+  2729702DF3822H: shop, 4 m, could take 11,428 kWh of surplus a year
+  2729708DF3822H: shop, 8 m, could take 5,440 kWh of surplus a year
+  2729707DF3822H: home, 11 m, could take 20,140 kWh of surplus a year
+  2729703DF3822H: shop, 14 m, could take 4,458 kWh of surplus a year
+  2729704DF3822H: home, 20 m, could take 1,855 kWh of surplus a year
+
+
+
+$ py -m step07_share_energy.candidates --host-dir data/host/esc_bogatell__closed_base --lat 41.3934008 --lon 2.1944483 --host-refcat 2729701DF3822H --host-footprint data/neighbours/esc_bogatell_host_outline.geojson --catastro-cache data/neighbours/catastro_cache.json --dataset ../Datasets/synthetic/hosts_pseudo_demand_bcn_2025/hosts_hourly_demand_scenarios.csv --dataset-scenario base --allow-ineligible-demand --guest-schedule closed_weekends --out data/neighbours/esc_bogatell__closed_base
+skip 2529717DF3822H: No building with a footprint found on plot 2529717DF3822H
+skip 2630707DF3823B: No building with a footprint found on plot 2630707DF3823B
+skip 2731704DF3823B: No building with a footprint found on plot 2731704DF3823B
+skip 2830702DF3823B: No building with a footprint found on plot 2830702DF3823B
+skip 2830703DF3823B: No building with a footprint found on plot 2830703DF3823B
+19 candidates, 5 shortlisted -> data/neighbours/esc_bogatell__closed_base
+  2729702DF3822H: shop, 4 m, could take 10,003 kWh of surplus a year
+  2729708DF3822H: shop, 8 m, could take 4,779 kWh of surplus a year
+  2729707DF3822H: home, 11 m, could take 17,378 kWh of surplus a year
+  2729703DF3822H: shop, 14 m, could take 3,919 kWh of surplus a year
+  2729704DF3822H: home, 20 m, could take 1,613 kWh of surplus a year
+
+
+
+$ py -m step07_share_energy.candidates --host-dir data/host/esc_bogatell__closed_high --lat 41.3934008 --lon 2.1944483 --host-refcat 2729701DF3822H --host-footprint data/neighbours/esc_bogatell_host_outline.geojson --catastro-cache data/neighbours/catastro_cache.json --dataset ../Datasets/synthetic/hosts_pseudo_demand_bcn_2025/hosts_hourly_demand_scenarios.csv --dataset-scenario high --allow-ineligible-demand --guest-schedule closed_weekends --out data/neighbours/esc_bogatell__closed_high
+skip 2529717DF3822H: No building with a footprint found on plot 2529717DF3822H
+skip 2630707DF3823B: No building with a footprint found on plot 2630707DF3823B
+skip 2731704DF3823B: No building with a footprint found on plot 2731704DF3823B
+skip 2830702DF3823B: No building with a footprint found on plot 2830702DF3823B
+skip 2830703DF3823B: No building with a footprint found on plot 2830703DF3823B
+19 candidates, 5 shortlisted -> data/neighbours/esc_bogatell__closed_high
+  2729702DF3822H: shop, 4 m, could take 9,412 kWh of surplus a year
+  2729708DF3822H: shop, 8 m, could take 4,491 kWh of surplus a year
+  2729707DF3822H: home, 11 m, could take 16,329 kWh of surplus a year
+  2729703DF3822H: shop, 14 m, could take 3,680 kWh of surplus a year
+  2729704DF3822H: home, 20 m, could take 1,487 kWh of surplus a year
 
 
 
@@ -201,12 +371,14 @@ skip 2830703DF3823B: No building with a footprint found on plot 2830703DF3823B
 
 
 $ py -m step07_share_energy.fixed_shares --host-dir data/host/esc_bogatell__closed_base --neighbours-dir data/neighbours/esc_bogatell__closed_base_legal --prices-dir data/prices/esc_bogatell__closed_2025 --rule host_first_hourly --host-kind school --communities --partner-subsets self --out data/sharing/esc_bogatell__closed_base_hourly
-19 found within 100 m, top 3 shown
-  1. 2827118DF3822F (home), 47 m: 79,660 kWh used, owner sells EUR 7,428, guest saves EUR 825 a year
-  2. 2929601DF3822H (school), 81 m: 36,178 kWh used, owner sells EUR 3,774, guest saves EUR 419 a year
-  3. 2830701DF3823B (school), 48 m: 30,170 kWh used, owner sells EUR 3,228, guest saves EUR 359 a year
+19 found within 100 m � top 5 listed � 3 in the default community
+  1. 2827118DF3822F (home), 47 m: 78,272 kWh used, owner sells EUR 7,299, guest saves EUR 811 a year
+  2. 2929601DF3822H (school), 81 m: 35,595 kWh used, owner sells EUR 3,714, guest saves EUR 413 a year
+  3. 2830701DF3823B (school), 48 m: 29,705 kWh used, owner sells EUR 3,179, guest saves EUR 353 a year
+  4. 2729704DF3822H (home), 20 m: 630 kWh used, owner sells EUR 62, guest saves EUR 7 a year
+  5. 2729705DF3822H (home), 26 m: 1,729 kWh used, owner sells EUR 169, guest saves EUR 19 a year
 Shares: host 0.3133, 2827118DF3822F 0.3797, 2929601DF3822H 0.1672, 2830701DF3823B 0.1398
-Partner subsets: 8 of top 3 -> data\sharing\esc_bogatell__closed_base_hourly\partner_subsets.json
+Partner subsets: 32 of top 5 -> data\sharing\esc_bogatell__closed_base_hourly\partner_subsets.json
 Fixed shares (hourly_coefficients): 92% of the solar used; host excess 13,678 kWh, guests' excess 2,785 kWh
   owner, typical-year prices: own use EUR 7,526, guest sales EUR 14,430
 -> data\sharing\esc_bogatell__closed_base_hourly
@@ -215,7 +387,7 @@ Fixed shares (hourly_coefficients): 92% of the solar used; host excess 13,678 kW
 
 $ py -m step07_share_energy.fixed_shares --host-dir data/host/esc_bogatell__closed_low --neighbours-dir data/neighbours/esc_bogatell__closed_base_legal --prices-dir data/prices/esc_bogatell__closed_2025 --host-kind school --shares-from data/sharing/esc_bogatell__closed_base_hourly/fixed_share_summary.json --partner-subsets data/sharing/esc_bogatell__closed_base_hourly/fixed_share_summary.json --out data/sharing/esc_bogatell__closed_low_hourly
 Shares: host 0.3133, 2827118DF3822F 0.3797, 2929601DF3822H 0.1672, 2830701DF3823B 0.1398
-Partner subsets: 8 of top 3 -> data\sharing\esc_bogatell__closed_low_hourly\partner_subsets.json
+Partner subsets: 32 of top 5 -> data\sharing\esc_bogatell__closed_low_hourly\partner_subsets.json
 Fixed shares (hourly_coefficients): 83% of the solar used; host excess 34,816 kWh, guests' excess 2,785 kWh
   owner, typical-year prices: own use EUR 4,766, guest sales EUR 14,430
 -> data\sharing\esc_bogatell__closed_low_hourly
@@ -224,7 +396,7 @@ Fixed shares (hourly_coefficients): 83% of the solar used; host excess 34,816 kW
 
 $ py -m step07_share_energy.fixed_shares --host-dir data/host/esc_bogatell__closed_high --neighbours-dir data/neighbours/esc_bogatell__closed_base_legal --prices-dir data/prices/esc_bogatell__closed_2025 --host-kind school --shares-from data/sharing/esc_bogatell__closed_base_hourly/fixed_share_summary.json --partner-subsets data/sharing/esc_bogatell__closed_base_hourly/fixed_share_summary.json --out data/sharing/esc_bogatell__closed_high_hourly
 Shares: host 0.3133, 2827118DF3822F 0.3797, 2929601DF3822H 0.1672, 2830701DF3823B 0.1398
-Partner subsets: 8 of top 3 -> data\sharing\esc_bogatell__closed_high_hourly\partner_subsets.json
+Partner subsets: 32 of top 5 -> data\sharing\esc_bogatell__closed_high_hourly\partner_subsets.json
 Fixed shares (hourly_coefficients): 95% of the solar used; host excess 7,663 kWh, guests' excess 2,785 kWh
   owner, typical-year prices: own use EUR 8,243, guest sales EUR 14,430
 -> data\sharing\esc_bogatell__closed_high_hourly
@@ -234,7 +406,7 @@ Fixed shares (hourly_coefficients): 95% of the solar used; host excess 7,663 kWh
 $ py -m step07_share_energy.fixed_shares --host-dir data/host/esc_bogatell__closed_base --neighbours-dir data/neighbours/esc_bogatell__closed_base_legal --prices-dir data/prices/esc_bogatell__closed_2025 --rule host_first --grow-until 0.05 --partner-subsets data/sharing/esc_bogatell__closed_base_hourly/fixed_share_summary.json --out data/sharing/esc_bogatell__closed_base_fixed
 Shares: host 0.3133, 2827118DF3822F 0.0781, 2529725DF3822H 0.0764, 2529705DF3822H 0.0756, 2728104DF3822H 0.0738, 2827106DF3822F 0.0637, 2731702DF3823B 0.0521, 2630708DF3823B 0.0418, 2929601DF3822H 0.0497, 2731703DF3823B 0.0371, 2830701DF3823B 0.0453, 2729709DF3822H 0.0346, 2630706DF3823B 0.0336, 2729707DF3822H 0.0086, 2729702DF3822H 0.0048, 2729706DF3822H 0.0042, 2729708DF3822H 0.0023, 2729705DF3822H 0.0022, 2729703DF3822H 0.0019, 2729704DF3822H 0.0008
 Kept 19 of 19 guests; 13.2% of the solar goes to the grid
-Partner subsets: 8 of top 3 -> data\sharing\esc_bogatell__closed_base_fixed\partner_subsets.json
+Partner subsets: 32 of top 5 -> data\sharing\esc_bogatell__closed_base_fixed\partner_subsets.json
 Fixed shares (assumed_fixed_coefficients): 87% of the solar used; host excess 24,177 kWh, guests' excess 4,349 kWh
   owner, typical-year prices: own use EUR 5,681, guest sales EUR 15,223
 -> data\sharing\esc_bogatell__closed_base_fixed
@@ -243,7 +415,7 @@ Fixed shares (assumed_fixed_coefficients): 87% of the solar used; host excess 24
 
 $ py -m step07_share_energy.fixed_shares --host-dir data/host/esc_bogatell__closed_low --neighbours-dir data/neighbours/esc_bogatell__closed_base_legal --prices-dir data/prices/esc_bogatell__closed_2025 --shares-from data/sharing/esc_bogatell__closed_base_fixed/fixed_share_summary.json --partner-subsets data/sharing/esc_bogatell__closed_base_hourly/fixed_share_summary.json --out data/sharing/esc_bogatell__closed_low_fixed
 Shares: host 0.3133, 2827118DF3822F 0.0781, 2529725DF3822H 0.0764, 2529705DF3822H 0.0756, 2728104DF3822H 0.0738, 2827106DF3822F 0.0637, 2731702DF3823B 0.0521, 2630708DF3823B 0.0418, 2929601DF3822H 0.0497, 2731703DF3823B 0.0371, 2830701DF3823B 0.0453, 2729709DF3822H 0.0346, 2630706DF3823B 0.0336, 2729707DF3822H 0.0086, 2729702DF3822H 0.0048, 2729706DF3822H 0.0042, 2729708DF3822H 0.0023, 2729705DF3822H 0.0022, 2729703DF3822H 0.0019, 2729704DF3822H 0.0008
-Partner subsets: 8 of top 3 -> data\sharing\esc_bogatell__closed_low_fixed\partner_subsets.json
+Partner subsets: 32 of top 5 -> data\sharing\esc_bogatell__closed_low_fixed\partner_subsets.json
 Fixed shares (assumed_fixed_coefficients): 80% of the solar used; host excess 39,429 kWh, guests' excess 4,349 kWh
   owner, typical-year prices: own use EUR 3,955, guest sales EUR 15,223
 -> data\sharing\esc_bogatell__closed_low_fixed
@@ -252,10 +424,43 @@ Fixed shares (assumed_fixed_coefficients): 80% of the solar used; host excess 39
 
 $ py -m step07_share_energy.fixed_shares --host-dir data/host/esc_bogatell__closed_high --neighbours-dir data/neighbours/esc_bogatell__closed_base_legal --prices-dir data/prices/esc_bogatell__closed_2025 --shares-from data/sharing/esc_bogatell__closed_base_fixed/fixed_share_summary.json --partner-subsets data/sharing/esc_bogatell__closed_base_hourly/fixed_share_summary.json --out data/sharing/esc_bogatell__closed_high_fixed
 Shares: host 0.3133, 2827118DF3822F 0.0781, 2529725DF3822H 0.0764, 2529705DF3822H 0.0756, 2728104DF3822H 0.0738, 2827106DF3822F 0.0637, 2731702DF3823B 0.0521, 2630708DF3823B 0.0418, 2929601DF3822H 0.0497, 2731703DF3823B 0.0371, 2830701DF3823B 0.0453, 2729709DF3822H 0.0346, 2630706DF3823B 0.0336, 2729707DF3822H 0.0086, 2729702DF3822H 0.0048, 2729706DF3822H 0.0042, 2729708DF3822H 0.0023, 2729705DF3822H 0.0022, 2729703DF3822H 0.0019, 2729704DF3822H 0.0008
-Partner subsets: 8 of top 3 -> data\sharing\esc_bogatell__closed_high_fixed\partner_subsets.json
+Partner subsets: 32 of top 5 -> data\sharing\esc_bogatell__closed_high_fixed\partner_subsets.json
 Fixed shares (assumed_fixed_coefficients): 90% of the solar used; host excess 17,914 kWh, guests' excess 4,349 kWh
   owner, typical-year prices: own use EUR 6,318, guest sales EUR 15,223
 -> data\sharing\esc_bogatell__closed_high_fixed
+
+
+
+$ py -m step07_share_energy.battery_agent --host-dir data/host/esc_bogatell__closed_low --neighbours-dir data/neighbours/esc_bogatell__closed_low --prices-dir data/prices/esc_bogatell__closed_2025 --out data/sharing/esc_bogatell__closed_low
+Re-checking the battery size with 5 guests ...
+Battery: 0 kWh lfp. Typical-year prices:
+  without battery: 36% of solar used, 139,550 kWh wasted, owner 15,383 EUR/yr, guests save 512 EUR/yr
+  with battery   : 36% of solar used, 139,550 kWh wasted, owner 15,383 EUR/yr, guests save 512 EUR/yr
+  battery gain per price year: typical +0 EUR, 2023 +0 EUR, 2024 +0 EUR, 2025 +0 EUR
+  with a 10 kWh battery, a perfect price forecast would add at most 2 EUR in 2025 over the typical-year forecast
+-> data\sharing\esc_bogatell__closed_low
+
+
+
+$ py -m step07_share_energy.battery_agent --host-dir data/host/esc_bogatell__closed_base --neighbours-dir data/neighbours/esc_bogatell__closed_base --prices-dir data/prices/esc_bogatell__closed_2025 --out data/sharing/esc_bogatell__closed_base
+Re-checking the battery size with 5 guests ...
+Battery: 0 kWh lfp. Typical-year prices:
+  without battery: 48% of solar used, 113,061 kWh wasted, owner 17,614 EUR/yr, guests save 430 EUR/yr
+  with battery   : 48% of solar used, 113,061 kWh wasted, owner 17,614 EUR/yr, guests save 430 EUR/yr
+  battery gain per price year: typical +0 EUR, 2023 +0 EUR, 2024 +0 EUR, 2025 +0 EUR
+  with a 10 kWh battery, a perfect price forecast would add at most 3 EUR in 2025 over the typical-year forecast
+-> data\sharing\esc_bogatell__closed_base
+
+
+
+$ py -m step07_share_energy.battery_agent --host-dir data/host/esc_bogatell__closed_high --neighbours-dir data/neighbours/esc_bogatell__closed_high --prices-dir data/prices/esc_bogatell__closed_2025 --out data/sharing/esc_bogatell__closed_high
+Re-checking the battery size with 5 guests ...
+Battery: 0 kWh lfp. Typical-year prices:
+  without battery: 53% of solar used, 101,718 kWh wasted, owner 18,477 EUR/yr, guests save 396 EUR/yr
+  with battery   : 53% of solar used, 101,718 kWh wasted, owner 18,477 EUR/yr, guests save 396 EUR/yr
+  battery gain per price year: typical +0 EUR, 2023 +0 EUR, 2024 +0 EUR, 2025 +0 EUR
+  with a 10 kWh battery, a perfect price forecast would add at most 2 EUR in 2025 over the typical-year forecast
+-> data\sharing\esc_bogatell__closed_high
 
 
 
@@ -287,6 +492,21 @@ Connection: legal, 170.64 kWp, prices: typical year, cable 229 m
 
 
 
+$ py -m step08_compare_investment.roi --host-dir data/host/esc_bogatell__closed_low --battery-dir data/battery/esc_bogatell__closed_low --prices-dir data/prices/esc_bogatell__closed_2025 --kwp 170.64 --match-dir data/neighbours/esc_bogatell__closed_low --sharing-dir data/sharing/esc_bogatell__closed_low --connection wired --out data/roi/esc_bogatell__closed_low_wired
+Connection: wired, 170.64 kWp, prices: typical year, cable 74 m
+  option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
+  A        181,049     5,249        0    7,582         0    -53,667    22%     17.6        -  
+  B        201,477     5,249    4,613    5,522         0    -39,768    40%     15.7        -  
+  C        183,999     5,539        0    7,521         0    -60,559    16%     17.6        -  5 kWh
+  B+C      207,377     5,737    4,691    5,386         0    -53,931    27%     15.8        -  10 kWh
+  EUR; own use, guests, grid and lost cap are year 1. *ROI over the life, NOT discounted.
+  Least bad (no option pays back): share with 5 neighbouring buildings (30 guests) with a cable to each. It doesn't pay back in 25 years, NPV EUR -39,768, ROI 40% over 25 years. A battery pays only below EUR 182/kWh installed. Wires pay only if the guests are within 154 m of cable in total.
+  Moves the answer most: discount_rate (margin swings EUR 11,064), price_escalation_per_yr (margin swings EUR 4,629), battery_installed_eur_per_kwh (margin swings EUR 4,131)
+  NOTE: Prices are PVPC for every building; supplies over 15 kW really pay the 3.0TD tariff (step 06).
+-> data/roi/esc_bogatell__closed_low_wired
+
+
+
 $ py -m step08_compare_investment.roi --host-dir data/host/esc_bogatell__closed_base --battery-dir data/battery/esc_bogatell__closed_base --prices-dir data/prices/esc_bogatell__closed_2025 --kwp 170.64 --match-dir data/neighbours/esc_bogatell__closed_base_legal --sharing-dir data/sharing/esc_bogatell__closed_base_fixed --connection legal --out data/roi/esc_bogatell__closed_base_legal
 Connection: legal, 170.64 kWp, prices: typical year, cable 1,121 m
   option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
@@ -315,6 +535,21 @@ Connection: legal, 170.64 kWp, prices: typical year, cable 229 m
 
 
 
+$ py -m step08_compare_investment.roi --host-dir data/host/esc_bogatell__closed_base --battery-dir data/battery/esc_bogatell__closed_base --prices-dir data/prices/esc_bogatell__closed_2025 --kwp 170.64 --match-dir data/neighbours/esc_bogatell__closed_base --sharing-dir data/sharing/esc_bogatell__closed_base --connection wired --out data/roi/esc_bogatell__closed_base_wired
+Connection: wired, 170.64 kWp, prices: typical year, cable 74 m
+  option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
+  A        181,049     9,526        0    5,899         0    -18,794    56%     14.1        -  
+  B        201,477     9,526    3,878    4,210         0     -9,780    66%     13.4        -  
+  C        183,999     9,809        0    5,841         0    -25,728    49%     14.1        -  5 kWh
+  B+C      207,377    10,028    3,903    4,091         0    -24,237    52%     13.5        -  10 kWh
+  EUR; own use, guests, grid and lost cap are year 1. *ROI over the life, NOT discounted.
+  Least bad (no option pays back): share with 5 neighbouring buildings (30 guests) with a cable to each. It doesn't pay back in 25 years, NPV EUR -9,780, ROI 66% over 25 years. A battery pays only below EUR 180/kWh installed. Wires pay only if the guests are within 126 m of cable in total.
+  Moves the answer most: discount_rate (margin swings EUR 13,760), price_escalation_per_yr (margin swings EUR 9,075), trench_and_repave_eur_per_m (margin swings EUR 7,410)
+  NOTE: Prices are PVPC for every building; supplies over 15 kW really pay the 3.0TD tariff (step 06).
+-> data/roi/esc_bogatell__closed_base_wired
+
+
+
 $ py -m step08_compare_investment.roi --host-dir data/host/esc_bogatell__closed_high --battery-dir data/battery/esc_bogatell__closed_high --prices-dir data/prices/esc_bogatell__closed_2025 --kwp 170.64 --match-dir data/neighbours/esc_bogatell__closed_base_legal --sharing-dir data/sharing/esc_bogatell__closed_high_fixed --connection legal --out data/roi/esc_bogatell__closed_high_legal
 Connection: legal, 170.64 kWp, prices: typical year, cable 1,121 m
   option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
@@ -340,6 +575,66 @@ Connection: legal, 170.64 kWp, prices: typical year, cable 229 m
   Moves the answer most: legal_manager_eur_per_member_yr (FLIPS it), discount_rate (margin swings EUR 40,725), price_escalation_per_yr (margin swings EUR 32,801)
   NOTE: Prices are PVPC for every building; supplies over 15 kW really pay the 3.0TD tariff (step 06).
 -> data/roi/esc_bogatell__closed_high_legal_hourly
+
+
+
+$ py -m step08_compare_investment.roi --host-dir data/host/esc_bogatell__closed_high --battery-dir data/battery/esc_bogatell__closed_high --prices-dir data/prices/esc_bogatell__closed_2025 --kwp 170.64 --match-dir data/neighbours/esc_bogatell__closed_high --sharing-dir data/sharing/esc_bogatell__closed_high --connection wired --out data/roi/esc_bogatell__closed_high_wired
+Connection: wired, 170.64 kWp, prices: typical year, cable 74 m
+  option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
+  A        181,049    11,214        0    5,230         0     -5,087    69%     13.0        -  
+  B        201,477    11,214    3,570    3,693         0      1,818    76%     12.7       25  
+  C        183,999    11,487        0    5,176         0    -12,108    62%     13.1        -  5 kWh
+  B+C      207,377    11,705    3,587    3,581         0    -10,123    65%     12.8        -  10 kWh
+  EUR; own use, guests, grid and lost cap are year 1. *ROI over the life, NOT discounted.
+  Recommended: share with 5 neighbouring buildings (30 guests) with a cable to each. Discounted payback 24.6 years, NPV EUR 1,818, ROI 76% over 25 years. A battery pays only below EUR 185/kWh installed. Wires pay only if the guests are within 114 m of cable in total.
+  Moves the answer most: discount_rate (margin swings EUR 12,774), price_escalation_per_yr (margin swings EUR 8,357), trench_and_repave_eur_per_m (margin swings EUR 7,410)
+  NOTE: Prices are PVPC for every building; supplies over 15 kW really pay the 3.0TD tariff (step 06).
+-> data/roi/esc_bogatell__closed_high_wired
+
+
+
+$ py -m step07_share_energy.candidates --host-dir data/host/esc_bogatell__540_max_low --lat 41.3934008 --lon 2.1944483 --host-refcat 2729701DF3822H --host-footprint data/neighbours/esc_bogatell_host_outline.geojson --catastro-cache data/neighbours/catastro_cache.json --dataset ../Datasets/synthetic/hosts_pseudo_demand_bcn_2025/hosts_hourly_demand_scenarios.csv --dataset-scenario low --allow-ineligible-demand --guest-schedule typical --out data/neighbours/esc_bogatell__540_max_low
+skip 2529717DF3822H: No building with a footprint found on plot 2529717DF3822H
+skip 2630707DF3823B: No building with a footprint found on plot 2630707DF3823B
+skip 2731704DF3823B: No building with a footprint found on plot 2731704DF3823B
+skip 2830702DF3823B: No building with a footprint found on plot 2830702DF3823B
+skip 2830703DF3823B: No building with a footprint found on plot 2830703DF3823B
+19 candidates, 5 shortlisted -> data/neighbours/esc_bogatell__540_max_low
+  2729702DF3822H: shop, 4 m, could take 12,007 kWh of surplus a year
+  2729708DF3822H: shop, 8 m, could take 5,700 kWh of surplus a year
+  2729707DF3822H: home, 11 m, could take 21,332 kWh of surplus a year
+  2729703DF3822H: shop, 14 m, could take 4,670 kWh of surplus a year
+  2729704DF3822H: home, 20 m, could take 1,944 kWh of surplus a year
+
+
+
+$ py -m step07_share_energy.candidates --host-dir data/host/esc_bogatell__540_max_base --lat 41.3934008 --lon 2.1944483 --host-refcat 2729701DF3822H --host-footprint data/neighbours/esc_bogatell_host_outline.geojson --catastro-cache data/neighbours/catastro_cache.json --dataset ../Datasets/synthetic/hosts_pseudo_demand_bcn_2025/hosts_hourly_demand_scenarios.csv --dataset-scenario base --allow-ineligible-demand --guest-schedule typical --out data/neighbours/esc_bogatell__540_max_base
+skip 2529717DF3822H: No building with a footprint found on plot 2529717DF3822H
+skip 2630707DF3823B: No building with a footprint found on plot 2630707DF3823B
+skip 2731704DF3823B: No building with a footprint found on plot 2731704DF3823B
+skip 2830702DF3823B: No building with a footprint found on plot 2830702DF3823B
+skip 2830703DF3823B: No building with a footprint found on plot 2830703DF3823B
+19 candidates, 5 shortlisted -> data/neighbours/esc_bogatell__540_max_base
+  2729702DF3822H: shop, 4 m, could take 10,998 kWh of surplus a year
+  2729708DF3822H: shop, 8 m, could take 5,224 kWh of surplus a year
+  2729707DF3822H: home, 11 m, could take 19,201 kWh of surplus a year
+  2729703DF3822H: shop, 14 m, could take 4,279 kWh of surplus a year
+  2729704DF3822H: home, 20 m, could take 1,751 kWh of surplus a year
+
+
+
+$ py -m step07_share_energy.candidates --host-dir data/host/esc_bogatell__540_max_high --lat 41.3934008 --lon 2.1944483 --host-refcat 2729701DF3822H --host-footprint data/neighbours/esc_bogatell_host_outline.geojson --catastro-cache data/neighbours/catastro_cache.json --dataset ../Datasets/synthetic/hosts_pseudo_demand_bcn_2025/hosts_hourly_demand_scenarios.csv --dataset-scenario high --allow-ineligible-demand --guest-schedule typical --out data/neighbours/esc_bogatell__540_max_high
+skip 2529717DF3822H: No building with a footprint found on plot 2529717DF3822H
+skip 2630707DF3823B: No building with a footprint found on plot 2630707DF3823B
+skip 2731704DF3823B: No building with a footprint found on plot 2731704DF3823B
+skip 2830702DF3823B: No building with a footprint found on plot 2830702DF3823B
+skip 2830703DF3823B: No building with a footprint found on plot 2830703DF3823B
+19 candidates, 5 shortlisted -> data/neighbours/esc_bogatell__540_max_high
+  2729702DF3822H: shop, 4 m, could take 10,531 kWh of surplus a year
+  2729708DF3822H: shop, 8 m, could take 5,020 kWh of surplus a year
+  2729707DF3822H: home, 11 m, could take 18,292 kWh of surplus a year
+  2729703DF3822H: shop, 14 m, could take 4,112 kWh of surplus a year
+  2729704DF3822H: home, 20 m, could take 1,671 kWh of surplus a year
 
 
 
@@ -373,10 +668,14 @@ skip 2830703DF3823B: No building with a footprint found on plot 2830703DF3823B
 
 
 $ py -m step07_share_energy.fixed_shares --host-dir data/host/esc_bogatell__540_max_base --neighbours-dir data/neighbours/esc_bogatell__540_max_base_legal --prices-dir data/prices/esc_bogatell__540_max_2025 --rule host_first_hourly --host-kind school --communities --partner-subsets self --out data/sharing/esc_bogatell__540_max_base_hourly
-19 found within 100 m, top 1 shown
-  1. 2827118DF3822F (home), 47 m: 230,861 kWh used, owner sells EUR 23,319, guest saves EUR 2,591 a year
+19 found within 100 m � top 5 listed � 1 in the default community
+  1. 2827118DF3822F (home), 47 m: 71,057 kWh used, owner sells EUR 6,836, guest saves EUR 760 a year
+  2. 2929601DF3822H (school), 81 m: 32,412 kWh used, owner sells EUR 3,567, guest saves EUR 396 a year
+  3. 2728104DF3822H (home), 42 m: 55,587 kWh used, owner sells EUR 5,452, guest saves EUR 606 a year
+  4. 2830701DF3823B (school), 48 m: 27,079 kWh used, owner sells EUR 3,031, guest saves EUR 337 a year
+  5. 2827106DF3822F (office), 89 m: 47,683 kWh used, owner sells EUR 4,950, guest saves EUR 550 a year
 Shares: host 0.2365, 2827118DF3822F 0.7635
-Partner subsets: 2 of top 1 -> data\sharing\esc_bogatell__540_max_base_hourly\partner_subsets.json
+Partner subsets: 32 of top 5 -> data\sharing\esc_bogatell__540_max_base_hourly\partner_subsets.json
 Fixed shares (hourly_coefficients): 92% of the solar used; host excess 16,688 kWh, guests' excess 8,895 kWh
   owner, typical-year prices: own use EUR 7,900, guest sales EUR 23,319
 -> data\sharing\esc_bogatell__540_max_base_hourly
@@ -385,7 +684,7 @@ Fixed shares (hourly_coefficients): 92% of the solar used; host excess 16,688 kW
 
 $ py -m step07_share_energy.fixed_shares --host-dir data/host/esc_bogatell__540_max_low --neighbours-dir data/neighbours/esc_bogatell__540_max_base_legal --prices-dir data/prices/esc_bogatell__540_max_2025 --host-kind school --shares-from data/sharing/esc_bogatell__540_max_base_hourly/fixed_share_summary.json --partner-subsets data/sharing/esc_bogatell__540_max_base_hourly/fixed_share_summary.json --out data/sharing/esc_bogatell__540_max_low_hourly
 Shares: host 0.2365, 2827118DF3822F 0.7635
-Partner subsets: 2 of top 1 -> data\sharing\esc_bogatell__540_max_low_hourly\partner_subsets.json
+Partner subsets: 32 of top 5 -> data\sharing\esc_bogatell__540_max_low_hourly\partner_subsets.json
 Fixed shares (hourly_coefficients): 84% of the solar used; host excess 39,819 kWh, guests' excess 8,895 kWh
   owner, typical-year prices: own use EUR 4,843, guest sales EUR 23,319
 -> data\sharing\esc_bogatell__540_max_low_hourly
@@ -394,7 +693,7 @@ Fixed shares (hourly_coefficients): 84% of the solar used; host excess 39,819 kW
 
 $ py -m step07_share_energy.fixed_shares --host-dir data/host/esc_bogatell__540_max_high --neighbours-dir data/neighbours/esc_bogatell__540_max_base_legal --prices-dir data/prices/esc_bogatell__540_max_2025 --host-kind school --shares-from data/sharing/esc_bogatell__540_max_base_hourly/fixed_share_summary.json --partner-subsets data/sharing/esc_bogatell__540_max_base_hourly/fixed_share_summary.json --out data/sharing/esc_bogatell__540_max_high_hourly
 Shares: host 0.2365, 2827118DF3822F 0.7635
-Partner subsets: 2 of top 1 -> data\sharing\esc_bogatell__540_max_high_hourly\partner_subsets.json
+Partner subsets: 32 of top 5 -> data\sharing\esc_bogatell__540_max_high_hourly\partner_subsets.json
 Fixed shares (hourly_coefficients): 94% of the solar used; host excess 10,071 kWh, guests' excess 8,895 kWh
   owner, typical-year prices: own use EUR 8,715, guest sales EUR 23,319
 -> data\sharing\esc_bogatell__540_max_high_hourly
@@ -404,7 +703,7 @@ Fixed shares (hourly_coefficients): 94% of the solar used; host excess 10,071 kW
 $ py -m step07_share_energy.fixed_shares --host-dir data/host/esc_bogatell__540_max_base --neighbours-dir data/neighbours/esc_bogatell__540_max_base_legal --prices-dir data/prices/esc_bogatell__540_max_2025 --rule host_first --grow-until 0.05 --partner-subsets data/sharing/esc_bogatell__540_max_base_hourly/fixed_share_summary.json --out data/sharing/esc_bogatell__540_max_base_fixed
 Shares: host 0.2365, 2827118DF3822F 0.0990, 2529725DF3822H 0.0947, 2529705DF3822H 0.0937, 2728104DF3822H 0.0806, 2827106DF3822F 0.0763, 2929601DF3822H 0.0588, 2731702DF3823B 0.0500, 2830701DF3823B 0.0513, 2630708DF3823B 0.0393, 2731703DF3823B 0.0346, 2729709DF3822H 0.0320, 2630706DF3823B 0.0310, 2729707DF3822H 0.0077, 2729702DF3822H 0.0042, 2729706DF3822H 0.0037, 2729708DF3822H 0.0020, 2729705DF3822H 0.0019, 2729703DF3822H 0.0016, 2729704DF3822H 0.0007
 Kept 19 of 19 guests; 9.9% of the solar goes to the grid
-Partner subsets: 2 of top 1 -> data\sharing\esc_bogatell__540_max_base_fixed\partner_subsets.json
+Partner subsets: 32 of top 5 -> data\sharing\esc_bogatell__540_max_base_fixed\partner_subsets.json
 Fixed shares (assumed_fixed_coefficients): 90% of the solar used; host excess 24,196 kWh, guests' excess 6,912 kWh
   owner, typical-year prices: own use EUR 6,494, guest sales EUR 24,545
 -> data\sharing\esc_bogatell__540_max_base_fixed
@@ -413,7 +712,7 @@ Fixed shares (assumed_fixed_coefficients): 90% of the solar used; host excess 24
 
 $ py -m step07_share_energy.fixed_shares --host-dir data/host/esc_bogatell__540_max_low --neighbours-dir data/neighbours/esc_bogatell__540_max_base_legal --prices-dir data/prices/esc_bogatell__540_max_2025 --shares-from data/sharing/esc_bogatell__540_max_base_fixed/fixed_share_summary.json --partner-subsets data/sharing/esc_bogatell__540_max_base_hourly/fixed_share_summary.json --out data/sharing/esc_bogatell__540_max_low_fixed
 Shares: host 0.2365, 2827118DF3822F 0.0990, 2529725DF3822H 0.0947, 2529705DF3822H 0.0937, 2728104DF3822H 0.0806, 2827106DF3822F 0.0763, 2929601DF3822H 0.0588, 2731702DF3823B 0.0500, 2830701DF3823B 0.0513, 2630708DF3823B 0.0393, 2731703DF3823B 0.0346, 2729709DF3822H 0.0320, 2630706DF3823B 0.0310, 2729707DF3822H 0.0077, 2729702DF3822H 0.0042, 2729706DF3822H 0.0037, 2729708DF3822H 0.0020, 2729705DF3822H 0.0019, 2729703DF3822H 0.0016, 2729704DF3822H 0.0007
-Partner subsets: 2 of top 1 -> data\sharing\esc_bogatell__540_max_low_fixed\partner_subsets.json
+Partner subsets: 32 of top 5 -> data\sharing\esc_bogatell__540_max_low_fixed\partner_subsets.json
 Fixed shares (assumed_fixed_coefficients): 84% of the solar used; host excess 42,894 kWh, guests' excess 6,912 kWh
   owner, typical-year prices: own use EUR 4,275, guest sales EUR 24,545
 -> data\sharing\esc_bogatell__540_max_low_fixed
@@ -422,10 +721,43 @@ Fixed shares (assumed_fixed_coefficients): 84% of the solar used; host excess 42
 
 $ py -m step07_share_energy.fixed_shares --host-dir data/host/esc_bogatell__540_max_high --neighbours-dir data/neighbours/esc_bogatell__540_max_base_legal --prices-dir data/prices/esc_bogatell__540_max_2025 --shares-from data/sharing/esc_bogatell__540_max_base_fixed/fixed_share_summary.json --partner-subsets data/sharing/esc_bogatell__540_max_base_hourly/fixed_share_summary.json --out data/sharing/esc_bogatell__540_max_high_fixed
 Shares: host 0.2365, 2827118DF3822F 0.0990, 2529725DF3822H 0.0947, 2529705DF3822H 0.0937, 2728104DF3822H 0.0806, 2827106DF3822F 0.0763, 2929601DF3822H 0.0588, 2731702DF3823B 0.0500, 2830701DF3823B 0.0513, 2630708DF3823B 0.0393, 2731703DF3823B 0.0346, 2729709DF3822H 0.0320, 2630706DF3823B 0.0310, 2729707DF3822H 0.0077, 2729702DF3822H 0.0042, 2729706DF3822H 0.0037, 2729708DF3822H 0.0020, 2729705DF3822H 0.0019, 2729703DF3822H 0.0016, 2729704DF3822H 0.0007
-Partner subsets: 2 of top 1 -> data\sharing\esc_bogatell__540_max_high_fixed\partner_subsets.json
+Partner subsets: 32 of top 5 -> data\sharing\esc_bogatell__540_max_high_fixed\partner_subsets.json
 Fixed shares (assumed_fixed_coefficients): 92% of the solar used; host excess 18,642 kWh, guests' excess 6,912 kWh
   owner, typical-year prices: own use EUR 7,087, guest sales EUR 24,545
 -> data\sharing\esc_bogatell__540_max_high_fixed
+
+
+
+$ py -m step07_share_energy.battery_agent --host-dir data/host/esc_bogatell__540_max_low --neighbours-dir data/neighbours/esc_bogatell__540_max_low --prices-dir data/prices/esc_bogatell__540_max_2025 --out data/sharing/esc_bogatell__540_max_low
+Re-checking the battery size with 5 guests ...
+Battery: 0 kWh lfp. Typical-year prices:
+  without battery: 26% of solar used, 232,219 kWh wasted, owner 19,953 EUR/yr, guests save 560 EUR/yr
+  with battery   : 26% of solar used, 232,219 kWh wasted, owner 19,953 EUR/yr, guests save 560 EUR/yr
+  battery gain per price year: typical +0 EUR, 2023 +0 EUR, 2024 +0 EUR, 2025 +0 EUR
+  with a 10 kWh battery, a perfect price forecast would add at most 3 EUR in 2025 over the typical-year forecast
+-> data\sharing\esc_bogatell__540_max_low
+
+
+
+$ py -m step07_share_energy.battery_agent --host-dir data/host/esc_bogatell__540_max_base --neighbours-dir data/neighbours/esc_bogatell__540_max_base --prices-dir data/prices/esc_bogatell__540_max_2025 --out data/sharing/esc_bogatell__540_max_base
+Re-checking the battery size with 5 guests ...
+Battery: 0 kWh lfp. Typical-year prices:
+  without battery: 36% of solar used, 199,949 kWh wasted, owner 22,670 EUR/yr, guests save 494 EUR/yr
+  with battery   : 36% of solar used, 199,949 kWh wasted, owner 22,670 EUR/yr, guests save 494 EUR/yr
+  battery gain per price year: typical +0 EUR, 2023 +0 EUR, 2024 +0 EUR, 2025 +0 EUR
+  with a 10 kWh battery, a perfect price forecast would add at most 3 EUR in 2025 over the typical-year forecast
+-> data\sharing\esc_bogatell__540_max_base
+
+
+
+$ py -m step07_share_energy.battery_agent --host-dir data/host/esc_bogatell__540_max_high --neighbours-dir data/neighbours/esc_bogatell__540_max_high --prices-dir data/prices/esc_bogatell__540_max_2025 --out data/sharing/esc_bogatell__540_max_high
+Re-checking the battery size with 5 guests ...
+Battery: 0 kWh lfp. Typical-year prices:
+  without battery: 41% of solar used, 185,995 kWh wasted, owner 23,832 EUR/yr, guests save 465 EUR/yr
+  with battery   : 41% of solar used, 185,995 kWh wasted, owner 23,832 EUR/yr, guests save 465 EUR/yr
+  battery gain per price year: typical +0 EUR, 2023 +0 EUR, 2024 +0 EUR, 2025 +0 EUR
+  with a 10 kWh battery, a perfect price forecast would add at most 4 EUR in 2025 over the typical-year forecast
+-> data\sharing\esc_bogatell__540_max_high
 
 
 
@@ -457,6 +789,21 @@ Connection: legal, 251.64 kWp, prices: typical year, cable 61 m
 
 
 
+$ py -m step08_compare_investment.roi --host-dir data/host/esc_bogatell__540_max_low --battery-dir data/battery/esc_bogatell__540_max_low --prices-dir data/prices/esc_bogatell__540_max_2025 --kwp 251.64 --match-dir data/neighbours/esc_bogatell__540_max_low --sharing-dir data/sharing/esc_bogatell__540_max_low --connection wired --out data/roi/esc_bogatell__540_max_low_wired
+Connection: wired, 251.64 kWp, prices: typical year, cable 74 m
+  option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
+  A        266,990     5,364        0   11,823         0   -102,449     7%     19.9        -  
+  B        287,418     5,364    5,045    9,544         0    -85,696    22%     17.8        -  
+  C        269,940     5,653        0   11,767         0   -109,300     3%     19.9        -  5 kWh
+  B+C      293,318     5,880    5,104    9,406         0    -99,771    14%     17.8        -  10 kWh
+  EUR; own use, guests, grid and lost cap are year 1. *ROI over the life, NOT discounted.
+  Least bad (no option pays back): share with 5 neighbouring buildings (30 guests) with a cable to each. It doesn't pay back in 25 years, NPV EUR -85,696, ROI 22% over 25 years. A battery pays only below EUR 185/kWh installed. Wires pay only if the guests are within 170 m of cable in total.
+  Moves the answer most: discount_rate (margin swings EUR 8,779), battery_installed_eur_per_kwh (margin swings EUR 7,073), price_escalation_per_yr (margin swings EUR 2,133)
+  NOTE: Prices are PVPC for every building; supplies over 15 kW really pay the 3.0TD tariff (step 06).
+-> data/roi/esc_bogatell__540_max_low_wired
+
+
+
 $ py -m step08_compare_investment.roi --host-dir data/host/esc_bogatell__540_max_base --battery-dir data/battery/esc_bogatell__540_max_base --prices-dir data/prices/esc_bogatell__540_max_2025 --kwp 251.64 --match-dir data/neighbours/esc_bogatell__540_max_base_legal --sharing-dir data/sharing/esc_bogatell__540_max_base_fixed --connection legal --out data/roi/esc_bogatell__540_max_base_legal
 Connection: legal, 251.64 kWp, prices: typical year, cable 1,121 m
   option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
@@ -485,6 +832,21 @@ Connection: legal, 251.64 kWp, prices: typical year, cable 61 m
 
 
 
+$ py -m step08_compare_investment.roi --host-dir data/host/esc_bogatell__540_max_base --battery-dir data/battery/esc_bogatell__540_max_base --prices-dir data/prices/esc_bogatell__540_max_2025 --kwp 251.64 --match-dir data/neighbours/esc_bogatell__540_max_base --sharing-dir data/sharing/esc_bogatell__540_max_base --connection wired --out data/roi/esc_bogatell__540_max_base_wired
+Connection: wired, 251.64 kWp, prices: typical year, cable 74 m
+  option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
+  A        266,990    10,388        0    9,798         0    -62,125    33%     16.3        -  
+  B        287,418    10,388    4,450    7,832         0    -49,160    44%     15.2        -  
+  C        269,940    10,682        0    9,741         0    -68,922    29%     16.3        -  5 kWh
+  B+C      293,318    10,931    4,484    7,694         0    -63,204    36%     15.3        -  10 kWh
+  EUR; own use, guests, grid and lost cap are year 1. *ROI over the life, NOT discounted.
+  Least bad (no option pays back): share with 5 neighbouring buildings (30 guests) with a cable to each. It doesn't pay back in 25 years, NPV EUR -49,160, ROI 44% over 25 years. A battery pays only below EUR 188/kWh installed. Wires pay only if the guests are within 148 m of cable in total.
+  Moves the answer most: discount_rate (margin swings EUR 11,629), price_escalation_per_yr (margin swings EUR 5,266), trench_and_repave_eur_per_m (margin swings EUR 4,783)
+  NOTE: Prices are PVPC for every building; supplies over 15 kW really pay the 3.0TD tariff (step 06).
+-> data/roi/esc_bogatell__540_max_base_wired
+
+
+
 $ py -m step08_compare_investment.roi --host-dir data/host/esc_bogatell__540_max_high --battery-dir data/battery/esc_bogatell__540_max_high --prices-dir data/prices/esc_bogatell__540_max_2025 --kwp 251.64 --match-dir data/neighbours/esc_bogatell__540_max_base_legal --sharing-dir data/sharing/esc_bogatell__540_max_high_fixed --connection legal --out data/roi/esc_bogatell__540_max_high_legal
 Connection: legal, 251.64 kWp, prices: typical year, cable 1,121 m
   option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
@@ -510,6 +872,66 @@ Connection: legal, 251.64 kWp, prices: typical year, cable 61 m
   Moves the answer most: legal_manager_eur_per_member_yr (FLIPS it), discount_rate (margin swings EUR 68,480), price_escalation_per_yr (margin swings EUR 55,154)
   NOTE: Prices are PVPC for every building; supplies over 15 kW really pay the 3.0TD tariff (step 06).
 -> data/roi/esc_bogatell__540_max_high_legal_hourly
+
+
+
+$ py -m step08_compare_investment.roi --host-dir data/host/esc_bogatell__540_max_high --battery-dir data/battery/esc_bogatell__540_max_high --prices-dir data/prices/esc_bogatell__540_max_2025 --kwp 251.64 --match-dir data/neighbours/esc_bogatell__540_max_high --sharing-dir data/sharing/esc_bogatell__540_max_high --connection wired --out data/roi/esc_bogatell__540_max_high_wired
+Connection: wired, 251.64 kWp, prices: typical year, cable 74 m
+  option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
+  A        266,990    12,511        0    8,961         0    -44,842    45%     15.1        -  
+  B        287,418    12,511    4,196    7,125         0    -33,536    54%     14.3        -  
+  C        269,940    12,804        0    8,904         0    -51,641    40%     15.1        -  5 kWh
+  B+C      293,318    13,061    4,214    6,991         0    -47,648    45%     14.4        -  10 kWh
+  EUR; own use, guests, grid and lost cap are year 1. *ROI over the life, NOT discounted.
+  Least bad (no option pays back): share with 5 neighbouring buildings (30 guests) with a cable to each. It doesn't pay back in 25 years, NPV EUR -33,536, ROI 54% over 25 years. A battery pays only below EUR 188/kWh installed. Wires pay only if the guests are within 139 m of cable in total.
+  Moves the answer most: discount_rate (margin swings EUR 12,977), price_escalation_per_yr (margin swings EUR 6,737), trench_and_repave_eur_per_m (margin swings EUR 6,511)
+  NOTE: Prices are PVPC for every building; supplies over 15 kW really pay the 3.0TD tariff (step 06).
+-> data/roi/esc_bogatell__540_max_high_wired
+
+
+
+$ py -m step07_share_energy.candidates --host-dir data/host/esc_bogatell__540_max__closed_low --lat 41.3934008 --lon 2.1944483 --host-refcat 2729701DF3822H --host-footprint data/neighbours/esc_bogatell_host_outline.geojson --catastro-cache data/neighbours/catastro_cache.json --dataset ../Datasets/synthetic/hosts_pseudo_demand_bcn_2025/hosts_hourly_demand_scenarios.csv --dataset-scenario low --allow-ineligible-demand --guest-schedule closed_weekends --out data/neighbours/esc_bogatell__540_max__closed_low
+skip 2529717DF3822H: No building with a footprint found on plot 2529717DF3822H
+skip 2630707DF3823B: No building with a footprint found on plot 2630707DF3823B
+skip 2731704DF3823B: No building with a footprint found on plot 2731704DF3823B
+skip 2830702DF3823B: No building with a footprint found on plot 2830702DF3823B
+skip 2830703DF3823B: No building with a footprint found on plot 2830703DF3823B
+19 candidates, 5 shortlisted -> data/neighbours/esc_bogatell__540_max__closed_low
+  2729702DF3822H: shop, 4 m, could take 11,920 kWh of surplus a year
+  2729708DF3822H: shop, 8 m, could take 5,652 kWh of surplus a year
+  2729707DF3822H: home, 11 m, could take 21,274 kWh of surplus a year
+  2729703DF3822H: shop, 14 m, could take 4,629 kWh of surplus a year
+  2729704DF3822H: home, 20 m, could take 1,927 kWh of surplus a year
+
+
+
+$ py -m step07_share_energy.candidates --host-dir data/host/esc_bogatell__540_max__closed_base --lat 41.3934008 --lon 2.1944483 --host-refcat 2729701DF3822H --host-footprint data/neighbours/esc_bogatell_host_outline.geojson --catastro-cache data/neighbours/catastro_cache.json --dataset ../Datasets/synthetic/hosts_pseudo_demand_bcn_2025/hosts_hourly_demand_scenarios.csv --dataset-scenario base --allow-ineligible-demand --guest-schedule closed_weekends --out data/neighbours/esc_bogatell__540_max__closed_base
+skip 2529717DF3822H: No building with a footprint found on plot 2529717DF3822H
+skip 2630707DF3823B: No building with a footprint found on plot 2630707DF3823B
+skip 2731704DF3823B: No building with a footprint found on plot 2731704DF3823B
+skip 2830702DF3823B: No building with a footprint found on plot 2830702DF3823B
+skip 2830703DF3823B: No building with a footprint found on plot 2830703DF3823B
+19 candidates, 5 shortlisted -> data/neighbours/esc_bogatell__540_max__closed_base
+  2729702DF3822H: shop, 4 m, could take 10,951 kWh of surplus a year
+  2729708DF3822H: shop, 8 m, could take 5,209 kWh of surplus a year
+  2729707DF3822H: home, 11 m, could take 19,300 kWh of surplus a year
+  2729703DF3822H: shop, 14 m, could take 4,268 kWh of surplus a year
+  2729704DF3822H: home, 20 m, could take 1,756 kWh of surplus a year
+
+
+
+$ py -m step07_share_energy.candidates --host-dir data/host/esc_bogatell__540_max__closed_high --lat 41.3934008 --lon 2.1944483 --host-refcat 2729701DF3822H --host-footprint data/neighbours/esc_bogatell_host_outline.geojson --catastro-cache data/neighbours/catastro_cache.json --dataset ../Datasets/synthetic/hosts_pseudo_demand_bcn_2025/hosts_hourly_demand_scenarios.csv --dataset-scenario high --allow-ineligible-demand --guest-schedule closed_weekends --out data/neighbours/esc_bogatell__540_max__closed_high
+skip 2529717DF3822H: No building with a footprint found on plot 2529717DF3822H
+skip 2630707DF3823B: No building with a footprint found on plot 2630707DF3823B
+skip 2731704DF3823B: No building with a footprint found on plot 2731704DF3823B
+skip 2830702DF3823B: No building with a footprint found on plot 2830702DF3823B
+skip 2830703DF3823B: No building with a footprint found on plot 2830703DF3823B
+19 candidates, 5 shortlisted -> data/neighbours/esc_bogatell__540_max__closed_high
+  2729702DF3822H: shop, 4 m, could take 10,488 kWh of surplus a year
+  2729708DF3822H: shop, 8 m, could take 5,003 kWh of surplus a year
+  2729707DF3822H: home, 11 m, could take 18,283 kWh of surplus a year
+  2729703DF3822H: shop, 14 m, could take 4,101 kWh of surplus a year
+  2729704DF3822H: home, 20 m, could take 1,676 kWh of surplus a year
 
 
 
@@ -543,12 +965,14 @@ skip 2830703DF3823B: No building with a footprint found on plot 2830703DF3823B
 
 
 $ py -m step07_share_energy.fixed_shares --host-dir data/host/esc_bogatell__540_max__closed_base --neighbours-dir data/neighbours/esc_bogatell__540_max__closed_base_legal --prices-dir data/prices/esc_bogatell__540_max__closed_2025 --rule host_first_hourly --host-kind school --communities --partner-subsets self --out data/sharing/esc_bogatell__540_max__closed_base_hourly
-19 found within 100 m, top 3 shown
-  1. 2827118DF3822F (home), 47 m: 137,155 kWh used, owner sells EUR 12,976, guest saves EUR 1,442 a year
-  2. 2929601DF3822H (school), 81 m: 54,292 kWh used, owner sells EUR 5,927, guest saves EUR 659 a year
-  3. 2830701DF3823B (school), 48 m: 44,461 kWh used, owner sells EUR 4,950, guest saves EUR 550 a year
+19 found within 100 m � top 5 listed � 3 in the default community
+  1. 2827118DF3822F (home), 47 m: 131,350 kWh used, owner sells EUR 12,426, guest saves EUR 1,381 a year
+  2. 2929601DF3822H (school), 81 m: 52,486 kWh used, owner sells EUR 5,727, guest saves EUR 636 a year
+  3. 2830701DF3823B (school), 48 m: 43,023 kWh used, owner sells EUR 4,788, guest saves EUR 532 a year
+  4. 2729707DF3822H (home), 11 m: 8,310 kWh used, owner sells EUR 830, guest saves EUR 92 a year
+  5. 2729704DF3822H (home), 20 m: 741 kWh used, owner sells EUR 74, guest saves EUR 8 a year
 Shares: host 0.2298, 2827118DF3822F 0.4512, 2929601DF3822H 0.1751, 2830701DF3823B 0.1438
-Partner subsets: 8 of top 3 -> data\sharing\esc_bogatell__540_max__closed_base_hourly\partner_subsets.json
+Partner subsets: 32 of top 5 -> data\sharing\esc_bogatell__540_max__closed_base_hourly\partner_subsets.json
 Fixed shares (hourly_coefficients): 93% of the solar used; host excess 16,182 kWh, guests' excess 5,947 kWh
   owner, typical-year prices: own use EUR 7,825, guest sales EUR 23,853
 -> data\sharing\esc_bogatell__540_max__closed_base_hourly
@@ -557,7 +981,7 @@ Fixed shares (hourly_coefficients): 93% of the solar used; host excess 16,182 kW
 
 $ py -m step07_share_energy.fixed_shares --host-dir data/host/esc_bogatell__540_max__closed_low --neighbours-dir data/neighbours/esc_bogatell__540_max__closed_base_legal --prices-dir data/prices/esc_bogatell__540_max__closed_2025 --host-kind school --shares-from data/sharing/esc_bogatell__540_max__closed_base_hourly/fixed_share_summary.json --partner-subsets data/sharing/esc_bogatell__540_max__closed_base_hourly/fixed_share_summary.json --out data/sharing/esc_bogatell__540_max__closed_low_hourly
 Shares: host 0.2298, 2827118DF3822F 0.4512, 2929601DF3822H 0.1751, 2830701DF3823B 0.1438
-Partner subsets: 8 of top 3 -> data\sharing\esc_bogatell__540_max__closed_low_hourly\partner_subsets.json
+Partner subsets: 32 of top 5 -> data\sharing\esc_bogatell__540_max__closed_low_hourly\partner_subsets.json
 Fixed shares (hourly_coefficients): 86% of the solar used; host excess 38,487 kWh, guests' excess 5,947 kWh
   owner, typical-year prices: own use EUR 4,874, guest sales EUR 23,853
 -> data\sharing\esc_bogatell__540_max__closed_low_hourly
@@ -566,7 +990,7 @@ Fixed shares (hourly_coefficients): 86% of the solar used; host excess 38,487 kW
 
 $ py -m step07_share_energy.fixed_shares --host-dir data/host/esc_bogatell__540_max__closed_high --neighbours-dir data/neighbours/esc_bogatell__540_max__closed_base_legal --prices-dir data/prices/esc_bogatell__540_max__closed_2025 --host-kind school --shares-from data/sharing/esc_bogatell__540_max__closed_base_hourly/fixed_share_summary.json --partner-subsets data/sharing/esc_bogatell__540_max__closed_base_hourly/fixed_share_summary.json --out data/sharing/esc_bogatell__540_max__closed_high_hourly
 Shares: host 0.2298, 2827118DF3822F 0.4512, 2929601DF3822H 0.1751, 2830701DF3823B 0.1438
-Partner subsets: 8 of top 3 -> data\sharing\esc_bogatell__540_max__closed_high_hourly\partner_subsets.json
+Partner subsets: 32 of top 5 -> data\sharing\esc_bogatell__540_max__closed_high_hourly\partner_subsets.json
 Fixed shares (hourly_coefficients): 95% of the solar used; host excess 9,655 kWh, guests' excess 5,947 kWh
   owner, typical-year prices: own use EUR 8,619, guest sales EUR 23,853
 -> data\sharing\esc_bogatell__540_max__closed_high_hourly
@@ -576,7 +1000,7 @@ Fixed shares (hourly_coefficients): 95% of the solar used; host excess 9,655 kWh
 $ py -m step07_share_energy.fixed_shares --host-dir data/host/esc_bogatell__540_max__closed_base --neighbours-dir data/neighbours/esc_bogatell__540_max__closed_base_legal --prices-dir data/prices/esc_bogatell__540_max__closed_2025 --rule host_first --grow-until 0.05 --partner-subsets data/sharing/esc_bogatell__540_max__closed_base_hourly/fixed_share_summary.json --out data/sharing/esc_bogatell__540_max__closed_base_fixed
 Shares: host 0.2298, 2827118DF3822F 0.1003, 2529725DF3822H 0.0960, 2529705DF3822H 0.0949, 2728104DF3822H 0.0817, 2827106DF3822F 0.0757, 2731702DF3823B 0.0507, 2929601DF3822H 0.0587, 2830701DF3823B 0.0513, 2630708DF3823B 0.0398, 2731703DF3823B 0.0351, 2729709DF3822H 0.0325, 2630706DF3823B 0.0314, 2729707DF3822H 0.0078, 2729702DF3822H 0.0043, 2729706DF3822H 0.0038, 2729708DF3822H 0.0020, 2729705DF3822H 0.0019, 2729703DF3822H 0.0017, 2729704DF3822H 0.0007
 Kept 19 of 19 guests; 10.8% of the solar goes to the grid
-Partner subsets: 8 of top 3 -> data\sharing\esc_bogatell__540_max__closed_base_fixed\partner_subsets.json
+Partner subsets: 32 of top 5 -> data\sharing\esc_bogatell__540_max__closed_base_fixed\partner_subsets.json
 Fixed shares (assumed_fixed_coefficients): 89% of the solar used; host excess 26,990 kWh, guests' excess 7,002 kWh
   owner, typical-year prices: own use EUR 5,904, guest sales EUR 24,756
 -> data\sharing\esc_bogatell__540_max__closed_base_fixed
@@ -585,7 +1009,7 @@ Fixed shares (assumed_fixed_coefficients): 89% of the solar used; host excess 26
 
 $ py -m step07_share_energy.fixed_shares --host-dir data/host/esc_bogatell__540_max__closed_low --neighbours-dir data/neighbours/esc_bogatell__540_max__closed_base_legal --prices-dir data/prices/esc_bogatell__540_max__closed_2025 --shares-from data/sharing/esc_bogatell__540_max__closed_base_fixed/fixed_share_summary.json --partner-subsets data/sharing/esc_bogatell__540_max__closed_base_hourly/fixed_share_summary.json --out data/sharing/esc_bogatell__540_max__closed_low_fixed
 Shares: host 0.2298, 2827118DF3822F 0.1003, 2529725DF3822H 0.0960, 2529705DF3822H 0.0949, 2728104DF3822H 0.0817, 2827106DF3822F 0.0757, 2731702DF3823B 0.0507, 2929601DF3822H 0.0587, 2830701DF3823B 0.0513, 2630708DF3823B 0.0398, 2731703DF3823B 0.0351, 2729709DF3822H 0.0325, 2630706DF3823B 0.0314, 2729707DF3822H 0.0078, 2729702DF3822H 0.0043, 2729706DF3822H 0.0038, 2729708DF3822H 0.0020, 2729705DF3822H 0.0019, 2729703DF3822H 0.0017, 2729704DF3822H 0.0007
-Partner subsets: 8 of top 3 -> data\sharing\esc_bogatell__540_max__closed_low_fixed\partner_subsets.json
+Partner subsets: 32 of top 5 -> data\sharing\esc_bogatell__540_max__closed_low_fixed\partner_subsets.json
 Fixed shares (assumed_fixed_coefficients): 84% of the solar used; host excess 43,139 kWh, guests' excess 7,002 kWh
   owner, typical-year prices: own use EUR 4,050, guest sales EUR 24,756
 -> data\sharing\esc_bogatell__540_max__closed_low_fixed
@@ -594,10 +1018,43 @@ Fixed shares (assumed_fixed_coefficients): 84% of the solar used; host excess 43
 
 $ py -m step07_share_energy.fixed_shares --host-dir data/host/esc_bogatell__540_max__closed_high --neighbours-dir data/neighbours/esc_bogatell__540_max__closed_base_legal --prices-dir data/prices/esc_bogatell__540_max__closed_2025 --shares-from data/sharing/esc_bogatell__540_max__closed_base_fixed/fixed_share_summary.json --partner-subsets data/sharing/esc_bogatell__540_max__closed_base_hourly/fixed_share_summary.json --out data/sharing/esc_bogatell__540_max__closed_high_fixed
 Shares: host 0.2298, 2827118DF3822F 0.1003, 2529725DF3822H 0.0960, 2529705DF3822H 0.0949, 2728104DF3822H 0.0817, 2827106DF3822F 0.0757, 2731702DF3823B 0.0507, 2929601DF3822H 0.0587, 2830701DF3823B 0.0513, 2630708DF3823B 0.0398, 2731703DF3823B 0.0351, 2729709DF3822H 0.0325, 2630706DF3823B 0.0314, 2729707DF3822H 0.0078, 2729702DF3822H 0.0043, 2729706DF3822H 0.0038, 2729708DF3822H 0.0020, 2729705DF3822H 0.0019, 2729703DF3822H 0.0017, 2729704DF3822H 0.0007
-Partner subsets: 8 of top 3 -> data\sharing\esc_bogatell__540_max__closed_high_fixed\partner_subsets.json
+Partner subsets: 32 of top 5 -> data\sharing\esc_bogatell__540_max__closed_high_fixed\partner_subsets.json
 Fixed shares (assumed_fixed_coefficients): 91% of the solar used; host excess 20,413 kWh, guests' excess 7,002 kWh
   owner, typical-year prices: own use EUR 6,579, guest sales EUR 24,756
 -> data\sharing\esc_bogatell__540_max__closed_high_fixed
+
+
+
+$ py -m step07_share_energy.battery_agent --host-dir data/host/esc_bogatell__540_max__closed_low --neighbours-dir data/neighbours/esc_bogatell__540_max__closed_low --prices-dir data/prices/esc_bogatell__540_max__closed_2025 --out data/sharing/esc_bogatell__540_max__closed_low
+Re-checking the battery size with 5 guests ...
+Battery: 0 kWh lfp. Typical-year prices:
+  without battery: 26% of solar used, 232,899 kWh wasted, owner 20,022 EUR/yr, guests save 559 EUR/yr
+  with battery   : 26% of solar used, 232,899 kWh wasted, owner 20,022 EUR/yr, guests save 559 EUR/yr
+  battery gain per price year: typical +0 EUR, 2023 +0 EUR, 2024 +0 EUR, 2025 +0 EUR
+  with a 10 kWh battery, a perfect price forecast would add at most 2 EUR in 2025 over the typical-year forecast
+-> data\sharing\esc_bogatell__540_max__closed_low
+
+
+
+$ py -m step07_share_energy.battery_agent --host-dir data/host/esc_bogatell__540_max__closed_base --neighbours-dir data/neighbours/esc_bogatell__540_max__closed_base --prices-dir data/prices/esc_bogatell__540_max__closed_2025 --out data/sharing/esc_bogatell__540_max__closed_base
+Re-checking the battery size with 5 guests ...
+Battery: 0 kWh lfp. Typical-year prices:
+  without battery: 36% of solar used, 202,137 kWh wasted, owner 22,622 EUR/yr, guests save 493 EUR/yr
+  with battery   : 36% of solar used, 202,137 kWh wasted, owner 22,622 EUR/yr, guests save 493 EUR/yr
+  battery gain per price year: typical +0 EUR, 2023 +0 EUR, 2024 +0 EUR, 2025 +0 EUR
+  with a 10 kWh battery, a perfect price forecast would add at most 3 EUR in 2025 over the typical-year forecast
+-> data\sharing\esc_bogatell__540_max__closed_base
+
+
+
+$ py -m step07_share_energy.battery_agent --host-dir data/host/esc_bogatell__540_max__closed_high --neighbours-dir data/neighbours/esc_bogatell__540_max__closed_high --prices-dir data/prices/esc_bogatell__540_max__closed_2025 --out data/sharing/esc_bogatell__540_max__closed_high
+Re-checking the battery size with 5 guests ...
+Battery: 0 kWh lfp. Typical-year prices:
+  without battery: 40% of solar used, 188,385 kWh wasted, owner 23,696 EUR/yr, guests save 465 EUR/yr
+  with battery   : 40% of solar used, 188,385 kWh wasted, owner 23,696 EUR/yr, guests save 465 EUR/yr
+  battery gain per price year: typical +0 EUR, 2023 +0 EUR, 2024 +0 EUR, 2025 +0 EUR
+  with a 10 kWh battery, a perfect price forecast would add at most 3 EUR in 2025 over the typical-year forecast
+-> data\sharing\esc_bogatell__540_max__closed_high
 
 
 
@@ -629,6 +1086,21 @@ Connection: legal, 251.64 kWp, prices: typical year, cable 229 m
 
 
 
+$ py -m step08_compare_investment.roi --host-dir data/host/esc_bogatell__540_max__closed_low --battery-dir data/battery/esc_bogatell__540_max__closed_low --prices-dir data/prices/esc_bogatell__540_max__closed_2025 --kwp 251.64 --match-dir data/neighbours/esc_bogatell__540_max__closed_low --sharing-dir data/sharing/esc_bogatell__540_max__closed_low --connection wired --out data/roi/esc_bogatell__540_max__closed_low_wired
+Connection: wired, 251.64 kWp, prices: typical year, cable 74 m
+  option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
+  A        266,990     5,445        0   11,827         0   -101,319     8%     19.8        -  
+  B        287,418     5,445    5,022    9,555         0    -84,763    23%     17.7        -  
+  C        269,940     5,734        0   11,770         0   -108,163     3%     19.8        -  5 kWh
+  B+C      293,318     5,944    5,095    9,417         0    -98,878    14%     17.7        -  10 kWh
+  EUR; own use, guests, grid and lost cap are year 1. *ROI over the life, NOT discounted.
+  Least bad (no option pays back): share with 5 neighbouring buildings (30 guests) with a cable to each. It doesn't pay back in 25 years, NPV EUR -84,763, ROI 23% over 25 years. A battery pays only below EUR 185/kWh installed. Wires pay only if the guests are within 169 m of cable in total.
+  Moves the answer most: discount_rate (margin swings EUR 8,978), battery_installed_eur_per_kwh (margin swings EUR 6,837), price_escalation_per_yr (margin swings EUR 2,346)
+  NOTE: Prices are PVPC for every building; supplies over 15 kW really pay the 3.0TD tariff (step 06).
+-> data/roi/esc_bogatell__540_max__closed_low_wired
+
+
+
 $ py -m step08_compare_investment.roi --host-dir data/host/esc_bogatell__540_max__closed_base --battery-dir data/battery/esc_bogatell__540_max__closed_base --prices-dir data/prices/esc_bogatell__540_max__closed_2025 --kwp 251.64 --match-dir data/neighbours/esc_bogatell__540_max__closed_base_legal --sharing-dir data/sharing/esc_bogatell__540_max__closed_base_fixed --connection legal --out data/roi/esc_bogatell__540_max__closed_base_legal
 Connection: legal, 251.64 kWp, prices: typical year, cable 1,121 m
   option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
@@ -657,6 +1129,21 @@ Connection: legal, 251.64 kWp, prices: typical year, cable 229 m
 
 
 
+$ py -m step08_compare_investment.roi --host-dir data/host/esc_bogatell__540_max__closed_base --battery-dir data/battery/esc_bogatell__540_max__closed_base --prices-dir data/prices/esc_bogatell__540_max__closed_2025 --kwp 251.64 --match-dir data/neighbours/esc_bogatell__540_max__closed_base --sharing-dir data/sharing/esc_bogatell__540_max__closed_base --connection wired --out data/roi/esc_bogatell__540_max__closed_base_wired
+Connection: wired, 251.64 kWp, prices: typical year, cable 74 m
+  option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
+  A        266,990    10,249        0    9,903         0    -62,591    33%     16.3        -  
+  B        287,418    10,249    4,434    7,938         0    -49,816    44%     15.3        -  
+  C        269,940    10,540        0    9,847         0    -69,405    29%     16.3        -  5 kWh
+  B+C      293,318    10,786    4,467    7,804         0    -63,904    35%     15.3        -  10 kWh
+  EUR; own use, guests, grid and lost cap are year 1. *ROI over the life, NOT discounted.
+  Least bad (no option pays back): share with 5 neighbouring buildings (30 guests) with a cable to each. It doesn't pay back in 25 years, NPV EUR -49,816, ROI 44% over 25 years. A battery pays only below EUR 187/kWh installed. Wires pay only if the guests are within 147 m of cable in total.
+  Moves the answer most: discount_rate (margin swings EUR 11,828), price_escalation_per_yr (margin swings EUR 5,478), trench_and_repave_eur_per_m (margin swings EUR 5,018)
+  NOTE: Prices are PVPC for every building; supplies over 15 kW really pay the 3.0TD tariff (step 06).
+-> data/roi/esc_bogatell__540_max__closed_base_wired
+
+
+
 $ py -m step08_compare_investment.roi --host-dir data/host/esc_bogatell__540_max__closed_high --battery-dir data/battery/esc_bogatell__540_max__closed_high --prices-dir data/prices/esc_bogatell__540_max__closed_2025 --kwp 251.64 --match-dir data/neighbours/esc_bogatell__540_max__closed_base_legal --sharing-dir data/sharing/esc_bogatell__540_max__closed_high_fixed --connection legal --out data/roi/esc_bogatell__540_max__closed_high_legal
 Connection: legal, 251.64 kWp, prices: typical year, cable 1,121 m
   option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
@@ -682,6 +1169,66 @@ Connection: legal, 251.64 kWp, prices: typical year, cable 229 m
   Moves the answer most: legal_manager_eur_per_member_yr (FLIPS it), discount_rate (margin swings EUR 72,031), price_escalation_per_yr (margin swings EUR 58,015)
   NOTE: Prices are PVPC for every building; supplies over 15 kW really pay the 3.0TD tariff (step 06).
 -> data/roi/esc_bogatell__540_max__closed_high_legal_hourly
+
+
+
+$ py -m step08_compare_investment.roi --host-dir data/host/esc_bogatell__540_max__closed_high --battery-dir data/battery/esc_bogatell__540_max__closed_high --prices-dir data/prices/esc_bogatell__540_max__closed_2025 --kwp 251.64 --match-dir data/neighbours/esc_bogatell__540_max__closed_high --sharing-dir data/sharing/esc_bogatell__540_max__closed_high --connection wired --out data/roi/esc_bogatell__540_max__closed_high_wired
+Connection: wired, 251.64 kWp, prices: typical year, cable 74 m
+  option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
+  A        266,990    12,251        0    9,093         0    -46,563    44%     15.2        -  
+  B        287,418    12,251    4,185    7,260         0    -35,369    53%     14.4        -  
+  C        269,940    12,541        0    9,037         0    -53,389    39%     15.2        -  5 kWh
+  B+C      293,318    12,790    4,209    7,128         0    -49,521    44%     14.5        -  10 kWh
+  EUR; own use, guests, grid and lost cap are year 1. *ROI over the life, NOT discounted.
+  Least bad (no option pays back): share with 5 neighbouring buildings (30 guests) with a cable to each. It doesn't pay back in 25 years, NPV EUR -35,369, ROI 53% over 25 years. A battery pays only below EUR 186/kWh installed. Wires pay only if the guests are within 138 m of cable in total.
+  Moves the answer most: discount_rate (margin swings EUR 13,111), price_escalation_per_yr (margin swings EUR 6,879), trench_and_repave_eur_per_m (margin swings EUR 6,662)
+  NOTE: Prices are PVPC for every building; supplies over 15 kW really pay the 3.0TD tariff (step 06).
+-> data/roi/esc_bogatell__540_max__closed_high_wired
+
+
+
+$ py -m step07_share_energy.candidates --host-dir data/host/esc_bogatell__420_neat_low --lat 41.3934008 --lon 2.1944483 --host-refcat 2729701DF3822H --host-footprint data/neighbours/esc_bogatell_host_outline.geojson --catastro-cache data/neighbours/catastro_cache.json --dataset ../Datasets/synthetic/hosts_pseudo_demand_bcn_2025/hosts_hourly_demand_scenarios.csv --dataset-scenario low --allow-ineligible-demand --guest-schedule typical --out data/neighbours/esc_bogatell__420_neat_low
+skip 2529717DF3822H: No building with a footprint found on plot 2529717DF3822H
+skip 2630707DF3823B: No building with a footprint found on plot 2630707DF3823B
+skip 2731704DF3823B: No building with a footprint found on plot 2731704DF3823B
+skip 2830702DF3823B: No building with a footprint found on plot 2830702DF3823B
+skip 2830703DF3823B: No building with a footprint found on plot 2830703DF3823B
+19 candidates, 5 shortlisted -> data/neighbours/esc_bogatell__420_neat_low
+  2729702DF3822H: shop, 4 m, could take 11,588 kWh of surplus a year
+  2729708DF3822H: shop, 8 m, could take 5,529 kWh of surplus a year
+  2729707DF3822H: home, 11 m, could take 20,259 kWh of surplus a year
+  2729703DF3822H: shop, 14 m, could take 4,533 kWh of surplus a year
+  2729704DF3822H: home, 20 m, could take 1,874 kWh of surplus a year
+
+
+
+$ py -m step07_share_energy.candidates --host-dir data/host/esc_bogatell__420_neat_base --lat 41.3934008 --lon 2.1944483 --host-refcat 2729701DF3822H --host-footprint data/neighbours/esc_bogatell_host_outline.geojson --catastro-cache data/neighbours/catastro_cache.json --dataset ../Datasets/synthetic/hosts_pseudo_demand_bcn_2025/hosts_hourly_demand_scenarios.csv --dataset-scenario base --allow-ineligible-demand --guest-schedule typical --out data/neighbours/esc_bogatell__420_neat_base
+skip 2529717DF3822H: No building with a footprint found on plot 2529717DF3822H
+skip 2630707DF3823B: No building with a footprint found on plot 2630707DF3823B
+skip 2731704DF3823B: No building with a footprint found on plot 2731704DF3823B
+skip 2830702DF3823B: No building with a footprint found on plot 2830702DF3823B
+skip 2830703DF3823B: No building with a footprint found on plot 2830703DF3823B
+19 candidates, 5 shortlisted -> data/neighbours/esc_bogatell__420_neat_base
+  2729702DF3822H: shop, 4 m, could take 10,181 kWh of surplus a year
+  2729708DF3822H: shop, 8 m, could take 4,865 kWh of surplus a year
+  2729707DF3822H: home, 11 m, could take 17,658 kWh of surplus a year
+  2729703DF3822H: shop, 14 m, could take 3,990 kWh of surplus a year
+  2729704DF3822H: home, 20 m, could take 1,620 kWh of surplus a year
+
+
+
+$ py -m step07_share_energy.candidates --host-dir data/host/esc_bogatell__420_neat_high --lat 41.3934008 --lon 2.1944483 --host-refcat 2729701DF3822H --host-footprint data/neighbours/esc_bogatell_host_outline.geojson --catastro-cache data/neighbours/catastro_cache.json --dataset ../Datasets/synthetic/hosts_pseudo_demand_bcn_2025/hosts_hourly_demand_scenarios.csv --dataset-scenario high --allow-ineligible-demand --guest-schedule typical --out data/neighbours/esc_bogatell__420_neat_high
+skip 2529717DF3822H: No building with a footprint found on plot 2529717DF3822H
+skip 2630707DF3823B: No building with a footprint found on plot 2630707DF3823B
+skip 2731704DF3823B: No building with a footprint found on plot 2731704DF3823B
+skip 2830702DF3823B: No building with a footprint found on plot 2830702DF3823B
+skip 2830703DF3823B: No building with a footprint found on plot 2830703DF3823B
+19 candidates, 5 shortlisted -> data/neighbours/esc_bogatell__420_neat_high
+  2729702DF3822H: shop, 4 m, could take 9,556 kWh of surplus a year
+  2729708DF3822H: shop, 8 m, could take 4,553 kWh of surplus a year
+  2729707DF3822H: home, 11 m, could take 16,604 kWh of surplus a year
+  2729703DF3822H: shop, 14 m, could take 3,732 kWh of surplus a year
+  2729704DF3822H: home, 20 m, could take 1,513 kWh of surplus a year
 
 
 
@@ -715,12 +1262,14 @@ skip 2830703DF3823B: No building with a footprint found on plot 2830703DF3823B
 
 
 $ py -m step07_share_energy.fixed_shares --host-dir data/host/esc_bogatell__420_neat_base --neighbours-dir data/neighbours/esc_bogatell__420_neat_base_legal --prices-dir data/prices/esc_bogatell__420_neat_2025 --rule host_first_hourly --host-kind school --communities --partner-subsets self --out data/sharing/esc_bogatell__420_neat_base_hourly
-19 found within 100 m, top 3 shown
-  1. 2827118DF3822F (home), 47 m: 79,995 kWh used, owner sells EUR 7,536, guest saves EUR 837 a year
-  2. 2929601DF3822H (school), 81 m: 38,264 kWh used, owner sells EUR 4,035, guest saves EUR 448 a year
-  3. 2830701DF3823B (school), 48 m: 32,729 kWh used, owner sells EUR 3,530, guest saves EUR 392 a year
+19 found within 100 m � top 5 listed � 3 in the default community
+  1. 2827118DF3822F (home), 47 m: 78,668 kWh used, owner sells EUR 7,410, guest saves EUR 823 a year
+  2. 2929601DF3822H (school), 81 m: 37,692 kWh used, owner sells EUR 3,975, guest saves EUR 442 a year
+  3. 2830701DF3823B (school), 48 m: 32,288 kWh used, owner sells EUR 3,482, guest saves EUR 387 a year
+  4. 2729704DF3822H (home), 20 m: 621 kWh used, owner sells EUR 61, guest saves EUR 7 a year
+  5. 2729705DF3822H (home), 26 m: 1,703 kWh used, owner sells EUR 168, guest saves EUR 19 a year
 Shares: host 0.3152, 2827118DF3822F 0.3675, 2929601DF3822H 0.1705, 2830701DF3823B 0.1468
-Partner subsets: 8 of top 3 -> data\sharing\esc_bogatell__420_neat_base_hourly\partner_subsets.json
+Partner subsets: 32 of top 5 -> data\sharing\esc_bogatell__420_neat_base_hourly\partner_subsets.json
 Fixed shares (hourly_coefficients): 92% of the solar used; host excess 14,662 kWh, guests' excess 3,073 kWh
   owner, typical-year prices: own use EUR 7,673, guest sales EUR 15,100
 -> data\sharing\esc_bogatell__420_neat_base_hourly
@@ -729,7 +1278,7 @@ Fixed shares (hourly_coefficients): 92% of the solar used; host excess 14,662 kW
 
 $ py -m step07_share_energy.fixed_shares --host-dir data/host/esc_bogatell__420_neat_low --neighbours-dir data/neighbours/esc_bogatell__420_neat_base_legal --prices-dir data/prices/esc_bogatell__420_neat_2025 --host-kind school --shares-from data/sharing/esc_bogatell__420_neat_base_hourly/fixed_share_summary.json --partner-subsets data/sharing/esc_bogatell__420_neat_base_hourly/fixed_share_summary.json --out data/sharing/esc_bogatell__420_neat_low_hourly
 Shares: host 0.3152, 2827118DF3822F 0.3675, 2929601DF3822H 0.1705, 2830701DF3823B 0.1468
-Partner subsets: 8 of top 3 -> data\sharing\esc_bogatell__420_neat_low_hourly\partner_subsets.json
+Partner subsets: 32 of top 5 -> data\sharing\esc_bogatell__420_neat_low_hourly\partner_subsets.json
 Fixed shares (hourly_coefficients): 82% of the solar used; host excess 36,847 kWh, guests' excess 3,073 kWh
   owner, typical-year prices: own use EUR 4,773, guest sales EUR 15,100
 -> data\sharing\esc_bogatell__420_neat_low_hourly
@@ -738,7 +1287,7 @@ Fixed shares (hourly_coefficients): 82% of the solar used; host excess 36,847 kW
 
 $ py -m step07_share_energy.fixed_shares --host-dir data/host/esc_bogatell__420_neat_high --neighbours-dir data/neighbours/esc_bogatell__420_neat_base_legal --prices-dir data/prices/esc_bogatell__420_neat_2025 --host-kind school --shares-from data/sharing/esc_bogatell__420_neat_base_hourly/fixed_share_summary.json --partner-subsets data/sharing/esc_bogatell__420_neat_base_hourly/fixed_share_summary.json --out data/sharing/esc_bogatell__420_neat_high_hourly
 Shares: host 0.3152, 2827118DF3822F 0.3675, 2929601DF3822H 0.1705, 2830701DF3823B 0.1468
-Partner subsets: 8 of top 3 -> data\sharing\esc_bogatell__420_neat_high_hourly\partner_subsets.json
+Partner subsets: 32 of top 5 -> data\sharing\esc_bogatell__420_neat_high_hourly\partner_subsets.json
 Fixed shares (hourly_coefficients): 95% of the solar used; host excess 8,543 kWh, guests' excess 3,073 kWh
   owner, typical-year prices: own use EUR 8,411, guest sales EUR 15,100
 -> data\sharing\esc_bogatell__420_neat_high_hourly
@@ -748,7 +1297,7 @@ Fixed shares (hourly_coefficients): 95% of the solar used; host excess 8,543 kWh
 $ py -m step07_share_energy.fixed_shares --host-dir data/host/esc_bogatell__420_neat_base --neighbours-dir data/neighbours/esc_bogatell__420_neat_base_legal --prices-dir data/prices/esc_bogatell__420_neat_2025 --rule host_first --grow-until 0.05 --partner-subsets data/sharing/esc_bogatell__420_neat_base_hourly/fixed_share_summary.json --out data/sharing/esc_bogatell__420_neat_base_fixed
 Shares: host 0.3152, 2827118DF3822F 0.0786, 2529725DF3822H 0.0768, 2529705DF3822H 0.0759, 2728104DF3822H 0.0736, 2827106DF3822F 0.0649, 2731702DF3823B 0.0511, 2929601DF3822H 0.0501, 2630708DF3823B 0.0409, 2830701DF3823B 0.0460, 2731703DF3823B 0.0363, 2729709DF3822H 0.0338, 2630706DF3823B 0.0328, 2729707DF3822H 0.0084, 2729702DF3822H 0.0047, 2729706DF3822H 0.0041, 2729708DF3822H 0.0022, 2729705DF3822H 0.0021, 2729703DF3822H 0.0018, 2729704DF3822H 0.0008
 Kept 19 of 19 guests; 11.7% of the solar goes to the grid
-Partner subsets: 8 of top 3 -> data\sharing\esc_bogatell__420_neat_base_fixed\partner_subsets.json
+Partner subsets: 32 of top 5 -> data\sharing\esc_bogatell__420_neat_base_fixed\partner_subsets.json
 Fixed shares (assumed_fixed_coefficients): 88% of the solar used; host excess 21,837 kWh, guests' excess 4,520 kWh
   owner, typical-year prices: own use EUR 6,339, guest sales EUR 15,764
 -> data\sharing\esc_bogatell__420_neat_base_fixed
@@ -757,7 +1306,7 @@ Fixed shares (assumed_fixed_coefficients): 88% of the solar used; host excess 21
 
 $ py -m step07_share_energy.fixed_shares --host-dir data/host/esc_bogatell__420_neat_low --neighbours-dir data/neighbours/esc_bogatell__420_neat_base_legal --prices-dir data/prices/esc_bogatell__420_neat_2025 --shares-from data/sharing/esc_bogatell__420_neat_base_fixed/fixed_share_summary.json --partner-subsets data/sharing/esc_bogatell__420_neat_base_hourly/fixed_share_summary.json --out data/sharing/esc_bogatell__420_neat_low_fixed
 Shares: host 0.3152, 2827118DF3822F 0.0786, 2529725DF3822H 0.0768, 2529705DF3822H 0.0759, 2728104DF3822H 0.0736, 2827106DF3822F 0.0649, 2731702DF3823B 0.0511, 2929601DF3822H 0.0501, 2630708DF3823B 0.0409, 2830701DF3823B 0.0460, 2731703DF3823B 0.0363, 2729709DF3822H 0.0338, 2630706DF3823B 0.0328, 2729707DF3822H 0.0084, 2729702DF3822H 0.0047, 2729706DF3822H 0.0041, 2729708DF3822H 0.0022, 2729705DF3822H 0.0021, 2729703DF3822H 0.0018, 2729704DF3822H 0.0008
-Partner subsets: 8 of top 3 -> data\sharing\esc_bogatell__420_neat_low_fixed\partner_subsets.json
+Partner subsets: 32 of top 5 -> data\sharing\esc_bogatell__420_neat_low_fixed\partner_subsets.json
 Fixed shares (assumed_fixed_coefficients): 80% of the solar used; host excess 39,838 kWh, guests' excess 4,520 kWh
   owner, typical-year prices: own use EUR 4,223, guest sales EUR 15,764
 -> data\sharing\esc_bogatell__420_neat_low_fixed
@@ -766,10 +1315,43 @@ Fixed shares (assumed_fixed_coefficients): 80% of the solar used; host excess 39
 
 $ py -m step07_share_energy.fixed_shares --host-dir data/host/esc_bogatell__420_neat_high --neighbours-dir data/neighbours/esc_bogatell__420_neat_base_legal --prices-dir data/prices/esc_bogatell__420_neat_2025 --shares-from data/sharing/esc_bogatell__420_neat_base_fixed/fixed_share_summary.json --partner-subsets data/sharing/esc_bogatell__420_neat_base_hourly/fixed_share_summary.json --out data/sharing/esc_bogatell__420_neat_high_fixed
 Shares: host 0.3152, 2827118DF3822F 0.0786, 2529725DF3822H 0.0768, 2529705DF3822H 0.0759, 2728104DF3822H 0.0736, 2827106DF3822F 0.0649, 2731702DF3823B 0.0511, 2929601DF3822H 0.0501, 2630708DF3823B 0.0409, 2830701DF3823B 0.0460, 2731703DF3823B 0.0363, 2729709DF3822H 0.0338, 2630706DF3823B 0.0328, 2729707DF3822H 0.0084, 2729702DF3822H 0.0047, 2729706DF3822H 0.0041, 2729708DF3822H 0.0022, 2729705DF3822H 0.0021, 2729703DF3822H 0.0018, 2729704DF3822H 0.0008
-Partner subsets: 8 of top 3 -> data\sharing\esc_bogatell__420_neat_high_fixed\partner_subsets.json
+Partner subsets: 32 of top 5 -> data\sharing\esc_bogatell__420_neat_high_fixed\partner_subsets.json
 Fixed shares (assumed_fixed_coefficients): 91% of the solar used; host excess 16,618 kWh, guests' excess 4,520 kWh
   owner, typical-year prices: own use EUR 6,889, guest sales EUR 15,764
 -> data\sharing\esc_bogatell__420_neat_high_fixed
+
+
+
+$ py -m step07_share_energy.battery_agent --host-dir data/host/esc_bogatell__420_neat_low --neighbours-dir data/neighbours/esc_bogatell__420_neat_low --prices-dir data/prices/esc_bogatell__420_neat_2025 --out data/sharing/esc_bogatell__420_neat_low
+Re-checking the battery size with 5 guests ...
+Battery: 0 kWh lfp. Typical-year prices:
+  without battery: 35% of solar used, 146,427 kWh wasted, owner 15,752 EUR/yr, guests save 521 EUR/yr
+  with battery   : 35% of solar used, 146,427 kWh wasted, owner 15,752 EUR/yr, guests save 521 EUR/yr
+  battery gain per price year: typical +0 EUR, 2023 +0 EUR, 2024 +0 EUR, 2025 +0 EUR
+  with a 10 kWh battery, a perfect price forecast would add at most 3 EUR in 2025 over the typical-year forecast
+-> data\sharing\esc_bogatell__420_neat_low
+
+
+
+$ py -m step07_share_energy.battery_agent --host-dir data/host/esc_bogatell__420_neat_base --neighbours-dir data/neighbours/esc_bogatell__420_neat_base --prices-dir data/prices/esc_bogatell__420_neat_2025 --out data/sharing/esc_bogatell__420_neat_base
+Re-checking the battery size with 5 guests ...
+Battery: 0 kWh lfp. Typical-year prices:
+  without battery: 48% of solar used, 117,720 kWh wasted, owner 18,166 EUR/yr, guests save 440 EUR/yr
+  with battery   : 48% of solar used, 117,720 kWh wasted, owner 18,166 EUR/yr, guests save 440 EUR/yr
+  battery gain per price year: typical +0 EUR, 2023 +0 EUR, 2024 +0 EUR, 2025 +0 EUR
+  with a 10 kWh battery, a perfect price forecast would add at most 3 EUR in 2025 over the typical-year forecast
+-> data\sharing\esc_bogatell__420_neat_base
+
+
+
+$ py -m step07_share_energy.battery_agent --host-dir data/host/esc_bogatell__420_neat_high --neighbours-dir data/neighbours/esc_bogatell__420_neat_high --prices-dir data/prices/esc_bogatell__420_neat_2025 --out data/sharing/esc_bogatell__420_neat_high
+Re-checking the battery size with 5 guests ...
+Battery: 0 kWh lfp. Typical-year prices:
+  without battery: 53% of solar used, 106,006 kWh wasted, owner 19,130 EUR/yr, guests save 408 EUR/yr
+  with battery   : 53% of solar used, 106,006 kWh wasted, owner 19,130 EUR/yr, guests save 408 EUR/yr
+  battery gain per price year: typical +0 EUR, 2023 +0 EUR, 2024 +0 EUR, 2025 +0 EUR
+  with a 10 kWh battery, a perfect price forecast would add at most 3 EUR in 2025 over the typical-year forecast
+-> data\sharing\esc_bogatell__420_neat_high
 
 
 
@@ -801,6 +1383,21 @@ Connection: legal, 175.56 kWp, prices: typical year, cable 229 m
 
 
 
+$ py -m step08_compare_investment.roi --host-dir data/host/esc_bogatell__420_neat_low --battery-dir data/battery/esc_bogatell__420_neat_low --prices-dir data/prices/esc_bogatell__420_neat_2025 --kwp 175.56 --match-dir data/neighbours/esc_bogatell__420_neat_low --sharing-dir data/sharing/esc_bogatell__420_neat_low --connection wired --out data/roi/esc_bogatell__420_neat_low_wired
+Connection: wired, 175.56 kWp, prices: typical year, cable 74 m
+  option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
+  A        186,269     5,227        0    7,926         0    -55,847    22%     17.7        -  
+  B        206,697     5,227    4,692    5,833         0    -41,335    39%     15.8        -  
+  C        189,219     5,517        0    7,866         0    -62,736    15%     17.7        -  5 kWh
+  B+C      212,597     5,742    4,750    5,696         0    -55,421    27%     15.9        -  10 kWh
+  EUR; own use, guests, grid and lost cap are year 1. *ROI over the life, NOT discounted.
+  Least bad (no option pays back): share with 5 neighbouring buildings (30 guests) with a cable to each. It doesn't pay back in 25 years, NPV EUR -41,335, ROI 39% over 25 years. A battery pays only below EUR 183/kWh installed. Wires pay only if the guests are within 157 m of cable in total.
+  Moves the answer most: discount_rate (margin swings EUR 10,500), battery_installed_eur_per_kwh (margin swings EUR 4,822), price_escalation_per_yr (margin swings EUR 4,022)
+  NOTE: Prices are PVPC for every building; supplies over 15 kW really pay the 3.0TD tariff (step 06).
+-> data/roi/esc_bogatell__420_neat_low_wired
+
+
+
 $ py -m step08_compare_investment.roi --host-dir data/host/esc_bogatell__420_neat_base --battery-dir data/battery/esc_bogatell__420_neat_base --prices-dir data/prices/esc_bogatell__420_neat_2025 --kwp 175.56 --match-dir data/neighbours/esc_bogatell__420_neat_base_legal --sharing-dir data/sharing/esc_bogatell__420_neat_base_fixed --connection legal --out data/roi/esc_bogatell__420_neat_base_legal
 Connection: legal, 175.56 kWp, prices: typical year, cable 1,121 m
   option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
@@ -829,6 +1426,21 @@ Connection: legal, 175.56 kWp, prices: typical year, cable 229 m
 
 
 
+$ py -m step08_compare_investment.roi --host-dir data/host/esc_bogatell__420_neat_base --battery-dir data/battery/esc_bogatell__420_neat_base --prices-dir data/prices/esc_bogatell__420_neat_2025 --kwp 175.56 --match-dir data/neighbours/esc_bogatell__420_neat_base --sharing-dir data/sharing/esc_bogatell__420_neat_base --connection wired --out data/roi/esc_bogatell__420_neat_base_wired
+Connection: wired, 175.56 kWp, prices: typical year, cable 74 m
+  option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
+  A        186,269     9,817        0    6,104         0    -18,626    57%     14.0        -  
+  B        206,697     9,817    3,972    4,377         0     -8,879    67%     13.3        -  
+  C        189,219    10,107        0    6,045         0    -25,504    50%     14.1        -  5 kWh
+  B+C      212,597    10,351    3,991    4,250         0    -23,102    54%     13.4        -  10 kWh
+  EUR; own use, guests, grid and lost cap are year 1. *ROI over the life, NOT discounted.
+  Least bad (no option pays back): share with 5 neighbouring buildings (30 guests) with a cable to each. It doesn't pay back in 25 years, NPV EUR -8,879, ROI 67% over 25 years. A battery pays only below EUR 183/kWh installed. Wires pay only if the guests are within 130 m of cable in total.
+  Moves the answer most: discount_rate (margin swings EUR 14,102), price_escalation_per_yr (margin swings EUR 8,176), trench_and_repave_eur_per_m (margin swings EUR 7,410)
+  NOTE: Prices are PVPC for every building; supplies over 15 kW really pay the 3.0TD tariff (step 06).
+-> data/roi/esc_bogatell__420_neat_base_wired
+
+
+
 $ py -m step08_compare_investment.roi --host-dir data/host/esc_bogatell__420_neat_high --battery-dir data/battery/esc_bogatell__420_neat_high --prices-dir data/prices/esc_bogatell__420_neat_2025 --kwp 175.56 --match-dir data/neighbours/esc_bogatell__420_neat_base_legal --sharing-dir data/sharing/esc_bogatell__420_neat_high_fixed --connection legal --out data/roi/esc_bogatell__420_neat_high_legal
 Connection: legal, 175.56 kWp, prices: typical year, cable 1,121 m
   option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
@@ -854,6 +1466,66 @@ Connection: legal, 175.56 kWp, prices: typical year, cable 229 m
   Moves the answer most: legal_manager_eur_per_member_yr (FLIPS it), discount_rate (margin swings EUR 42,341), price_escalation_per_yr (margin swings EUR 34,101)
   NOTE: Prices are PVPC for every building; supplies over 15 kW really pay the 3.0TD tariff (step 06).
 -> data/roi/esc_bogatell__420_neat_high_legal_hourly
+
+
+
+$ py -m step08_compare_investment.roi --host-dir data/host/esc_bogatell__420_neat_high --battery-dir data/battery/esc_bogatell__420_neat_high --prices-dir data/prices/esc_bogatell__420_neat_2025 --kwp 175.56 --match-dir data/neighbours/esc_bogatell__420_neat_high --sharing-dir data/sharing/esc_bogatell__420_neat_high --connection wired --out data/roi/esc_bogatell__420_neat_high_wired
+Connection: wired, 175.56 kWp, prices: typical year, cable 74 m
+  option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
+  A        186,269    11,644        0    5,401         0     -3,529    71%     12.9        -  
+  B        206,697    11,644    3,662    3,823         0      4,072    78%     12.5       25  
+  C        189,219    11,926        0    5,344         0    -10,471    64%     13.0        -  5 kWh
+  B+C      212,597    12,150    3,675    3,707         0     -7,777    67%     12.7        -  10 kWh
+  EUR; own use, guests, grid and lost cap are year 1. *ROI over the life, NOT discounted.
+  Recommended: share with 5 neighbouring buildings (30 guests) with a cable to each. Discounted payback 24.0 years, NPV EUR 4,072, ROI 78% over 25 years. A battery pays only below EUR 179/kWh installed. Wires pay only if the guests are within 118 m of cable in total.
+  Moves the answer most: discount_rate (margin swings EUR 12,735), price_escalation_per_yr (margin swings EUR 7,664), trench_and_repave_eur_per_m (margin swings EUR 7,410)
+  NOTE: Prices are PVPC for every building; supplies over 15 kW really pay the 3.0TD tariff (step 06).
+-> data/roi/esc_bogatell__420_neat_high_wired
+
+
+
+$ py -m step07_share_energy.candidates --host-dir data/host/esc_bogatell__420_neat__closed_low --lat 41.3934008 --lon 2.1944483 --host-refcat 2729701DF3822H --host-footprint data/neighbours/esc_bogatell_host_outline.geojson --catastro-cache data/neighbours/catastro_cache.json --dataset ../Datasets/synthetic/hosts_pseudo_demand_bcn_2025/hosts_hourly_demand_scenarios.csv --dataset-scenario low --allow-ineligible-demand --guest-schedule closed_weekends --out data/neighbours/esc_bogatell__420_neat__closed_low
+skip 2529717DF3822H: No building with a footprint found on plot 2529717DF3822H
+skip 2630707DF3823B: No building with a footprint found on plot 2630707DF3823B
+skip 2731704DF3823B: No building with a footprint found on plot 2731704DF3823B
+skip 2830702DF3823B: No building with a footprint found on plot 2830702DF3823B
+skip 2830703DF3823B: No building with a footprint found on plot 2830703DF3823B
+19 candidates, 5 shortlisted -> data/neighbours/esc_bogatell__420_neat__closed_low
+  2729702DF3822H: shop, 4 m, could take 11,485 kWh of surplus a year
+  2729708DF3822H: shop, 8 m, could take 5,466 kWh of surplus a year
+  2729707DF3822H: home, 11 m, could take 20,270 kWh of surplus a year
+  2729703DF3822H: shop, 14 m, could take 4,478 kWh of surplus a year
+  2729704DF3822H: home, 20 m, could take 1,865 kWh of surplus a year
+
+
+
+$ py -m step07_share_energy.candidates --host-dir data/host/esc_bogatell__420_neat__closed_base --lat 41.3934008 --lon 2.1944483 --host-refcat 2729701DF3822H --host-footprint data/neighbours/esc_bogatell_host_outline.geojson --catastro-cache data/neighbours/catastro_cache.json --dataset ../Datasets/synthetic/hosts_pseudo_demand_bcn_2025/hosts_hourly_demand_scenarios.csv --dataset-scenario base --allow-ineligible-demand --guest-schedule closed_weekends --out data/neighbours/esc_bogatell__420_neat__closed_base
+skip 2529717DF3822H: No building with a footprint found on plot 2529717DF3822H
+skip 2630707DF3823B: No building with a footprint found on plot 2630707DF3823B
+skip 2731704DF3823B: No building with a footprint found on plot 2731704DF3823B
+skip 2830702DF3823B: No building with a footprint found on plot 2830702DF3823B
+skip 2830703DF3823B: No building with a footprint found on plot 2830703DF3823B
+19 candidates, 5 shortlisted -> data/neighbours/esc_bogatell__420_neat__closed_base
+  2729702DF3822H: shop, 4 m, could take 10,122 kWh of surplus a year
+  2729708DF3822H: shop, 8 m, could take 4,837 kWh of surplus a year
+  2729707DF3822H: home, 11 m, could take 17,593 kWh of surplus a year
+  2729703DF3822H: shop, 14 m, could take 3,966 kWh of surplus a year
+  2729704DF3822H: home, 20 m, could take 1,629 kWh of surplus a year
+
+
+
+$ py -m step07_share_energy.candidates --host-dir data/host/esc_bogatell__420_neat__closed_high --lat 41.3934008 --lon 2.1944483 --host-refcat 2729701DF3822H --host-footprint data/neighbours/esc_bogatell_host_outline.geojson --catastro-cache data/neighbours/catastro_cache.json --dataset ../Datasets/synthetic/hosts_pseudo_demand_bcn_2025/hosts_hourly_demand_scenarios.csv --dataset-scenario high --allow-ineligible-demand --guest-schedule closed_weekends --out data/neighbours/esc_bogatell__420_neat__closed_high
+skip 2529717DF3822H: No building with a footprint found on plot 2529717DF3822H
+skip 2630707DF3823B: No building with a footprint found on plot 2630707DF3823B
+skip 2731704DF3823B: No building with a footprint found on plot 2731704DF3823B
+skip 2830702DF3823B: No building with a footprint found on plot 2830702DF3823B
+skip 2830703DF3823B: No building with a footprint found on plot 2830703DF3823B
+19 candidates, 5 shortlisted -> data/neighbours/esc_bogatell__420_neat__closed_high
+  2729702DF3822H: shop, 4 m, could take 9,531 kWh of surplus a year
+  2729708DF3822H: shop, 8 m, could take 4,539 kWh of surplus a year
+  2729707DF3822H: home, 11 m, could take 16,553 kWh of surplus a year
+  2729703DF3822H: shop, 14 m, could take 3,720 kWh of surplus a year
+  2729704DF3822H: home, 20 m, could take 1,504 kWh of surplus a year
 
 
 
@@ -887,12 +1559,14 @@ skip 2830703DF3823B: No building with a footprint found on plot 2830703DF3823B
 
 
 $ py -m step07_share_energy.fixed_shares --host-dir data/host/esc_bogatell__420_neat__closed_base --neighbours-dir data/neighbours/esc_bogatell__420_neat__closed_base_legal --prices-dir data/prices/esc_bogatell__420_neat__closed_2025 --rule host_first_hourly --host-kind school --communities --partner-subsets self --out data/sharing/esc_bogatell__420_neat__closed_base_hourly
-19 found within 100 m, top 3 shown
-  1. 2827118DF3822F (home), 47 m: 84,253 kWh used, owner sells EUR 7,870, guest saves EUR 874 a year
-  2. 2929601DF3822H (school), 81 m: 37,726 kWh used, owner sells EUR 3,955, guest saves EUR 439 a year
-  3. 2830701DF3823B (school), 48 m: 31,548 kWh used, owner sells EUR 3,392, guest saves EUR 377 a year
+19 found within 100 m � top 5 listed � 3 in the default community
+  1. 2827118DF3822F (home), 47 m: 82,822 kWh used, owner sells EUR 7,736, guest saves EUR 860 a year
+  2. 2929601DF3822H (school), 81 m: 37,137 kWh used, owner sells EUR 3,894, guest saves EUR 433 a year
+  3. 2830701DF3823B (school), 48 m: 31,078 kWh used, owner sells EUR 3,342, guest saves EUR 371 a year
+  4. 2729704DF3822H (home), 20 m: 644 kWh used, owner sells EUR 63, guest saves EUR 7 a year
+  5. 2729705DF3822H (home), 26 m: 1,766 kWh used, owner sells EUR 173, guest saves EUR 19 a year
 Shares: host 0.3042, 2827118DF3822F 0.3869, 2929601DF3822H 0.1680, 2830701DF3823B 0.1409
-Partner subsets: 8 of top 3 -> data\sharing\esc_bogatell__420_neat__closed_base_hourly\partner_subsets.json
+Partner subsets: 32 of top 5 -> data\sharing\esc_bogatell__420_neat__closed_base_hourly\partner_subsets.json
 Fixed shares (hourly_coefficients): 92% of the solar used; host excess 13,920 kWh, guests' excess 3,000 kWh
   owner, typical-year prices: own use EUR 7,576, guest sales EUR 15,217
 -> data\sharing\esc_bogatell__420_neat__closed_base_hourly
@@ -901,7 +1575,7 @@ Fixed shares (hourly_coefficients): 92% of the solar used; host excess 13,920 kW
 
 $ py -m step07_share_energy.fixed_shares --host-dir data/host/esc_bogatell__420_neat__closed_low --neighbours-dir data/neighbours/esc_bogatell__420_neat__closed_base_legal --prices-dir data/prices/esc_bogatell__420_neat__closed_2025 --host-kind school --shares-from data/sharing/esc_bogatell__420_neat__closed_base_hourly/fixed_share_summary.json --partner-subsets data/sharing/esc_bogatell__420_neat__closed_base_hourly/fixed_share_summary.json --out data/sharing/esc_bogatell__420_neat__closed_low_hourly
 Shares: host 0.3042, 2827118DF3822F 0.3869, 2929601DF3822H 0.1680, 2830701DF3823B 0.1409
-Partner subsets: 8 of top 3 -> data\sharing\esc_bogatell__420_neat__closed_low_hourly\partner_subsets.json
+Partner subsets: 32 of top 5 -> data\sharing\esc_bogatell__420_neat__closed_low_hourly\partner_subsets.json
 Fixed shares (hourly_coefficients): 83% of the solar used; host excess 35,267 kWh, guests' excess 3,000 kWh
   owner, typical-year prices: own use EUR 4,782, guest sales EUR 15,217
 -> data\sharing\esc_bogatell__420_neat__closed_low_hourly
@@ -910,7 +1584,7 @@ Fixed shares (hourly_coefficients): 83% of the solar used; host excess 35,267 kW
 
 $ py -m step07_share_energy.fixed_shares --host-dir data/host/esc_bogatell__420_neat__closed_high --neighbours-dir data/neighbours/esc_bogatell__420_neat__closed_base_legal --prices-dir data/prices/esc_bogatell__420_neat__closed_2025 --host-kind school --shares-from data/sharing/esc_bogatell__420_neat__closed_base_hourly/fixed_share_summary.json --partner-subsets data/sharing/esc_bogatell__420_neat__closed_base_hourly/fixed_share_summary.json --out data/sharing/esc_bogatell__420_neat__closed_high_hourly
 Shares: host 0.3042, 2827118DF3822F 0.3869, 2929601DF3822H 0.1680, 2830701DF3823B 0.1409
-Partner subsets: 8 of top 3 -> data\sharing\esc_bogatell__420_neat__closed_high_hourly\partner_subsets.json
+Partner subsets: 32 of top 5 -> data\sharing\esc_bogatell__420_neat__closed_high_hourly\partner_subsets.json
 Fixed shares (hourly_coefficients): 95% of the solar used; host excess 7,846 kWh, guests' excess 3,000 kWh
   owner, typical-year prices: own use EUR 8,301, guest sales EUR 15,217
 -> data\sharing\esc_bogatell__420_neat__closed_high_hourly
@@ -920,7 +1594,7 @@ Fixed shares (hourly_coefficients): 95% of the solar used; host excess 7,846 kWh
 $ py -m step07_share_energy.fixed_shares --host-dir data/host/esc_bogatell__420_neat__closed_base --neighbours-dir data/neighbours/esc_bogatell__420_neat__closed_base_legal --prices-dir data/prices/esc_bogatell__420_neat__closed_2025 --rule host_first --grow-until 0.05 --partner-subsets data/sharing/esc_bogatell__420_neat__closed_base_hourly/fixed_share_summary.json --out data/sharing/esc_bogatell__420_neat__closed_base_fixed
 Shares: host 0.3042, 2827118DF3822F 0.0801, 2529725DF3822H 0.0783, 2529705DF3822H 0.0774, 2728104DF3822H 0.0750, 2827106DF3822F 0.0649, 2731702DF3823B 0.0521, 2630708DF3823B 0.0417, 2929601DF3822H 0.0505, 2731703DF3823B 0.0370, 2830701DF3823B 0.0462, 2729709DF3822H 0.0344, 2630706DF3823B 0.0334, 2729707DF3822H 0.0085, 2729702DF3822H 0.0048, 2729706DF3822H 0.0042, 2729708DF3822H 0.0023, 2729705DF3822H 0.0021, 2729703DF3822H 0.0019, 2729704DF3822H 0.0008
 Kept 19 of 19 guests; 12.9% of the solar goes to the grid
-Partner subsets: 8 of top 3 -> data\sharing\esc_bogatell__420_neat__closed_base_fixed\partner_subsets.json
+Partner subsets: 32 of top 5 -> data\sharing\esc_bogatell__420_neat__closed_base_fixed\partner_subsets.json
 Fixed shares (assumed_fixed_coefficients): 87% of the solar used; host excess 24,485 kWh, guests' excess 4,609 kWh
   owner, typical-year prices: own use EUR 5,717, guest sales EUR 16,014
 -> data\sharing\esc_bogatell__420_neat__closed_base_fixed
@@ -929,7 +1603,7 @@ Fixed shares (assumed_fixed_coefficients): 87% of the solar used; host excess 24
 
 $ py -m step07_share_energy.fixed_shares --host-dir data/host/esc_bogatell__420_neat__closed_low --neighbours-dir data/neighbours/esc_bogatell__420_neat__closed_base_legal --prices-dir data/prices/esc_bogatell__420_neat__closed_2025 --shares-from data/sharing/esc_bogatell__420_neat__closed_base_fixed/fixed_share_summary.json --partner-subsets data/sharing/esc_bogatell__420_neat__closed_base_hourly/fixed_share_summary.json --out data/sharing/esc_bogatell__420_neat__closed_low_fixed
 Shares: host 0.3042, 2827118DF3822F 0.0801, 2529725DF3822H 0.0783, 2529705DF3822H 0.0774, 2728104DF3822H 0.0750, 2827106DF3822F 0.0649, 2731702DF3823B 0.0521, 2630708DF3823B 0.0417, 2929601DF3822H 0.0505, 2731703DF3823B 0.0370, 2830701DF3823B 0.0462, 2729709DF3822H 0.0344, 2630706DF3823B 0.0334, 2729707DF3822H 0.0085, 2729702DF3822H 0.0048, 2729706DF3822H 0.0042, 2729708DF3822H 0.0023, 2729705DF3822H 0.0021, 2729703DF3822H 0.0019, 2729704DF3822H 0.0008
-Partner subsets: 8 of top 3 -> data\sharing\esc_bogatell__420_neat__closed_low_fixed\partner_subsets.json
+Partner subsets: 32 of top 5 -> data\sharing\esc_bogatell__420_neat__closed_low_fixed\partner_subsets.json
 Fixed shares (assumed_fixed_coefficients): 80% of the solar used; host excess 39,867 kWh, guests' excess 4,609 kWh
   owner, typical-year prices: own use EUR 3,973, guest sales EUR 16,014
 -> data\sharing\esc_bogatell__420_neat__closed_low_fixed
@@ -938,10 +1612,43 @@ Fixed shares (assumed_fixed_coefficients): 80% of the solar used; host excess 39
 
 $ py -m step07_share_energy.fixed_shares --host-dir data/host/esc_bogatell__420_neat__closed_high --neighbours-dir data/neighbours/esc_bogatell__420_neat__closed_base_legal --prices-dir data/prices/esc_bogatell__420_neat__closed_2025 --shares-from data/sharing/esc_bogatell__420_neat__closed_base_fixed/fixed_share_summary.json --partner-subsets data/sharing/esc_bogatell__420_neat__closed_base_hourly/fixed_share_summary.json --out data/sharing/esc_bogatell__420_neat__closed_high_fixed
 Shares: host 0.3042, 2827118DF3822F 0.0801, 2529725DF3822H 0.0783, 2529705DF3822H 0.0774, 2728104DF3822H 0.0750, 2827106DF3822F 0.0649, 2731702DF3823B 0.0521, 2630708DF3823B 0.0417, 2929601DF3822H 0.0505, 2731703DF3823B 0.0370, 2830701DF3823B 0.0462, 2729709DF3822H 0.0344, 2630706DF3823B 0.0334, 2729707DF3822H 0.0085, 2729702DF3822H 0.0048, 2729706DF3822H 0.0042, 2729708DF3822H 0.0023, 2729705DF3822H 0.0021, 2729703DF3822H 0.0019, 2729704DF3822H 0.0008
-Partner subsets: 8 of top 3 -> data\sharing\esc_bogatell__420_neat__closed_high_fixed\partner_subsets.json
+Partner subsets: 32 of top 5 -> data\sharing\esc_bogatell__420_neat__closed_high_fixed\partner_subsets.json
 Fixed shares (assumed_fixed_coefficients): 90% of the solar used; host excess 18,177 kWh, guests' excess 4,609 kWh
   owner, typical-year prices: own use EUR 6,359, guest sales EUR 16,014
 -> data\sharing\esc_bogatell__420_neat__closed_high_fixed
+
+
+
+$ py -m step07_share_energy.battery_agent --host-dir data/host/esc_bogatell__420_neat__closed_low --neighbours-dir data/neighbours/esc_bogatell__420_neat__closed_low --prices-dir data/prices/esc_bogatell__420_neat__closed_2025 --out data/sharing/esc_bogatell__420_neat__closed_low
+Re-checking the battery size with 5 guests ...
+Battery: 0 kWh lfp. Typical-year prices:
+  without battery: 34% of solar used, 147,356 kWh wasted, owner 15,794 EUR/yr, guests save 518 EUR/yr
+  with battery   : 34% of solar used, 147,356 kWh wasted, owner 15,794 EUR/yr, guests save 518 EUR/yr
+  battery gain per price year: typical +0 EUR, 2023 +0 EUR, 2024 +0 EUR, 2025 +0 EUR
+  with a 10 kWh battery, a perfect price forecast would add at most 2 EUR in 2025 over the typical-year forecast
+-> data\sharing\esc_bogatell__420_neat__closed_low
+
+
+
+$ py -m step07_share_energy.battery_agent --host-dir data/host/esc_bogatell__420_neat__closed_base --neighbours-dir data/neighbours/esc_bogatell__420_neat__closed_base --prices-dir data/prices/esc_bogatell__420_neat__closed_2025 --out data/sharing/esc_bogatell__420_neat__closed_base
+Re-checking the battery size with 5 guests ...
+Battery: 0 kWh lfp. Typical-year prices:
+  without battery: 46% of solar used, 120,324 kWh wasted, owner 18,073 EUR/yr, guests save 437 EUR/yr
+  with battery   : 46% of solar used, 120,324 kWh wasted, owner 18,073 EUR/yr, guests save 437 EUR/yr
+  battery gain per price year: typical +0 EUR, 2023 +0 EUR, 2024 +0 EUR, 2025 +0 EUR
+  with a 10 kWh battery, a perfect price forecast would add at most 3 EUR in 2025 over the typical-year forecast
+-> data\sharing\esc_bogatell__420_neat__closed_base
+
+
+
+$ py -m step07_share_energy.battery_agent --host-dir data/host/esc_bogatell__420_neat__closed_high --neighbours-dir data/neighbours/esc_bogatell__420_neat__closed_high --prices-dir data/prices/esc_bogatell__420_neat__closed_2025 --out data/sharing/esc_bogatell__420_neat__closed_high
+Re-checking the battery size with 5 guests ...
+Battery: 0 kWh lfp. Typical-year prices:
+  without battery: 52% of solar used, 108,631 kWh wasted, owner 18,966 EUR/yr, guests save 405 EUR/yr
+  with battery   : 52% of solar used, 108,631 kWh wasted, owner 18,966 EUR/yr, guests save 405 EUR/yr
+  battery gain per price year: typical +0 EUR, 2023 +0 EUR, 2024 +0 EUR, 2025 +0 EUR
+  with a 10 kWh battery, a perfect price forecast would add at most 3 EUR in 2025 over the typical-year forecast
+-> data\sharing\esc_bogatell__420_neat__closed_high
 
 
 
@@ -973,6 +1680,21 @@ Connection: legal, 175.56 kWp, prices: typical year, cable 229 m
 
 
 
+$ py -m step08_compare_investment.roi --host-dir data/host/esc_bogatell__420_neat__closed_low --battery-dir data/battery/esc_bogatell__420_neat__closed_low --prices-dir data/prices/esc_bogatell__420_neat__closed_2025 --kwp 175.56 --match-dir data/neighbours/esc_bogatell__420_neat__closed_low --sharing-dir data/sharing/esc_bogatell__420_neat__closed_low --connection wired --out data/roi/esc_bogatell__420_neat__closed_low_wired
+Connection: wired, 175.56 kWp, prices: typical year, cable 74 m
+  option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
+  A        186,269     5,271        0    7,947         0    -54,977    22%     17.6        -  
+  B        206,697     5,271    4,661    5,862         0    -40,768    40%     15.7        -  
+  C        189,219     5,562        0    7,886         0    -61,858    16%     17.6        -  5 kWh
+  B+C      212,597     5,761    4,739    5,726         0    -54,910    28%     15.8        -  10 kWh
+  EUR; own use, guests, grid and lost cap are year 1. *ROI over the life, NOT discounted.
+  Least bad (no option pays back): share with 5 neighbouring buildings (30 guests) with a cable to each. It doesn't pay back in 25 years, NPV EUR -40,768, ROI 40% over 25 years. A battery pays only below EUR 183/kWh installed. Wires pay only if the guests are within 156 m of cable in total.
+  Moves the answer most: discount_rate (margin swings EUR 10,800), battery_installed_eur_per_kwh (margin swings EUR 4,463), price_escalation_per_yr (margin swings EUR 4,343)
+  NOTE: Prices are PVPC for every building; supplies over 15 kW really pay the 3.0TD tariff (step 06).
+-> data/roi/esc_bogatell__420_neat__closed_low_wired
+
+
+
 $ py -m step08_compare_investment.roi --host-dir data/host/esc_bogatell__420_neat__closed_base --battery-dir data/battery/esc_bogatell__420_neat__closed_base --prices-dir data/prices/esc_bogatell__420_neat__closed_2025 --kwp 175.56 --match-dir data/neighbours/esc_bogatell__420_neat__closed_base_legal --sharing-dir data/sharing/esc_bogatell__420_neat__closed_base_fixed --connection legal --out data/roi/esc_bogatell__420_neat__closed_base_legal
 Connection: legal, 175.56 kWp, prices: typical year, cable 1,121 m
   option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
@@ -1001,6 +1723,21 @@ Connection: legal, 175.56 kWp, prices: typical year, cable 229 m
 
 
 
+$ py -m step08_compare_investment.roi --host-dir data/host/esc_bogatell__420_neat__closed_base --battery-dir data/battery/esc_bogatell__420_neat__closed_base --prices-dir data/prices/esc_bogatell__420_neat__closed_2025 --kwp 175.56 --match-dir data/neighbours/esc_bogatell__420_neat__closed_base --sharing-dir data/sharing/esc_bogatell__420_neat__closed_base --connection wired --out data/roi/esc_bogatell__420_neat__closed_base_wired
+Connection: wired, 175.56 kWp, prices: typical year, cable 74 m
+  option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
+  A        186,269     9,617        0    6,233         0    -19,595    56%     14.1        -  
+  B        206,697     9,617    3,944    4,512         0    -10,126    66%     13.4        -  
+  C        189,219     9,902        0    6,175         0    -26,509    49%     14.2        -  5 kWh
+  B+C      212,597    10,127    3,970    4,391         0    -24,499    53%     13.5        -  10 kWh
+  EUR; own use, guests, grid and lost cap are year 1. *ROI over the life, NOT discounted.
+  Least bad (no option pays back): share with 5 neighbouring buildings (30 guests) with a cable to each. It doesn't pay back in 25 years, NPV EUR -10,126, ROI 66% over 25 years. A battery pays only below EUR 181/kWh installed. Wires pay only if the guests are within 128 m of cable in total.
+  Moves the answer most: discount_rate (margin swings EUR 13,972), price_escalation_per_yr (margin swings EUR 8,592), trench_and_repave_eur_per_m (margin swings EUR 7,410)
+  NOTE: Prices are PVPC for every building; supplies over 15 kW really pay the 3.0TD tariff (step 06).
+-> data/roi/esc_bogatell__420_neat__closed_base_wired
+
+
+
 $ py -m step08_compare_investment.roi --host-dir data/host/esc_bogatell__420_neat__closed_high --battery-dir data/battery/esc_bogatell__420_neat__closed_high --prices-dir data/prices/esc_bogatell__420_neat__closed_2025 --kwp 175.56 --match-dir data/neighbours/esc_bogatell__420_neat__closed_base_legal --sharing-dir data/sharing/esc_bogatell__420_neat__closed_high_fixed --connection legal --out data/roi/esc_bogatell__420_neat__closed_high_legal
 Connection: legal, 175.56 kWp, prices: typical year, cable 1,121 m
   option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
@@ -1026,6 +1763,66 @@ Connection: legal, 175.56 kWp, prices: typical year, cable 229 m
   Moves the answer most: legal_manager_eur_per_member_yr (FLIPS it), discount_rate (margin swings EUR 43,273), price_escalation_per_yr (margin swings EUR 34,852)
   NOTE: Prices are PVPC for every building; supplies over 15 kW really pay the 3.0TD tariff (step 06).
 -> data/roi/esc_bogatell__420_neat__closed_high_legal_hourly
+
+
+
+$ py -m step08_compare_investment.roi --host-dir data/host/esc_bogatell__420_neat__closed_high --battery-dir data/battery/esc_bogatell__420_neat__closed_high --prices-dir data/prices/esc_bogatell__420_neat__closed_2025 --kwp 175.56 --match-dir data/neighbours/esc_bogatell__420_neat__closed_high --sharing-dir data/sharing/esc_bogatell__420_neat__closed_high --connection wired --out data/roi/esc_bogatell__420_neat__closed_high_wired
+Connection: wired, 175.56 kWp, prices: typical year, cable 74 m
+  option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
+  A        186,269    11,344        0    5,547         0     -5,592    69%     13.1        -  
+  B        206,697    11,344    3,649    3,973         0      1,879    76%     12.7       25  
+  C        189,219    11,622        0    5,492         0    -12,575    62%     13.1        -  5 kWh
+  B+C      212,597    11,842    3,665    3,859         0    -10,013    65%     12.8        -  10 kWh
+  EUR; own use, guests, grid and lost cap are year 1. *ROI over the life, NOT discounted.
+  Recommended: share with 5 neighbouring buildings (30 guests) with a cable to each. Discounted payback 24.6 years, NPV EUR 1,879, ROI 76% over 25 years. A battery pays only below EUR 177/kWh installed. Wires pay only if the guests are within 117 m of cable in total.
+  Moves the answer most: discount_rate (margin swings EUR 12,886), price_escalation_per_yr (margin swings EUR 7,824), trench_and_repave_eur_per_m (margin swings EUR 7,410)
+  NOTE: Prices are PVPC for every building; supplies over 15 kW really pay the 3.0TD tariff (step 06).
+-> data/roi/esc_bogatell__420_neat__closed_high_wired
+
+
+
+$ py -m step07_share_energy.candidates --host-dir data/host/esc_bogatell__420_max_low --lat 41.3934008 --lon 2.1944483 --host-refcat 2729701DF3822H --host-footprint data/neighbours/esc_bogatell_host_outline.geojson --catastro-cache data/neighbours/catastro_cache.json --dataset ../Datasets/synthetic/hosts_pseudo_demand_bcn_2025/hosts_hourly_demand_scenarios.csv --dataset-scenario low --allow-ineligible-demand --guest-schedule typical --out data/neighbours/esc_bogatell__420_max_low
+skip 2529717DF3822H: No building with a footprint found on plot 2529717DF3822H
+skip 2630707DF3823B: No building with a footprint found on plot 2630707DF3823B
+skip 2731704DF3823B: No building with a footprint found on plot 2731704DF3823B
+skip 2830702DF3823B: No building with a footprint found on plot 2830702DF3823B
+skip 2830703DF3823B: No building with a footprint found on plot 2830703DF3823B
+19 candidates, 5 shortlisted -> data/neighbours/esc_bogatell__420_max_low
+  2729702DF3822H: shop, 4 m, could take 12,029 kWh of surplus a year
+  2729708DF3822H: shop, 8 m, could take 5,711 kWh of surplus a year
+  2729707DF3822H: home, 11 m, could take 21,390 kWh of surplus a year
+  2729703DF3822H: shop, 14 m, could take 4,679 kWh of surplus a year
+  2729704DF3822H: home, 20 m, could take 1,949 kWh of surplus a year
+
+
+
+$ py -m step07_share_energy.candidates --host-dir data/host/esc_bogatell__420_max_base --lat 41.3934008 --lon 2.1944483 --host-refcat 2729701DF3822H --host-footprint data/neighbours/esc_bogatell_host_outline.geojson --catastro-cache data/neighbours/catastro_cache.json --dataset ../Datasets/synthetic/hosts_pseudo_demand_bcn_2025/hosts_hourly_demand_scenarios.csv --dataset-scenario base --allow-ineligible-demand --guest-schedule typical --out data/neighbours/esc_bogatell__420_max_base
+skip 2529717DF3822H: No building with a footprint found on plot 2529717DF3822H
+skip 2630707DF3823B: No building with a footprint found on plot 2630707DF3823B
+skip 2731704DF3823B: No building with a footprint found on plot 2731704DF3823B
+skip 2830702DF3823B: No building with a footprint found on plot 2830702DF3823B
+skip 2830703DF3823B: No building with a footprint found on plot 2830703DF3823B
+19 candidates, 5 shortlisted -> data/neighbours/esc_bogatell__420_max_base
+  2729702DF3822H: shop, 4 m, could take 11,039 kWh of surplus a year
+  2729708DF3822H: shop, 8 m, could take 5,243 kWh of surplus a year
+  2729707DF3822H: home, 11 m, could take 19,291 kWh of surplus a year
+  2729703DF3822H: shop, 14 m, could take 4,294 kWh of surplus a year
+  2729704DF3822H: home, 20 m, could take 1,760 kWh of surplus a year
+
+
+
+$ py -m step07_share_energy.candidates --host-dir data/host/esc_bogatell__420_max_high --lat 41.3934008 --lon 2.1944483 --host-refcat 2729701DF3822H --host-footprint data/neighbours/esc_bogatell_host_outline.geojson --catastro-cache data/neighbours/catastro_cache.json --dataset ../Datasets/synthetic/hosts_pseudo_demand_bcn_2025/hosts_hourly_demand_scenarios.csv --dataset-scenario high --allow-ineligible-demand --guest-schedule typical --out data/neighbours/esc_bogatell__420_max_high
+skip 2529717DF3822H: No building with a footprint found on plot 2529717DF3822H
+skip 2630707DF3823B: No building with a footprint found on plot 2630707DF3823B
+skip 2731704DF3823B: No building with a footprint found on plot 2731704DF3823B
+skip 2830702DF3823B: No building with a footprint found on plot 2830702DF3823B
+skip 2830703DF3823B: No building with a footprint found on plot 2830703DF3823B
+19 candidates, 5 shortlisted -> data/neighbours/esc_bogatell__420_max_high
+  2729702DF3822H: shop, 4 m, could take 10,593 kWh of surplus a year
+  2729708DF3822H: shop, 8 m, could take 5,040 kWh of surplus a year
+  2729707DF3822H: home, 11 m, could take 18,403 kWh of surplus a year
+  2729703DF3822H: shop, 14 m, could take 4,128 kWh of surplus a year
+  2729704DF3822H: home, 20 m, could take 1,678 kWh of surplus a year
 
 
 
@@ -1059,10 +1856,14 @@ skip 2830703DF3823B: No building with a footprint found on plot 2830703DF3823B
 
 
 $ py -m step07_share_energy.fixed_shares --host-dir data/host/esc_bogatell__420_max_base --neighbours-dir data/neighbours/esc_bogatell__420_max_base_legal --prices-dir data/prices/esc_bogatell__420_max_2025 --rule host_first_hourly --host-kind school --communities --partner-subsets self --out data/sharing/esc_bogatell__420_max_base_hourly
-19 found within 100 m, top 1 shown
-  1. 2827118DF3822F (home), 47 m: 236,623 kWh used, owner sells EUR 23,917, guest saves EUR 2,657 a year
+19 found within 100 m � top 5 listed � 1 in the default community
+  1. 2827118DF3822F (home), 47 m: 91,489 kWh used, owner sells EUR 8,808, guest saves EUR 979 a year
+  2. 2929601DF3822H (school), 81 m: 41,822 kWh used, owner sells EUR 4,613, guest saves EUR 513 a year
+  3. 2728104DF3822H (home), 42 m: 70,942 kWh used, owner sells EUR 6,964, guest saves EUR 774 a year
+  4. 2830701DF3823B (school), 48 m: 34,840 kWh used, owner sells EUR 3,907, guest saves EUR 434 a year
+  5. 2729704DF3822H (home), 20 m: 530 kWh used, owner sells EUR 54, guest saves EUR 6 a year
 Shares: host 0.2325, 2827118DF3822F 0.7675
-Partner subsets: 2 of top 1 -> data\sharing\esc_bogatell__420_max_base_hourly\partner_subsets.json
+Partner subsets: 32 of top 5 -> data\sharing\esc_bogatell__420_max_base_hourly\partner_subsets.json
 Fixed shares (hourly_coefficients): 92% of the solar used; host excess 16,765 kWh, guests' excess 9,183 kWh
   owner, typical-year prices: own use EUR 7,915, guest sales EUR 23,917
 -> data\sharing\esc_bogatell__420_max_base_hourly
@@ -1071,7 +1872,7 @@ Fixed shares (hourly_coefficients): 92% of the solar used; host excess 16,765 kW
 
 $ py -m step07_share_energy.fixed_shares --host-dir data/host/esc_bogatell__420_max_low --neighbours-dir data/neighbours/esc_bogatell__420_max_base_legal --prices-dir data/prices/esc_bogatell__420_max_2025 --host-kind school --shares-from data/sharing/esc_bogatell__420_max_base_hourly/fixed_share_summary.json --partner-subsets data/sharing/esc_bogatell__420_max_base_hourly/fixed_share_summary.json --out data/sharing/esc_bogatell__420_max_low_hourly
 Shares: host 0.2325, 2827118DF3822F 0.7675
-Partner subsets: 2 of top 1 -> data\sharing\esc_bogatell__420_max_low_hourly\partner_subsets.json
+Partner subsets: 32 of top 5 -> data\sharing\esc_bogatell__420_max_low_hourly\partner_subsets.json
 Fixed shares (hourly_coefficients): 85% of the solar used; host excess 39,965 kWh, guests' excess 9,183 kWh
   owner, typical-year prices: own use EUR 4,847, guest sales EUR 23,917
 -> data\sharing\esc_bogatell__420_max_low_hourly
@@ -1080,7 +1881,7 @@ Fixed shares (hourly_coefficients): 85% of the solar used; host excess 39,965 kW
 
 $ py -m step07_share_energy.fixed_shares --host-dir data/host/esc_bogatell__420_max_high --neighbours-dir data/neighbours/esc_bogatell__420_max_base_legal --prices-dir data/prices/esc_bogatell__420_max_2025 --host-kind school --shares-from data/sharing/esc_bogatell__420_max_base_hourly/fixed_share_summary.json --partner-subsets data/sharing/esc_bogatell__420_max_base_hourly/fixed_share_summary.json --out data/sharing/esc_bogatell__420_max_high_hourly
 Shares: host 0.2325, 2827118DF3822F 0.7675
-Partner subsets: 2 of top 1 -> data\sharing\esc_bogatell__420_max_high_hourly\partner_subsets.json
+Partner subsets: 32 of top 5 -> data\sharing\esc_bogatell__420_max_high_hourly\partner_subsets.json
 Fixed shares (hourly_coefficients): 94% of the solar used; host excess 10,124 kWh, guests' excess 9,183 kWh
   owner, typical-year prices: own use EUR 8,733, guest sales EUR 23,917
 -> data\sharing\esc_bogatell__420_max_high_hourly
@@ -1090,7 +1891,7 @@ Fixed shares (hourly_coefficients): 94% of the solar used; host excess 10,124 kW
 $ py -m step07_share_energy.fixed_shares --host-dir data/host/esc_bogatell__420_max_base --neighbours-dir data/neighbours/esc_bogatell__420_max_base_legal --prices-dir data/prices/esc_bogatell__420_max_2025 --rule host_first --grow-until 0.05 --partner-subsets data/sharing/esc_bogatell__420_max_base_hourly/fixed_share_summary.json --out data/sharing/esc_bogatell__420_max_base_fixed
 Shares: host 0.2325, 2827118DF3822F 0.1002, 2529725DF3822H 0.0958, 2529705DF3822H 0.0947, 2728104DF3822H 0.0808, 2827106DF3822F 0.0769, 2929601DF3822H 0.0594, 2731702DF3823B 0.0499, 2830701DF3823B 0.0515, 2630708DF3823B 0.0392, 2731703DF3823B 0.0345, 2729709DF3822H 0.0319, 2630706DF3823B 0.0309, 2729707DF3822H 0.0076, 2729702DF3822H 0.0042, 2729706DF3822H 0.0037, 2729708DF3822H 0.0020, 2729705DF3822H 0.0019, 2729703DF3822H 0.0016, 2729704DF3822H 0.0007
 Kept 19 of 19 guests; 9.8% of the solar goes to the grid
-Partner subsets: 2 of top 1 -> data\sharing\esc_bogatell__420_max_base_fixed\partner_subsets.json
+Partner subsets: 32 of top 5 -> data\sharing\esc_bogatell__420_max_base_fixed\partner_subsets.json
 Fixed shares (assumed_fixed_coefficients): 90% of the solar used; host excess 24,288 kWh, guests' excess 7,105 kWh
   owner, typical-year prices: own use EUR 6,505, guest sales EUR 25,159
 -> data\sharing\esc_bogatell__420_max_base_fixed
@@ -1099,7 +1900,7 @@ Fixed shares (assumed_fixed_coefficients): 90% of the solar used; host excess 24
 
 $ py -m step07_share_energy.fixed_shares --host-dir data/host/esc_bogatell__420_max_low --neighbours-dir data/neighbours/esc_bogatell__420_max_base_legal --prices-dir data/prices/esc_bogatell__420_max_2025 --shares-from data/sharing/esc_bogatell__420_max_base_fixed/fixed_share_summary.json --partner-subsets data/sharing/esc_bogatell__420_max_base_hourly/fixed_share_summary.json --out data/sharing/esc_bogatell__420_max_low_fixed
 Shares: host 0.2325, 2827118DF3822F 0.1002, 2529725DF3822H 0.0958, 2529705DF3822H 0.0947, 2728104DF3822H 0.0808, 2827106DF3822F 0.0769, 2929601DF3822H 0.0594, 2731702DF3823B 0.0499, 2830701DF3823B 0.0515, 2630708DF3823B 0.0392, 2731703DF3823B 0.0345, 2729709DF3822H 0.0319, 2630706DF3823B 0.0309, 2729707DF3822H 0.0076, 2729702DF3822H 0.0042, 2729706DF3822H 0.0037, 2729708DF3822H 0.0020, 2729705DF3822H 0.0019, 2729703DF3822H 0.0016, 2729704DF3822H 0.0007
-Partner subsets: 2 of top 1 -> data\sharing\esc_bogatell__420_max_low_fixed\partner_subsets.json
+Partner subsets: 32 of top 5 -> data\sharing\esc_bogatell__420_max_low_fixed\partner_subsets.json
 Fixed shares (assumed_fixed_coefficients): 84% of the solar used; host excess 43,039 kWh, guests' excess 7,105 kWh
   owner, typical-year prices: own use EUR 4,279, guest sales EUR 25,159
 -> data\sharing\esc_bogatell__420_max_low_fixed
@@ -1108,10 +1909,43 @@ Fixed shares (assumed_fixed_coefficients): 84% of the solar used; host excess 43
 
 $ py -m step07_share_energy.fixed_shares --host-dir data/host/esc_bogatell__420_max_high --neighbours-dir data/neighbours/esc_bogatell__420_max_base_legal --prices-dir data/prices/esc_bogatell__420_max_2025 --shares-from data/sharing/esc_bogatell__420_max_base_fixed/fixed_share_summary.json --partner-subsets data/sharing/esc_bogatell__420_max_base_hourly/fixed_share_summary.json --out data/sharing/esc_bogatell__420_max_high_fixed
 Shares: host 0.2325, 2827118DF3822F 0.1002, 2529725DF3822H 0.0958, 2529705DF3822H 0.0947, 2728104DF3822H 0.0808, 2827106DF3822F 0.0769, 2929601DF3822H 0.0594, 2731702DF3823B 0.0499, 2830701DF3823B 0.0515, 2630708DF3823B 0.0392, 2731703DF3823B 0.0345, 2729709DF3822H 0.0319, 2630706DF3823B 0.0309, 2729707DF3822H 0.0076, 2729702DF3822H 0.0042, 2729706DF3822H 0.0037, 2729708DF3822H 0.0020, 2729705DF3822H 0.0019, 2729703DF3822H 0.0016, 2729704DF3822H 0.0007
-Partner subsets: 2 of top 1 -> data\sharing\esc_bogatell__420_max_high_fixed\partner_subsets.json
+Partner subsets: 32 of top 5 -> data\sharing\esc_bogatell__420_max_high_fixed\partner_subsets.json
 Fixed shares (assumed_fixed_coefficients): 92% of the solar used; host excess 18,710 kWh, guests' excess 7,105 kWh
   owner, typical-year prices: own use EUR 7,101, guest sales EUR 25,159
 -> data\sharing\esc_bogatell__420_max_high_fixed
+
+
+
+$ py -m step07_share_energy.battery_agent --host-dir data/host/esc_bogatell__420_max_low --neighbours-dir data/neighbours/esc_bogatell__420_max_low --prices-dir data/prices/esc_bogatell__420_max_2025 --out data/sharing/esc_bogatell__420_max_low
+Re-checking the battery size with 5 guests ...
+Battery: 0 kWh lfp. Typical-year prices:
+  without battery: 26% of solar used, 238,268 kWh wasted, owner 20,249 EUR/yr, guests save 563 EUR/yr
+  with battery   : 26% of solar used, 238,268 kWh wasted, owner 20,249 EUR/yr, guests save 563 EUR/yr
+  battery gain per price year: typical +0 EUR, 2023 +0 EUR, 2024 +0 EUR, 2025 +0 EUR
+  with a 10 kWh battery, a perfect price forecast would add at most 3 EUR in 2025 over the typical-year forecast
+-> data\sharing\esc_bogatell__420_max_low
+
+
+
+$ py -m step07_share_energy.battery_agent --host-dir data/host/esc_bogatell__420_max_base --neighbours-dir data/neighbours/esc_bogatell__420_max_base --prices-dir data/prices/esc_bogatell__420_max_2025 --out data/sharing/esc_bogatell__420_max_base
+Re-checking the battery size with 5 guests ...
+Battery: 0 kWh lfp. Typical-year prices:
+  without battery: 36% of solar used, 205,788 kWh wasted, owner 22,983 EUR/yr, guests save 498 EUR/yr
+  with battery   : 36% of solar used, 205,788 kWh wasted, owner 22,983 EUR/yr, guests save 498 EUR/yr
+  battery gain per price year: typical +0 EUR, 2023 +0 EUR, 2024 +0 EUR, 2025 +0 EUR
+  with a 10 kWh battery, a perfect price forecast would add at most 3 EUR in 2025 over the typical-year forecast
+-> data\sharing\esc_bogatell__420_max_base
+
+
+
+$ py -m step07_share_energy.battery_agent --host-dir data/host/esc_bogatell__420_max_high --neighbours-dir data/neighbours/esc_bogatell__420_max_high --prices-dir data/prices/esc_bogatell__420_max_2025 --out data/sharing/esc_bogatell__420_max_high
+Re-checking the battery size with 5 guests ...
+Battery: 0 kWh lfp. Typical-year prices:
+  without battery: 40% of solar used, 191,729 kWh wasted, owner 24,155 EUR/yr, guests save 469 EUR/yr
+  with battery   : 40% of solar used, 191,729 kWh wasted, owner 24,155 EUR/yr, guests save 469 EUR/yr
+  battery gain per price year: typical +0 EUR, 2023 +0 EUR, 2024 +0 EUR, 2025 +0 EUR
+  with a 10 kWh battery, a perfect price forecast would add at most 4 EUR in 2025 over the typical-year forecast
+-> data\sharing\esc_bogatell__420_max_high
 
 
 
@@ -1143,6 +1977,21 @@ Connection: legal, 255.36 kWp, prices: typical year, cable 61 m
 
 
 
+$ py -m step08_compare_investment.roi --host-dir data/host/esc_bogatell__420_max_low --battery-dir data/battery/esc_bogatell__420_max_low --prices-dir data/prices/esc_bogatell__420_max_2025 --kwp 255.36 --match-dir data/neighbours/esc_bogatell__420_max_low --sharing-dir data/sharing/esc_bogatell__420_max_low --connection wired --out data/roi/esc_bogatell__420_max_low_wired
+Connection: wired, 255.36 kWp, prices: typical year, cable 74 m
+  option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
+  A        270,937     5,371        0   12,103         0   -103,520     7%     19.9        -  
+  B        291,364     5,371    5,064    9,814         0    -86,648    22%     17.7        -  
+  C        273,887     5,660        0   12,047         0   -110,362     3%     19.8        -  5 kWh
+  B+C      297,264     5,888    5,123    9,675         0   -100,710    14%     17.8        -  10 kWh
+  EUR; own use, guests, grid and lost cap are year 1. *ROI over the life, NOT discounted.
+  Least bad (no option pays back): share with 5 neighbouring buildings (30 guests) with a cable to each. It doesn't pay back in 25 years, NPV EUR -86,648, ROI 22% over 25 years. A battery pays only below EUR 185/kWh installed. Wires pay only if the guests are within 171 m of cable in total.
+  Moves the answer most: discount_rate (margin swings EUR 8,672), battery_installed_eur_per_kwh (margin swings EUR 7,206), price_escalation_per_yr (margin swings EUR 2,017)
+  NOTE: Prices are PVPC for every building; supplies over 15 kW really pay the 3.0TD tariff (step 06).
+-> data/roi/esc_bogatell__420_max_low_wired
+
+
+
 $ py -m step08_compare_investment.roi --host-dir data/host/esc_bogatell__420_max_base --battery-dir data/battery/esc_bogatell__420_max_base --prices-dir data/prices/esc_bogatell__420_max_2025 --kwp 255.36 --match-dir data/neighbours/esc_bogatell__420_max_base_legal --sharing-dir data/sharing/esc_bogatell__420_max_base_fixed --connection legal --out data/roi/esc_bogatell__420_max_base_legal
 Connection: legal, 255.36 kWp, prices: typical year, cable 1,121 m
   option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
@@ -1171,6 +2020,21 @@ Connection: legal, 255.36 kWp, prices: typical year, cable 61 m
 
 
 
+$ py -m step08_compare_investment.roi --host-dir data/host/esc_bogatell__420_max_base --battery-dir data/battery/esc_bogatell__420_max_base --prices-dir data/prices/esc_bogatell__420_max_2025 --kwp 255.36 --match-dir data/neighbours/esc_bogatell__420_max_base --sharing-dir data/sharing/esc_bogatell__420_max_base --connection wired --out data/roi/esc_bogatell__420_max_base_wired
+Connection: wired, 255.36 kWp, prices: typical year, cable 74 m
+  option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
+  A        270,937    10,417        0   10,068         0    -63,037    33%     16.3        -  
+  B        291,364    10,417    4,479    8,087         0    -49,885    44%     15.2        -  
+  C        273,887    10,711        0   10,011         0    -69,834    29%     16.3        -  5 kWh
+  B+C      297,264    10,960    4,514    7,949         0    -63,920    36%     15.3        -  10 kWh
+  EUR; own use, guests, grid and lost cap are year 1. *ROI over the life, NOT discounted.
+  Least bad (no option pays back): share with 5 neighbouring buildings (30 guests) with a cable to each. It doesn't pay back in 25 years, NPV EUR -49,885, ROI 44% over 25 years. A battery pays only below EUR 188/kWh installed. Wires pay only if the guests are within 149 m of cable in total.
+  Moves the answer most: discount_rate (margin swings EUR 11,474), price_escalation_per_yr (margin swings EUR 5,098), trench_and_repave_eur_per_m (margin swings EUR 4,587)
+  NOTE: Prices are PVPC for every building; supplies over 15 kW really pay the 3.0TD tariff (step 06).
+-> data/roi/esc_bogatell__420_max_base_wired
+
+
+
 $ py -m step08_compare_investment.roi --host-dir data/host/esc_bogatell__420_max_high --battery-dir data/battery/esc_bogatell__420_max_high --prices-dir data/prices/esc_bogatell__420_max_2025 --kwp 255.36 --match-dir data/neighbours/esc_bogatell__420_max_base_legal --sharing-dir data/sharing/esc_bogatell__420_max_high_fixed --connection legal --out data/roi/esc_bogatell__420_max_high_legal
 Connection: legal, 255.36 kWp, prices: typical year, cable 1,121 m
   option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
@@ -1196,6 +2060,66 @@ Connection: legal, 255.36 kWp, prices: typical year, cable 61 m
   Moves the answer most: legal_manager_eur_per_member_yr (FLIPS it), discount_rate (margin swings EUR 70,438), price_escalation_per_yr (margin swings EUR 56,731)
   NOTE: Prices are PVPC for every building; supplies over 15 kW really pay the 3.0TD tariff (step 06).
 -> data/roi/esc_bogatell__420_max_high_legal_hourly
+
+
+
+$ py -m step08_compare_investment.roi --host-dir data/host/esc_bogatell__420_max_high --battery-dir data/battery/esc_bogatell__420_max_high --prices-dir data/prices/esc_bogatell__420_max_2025 --kwp 255.36 --match-dir data/neighbours/esc_bogatell__420_max_high --sharing-dir data/sharing/esc_bogatell__420_max_high --connection wired --out data/roi/esc_bogatell__420_max_high_wired
+Connection: wired, 255.36 kWp, prices: typical year, cable 74 m
+  option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
+  A        270,937    12,556        0    9,224         0    -45,634    45%     15.1        -  
+  B        291,364    12,556    4,226    7,373         0    -34,133    54%     14.3        -  
+  C        273,887    12,849        0    9,167         0    -52,436    40%     15.1        -  5 kWh
+  B+C      297,264    13,107    4,246    7,238         0    -48,218    45%     14.4        -  10 kWh
+  EUR; own use, guests, grid and lost cap are year 1. *ROI over the life, NOT discounted.
+  Least bad (no option pays back): share with 5 neighbouring buildings (30 guests) with a cable to each. It doesn't pay back in 25 years, NPV EUR -34,133, ROI 54% over 25 years. A battery pays only below EUR 188/kWh installed. Wires pay only if the guests are within 140 m of cable in total.
+  Moves the answer most: discount_rate (margin swings EUR 12,795), price_escalation_per_yr (margin swings EUR 6,542), trench_and_repave_eur_per_m (margin swings EUR 6,289)
+  NOTE: Prices are PVPC for every building; supplies over 15 kW really pay the 3.0TD tariff (step 06).
+-> data/roi/esc_bogatell__420_max_high_wired
+
+
+
+$ py -m step07_share_energy.candidates --host-dir data/host/esc_bogatell__420_max__closed_low --lat 41.3934008 --lon 2.1944483 --host-refcat 2729701DF3822H --host-footprint data/neighbours/esc_bogatell_host_outline.geojson --catastro-cache data/neighbours/catastro_cache.json --dataset ../Datasets/synthetic/hosts_pseudo_demand_bcn_2025/hosts_hourly_demand_scenarios.csv --dataset-scenario low --allow-ineligible-demand --guest-schedule closed_weekends --out data/neighbours/esc_bogatell__420_max__closed_low
+skip 2529717DF3822H: No building with a footprint found on plot 2529717DF3822H
+skip 2630707DF3823B: No building with a footprint found on plot 2630707DF3823B
+skip 2731704DF3823B: No building with a footprint found on plot 2731704DF3823B
+skip 2830702DF3823B: No building with a footprint found on plot 2830702DF3823B
+skip 2830703DF3823B: No building with a footprint found on plot 2830703DF3823B
+19 candidates, 5 shortlisted -> data/neighbours/esc_bogatell__420_max__closed_low
+  2729702DF3822H: shop, 4 m, could take 11,940 kWh of surplus a year
+  2729708DF3822H: shop, 8 m, could take 5,662 kWh of surplus a year
+  2729707DF3822H: home, 11 m, could take 21,326 kWh of surplus a year
+  2729703DF3822H: shop, 14 m, could take 4,636 kWh of surplus a year
+  2729704DF3822H: home, 20 m, could take 1,930 kWh of surplus a year
+
+
+
+$ py -m step07_share_energy.candidates --host-dir data/host/esc_bogatell__420_max__closed_base --lat 41.3934008 --lon 2.1944483 --host-refcat 2729701DF3822H --host-footprint data/neighbours/esc_bogatell_host_outline.geojson --catastro-cache data/neighbours/catastro_cache.json --dataset ../Datasets/synthetic/hosts_pseudo_demand_bcn_2025/hosts_hourly_demand_scenarios.csv --dataset-scenario base --allow-ineligible-demand --guest-schedule closed_weekends --out data/neighbours/esc_bogatell__420_max__closed_base
+skip 2529717DF3822H: No building with a footprint found on plot 2529717DF3822H
+skip 2630707DF3823B: No building with a footprint found on plot 2630707DF3823B
+skip 2731704DF3823B: No building with a footprint found on plot 2731704DF3823B
+skip 2830702DF3823B: No building with a footprint found on plot 2830702DF3823B
+skip 2830703DF3823B: No building with a footprint found on plot 2830703DF3823B
+19 candidates, 5 shortlisted -> data/neighbours/esc_bogatell__420_max__closed_base
+  2729702DF3822H: shop, 4 m, could take 10,993 kWh of surplus a year
+  2729708DF3822H: shop, 8 m, could take 5,227 kWh of surplus a year
+  2729707DF3822H: home, 11 m, could take 19,402 kWh of surplus a year
+  2729703DF3822H: shop, 14 m, could take 4,283 kWh of surplus a year
+  2729704DF3822H: home, 20 m, could take 1,760 kWh of surplus a year
+
+
+
+$ py -m step07_share_energy.candidates --host-dir data/host/esc_bogatell__420_max__closed_high --lat 41.3934008 --lon 2.1944483 --host-refcat 2729701DF3822H --host-footprint data/neighbours/esc_bogatell_host_outline.geojson --catastro-cache data/neighbours/catastro_cache.json --dataset ../Datasets/synthetic/hosts_pseudo_demand_bcn_2025/hosts_hourly_demand_scenarios.csv --dataset-scenario high --allow-ineligible-demand --guest-schedule closed_weekends --out data/neighbours/esc_bogatell__420_max__closed_high
+skip 2529717DF3822H: No building with a footprint found on plot 2529717DF3822H
+skip 2630707DF3823B: No building with a footprint found on plot 2630707DF3823B
+skip 2731704DF3823B: No building with a footprint found on plot 2731704DF3823B
+skip 2830702DF3823B: No building with a footprint found on plot 2830702DF3823B
+skip 2830703DF3823B: No building with a footprint found on plot 2830703DF3823B
+19 candidates, 5 shortlisted -> data/neighbours/esc_bogatell__420_max__closed_high
+  2729702DF3822H: shop, 4 m, could take 10,549 kWh of surplus a year
+  2729708DF3822H: shop, 8 m, could take 5,031 kWh of surplus a year
+  2729707DF3822H: home, 11 m, could take 18,398 kWh of surplus a year
+  2729703DF3822H: shop, 14 m, could take 4,123 kWh of surplus a year
+  2729704DF3822H: home, 20 m, could take 1,686 kWh of surplus a year
 
 
 
@@ -1229,12 +2153,14 @@ skip 2830703DF3823B: No building with a footprint found on plot 2830703DF3823B
 
 
 $ py -m step07_share_energy.fixed_shares --host-dir data/host/esc_bogatell__420_max__closed_base --neighbours-dir data/neighbours/esc_bogatell__420_max__closed_base_legal --prices-dir data/prices/esc_bogatell__420_max__closed_2025 --rule host_first_hourly --host-kind school --communities --partner-subsets self --out data/sharing/esc_bogatell__420_max__closed_base_hourly
-19 found within 100 m, top 3 shown
-  1. 2827118DF3822F (home), 47 m: 140,927 kWh used, owner sells EUR 13,339, guest saves EUR 1,482 a year
-  2. 2929601DF3822H (school), 81 m: 55,467 kWh used, owner sells EUR 6,066, guest saves EUR 674 a year
-  3. 2830701DF3823B (school), 48 m: 45,293 kWh used, owner sells EUR 5,050, guest saves EUR 561 a year
+19 found within 100 m � top 5 listed � 3 in the default community
+  1. 2827118DF3822F (home), 47 m: 135,034 kWh used, owner sells EUR 12,780, guest saves EUR 1,420 a year
+  2. 2929601DF3822H (school), 81 m: 53,662 kWh used, owner sells EUR 5,866, guest saves EUR 652 a year
+  3. 2830701DF3823B (school), 48 m: 43,857 kWh used, owner sells EUR 4,888, guest saves EUR 543 a year
+  4. 2729707DF3822H (home), 11 m: 8,396 kWh used, owner sells EUR 839, guest saves EUR 93 a year
+  5. 2729704DF3822H (home), 20 m: 748 kWh used, owner sells EUR 75, guest saves EUR 8 a year
 Shares: host 0.2260, 2827118DF3822F 0.4547, 2929601DF3822H 0.1755, 2830701DF3823B 0.1438
-Partner subsets: 8 of top 3 -> data\sharing\esc_bogatell__420_max__closed_base_hourly\partner_subsets.json
+Partner subsets: 32 of top 5 -> data\sharing\esc_bogatell__420_max__closed_base_hourly\partner_subsets.json
 Fixed shares (hourly_coefficients): 93% of the solar used; host excess 16,270 kWh, guests' excess 6,199 kWh
   owner, typical-year prices: own use EUR 7,841, guest sales EUR 24,455
 -> data\sharing\esc_bogatell__420_max__closed_base_hourly
@@ -1243,7 +2169,7 @@ Fixed shares (hourly_coefficients): 93% of the solar used; host excess 16,270 kW
 
 $ py -m step07_share_energy.fixed_shares --host-dir data/host/esc_bogatell__420_max__closed_low --neighbours-dir data/neighbours/esc_bogatell__420_max__closed_base_legal --prices-dir data/prices/esc_bogatell__420_max__closed_2025 --host-kind school --shares-from data/sharing/esc_bogatell__420_max__closed_base_hourly/fixed_share_summary.json --partner-subsets data/sharing/esc_bogatell__420_max__closed_base_hourly/fixed_share_summary.json --out data/sharing/esc_bogatell__420_max__closed_low_hourly
 Shares: host 0.2260, 2827118DF3822F 0.4547, 2929601DF3822H 0.1755, 2830701DF3823B 0.1438
-Partner subsets: 8 of top 3 -> data\sharing\esc_bogatell__420_max__closed_low_hourly\partner_subsets.json
+Partner subsets: 32 of top 5 -> data\sharing\esc_bogatell__420_max__closed_low_hourly\partner_subsets.json
 Fixed shares (hourly_coefficients): 86% of the solar used; host excess 38,646 kWh, guests' excess 6,199 kWh
   owner, typical-year prices: own use EUR 4,880, guest sales EUR 24,455
 -> data\sharing\esc_bogatell__420_max__closed_low_hourly
@@ -1252,7 +2178,7 @@ Fixed shares (hourly_coefficients): 86% of the solar used; host excess 38,646 kW
 
 $ py -m step07_share_energy.fixed_shares --host-dir data/host/esc_bogatell__420_max__closed_high --neighbours-dir data/neighbours/esc_bogatell__420_max__closed_base_legal --prices-dir data/prices/esc_bogatell__420_max__closed_2025 --host-kind school --shares-from data/sharing/esc_bogatell__420_max__closed_base_hourly/fixed_share_summary.json --partner-subsets data/sharing/esc_bogatell__420_max__closed_base_hourly/fixed_share_summary.json --out data/sharing/esc_bogatell__420_max__closed_high_hourly
 Shares: host 0.2260, 2827118DF3822F 0.4547, 2929601DF3822H 0.1755, 2830701DF3823B 0.1438
-Partner subsets: 8 of top 3 -> data\sharing\esc_bogatell__420_max__closed_high_hourly\partner_subsets.json
+Partner subsets: 32 of top 5 -> data\sharing\esc_bogatell__420_max__closed_high_hourly\partner_subsets.json
 Fixed shares (hourly_coefficients): 95% of the solar used; host excess 9,723 kWh, guests' excess 6,199 kWh
   owner, typical-year prices: own use EUR 8,639, guest sales EUR 24,455
 -> data\sharing\esc_bogatell__420_max__closed_high_hourly
@@ -1262,7 +2188,7 @@ Fixed shares (hourly_coefficients): 95% of the solar used; host excess 9,723 kWh
 $ py -m step07_share_energy.fixed_shares --host-dir data/host/esc_bogatell__420_max__closed_base --neighbours-dir data/neighbours/esc_bogatell__420_max__closed_base_legal --prices-dir data/prices/esc_bogatell__420_max__closed_2025 --rule host_first --grow-until 0.05 --partner-subsets data/sharing/esc_bogatell__420_max__closed_base_hourly/fixed_share_summary.json --out data/sharing/esc_bogatell__420_max__closed_base_fixed
 Shares: host 0.2260, 2827118DF3822F 0.1015, 2529725DF3822H 0.0970, 2529705DF3822H 0.0959, 2728104DF3822H 0.0819, 2827106DF3822F 0.0763, 2731702DF3823B 0.0505, 2929601DF3822H 0.0592, 2830701DF3823B 0.0515, 2630708DF3823B 0.0397, 2731703DF3823B 0.0349, 2729709DF3822H 0.0323, 2630706DF3823B 0.0313, 2729707DF3822H 0.0077, 2729702DF3822H 0.0043, 2729706DF3822H 0.0038, 2729708DF3822H 0.0020, 2729705DF3822H 0.0019, 2729703DF3822H 0.0017, 2729704DF3822H 0.0007
 Kept 19 of 19 guests; 10.7% of the solar goes to the grid
-Partner subsets: 8 of top 3 -> data\sharing\esc_bogatell__420_max__closed_base_fixed\partner_subsets.json
+Partner subsets: 32 of top 5 -> data\sharing\esc_bogatell__420_max__closed_base_fixed\partner_subsets.json
 Fixed shares (assumed_fixed_coefficients): 89% of the solar used; host excess 27,095 kWh, guests' excess 7,195 kWh
   owner, typical-year prices: own use EUR 5,916, guest sales EUR 25,368
 -> data\sharing\esc_bogatell__420_max__closed_base_fixed
@@ -1271,7 +2197,7 @@ Fixed shares (assumed_fixed_coefficients): 89% of the solar used; host excess 27
 
 $ py -m step07_share_energy.fixed_shares --host-dir data/host/esc_bogatell__420_max__closed_low --neighbours-dir data/neighbours/esc_bogatell__420_max__closed_base_legal --prices-dir data/prices/esc_bogatell__420_max__closed_2025 --shares-from data/sharing/esc_bogatell__420_max__closed_base_fixed/fixed_share_summary.json --partner-subsets data/sharing/esc_bogatell__420_max__closed_base_hourly/fixed_share_summary.json --out data/sharing/esc_bogatell__420_max__closed_low_fixed
 Shares: host 0.2260, 2827118DF3822F 0.1015, 2529725DF3822H 0.0970, 2529705DF3822H 0.0959, 2728104DF3822H 0.0819, 2827106DF3822F 0.0763, 2731702DF3823B 0.0505, 2929601DF3822H 0.0592, 2830701DF3823B 0.0515, 2630708DF3823B 0.0397, 2731703DF3823B 0.0349, 2729709DF3822H 0.0323, 2630706DF3823B 0.0313, 2729707DF3822H 0.0077, 2729702DF3822H 0.0043, 2729706DF3822H 0.0038, 2729708DF3822H 0.0020, 2729705DF3822H 0.0019, 2729703DF3822H 0.0017, 2729704DF3822H 0.0007
-Partner subsets: 8 of top 3 -> data\sharing\esc_bogatell__420_max__closed_low_fixed\partner_subsets.json
+Partner subsets: 32 of top 5 -> data\sharing\esc_bogatell__420_max__closed_low_fixed\partner_subsets.json
 Fixed shares (assumed_fixed_coefficients): 84% of the solar used; host excess 43,294 kWh, guests' excess 7,195 kWh
   owner, typical-year prices: own use EUR 4,055, guest sales EUR 25,368
 -> data\sharing\esc_bogatell__420_max__closed_low_fixed
@@ -1280,10 +2206,43 @@ Fixed shares (assumed_fixed_coefficients): 84% of the solar used; host excess 43
 
 $ py -m step07_share_energy.fixed_shares --host-dir data/host/esc_bogatell__420_max__closed_high --neighbours-dir data/neighbours/esc_bogatell__420_max__closed_base_legal --prices-dir data/prices/esc_bogatell__420_max__closed_2025 --shares-from data/sharing/esc_bogatell__420_max__closed_base_fixed/fixed_share_summary.json --partner-subsets data/sharing/esc_bogatell__420_max__closed_base_hourly/fixed_share_summary.json --out data/sharing/esc_bogatell__420_max__closed_high_fixed
 Shares: host 0.2260, 2827118DF3822F 0.1015, 2529725DF3822H 0.0970, 2529705DF3822H 0.0959, 2728104DF3822H 0.0819, 2827106DF3822F 0.0763, 2731702DF3823B 0.0505, 2929601DF3822H 0.0592, 2830701DF3823B 0.0515, 2630708DF3823B 0.0397, 2731703DF3823B 0.0349, 2729709DF3822H 0.0323, 2630706DF3823B 0.0313, 2729707DF3822H 0.0077, 2729702DF3822H 0.0043, 2729706DF3822H 0.0038, 2729708DF3822H 0.0020, 2729705DF3822H 0.0019, 2729703DF3822H 0.0017, 2729704DF3822H 0.0007
-Partner subsets: 8 of top 3 -> data\sharing\esc_bogatell__420_max__closed_high_fixed\partner_subsets.json
+Partner subsets: 32 of top 5 -> data\sharing\esc_bogatell__420_max__closed_high_fixed\partner_subsets.json
 Fixed shares (assumed_fixed_coefficients): 91% of the solar used; host excess 20,499 kWh, guests' excess 7,195 kWh
   owner, typical-year prices: own use EUR 6,593, guest sales EUR 25,368
 -> data\sharing\esc_bogatell__420_max__closed_high_fixed
+
+
+
+$ py -m step07_share_energy.battery_agent --host-dir data/host/esc_bogatell__420_max__closed_low --neighbours-dir data/neighbours/esc_bogatell__420_max__closed_low --prices-dir data/prices/esc_bogatell__420_max__closed_2025 --out data/sharing/esc_bogatell__420_max__closed_low
+Re-checking the battery size with 5 guests ...
+Battery: 0 kWh lfp. Typical-year prices:
+  without battery: 25% of solar used, 238,937 kWh wasted, owner 20,319 EUR/yr, guests save 561 EUR/yr
+  with battery   : 25% of solar used, 238,937 kWh wasted, owner 20,319 EUR/yr, guests save 561 EUR/yr
+  battery gain per price year: typical +0 EUR, 2023 +0 EUR, 2024 +0 EUR, 2025 +0 EUR
+  with a 10 kWh battery, a perfect price forecast would add at most 1 EUR in 2025 over the typical-year forecast
+-> data\sharing\esc_bogatell__420_max__closed_low
+
+
+
+$ py -m step07_share_energy.battery_agent --host-dir data/host/esc_bogatell__420_max__closed_base --neighbours-dir data/neighbours/esc_bogatell__420_max__closed_base --prices-dir data/prices/esc_bogatell__420_max__closed_2025 --out data/sharing/esc_bogatell__420_max__closed_base
+Re-checking the battery size with 5 guests ...
+Battery: 0 kWh lfp. Typical-year prices:
+  without battery: 35% of solar used, 207,948 kWh wasted, owner 22,937 EUR/yr, guests save 496 EUR/yr
+  with battery   : 35% of solar used, 207,948 kWh wasted, owner 22,937 EUR/yr, guests save 496 EUR/yr
+  battery gain per price year: typical +0 EUR, 2023 +0 EUR, 2024 +0 EUR, 2025 +0 EUR
+  with a 10 kWh battery, a perfect price forecast would add at most 3 EUR in 2025 over the typical-year forecast
+-> data\sharing\esc_bogatell__420_max__closed_base
+
+
+
+$ py -m step07_share_energy.battery_agent --host-dir data/host/esc_bogatell__420_max__closed_high --neighbours-dir data/neighbours/esc_bogatell__420_max__closed_high --prices-dir data/prices/esc_bogatell__420_max__closed_2025 --out data/sharing/esc_bogatell__420_max__closed_high
+Re-checking the battery size with 5 guests ...
+Battery: 0 kWh lfp. Typical-year prices:
+  without battery: 39% of solar used, 194,100 kWh wasted, owner 24,020 EUR/yr, guests save 469 EUR/yr
+  with battery   : 39% of solar used, 194,100 kWh wasted, owner 24,020 EUR/yr, guests save 469 EUR/yr
+  battery gain per price year: typical +0 EUR, 2023 +0 EUR, 2024 +0 EUR, 2025 +0 EUR
+  with a 10 kWh battery, a perfect price forecast would add at most 2 EUR in 2025 over the typical-year forecast
+-> data\sharing\esc_bogatell__420_max__closed_high
 
 
 
@@ -1315,6 +2274,21 @@ Connection: legal, 255.36 kWp, prices: typical year, cable 229 m
 
 
 
+$ py -m step08_compare_investment.roi --host-dir data/host/esc_bogatell__420_max__closed_low --battery-dir data/battery/esc_bogatell__420_max__closed_low --prices-dir data/prices/esc_bogatell__420_max__closed_2025 --kwp 255.36 --match-dir data/neighbours/esc_bogatell__420_max__closed_low --sharing-dir data/sharing/esc_bogatell__420_max__closed_low --connection wired --out data/roi/esc_bogatell__420_max__closed_low_wired
+Connection: wired, 255.36 kWp, prices: typical year, cable 74 m
+  option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
+  A        270,937     5,454        0   12,106         0   -102,372     8%     19.7        -  
+  B        291,364     5,454    5,041    9,824         0    -85,696    23%     17.7        -  
+  C        273,887     5,743        0   12,050         0   -109,216     4%     19.7        -  5 kWh
+  B+C      297,264     5,953    5,114    9,686         0    -99,818    14%     17.7        -  10 kWh
+  EUR; own use, guests, grid and lost cap are year 1. *ROI over the life, NOT discounted.
+  Least bad (no option pays back): share with 5 neighbouring buildings (30 guests) with a cable to each. It doesn't pay back in 25 years, NPV EUR -85,696, ROI 23% over 25 years. A battery pays only below EUR 185/kWh installed. Wires pay only if the guests are within 170 m of cable in total.
+  Moves the answer most: discount_rate (margin swings EUR 8,895), battery_installed_eur_per_kwh (margin swings EUR 6,950), price_escalation_per_yr (margin swings EUR 2,255)
+  NOTE: Prices are PVPC for every building; supplies over 15 kW really pay the 3.0TD tariff (step 06).
+-> data/roi/esc_bogatell__420_max__closed_low_wired
+
+
+
 $ py -m step08_compare_investment.roi --host-dir data/host/esc_bogatell__420_max__closed_base --battery-dir data/battery/esc_bogatell__420_max__closed_base --prices-dir data/prices/esc_bogatell__420_max__closed_2025 --kwp 255.36 --match-dir data/neighbours/esc_bogatell__420_max__closed_base_legal --sharing-dir data/sharing/esc_bogatell__420_max__closed_base_fixed --connection legal --out data/roi/esc_bogatell__420_max__closed_base_legal
 Connection: legal, 255.36 kWp, prices: typical year, cable 1,121 m
   option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
@@ -1340,6 +2314,21 @@ Connection: legal, 255.36 kWp, prices: typical year, cable 229 m
   Moves the answer most: legal_manager_eur_per_member_yr (FLIPS it), discount_rate (margin swings EUR 78,323), price_escalation_per_yr (margin swings EUR 63,082)
   NOTE: Prices are PVPC for every building; supplies over 15 kW really pay the 3.0TD tariff (step 06).
 -> data/roi/esc_bogatell__420_max__closed_base_legal_hourly
+
+
+
+$ py -m step08_compare_investment.roi --host-dir data/host/esc_bogatell__420_max__closed_base --battery-dir data/battery/esc_bogatell__420_max__closed_base --prices-dir data/prices/esc_bogatell__420_max__closed_2025 --kwp 255.36 --match-dir data/neighbours/esc_bogatell__420_max__closed_base --sharing-dir data/sharing/esc_bogatell__420_max__closed_base --connection wired --out data/roi/esc_bogatell__420_max__closed_base_wired
+Connection: wired, 255.36 kWp, prices: typical year, cable 74 m
+  option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
+  A        270,937    10,281        0   10,172         0    -63,474    33%     16.3        -  
+  B        291,364    10,281    4,465    8,191         0    -50,503    44%     15.2        -  
+  C        273,887    10,573        0   10,115         0    -70,283    29%     16.3        -  5 kWh
+  B+C      297,264    10,819    4,498    8,056         0    -64,586    35%     15.3        -  10 kWh
+  EUR; own use, guests, grid and lost cap are year 1. *ROI over the life, NOT discounted.
+  Least bad (no option pays back): share with 5 neighbouring buildings (30 guests) with a cable to each. It doesn't pay back in 25 years, NPV EUR -50,503, ROI 44% over 25 years. A battery pays only below EUR 187/kWh installed. Wires pay only if the guests are within 148 m of cable in total.
+  Moves the answer most: discount_rate (margin swings EUR 11,672), price_escalation_per_yr (margin swings EUR 5,308), trench_and_repave_eur_per_m (margin swings EUR 4,817)
+  NOTE: Prices are PVPC for every building; supplies over 15 kW really pay the 3.0TD tariff (step 06).
+-> data/roi/esc_bogatell__420_max__closed_base_wired
 
 
 
@@ -1371,8 +2360,23 @@ Connection: legal, 255.36 kWp, prices: typical year, cable 229 m
 
 
 
+$ py -m step08_compare_investment.roi --host-dir data/host/esc_bogatell__420_max__closed_high --battery-dir data/battery/esc_bogatell__420_max__closed_high --prices-dir data/prices/esc_bogatell__420_max__closed_2025 --kwp 255.36 --match-dir data/neighbours/esc_bogatell__420_max__closed_high --sharing-dir data/sharing/esc_bogatell__420_max__closed_high --connection wired --out data/roi/esc_bogatell__420_max__closed_high_wired
+Connection: wired, 255.36 kWp, prices: typical year, cable 74 m
+  option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
+  A        270,937    12,298        0    9,355         0    -47,339    43%     15.2        -  
+  B        291,364    12,298    4,216    7,506         0    -35,943    53%     14.4        -  
+  C        273,887    12,588        0    9,299         0    -54,167    39%     15.2        -  5 kWh
+  B+C      297,264    12,839    4,241    7,373         0    -50,062    44%     14.5        -  10 kWh
+  EUR; own use, guests, grid and lost cap are year 1. *ROI over the life, NOT discounted.
+  Least bad (no option pays back): share with 5 neighbouring buildings (30 guests) with a cable to each. It doesn't pay back in 25 years, NPV EUR -35,943, ROI 53% over 25 years. A battery pays only below EUR 186/kWh installed. Wires pay only if the guests are within 139 m of cable in total.
+  Moves the answer most: discount_rate (margin swings EUR 12,917), price_escalation_per_yr (margin swings EUR 6,670), trench_and_repave_eur_per_m (margin swings EUR 6,427)
+  NOTE: Prices are PVPC for every building; supplies over 15 kW really pay the 3.0TD tariff (step 06).
+-> data/roi/esc_bogatell__420_max__closed_high_wired
+
+
+
 $ py -m step09_publish_report.export_owner_data --id esc_bogatell --name "Escola Bogatell" --address "Carrer de Ramon Turró 74, Barcelona" --kind "School · surplus host candidate" --lat 41.3934008 --lon 2.1944483 --yield data/pv/esc_bogatell_blocks_yield.json --footprints step01_select_host\cases\esc_bogatell_map.geojson --usable data/roof/esc_bogatell_usable.geojson --terraces-m2 0.0 --treated-empty --note "Screening estimate: synthetic demand, hypothetical panels, not measured. Neighbours searched within 100 m only (both routes)." --main-option neat
-C:\Users\breno\rooftops_repowered_v2\UI\data\buildings.json: ['cep9', 'incubadora_165', 'cem_marbella', 'cem_bogatell', 'esc_marbella', 'sa65', 'atrium_22', 'smart22', 'one_parc', 'mediatic', 'a160', 'esc_pereiv', 'p180', 'esc_bogatell']; layouts ['420_max', '420_neat', '540_max', '540_neat']; real plant no
+C:\Users\breno\rooftops_repowered_v2\UI\data\buildings.json: ['cep9', 'incubadora_165', 'cem_marbella', 'cem_bogatell', 'esc_marbella', 'sa65', 'atrium_22', 'smart22', 'one_parc', 'mediatic', 'esc_pereiv', 'a160', 'p180', 'esc_bogatell']; layouts ['420_max', '420_neat', '540_max', '540_neat']; real plant no
 
 
 

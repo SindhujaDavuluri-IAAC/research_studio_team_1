@@ -135,6 +135,31 @@ def radar_checks(p, port):
         browser.close()
 
 
+def partner_list_checks(p, port):
+    """7 Dec 2026: Pere IV's 5 listed partners. Fixed route: all 5 are members of its community, normal style, one line
+    like any member (no "250 kWh" note). Hourly route: those past the default community grey, "adds under 250 kWh"."""
+    browser = p.chromium.launch(channel='chrome', headless=True)
+    page = browser.new_page(viewport={'width': 1440, 'height': 900})
+    page.route('https://**/*', lambda route: route.abort())          # no map needed for the list
+    errors = []
+    page.on('pageerror', lambda error: errors.append(str(error)))
+    page.goto(f'http://127.0.0.1:{port}/?building=esc_pereiv&tab=sharing', wait_until='domcontentloaded')
+    items = page.locator('#s-community li')
+    expect(items).to_have_count(5, timeout=20000)
+    expect(page.locator('#s-community li.below')).not_to_have_count(0)           # hourly route (the default)
+    expect(page.locator('#s-community')).to_contain_text('adds under 250 kWh a year')
+    page.evaluate("document.querySelector('#seg-conn [data-conn=legal]').click()")
+    expect(page.locator('#seg-conn [data-conn=legal]')).to_have_attribute('aria-pressed', 'true')
+    expect(items).to_have_count(5)
+    expect(page.locator('#s-community li.below')).to_have_count(0)
+    expect(page.locator('#s-community li.in')).to_have_count(5)                  # none grey
+    expect(page.locator('#s-community .community-list')).not_to_contain_text('250 kWh')
+    expect(items.first.locator('.partner-text')).to_contain_text(re.compile(r'kWh used a year · saves €[\d,]+ a year$'))
+    assert not errors, errors
+    browser.close()
+    print('Partner list: hourly and fixed routes passed')
+
+
 def main():
     handler = functools.partial(http.server.SimpleHTTPRequestHandler, directory=str(WEB))
     # the research card loads 10 files at once: Python's default queue of 5 refuses some on Windows
@@ -402,7 +427,9 @@ def main():
                         if n == 1:
                             expect(summary).to_contain_text('No partners: the host uses its own solar and the rest goes to the grid')
                         else:
-                            assert summary.inner_text() != before
+                            # the summary now reads the subset without the removed partner; its rounded numbers can
+                            # match the full set (P180: little spare energy, the others absorb the share)
+                            assert first not in summary.get_attribute('data-subset').split('|'), (x['id'], before)
                             expect(page.locator('#sharing-profile-gap')).to_contain_text('(1 removed by you)')
                         page.get_by_role('tab', name='Investment').click()
                         expect(page.locator('#i-partners')).to_be_visible()
@@ -545,6 +572,7 @@ def main():
                 assert page.evaluate('document.documentElement.scrollWidth <= window.innerWidth')
                 page.close()
             browser.close()
+            partner_list_checks(p, server.server_port)
             radar_checks(p, server.server_port)
     finally:
         server.shutdown()

@@ -6,7 +6,9 @@ One row per building x schedule x layout x scenario x route (agreed = fixed shar
 candidates within 100 m, length of the ranking (the clickable choice list), default_n, communities, the sharing subsets
 (partner_subsets.subsets) and the ROI subsets (roi[route].subsets), plus any missing keys.
 Flags: TOO FEW if the ranking is shorter than min(5, candidates); MISMATCH if the sharing subsets are not 2^len(ranking)
-or the ROI subsets differ from the sharing subsets. Exit code 1 if any row is flagged.
+or the ROI subsets differ from the sharing subsets; UP>1% if removing one partner from any subset raises the shared
+kWh by more than 1% (with hourly coefficients a partner that can't use all of its share lowers the total slightly, so
+small rises are expected). Exit code 1 if any row is flagged.
 """
 import json
 import sys
@@ -16,6 +18,21 @@ DATA = Path(__file__).resolve().parents[1] / 'data'
 BUILDINGS = ['esc_pereiv', 'p180', 'esc_bogatell', 'a160']
 ROUTES = {'agreed': 'legal', 'agreed_hourly': 'legal_hourly'}   # sharing block -> its ROI connection
 TOP_N = 5
+MAX_RISE = 0.01          # a single removal may raise shared kWh by at most 1%
+
+
+def worst_rise(subsets):
+    """The largest relative rise in shared kWh when one partner is removed from a subset -> (rise, from key, to key)."""
+    worst = (0.0, None, None)
+    for k, v in subsets.items():
+        ids = [i for i in k.split('|') if i]
+        for i in ids:
+            to = '|'.join(sorted(x for x in ids if x != i))
+            if to in subsets and v.get('shared_kwh'):
+                rise = subsets[to]['shared_kwh'] / v['shared_kwh'] - 1
+                if rise > worst[0]:
+                    worst = (rise, k, to)
+    return worst
 
 
 def views(case, bid):
@@ -74,13 +91,16 @@ def rows():
                         flags.append('TOO FEW')
                     if n_sub != 2 ** n_rank or n_roi != n_sub:
                         flags.append('MISMATCH')
+                    rise = worst_rise((ps or {}).get('subsets') or {})[0]
+                    if rise > MAX_RISE:
+                        flags.append('UP>1%')
                     yield [bid, cname, sched, lay, scen, route, cand, n_rank, comm.get('default_n'), len(comm.get('communities') or []),
-                           n_sub, n_roi, ','.join(missing) or '-', ' '.join(flags)]
+                           n_sub, n_roi, f'{rise:+.2%}', ','.join(missing) or '-', ' '.join(flags)]
 
 
 def main():
     head = ['building', 'case', 'schedule', 'layout', 'scenario', 'route', 'cand', 'ranking', 'default_n', 'communities',
-            'subsets', 'roi_subsets', 'missing', 'flag']
+            'subsets', 'roi_subsets', 'max_rise', 'missing', 'flag']
     table = [head] + [[('' if v is None else str(v)) for v in r] for r in rows()]
     w = [max(len(r[i]) for r in table) for i in range(len(head))]
     for r in table:

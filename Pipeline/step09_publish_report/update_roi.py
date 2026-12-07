@@ -167,8 +167,22 @@ def agreed_block(fixed):
     if fixed.get("community"):        # ranked neighbours, top-N communities and the default N (4 Dec 2026)
         out["community"] = fixed["community"]
     if fixed.get("partner_subsets"):  # every subset of the top partners (7 Dec 2026): the website's "remove a partner"
-        out["partner_subsets"] = fixed["partner_subsets"]
+        out["partner_subsets"] = slim_subsets(fixed["partner_subsets"])
     return out
+
+
+SUBSET_TOTALS = ("n", "shared_kwh", "host_used_kwh", "to_grid_kwh", "used_share", "guests_saving_eur")
+
+
+def slim_subsets(ps):
+    """7 Dec 2026: the website shows at most the 5 listed partners, so each published subset keeps only its totals
+    (n = guests in it, the fixed route's other members included) and the per_building rows of the host and the
+    listed partners. The full rows stay in step 07's partner_subsets.json."""
+    keep = {"host", *ps.get("top", [])}
+    subs = {k: {**{f: v[f] for f in SUBSET_TOTALS if f in v},
+                "per_building": {i: r for i, r in (v.get("per_building") or {}).items() if i in keep}}
+            for k, v in (ps.get("subsets") or {}).items()}
+    return {**ps, "subsets": subs}
 
 
 def scenario_block(case, s, data_dir, kwp):
