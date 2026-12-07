@@ -6,9 +6,11 @@
 //     from its site_data.json days (use_host = its school proxy demand); the other worked examples from
 //     data/hourly/<id>.json (step 09 export_hourly.py: demand_kwh, hourly_shared_kwh). A building whose step 7
 //     result is not rerun shows Production and Host consumption and says why Shared nearby is missing.
-//  2. "Spare solar, every hour of the year": a green button in the Sharing tab opens the 8,760-hour chart large in
-//     the bottom two thirds of the map column (map shrinks to the top third); the button again or x closes it.
-// Data files are loaded only when the Sharing tab is drawn. Only the main layout is charted; the other 3 are locked.
+//  2. The spare-solar heatmap, 365 days x 24 Barcelona clock hours (heatmap(), used by 3).
+//  3. The "Energy to spare" tab (7 Dec 2026, was a green button in the Sharing tab): HourlyCharts.renderSpare(b,
+//     {layout, onLayout}) draws the layout and scenario switches, produced / used by the building / spare / share,
+//     and the 8,760-hour chart; HourlyCharts.show(open) shows it. A layout is open only if the file has results for it.
+// Data files are loaded only when a tab that uses them is drawn.
 (function () {
   const NS = 'http://www.w3.org/2000/svg';
   const $ = id => document.getElementById(id);
@@ -208,123 +210,110 @@
     el('span', {class: 'hourly-legend-note', text: 'kWh of spare solar in one hour'}, host);
   }
 
-  // the large chart under the map
+  // ---------- 3. the "Energy to spare" tab (7 Dec 2026) ----------
+  // The building on its own, before any neighbours: solar produced, used by the building itself (produced - spare),
+  // spare solar and its share, for one layout and demand scenario, all from the same hourly file, then the
+  // 8,760-hour chart. Desktop: under the map, which shrinks to the top third. Phone: in the tab, under its header.
+  const PHONE = window.matchMedia('(max-width: 900px)');
   function stage() {
     let s = $('spare-stage');
     if (!s) {
-      s = el('section', {id: 'spare-stage', class: 'spare-stage', 'aria-label': 'Spare solar, every hour of the year'});
+      s = el('section', {id: 'spare-stage', class: 'spare-stage', 'aria-label': 'Energy to spare: spare solar, every hour of the year'});
       s.hidden = true;
-      (document.querySelector('.map-stage') || document.body).append(s);
     }
+    const parent = PHONE.matches ? $('spare-stage-slot') : document.querySelector('.map-stage');
+    if (parent && s.parentElement !== parent) parent.append(s);
     return s;
   }
+  PHONE.addEventListener('change', () => { stage(); resizeMap(); });
 
   function resizeMap() {
     // the ArcGIS SceneView follows its container's size; a resize event also nudges anything listening to the window
     requestAnimationFrame(() => requestAnimationFrame(() => window.dispatchEvent(new Event('resize'))));
   }
 
+  // the tab is open: the chart is shown (and the map shares its column with it on desktop)
   function setOpen(open) {
+    if (st.open === open) return;
     st.open = open;
     document.body.classList.toggle('spare-open', open);
     stage().hidden = !open;
-    const btn = $('spare-toggle');
-    if (btn) { btn.setAttribute('aria-expanded', String(open)); btn.textContent = open ? 'Close: spare solar, every hour of the year' : 'Spare solar, every hour of the year'; }
-    if (open) drawStage();
-    // phone width: the chart sits under the map, above the tabs, so bring it into view
-    if (open && window.matchMedia('(max-width: 900px)').matches) stage().scrollIntoView({block: 'start', behavior: 'smooth'});
     resizeMap();
   }
 
-  function stageHead(s, b) {
+  // the layouts with hourly results in this file: the main one at the top level, any other under layouts[key]
+  // (none yet: step 09 charts one layout; a later run that adds others unlocks them here)
+  function layoutData(D, key) {
+    if (key === D.layout) return D;
+    const L = D.layouts && D.layouts[key];
+    return L && L.spare_kwh && L.totals ? {...D, ...L, layout: key} : null;
+  }
+
+  function renderSpare(b, opts = {}) {
+    const s = stage(), mine = ++stageToken;
+    s.replaceChildren();
+    s.dataset.building = b ? b.id : '';
     const head = el('div', {class: 'spare-stage-head'}, s);
     const t = el('div', {}, head);
     el('span', {class: 'tag', text: 'FULL YEAR · 8,760 HOURS'}, t);
-    el('h2', {text: 'Spare solar, every hour of the year'}, t);
+    const title = el('h2', {id: 'spare-title', text: 'Spare solar, every hour of the year'}, t);
     if (b) el('p', {class: 'spare-stage-building', text: b.name}, t);
-    const x = el('button', {type: 'button', class: 'spare-close', id: 'spare-close', 'aria-label': 'Close the spare solar chart', text: '×'}, head);
-    x.addEventListener('click', () => setOpen(false));
-  }
-
-  function drawStage() {
-    const s = stage(), b = st.b, mine = ++stageToken;
-    s.replaceChildren();
-    s.dataset.building = b ? b.id : '';
-    stageHead(s, b);
     if (!b || !b.hourly) {
       el('p', {class: 'hypo-note', id: 'spare-not-run', text: (b && b.hourly_missing) || 'Not run yet: no hourly results for this building.'}, s);
       return;
     }
-    load(`data/${b.hourly}`).then(D => { if (mine === stageToken) drawStageChart(s, b, D); })
+    load(`data/${b.hourly}`).then(D => { if (mine === stageToken) drawSpare(s, title, b, D, opts); })
       .catch(() => { if (mine === stageToken) el('p', {class: 'hypo-note', id: 'spare-not-run', text: 'Not run yet: the hourly results could not be loaded.'}, s); });
   }
 
-  function drawStageChart(s, b, D) {
-    const scen = D.scenarios.includes(st.scen[b.id]) ? st.scen[b.id] : (D.scenarios.includes('base') ? 'base' : D.scenarios[0]);
+  function drawSpare(s, title, b, D, opts) {
+    const keys = [...(D.layout === 'as_installed' ? ['as_installed'] : []), ...D.layout_order];
+    const ready = keys.filter(k => layoutData(D, k));
+    // the map's layout if it has results; otherwise the file's main layout, and the map follows (opts.onLayout)
+    const key = ready.includes(opts.layout) ? opts.layout : D.layout;
+    if (key !== opts.layout && opts.onLayout) opts.onLayout(key);
+    const L = layoutData(D, key);
+    const scen = L.scenarios.includes(st.scen[b.id]) ? st.scen[b.id] : (L.scenarios.includes('base') ? 'base' : L.scenarios[0]);
     st.scen[b.id] = scen;
-    el('p', {class: 'hourly-badge', text: `${D.case_label} · ${D.label}`}, s);
+    title.textContent = `Spare solar, every hour of the year · ${LAYOUT_LABEL[key] || key} layout`;
+    el('p', {class: 'hourly-badge', id: 'spare-label', text: `${D.case_label} · ${D.label}`}, s);
+    const lay = el('div', {class: 'control hourly-control', id: 'spare-layouts'}, s);
+    el('span', {text: 'LAYOUT'}, lay);
+    const names = ready.map(k => LAYOUT_LABEL[k] || k);
+    const lockNote = `Not run yet: hourly results only exist for the ${names.join(' and ')} layout${names.length > 1 ? 's' : ''}.`;
+    seg(lay, 'Layout for the spare-solar numbers and chart', keys.map(k => ({key: k, label: LAYOUT_LABEL[k] || k, locked: !ready.includes(k)})),
+      key, k => { if (opts.onLayout) opts.onLayout(k); renderSpare(b, {...opts, layout: k}); }, lockNote);
+    if (ready.length < keys.length) el('small', {class: 'range-note', id: 'spare-layout-note', text: lockNote}, lay);
     const sc = el('div', {class: 'control hourly-control', id: 'spare-scenario'}, s);
     el('span', {text: 'DEMAND SCENARIO'}, sc);
-    seg(sc, 'Demand scenario for the full-year chart', ['low', 'base', 'high'].map(k => ({key: k, label: SCEN_LABEL[k], locked: !D.scenarios.includes(k), note: NOT_RUN_SCEN})),
-      scen, k => { st.scen[b.id] = k; drawStage(); });
-    const T = D.totals[scen];
-    const tot = el('div', {class: 'facts hourly-totals', id: 'spare-totals'}, s);
-    const f1 = el('div', {}, tot); el('span', {text: 'Spare solar a year'}, f1); el('strong', {text: `${fmt(T.spare_kwh)} kWh`}, f1);
-    const f2 = el('div', {}, tot); el('span', {text: 'Share of the solar that is spare'}, f2); el('strong', {text: `${fmt(T.share_of_solar * 100, 1)}%`}, f2);
-    const f3 = el('div', {}, tot); el('span', {text: 'Solar produced a year'}, f3); el('strong', {text: `${fmt(D.production_kwh_year)} kWh`}, f3);
+    seg(sc, 'Demand scenario for the spare-solar numbers and chart', ['low', 'base', 'high'].map(k => ({key: k, label: SCEN_LABEL[k], locked: !L.scenarios.includes(k), note: NOT_RUN_SCEN})),
+      scen, k => { st.scen[b.id] = k; renderSpare(b, {...opts, layout: key}); });
+    // one file, one layout, one scenario: used by the building + spare = produced, exactly
+    const P = L.production_kwh_year, S = L.totals[scen].spare_kwh, U = P - S;
+    const spareShare = Math.round(S / P * 1000) / 10;
+    const tot = el('div', {class: 'facts hourly-totals spare-totals', id: 'spare-totals'}, s);
+    const fact = (key2, label, value) => { const f = el('div', {'data-fact': key2}, tot); el('span', {text: label}, f); el('strong', {text: value}, f); };
+    fact('produced', 'Solar produced a year', `${fmt(P)} kWh`);
+    fact('used', 'Used by the building itself', `${fmt(U)} kWh · ${fmt(100 - spareShare, 1)}%`);
+    fact('spare', 'Spare solar a year', `${fmt(S)} kWh`);
+    fact('share', 'Share of the solar that is spare', `${fmt(spareShare, 1)}%`);
     const heatHost = el('div', {class: 'spare-heatmap', id: 'spare-heatmap'}, s);
     const readout = el('p', {class: 'profile-note hourly-readout', text: 'Point at the chart to read one hour.'}, s);
-    heatmap(heatHost, readout, D, scen);
-    heatLegend(el('div', {class: 'profile-legend hourly-heat-legend'}, s), D.colour_kwh);
-    el('p', {class: 'smallprint', text: `Spare = solar minus the host's own use, where above 0, each hour (${SCEN_LABEL[scen].toLowerCase()} demand). ` +
-      `${LAYOUT_LABEL[D.layout] || D.layout} layout, ${(SCHEDULE_LABEL[D.schedule] || D.schedule).toLowerCase()} schedule, ${D.calendar_year} calendar, Barcelona clock time. ` +
+    heatmap(heatHost, readout, L, scen);
+    heatLegend(el('div', {class: 'profile-legend hourly-heat-legend'}, s), L.colour_kwh);
+    el('p', {class: 'smallprint', text: `Used by the building itself = solar produced minus spare solar. Spare = solar minus the building's own use, where above 0, each hour (${SCEN_LABEL[scen].toLowerCase()} demand). ` +
+      `${LAYOUT_LABEL[key] || key} layout, ${(SCHEDULE_LABEL[L.schedule] || L.schedule).toLowerCase()} schedule, ${L.calendar_year} calendar, Barcelona clock time. ` +
       `${D.case_label}: ${D.label}; not measured flows.`}, s);
   }
 
-  // the Sharing tab block: layout tabs and the green button
-  function box() {
-    let bx = $('hourly-charts');
-    if (!bx) bx = el('section', {id: 'hourly-charts', class: 'hourly-charts', 'aria-label': 'Spare solar every hour of the year'});
-    const full = $('sharing-full');
-    const anchor = full && !full.hidden ? $('sharing-profile') : document.querySelector('#view-sharing .topic-header');
-    if (anchor && bx.previousElementSibling !== anchor) anchor.after(bx);
-    return bx;
-  }
-
-  function drawBox(b, D) {
-    const bx = box();
-    bx.replaceChildren();
-    bx.hidden = false;
-    bx.dataset.building = b.id;
-    const head = el('div', {class: 'profile-heading'}, bx);
-    const t = el('div', {}, head);
-    el('span', {class: 'tag', text: 'FULL YEAR · 8,760 HOURS'}, t);
-    if (!D) {
-      el('p', {class: 'hypo-note', id: 'hourly-not-run', text: b.hourly_missing || 'Not run yet: no hourly results for this building.'}, bx);
-    } else {
-      el('p', {class: 'hourly-badge', id: 'hourly-label', text: `${D.case_label} · ${D.label}`}, bx);
-      const lay = el('div', {class: 'control hourly-control', id: 'hourly-layouts'}, bx);
-      el('span', {text: 'LAYOUT'}, lay);
-      const layouts = (D.layout === 'as_installed' ? ['as_installed', ...D.layout_order] : D.layout_order)
-        .map(k => ({key: k, label: LAYOUT_LABEL[k] || k, locked: !D.layouts_charted.includes(k)}));
-      seg(lay, 'Layout for the hourly charts', layouts, D.layout, () => {}, 'Not charted yet: only one layout is shown for now');
-      el('small', {class: 'range-note', text: 'Other layouts not charted yet.'}, lay);
-    }
-    const btn = el('button', {type: 'button', id: 'spare-toggle', class: 'spare-toggle', 'aria-controls': 'spare-stage', 'aria-expanded': String(st.open),
-      text: st.open ? 'Close: spare solar, every hour of the year' : 'Spare solar, every hour of the year'}, bx);
-    btn.addEventListener('click', () => setOpen(!st.open));
-  }
-
+  // the Sharing tab: the day chart only (the 8,760-hour chart moved to the Energy to spare tab, 7 Dec 2026)
   function render(b, opts = {}) {
     const mine = ++token;
     st.b = b; st.opts = opts;
-    if (st.open) drawStage();          // the large chart follows the selected building
-    const bx = $('hourly-charts');
-    if (!b || !b.showcase) { if (bx) bx.hidden = true; renderDay(b || {id: ''}, opts, null); return; }
-    if (!b.hourly) { drawBox(b, null); renderDay(b, opts, null); return; }
-    load(`data/${b.hourly}`).then(D => { if (mine === token) { drawBox(b, D); renderDay(b, opts, D); } })
-      .catch(() => { if (mine === token) { drawBox(b, null); renderDay(b, opts, null); } });
+    if (!b || !b.showcase || !b.hourly) { renderDay(b || {id: ''}, opts, null); return; }
+    load(`data/${b.hourly}`).then(D => { if (mine === token) renderDay(b, opts, D); })
+      .catch(() => { if (mine === token) renderDay(b, opts, null); });
   }
 
-  window.HourlyCharts = {render, localGrid, close: () => setOpen(false)};
+  window.HourlyCharts = {render, renderSpare, show: setOpen, localGrid, close: () => setOpen(false)};
 })();

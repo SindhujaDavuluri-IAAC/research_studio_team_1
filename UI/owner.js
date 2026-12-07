@@ -218,7 +218,22 @@
     if (name !== 'roof' && state.roofPhoto) setRoofPhoto(false, false);
     $('map-source-control').hidden = name === 'sharing' || name === 'investment' || state.roofPhoto;
     if (name === 'investment') renderInvestmentMap();
+    // Energy to spare (7 Dec 2026): its chart shares the map column (desktop), so it opens before the map is framed
+    if (window.HourlyCharts) { window.HourlyCharts.show(name === 'spare'); if (name === 'spare') renderSpareTab(); }
     syncMapView(name);
+  }
+  // the Energy to spare tab: the map's layout (state.wp / state.option, as the Roof tab) picks the numbers; a layout
+  // picked there moves the Roof tab and the map panels with it, so the two tabs stay in step
+  function renderSpareTab() {
+    if (!window.HourlyCharts || !current) return;
+    window.HourlyCharts.renderSpare(current.b, {layout: `${state.wp}_${state.option}`, onLayout: key => {
+      const m = /^(540|420)_(neat|max)$/.exec(key);
+      if (!m || (Number(m[1]) === state.wp && m[2] === state.option)) return;
+      state.wp = Number(m[1]); state.option = m[2];
+      $('seg-wp').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(Number(x.dataset.wp) === state.wp)));
+      $('seg-option').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(x.dataset.option === state.option)));
+      layoutChanged();
+    }});
   }
   tabs.forEach((tab, index) => {
     tab.addEventListener('click', () => showView(tab.dataset.view));
@@ -382,6 +397,7 @@
     $('study').hidden = true;
     $('map-caption').textContent = 'EXPLORE THE CITY';
     $('map-legend').hidden = true;
+    window.HourlyCharts && window.HourlyCharts.close();
     // a roof that switched the city to Barcelona's 3D buildings hands it back to the default on the way home
     if (autoSwitched) state.citySource = 'osm';
     autoSourceFor = null; autoSwitched = false;
@@ -1377,7 +1393,7 @@
     const wanted = params.get('building');
     if (wanted) select(wanted).then(() => {
       if (params.get('scenario')) setScenario(params.get('scenario'));
-      if (['roof', 'sharing', 'investment', 'research'].includes(params.get('tab'))) showView(params.get('tab'));
+      if (['roof', 'spare', 'sharing', 'investment', 'research'].includes(params.get('tab'))) showView(params.get('tab'));
     });
   }).catch(() => {
     $('building-list').textContent = 'The list of studied buildings could not be loaded. Open the page through a web server (see README).';

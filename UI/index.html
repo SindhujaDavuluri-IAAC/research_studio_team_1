@@ -72,6 +72,7 @@
           <div class="case-header"><div><div class="case-kicker">YOUR SELECTED BUILDING</div><h1 id="case-name">—<span class="heading-dot">.</span></h1><p id="case-address"></p><span class="kind" id="case-kind"></span> <span class="example-label" id="case-example" hidden></span></div><div class="case-icon" aria-hidden="true">⌂</div></div>
           <div class="tabs" role="tablist" aria-label="Explore this building">
             <button type="button" id="tab-roof" role="tab" aria-selected="true" aria-controls="view-roof" data-view="roof">Roof potential</button>
+            <button type="button" id="tab-spare" role="tab" aria-selected="false" aria-controls="view-spare" data-view="spare" tabindex="-1">Energy to spare</button>
             <button type="button" id="tab-sharing" role="tab" aria-selected="false" aria-controls="view-sharing" data-view="sharing" tabindex="-1">Sharing</button>
             <button type="button" id="tab-investment" role="tab" aria-selected="false" aria-controls="view-investment" data-view="investment" tabindex="-1">Investment</button>
             <button type="button" id="tab-research" role="tab" aria-selected="false" aria-controls="view-research" data-view="research" tabindex="-1">Research</button>
@@ -113,6 +114,13 @@
             <p class="smallprint" id="roof-note"></p>
             <details class="details"><summary>How was this layout made?</summary><p id="roof-rule"></p><p id="roof-method">Panels are 10° East-West pairs, back to back, 0.40 m between pairs, on one shared grid along the building's long axis. Sunlight comes from a PVGIS typical year with shade from the LiDAR surface. Structural, electrical and access checks are still needed.</p><a href="research.html#roof">See every step in the research view</a></details>
             </div>
+          </section>
+
+          <section id="view-spare" role="tabpanel" aria-labelledby="tab-spare" class="topic" hidden>
+            <div class="topic-header"><div><span class="tag">ENERGY TO SPARE</span><h2>What is left after<br>the building's own use?</h2></div><div class="sun-mark" aria-hidden="true">✳</div></div>
+            <p class="topic-copy" id="spare-copy">The building on its own, before any neighbours: how much solar the roof makes, how much the building uses itself in the same hour, and how much is left over to share.</p>
+            <p class="smallprint spare-where">The numbers and the chart of every hour of the year are under the map. The map shows the panels of the layout they are for.</p>
+            <div id="spare-stage-slot"></div>
           </section>
 
           <section id="view-sharing" role="tabpanel" aria-labelledby="tab-sharing" class="topic" hidden>

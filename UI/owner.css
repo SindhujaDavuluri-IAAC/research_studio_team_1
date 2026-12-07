@@ -167,3 +167,9 @@ body[data-map-view="sharing"] .map-tint,body[data-map-view="investment"] .map-ti
 @media(max-width:900px){.radar-panel{left:52px;top:40px;padding:7px 9px}.radar-count{font-size:11px}.radar-chips{right:8px}.radar-chip{font-size:10px;padding:4px 7px}}
 body.spare-open .radar-panel{top:8px;padding:6px 9px}body.spare-open .radar-count{font-size:11px}body.spare-open .radar-status{font-size:10px}
 @media(max-width:900px){body[data-map-view=sharing] .map-legend{display:none}}
+/* Energy to spare tab (7 Dec 2026): produced / used by the building / spare / share in one row; on a phone the chart
+   sits in the tab (#spare-stage-slot), so the desktop pointer to "under the map" is hidden */
+.spare-totals{grid-template-columns:repeat(4,1fr)}
+@media(max-width:900px){.spare-totals{grid-template-columns:repeat(2,1fr)}.spare-where{display:none}#spare-stage-slot .spare-stage{padding:4px 0 12px;border-top:0;background:none}}
+/* five tabs since the Energy to spare tab (7 Dec 2026): a little less space between them so all fit on desktop */
+@media(min-width:901px){.tabs{gap:13px}}

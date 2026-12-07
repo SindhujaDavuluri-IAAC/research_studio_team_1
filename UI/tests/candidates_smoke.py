@@ -63,11 +63,8 @@ def radar_checks(p, port):
                 expect(radar).to_have_count(0)
                 page.get_by_role('tab', name='Sharing').click()
                 expect(radar).to_have_attribute('data-state', 'done', timeout=1500)
-                # with the spare-solar chart open the radar stays in the smaller map
-                page.locator('#spare-toggle').click()
-                expect(page.locator('#spare-stage')).to_be_visible()
-                expect(radar).to_be_attached()
-                page.locator('#spare-close').click()
+                # 7 Dec 2026: the spare-solar chart moved to the Energy to spare tab; no green button here
+                expect(page.locator('#spare-toggle')).to_have_count(0)
                 page.locator('#radar-replay').click()
                 expect(radar).to_have_attribute('data-state', 'scanning')
                 expect(radar).to_have_attribute('data-state', 'done', timeout=15000)
@@ -236,8 +233,9 @@ def main():
                 expect(page.locator('#seg-conn button[aria-pressed="true"]')).to_have_text('Legal, fixed')   # CEP9: real fixed shares
                 expect(page.locator('#seg-conn')).to_contain_text('What if: Legal, hourly coefficients')
                 expect(page.locator('#i-npv')).not_to_have_text('—')
-                # 6 Dec 2026: every worked example shows the hourly day chart and the 8,760-hour spare chart in the
-                # Sharing tab (hourly-charts.js, data/hourly/<id>.json); one layout charted, the other 3 locked
+                # 6 Dec 2026: every worked example shows the hourly day chart in the Sharing tab, and (7 Dec 2026) the
+                # 8,760-hour spare chart in the Energy to spare tab (hourly-charts.js, data/hourly/<id>.json); one
+                # layout charted, the others locked
                 showcase = [x for x in json.loads((WEB / 'data' / 'buildings.json').read_text(encoding='utf-8'))['buildings'] if x.get('showcase')]
                 for x in showcase:
                     page.get_by_role('tab', name='Roof potential').click()
@@ -245,9 +243,10 @@ def main():
                     page.get_by_label('START WITH A BUILDING').fill(x['name'])
                     page.locator(f'[data-id="{x["id"]}"]').click()
                     page.get_by_role('tab', name='Sharing').click()
-                    expect(page.locator('#hourly-charts')).to_have_attribute('data-building', x['id'])
+                    expect(page.locator('#spare-toggle')).to_have_count(0)
                     if not x.get('hourly'):
-                        expect(page.locator('#hourly-not-run')).to_contain_text('Not run yet')
+                        page.get_by_role('tab', name='Energy to spare').click()
+                        expect(page.locator('#spare-not-run')).to_contain_text('Not run yet')
                         continue
                     # one "Production vs consumption" chart, solid lines only: Production, Host consumption, Shared nearby (2 if not rerun)
                     expect(page.locator('#sharing-profile-title')).to_have_text('Production vs consumption')
@@ -270,17 +269,50 @@ def main():
                         assert page.locator('#sharing-profile-chart polygon:not(.profile-spare-area)').count() == 0
                     if shared:
                         expect(page.locator('#sharing-profile-legend')).to_contain_text('Shared nearby')
-                    expect(page.locator('#hourly-layouts button.locked:disabled')).to_have_count(4 if x['id'] == 'cep9' else 3)
-                    expect(page.locator('#hourly-label')).to_contain_text('Actual case study' if x['id'] == 'cep9' else 'modelled from synthetic demand')
-                    # the green button opens the 8,760-hour chart under the map; x closes it
-                    page.locator('#spare-toggle').click()
+                    # Energy to spare: the charted layout selected and named, the others locked with the note;
+                    # produced, used by the building (= produced - spare), spare and its share from the same file
+                    page.get_by_role('tab', name='Energy to spare').click()
                     expect(page.locator('#spare-stage')).to_be_visible()
                     expect(page.locator('#spare-stage')).to_have_attribute('data-building', x['id'])
                     expect(page.locator('#spare-heatmap svg')).to_have_count(1)
-                    expect(page.locator('#spare-totals')).to_contain_text('kWh')
                     assert page.evaluate("document.body.classList.contains('spare-open')")
-                    page.locator('#spare-close').click()
+                    main_layout = 'As installed' if x['id'] == 'cep9' else '540 W neat'
+                    expect(page.locator('#spare-title')).to_have_text(f'Spare solar, every hour of the year · {main_layout} layout')
+                    expect(page.locator('#spare-layouts button[aria-pressed="true"]')).to_have_text(main_layout)
+                    expect(page.locator('#spare-layouts button.locked:disabled')).to_have_count(4 if x['id'] == 'cep9' else 3)
+                    expect(page.locator('#spare-layout-note')).to_have_text(f'Not run yet: hourly results only exist for the {main_layout} layout.')
+                    expect(page.locator('#spare-label')).to_contain_text('Actual case study' if x['id'] == 'cep9' else 'Worked example · modelled from synthetic demand')
+                    for scen in ['low', 'high', 'base'] if len(hd['scenarios']) == 3 else ['base']:
+                        page.locator('#spare-scenario button', has_text=scen.title()).click()
+                        P, S = hd['production_kwh_year'], hd['totals'][scen]['spare_kwh']
+                        share = round(S / P * 1000) / 10
+                        expect(page.locator('#spare-totals [data-fact="produced"] strong')).to_have_text(f'{P:,} kWh')
+                        expect(page.locator('#spare-totals [data-fact="used"] strong')).to_have_text(f'{P - S:,} kWh · {100 - share:.1f}%')
+                        expect(page.locator('#spare-totals [data-fact="spare"] strong')).to_have_text(f'{S:,} kWh')
+                        expect(page.locator('#spare-totals [data-fact="share"] strong')).to_have_text(f'{share:.1f}%')
+                    if x['id'] == 'esc_pereiv':   # the brief's check (7 Dec 2026), base
+                        expect(page.locator('#spare-totals [data-fact="used"] strong')).to_have_text('54,410 kWh · 43.3%')
+                        expect(page.locator('#spare-totals [data-fact="spare"] strong')).to_have_text('71,155 kWh')
+                    page.get_by_role('tab', name='Sharing').click()
                     expect(page.locator('#spare-stage')).to_be_hidden()
+                # a building with no hourly results: the note, no numbers
+                other = next(x for x in json.loads((WEB / 'data' / 'buildings.json').read_text(encoding='utf-8'))['buildings'] if not x.get('hourly'))
+                page.get_by_role('tab', name='Roof potential').click()
+                page.get_by_role('button', name='Change building').click()
+                page.get_by_label('START WITH A BUILDING').fill(other['name'])
+                page.locator(f'[data-id="{other["id"]}"]').click()
+                page.get_by_role('tab', name='Energy to spare').click()
+                expect(page.locator('#spare-not-run')).to_contain_text('Not run yet')
+                expect(page.locator('#spare-totals')).to_have_count(0)
+                # keyboard: the new tab sits between Roof potential and Sharing
+                page.locator('#tab-spare').focus()
+                page.keyboard.press('ArrowRight')
+                expect(page.locator('#tab-sharing')).to_be_focused()
+                page.keyboard.press('ArrowLeft')
+                page.keyboard.press('ArrowLeft')
+                expect(page.locator('#tab-roof')).to_be_focused()
+                page.keyboard.press('ArrowRight')
+                expect(page.locator('#tab-spare')).to_have_attribute('aria-selected', 'true')
                 assert not errors, errors
                 assert page.evaluate('document.documentElement.scrollWidth <= window.innerWidth')
                 page.close()
