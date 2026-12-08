@@ -619,12 +619,41 @@
     southRoute();
   }
   segment('seg-roof', 'roof', v => { state.roof = v; renderRoof(); drawMap(); });
-  $('show-real').addEventListener('change', e => { state.showReal = e.target.checked; drawMap(); });
+  $('show-real').addEventListener('change', e => {
+    state.showReal = e.target.checked;
+    drawMap();
+    const v = layout();
+    if (v && v.panels) drawMonths(v);
+  });
 
   function layout() {
     const o = current && current.owner;
     const L = o && (state.roof === 'empty' && o.layouts_empty ? o.layouts_empty : o.layouts);
     return L ? L[layoutKey()] : null;
+  }
+  // the real plant's months (CEP9): the same values the research view draws, its "actual" layout in site_data.json
+  const realMonths = () => {
+    const a = current && current.owner && current.owner.real && siteData && siteData.roof && (siteData.roof.variants || []).find(x => x.actual);
+    return a && Array.isArray(a.monthly_kwh) && a.monthly_kwh.length === 12 ? a.monthly_kwh : null;
+  };
+  const MONTH_NAMES = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  function drawMonths(v) {
+    const months = $('months');
+    months.replaceChildren();
+    const o = current.owner;
+    const real = state.showReal ? realMonths() : null;
+    months.classList.toggle('grouped', !!real);
+    $('months-legend').hidden = !real;
+    const max = Math.max(...Object.values(o.layouts).flatMap(x => x.monthly_kwh || [0]), ...(real || [0]));
+    (v.monthly_kwh || []).forEach((m, i) => {
+      const box = real ? el('span', {class: 'month-group'}, months) : months;
+      const bar = el('i', {title: `${MONTH_NAMES[i]}: ${fmt(m)} kWh, our layout`}, box);
+      bar.style.height = `${Math.max(2, (m / max) * 100)}%`;
+      if (real) {
+        const rb = el('i', {class: 'real', title: `${MONTH_NAMES[i]}: ${fmt(real[i])} kWh, real plant (reported yearly total, our monthly shape)`}, box);
+        rb.style.height = `${Math.max(2, (real[i] / max) * 100)}%`;
+      }
+    });
   }
   function renderRoof() {
     renderOrient();
@@ -648,13 +677,7 @@
     $('f-kwh').textContent = `${fmt(v.yearly_kwh)}${S} kWh`;
     $('f-kwhkwp').textContent = `${fmt(v.kwh_per_kwp)}${S} kWh/kWp`;
     $('f-blocks').textContent = String(v.blocks);
-    const months = $('months');
-    months.replaceChildren();
-    const max = Math.max(...Object.values(o.layouts).flatMap(x => x.monthly_kwh || [0]));
-    (v.monthly_kwh || []).forEach((m, i) => {
-      const bar = el('i', {title: `${['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][i]}: ${fmt(m)} kWh`}, months);
-      bar.style.height = `${Math.max(2, (m / max) * 100)}%`;
-    });
+    drawMonths(v);
     $('roof-rule').textContent = `${v.name}: ${v.rule}.`;
     setHypo('roof-hypo');
     setPvgis('roof-pvgis');
@@ -684,11 +707,13 @@
     if (real) {
       const tb = $('real-table');
       tb.replaceChildren();
-      for (const [label, p, k, e] of [
-        [`Our layout (${v.name.toLowerCase()}, ${v.panel_wp} W)`, v.panels, v.kwp, v.yearly_kwh],
-        [`Real plant (${real.source})`, real.panels, real.kwp, real.yearly_kwh]]) {
+      for (const [label, p, k, e, key] of [
+        [`Our layout (${v.name.toLowerCase()}, ${v.panel_wp} W)`, v.panels, v.kwp, v.yearly_kwh, 'ours'],
+        [`Real plant (${real.source})`, real.panels, real.kwp, real.yearly_kwh, 'real']]) {
         const tr = el('tr', {}, tb);
-        el('td', {}, tr).append(el('strong', {text: label}));
+        const td = el('td', {}, tr);
+        el('i', {class: `bar-key ${key}`, 'aria-hidden': 'true'}, td);   // the colour of this row's bars in the chart
+        td.append(el('strong', {text: label}));
         el('td', {text: fmt(p)}, tr); el('td', {text: fmt(k, 1)}, tr); el('td', {text: fmt(e)}, tr);
       }
     }
