@@ -13,7 +13,7 @@ which hold step 03's hourly solar and step 05's hourly host demand on one UTC ca
   production_kwh       generation_kwh, 8,760 hours (the same in every demand scenario)
   demand_kwh[s]        host_demand_kwh for the low, base and high demand scenarios: the host's whole hourly demand
                        from step 05 (night hours included), drawn as "Host consumption"; each representative day is
-                       checked against step 05's demand_hourly.csv for that date
+                       checked against the mean of step 05's demand_hourly.csv over the same dates
   spare_kwh[s]         max(production - demand[s], 0)
   hourly_host_used_kwh[s]  solar the host uses itself under its step 7 sharing result (default route)
   hourly_shared_kwh[s]     solar its sharing partners use, summed over them (default route, default partners)
@@ -66,6 +66,11 @@ same low / base / high host demand as the main layout. Checked: the rule gives t
 main layout (to 0.01 kWh an hour), and each layout's year is its kWh in the Roof table (UI/data/<map> layouts, 1 kWh).
 Where steps 04-08 were also run per layout (data/host/<id>__<k>__closed_<s>) they hold the same hours (tests).
 
+Day charts (days[k], 8 Dec 2026, were single dates): each of the three days is the hourly AVERAGE over every matching
+local date (days_of: May Monday-Friday except 1 May, May Saturday-Sunday, August Monday-Friday except 15 August), so a
+passing cloud of one date of the PVGIS typical year no longer shows as a dip. Fields: label, day ("Average of 21 open
+weekdays, May 2025"), date (the first date, kept for older readers), dates (all of them, ISO) and n_days.
+
 A building whose host tables are missing gets no file and is listed as "Not run yet" (no data is invented).
 """
 import argparse
@@ -102,10 +107,17 @@ def owner_layouts(pid, web):
     return json.loads(path.read_text(encoding="utf-8")).get("layouts", {}) if path.exists() else {}
 SCHEDULE_SUFFIX = {"typical": "", "closed_weekends": "__closed"}
 SCHEDULE_TEXT = {"typical": "typical schedule", "closed_weekends": "closed at weekends"}
-# Representative days (ASSUMPTION, display choice, 6 Dec 2026): the Wednesday and the Sunday of the 3rd full week
-# of May (open weekday, closed weekend day) and the Wednesday of the 3rd full week of August (summer, schools shut).
-DAYS = (("open_weekday", "Open weekday", 5, 2), ("closed_weekend", "Closed weekend day", 5, 6),
-        ("august", "August weekday", 8, 2))
+# Representative days (ASSUMPTION, display choice; averages since 8 Dec 2026, were single dates from 6 Dec 2026):
+# each day chart is the hourly AVERAGE of every matching local date, because one date of the PVGIS typical year is
+# one real day of weather and carries its passing clouds (e.g. 21 May at 10:00: G(h) = 100 W/m2 between 286 and 742).
+#   open_weekday    every Monday-Friday of May except the public holiday
+#   closed_weekend  every Saturday and Sunday of May
+#   august          every Monday-Friday of August except the public holiday (summer, schools shut)
+# ASSUMPTION: the holidays left out are Spain's national holidays in those months, 1 May and 15 August.
+DAYS = (("open_weekday", "Open weekday", 5, "open_weekday"), ("closed_weekend", "Closed weekend day", 5, "closed_weekend"),
+        ("august", "August weekday", 8, "august"))
+HOLIDAYS = ((5, 1), (8, 15))
+DAY_TEXT = {"open_weekday": "open weekdays", "closed_weekend": "weekend days", "august": "weekdays"}
 SYNTHETIC = "modelled from synthetic demand"
 ACTUAL = "installed panels; demand modelled (school proxy profile), not metered"
 
@@ -127,11 +139,30 @@ def r1(a):
     return [round(float(v), 1) for v in a]
 
 
-def day_of(year, month, weekday, week=3):
-    """The given weekday (0=Mon) of the `week`-th full Monday-Sunday week of month/year."""
-    d = date(year, month, 1)
-    first_monday = d + timedelta(days=(7 - d.weekday()) % 7)
-    return first_monday + timedelta(days=7 * (week - 1) + weekday)
+def dst_change(day):
+    """True when Barcelona's clock changes on this local date (its two midnights have different UTC offsets)."""
+    off = lambda d: datetime(d.year, d.month, d.day, tzinfo=MADRID).utcoffset()
+    return off(day) != off(day + timedelta(days=1))
+
+
+def days_of(year, month, kind):
+    """The local dates averaged for one day chart (see DAYS): kind open_weekday / august = Monday-Friday except the
+    holidays in HOLIDAYS, closed_weekend = Saturday and Sunday."""
+    d, out = date(year, month, 1), []
+    while d.month == month:
+        weekend = d.weekday() >= 5
+        if (weekend if kind == "closed_weekend" else not weekend and (d.month, d.day) not in HOLIDAYS):
+            out.append(d)
+        d += timedelta(days=1)
+    assert not any(dst_change(x) for x in out), f"{kind} {year}-{month:02d}: a chosen date is a clock-change day"
+    return out
+
+
+def day_fields(year, month, kind, label):
+    """The day's text fields: label, date (the first date), dates, n_days and day ("Average of 21 open weekdays, ...")."""
+    ds = days_of(year, month, kind)
+    return ds, {"label": label, "date": ds[0].isoformat(), "dates": [x.isoformat() for x in ds], "n_days": len(ds),
+                "day": f"Average of {len(ds)} {DAY_TEXT[kind]}, {ds[0]:%B} {year}"}
 
 
 def local_day(times, dates, hours, series, day):
@@ -143,16 +174,23 @@ def local_day(times, dates, hours, series, day):
     return out
 
 
+def local_avg(times, dates, hours, series, day_list):
+    """The 24 local clock hours averaged over the local dates in day_list (element-wise mean of local_day)."""
+    days = list(day_list)
+    return list(np.mean([local_day(times, dates, hours, series, d) for d in days], axis=0))
+
+
 def step05_day_kwh(host_dir, day):
-    """Host demand of one local date summed straight from step 05's file (demand_hourly.csv, consumed_kwh), the file
-    step 04 copied into its run folder, to check the plotted day against."""
+    """Host demand of one local date (or the mean over a list of dates) summed straight from step 05's file
+    (demand_hourly.csv, consumed_kwh), the file step 04 copied into its run folder, to check the plotted day against."""
     from step09_publish_report.site_views import local_parts as parts
     t, v = [], []
     with open(Path(host_dir) / "demand_hourly.csv", newline="", encoding="utf-8") as f:
         for r in csv.DictReader(f):
             t.append(r["timestamp_utc"].rstrip("Z")); v.append(float(r["consumed_kwh"]))
     dates, _, _, _ = parts(np.array(t, dtype="datetime64[m]"))
-    return float(sum(x for d, x in zip(dates, v) if d == day))
+    want = list(day) if isinstance(day, (list, tuple)) else [day]
+    return float(np.mean([sum(x for d, x in zip(dates, v) if d == w) for w in want]))
 
 
 def utc_offsets(times):
@@ -351,10 +389,10 @@ def layout_block(path, g, times, demand, base_days, year, dates, hours):
     """One layout's block (layouts[k]): its hourly solar g on the host calendar with the building's own demand."""
     total = float(g.sum())
     days = {}
-    for key, label, month, wd in DAYS:
-        day = day_of(year, month, wd)
-        days[key] = {**{x: base_days[key][x] for x in ("label", "date", "day", "demand_kwh")},
-                     "production_kwh": r1(local_day(times, dates, hours, g, day))}
+    for key, label, month, kind in DAYS:
+        ds = days_of(year, month, kind)
+        days[key] = {**{x: base_days[key][x] for x in ("label", "date", "dates", "n_days", "day", "demand_kwh")},
+                     "production_kwh": r1(local_avg(times, dates, hours, g, ds))}
     return {"source": path.relative_to(HERE).as_posix(), "production_kwh_year": round(total),
             "scenarios": [s for s in SCENARIOS if s in demand],
             "totals": {s: {"demand_kwh": round(float(d.sum())), "spare_kwh": round(float(spare(g, d).sum())),
@@ -483,14 +521,14 @@ def build(prop, web=WEB):
     year = int(times[0].astype("datetime64[Y]").astype(int) + 1970) + (1 if str(times[0])[5:10] == "12-31" else 0)
     dates, hours, _, _ = local_parts(times)
     days = {}
-    for key, label, month, wd in DAYS:
-        day = day_of(year, month, wd)
-        days[key] = {"label": label, "date": day.isoformat(), "day": f"{day:%a} {day.day} {day:%b} {day.year}",
-                     "production_kwh": r1(local_day(times, dates, hours, production, day)),
-                     "demand_kwh": {s: r1(local_day(times, dates, hours, d, day)) for s, d in demand.items()}}
-        # the plotted host consumption must give step 05's demand for that day (24 values rounded to 0.1 kWh)
+    for key, label, month, kind in DAYS:
+        ds, fields = day_fields(year, month, kind, label)
+        days[key] = {**fields,
+                     "production_kwh": r1(local_avg(times, dates, hours, production, ds)),
+                     "demand_kwh": {s: r1(local_avg(times, dates, hours, d, ds)) for s, d in demand.items()}}
+        # the plotted host consumption must give step 05's mean demand over those days (24 values rounded to 0.1 kWh)
         for s, p in have.items():
-            want, got = step05_day_kwh(p.parent, day), sum(days[key]["demand_kwh"][s])
+            want, got = step05_day_kwh(p.parent, ds), sum(days[key]["demand_kwh"][s])
             if abs(want - got) > 24 * 0.05 + 1e-6:
                 return None, f"{key} {s}: plotted demand {got:.1f} kWh is not step 05's {want:.1f} kWh"
     # sharing, default route and partners (7 Dec 2026)
@@ -505,10 +543,10 @@ def build(prop, web=WEB):
             sharing_note[s] = "Sharing not rerun yet: step 7 ran on another calendar"
             continue
         host_used[s], shared[s] = tenths(r1(production), hu, sh)
-        for key, label, month, wd in DAYS:
-            day = day_of(year, month, wd)
+        for key, label, month, kind in DAYS:
+            ds = days_of(year, month, kind)
             days[key].setdefault("host_used_kwh", {})[s], days[key].setdefault("shared_kwh", {})[s] = tenths(
-                days[key]["production_kwh"], local_day(times, dates, hours, hu, day), local_day(times, dates, hours, sh, day))
+                days[key]["production_kwh"], local_avg(times, dates, hours, hu, ds), local_avg(times, dates, hours, sh, ds))
     # partners' hourly demand (7 Dec 2026): the Sharing tab's purple line
     partners_demand, partners_default, partner_note, partner_src = {}, {}, None, None
     pdem, pdefault, why = actual_partner_demand(pid, times, web) if actual else partner_demand(pid, schedule, times, web)
@@ -516,15 +554,16 @@ def build(prop, web=WEB):
         partner_note = f"Partners' hourly use not exported yet: {why}."
     else:
         partner_src = why
-        for key, label, month, wd in DAYS:
-            day = day_of(year, month, wd)
-            days[key]["partner_demand_kwh"] = {i: r1(local_day(times, dates, hours, v, day)) for i, v in pdem.items()}
+        for key, label, month, kind in DAYS:
+            ds = days_of(year, month, kind)
+            days[key]["partner_demand_kwh"] = {i: r1(local_avg(times, dates, hours, v, ds)) for i, v in pdem.items()}
         for s in demand:
             ids = pdefault.get(s, [])
             total = sum((pdem[i] for i in ids), np.zeros(len(times)))
             partners_default[s], partners_demand[s] = ids, r1(total)
-            for key, label, month, wd in DAYS:
-                days[key].setdefault("partners_demand_kwh", {})[s] = r1(local_day(times, dates, hours, total, day_of(year, month, wd)))
+            for key, label, month, kind in DAYS:
+                days[key].setdefault("partners_demand_kwh", {})[s] = r1(local_avg(times, dates, hours, total,
+                                                                                  days_of(year, month, kind)))
     layouts, layouts_missing = actual_layouts(pid, times, demand, days, year, dates, hours, web) if actual else \
         example_layouts(prop, main or "540_neat", times, production, demand, days, year, dates, hours, web)
     gen_total = float(production.sum())
