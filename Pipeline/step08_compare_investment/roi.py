@@ -192,6 +192,10 @@ def read_inputs(host_dir, battery_dir, sharing_dir, match_dir, prices_dir, kwp, 
         inputs["sharing_fixed"] = fixed
         res = sh["price_years"][str(year)]
         inputs["B"] = _money_row(res["without_battery"], name)
+        # 8 Dec 2026: the kWh option B was paid for, so step 09 can check it against the sharing results it shows
+        wb = res["without_battery"]
+        inputs["sharing_kwh"] = {"file": name, "generated_kwh": wb.get("generated_kwh"),
+                                 "used_by_buildings_kwh": wb.get("used_by_buildings_kwh")}
         sizing = sh.get("sizing_with_guests") or []
         if fixed:        # fixed shares: no B+C (team decision, 2 Dec 2026)
             inputs["BC_rows"] = []
@@ -513,6 +517,7 @@ def run(inputs, costs, connection="legal", cable_m=None):
         "connection": connection, "kwp": inputs["kwp"], "price_year": inputs["price_year"],
         "sharing_allocation_method": inputs.get("sharing_allocation_method"),
         "sharing_shares_source": inputs.get("sharing_shares_source"),
+        **({"sharing_kwh": inputs["sharing_kwh"]} if inputs.get("sharing_kwh") else {}),
         **({"sharing_allocation_label": inputs["sharing_allocation_label"]} if inputs.get("sharing_allocation_label") else {}),
         "guest_discount": inputs["guest_discount"], "guests": inputs["guests"],
         "cable_m": cable_m, "cable_m_source": cable_source,

@@ -1125,11 +1125,31 @@
     $("agreed-note").textContent = `Solar used: our tool ${pct(tot.used_share)}, CEP9 terms ${pct(A.used_share)} (${fmt(A.to_grid_kwh)} kWh a year goes to the grid because a share isn't always needed). ` + (D.compare_note || "");
   }
 
+  // 8 Dec 2026: the "review required" caution stays only while the ROI allocation is unverified or the kWh each
+  // ROI route was paid for differ from the sharing results shown (site_data.roi_sharing_check, step 09).
+  function roiCaution(D) {
+    const box = document.querySelector("#roi .research-caution");
+    if (!box) return;
+    const check = D.roi_sharing_check || {};
+    const routes = Object.keys(D.roi || {});
+    const bad = routes.filter((k) => !(check[k] && check[k].ok));
+    if (D.roi_allocation_verified && routes.length && !bad.length) {
+      box.classList.add("research-checked");
+      box.replaceChildren(el("p", { text: `Allocation checked against the sharing results on ${D.meta.generated}.` }));
+      return;
+    }
+    for (const k of bad) {
+      const c = check[k] || {};
+      console.warn(`ROI allocation check: ${k} uses ${c.roi_kwh ?? "unknown"} kWh, sharing results show ${c.sharing_kwh ?? "unknown"} kWh (${c.sharing_field ?? "no reference"})`);
+    }
+  }
+
   // ---- step 08: 25-year return (roi.py) -----------------------------------------
   // The only maths here: re-discounting the yearly cash in and out that roi.py wrote, when the
   // discount-rate slider moves. Same formula as roi.py: running total = -capex + sum (in - out) / (1 + r)^t.
   function roi(D) {
     const R = D.roi || {};
+    roiCaution(D);
     const keys = ["legal", "legal_fee0", "wired"].filter((k) => R[k]).concat(Object.keys(R).filter((k) => !["legal", "legal_fee0", "wired"].includes(k)));
     if (!keys.length) {
       $("roi-card").replaceChildren(el("p", { class: "note", text: "No step 08 results in site_data.json yet. Run step08_compare_investment.roi, then step 09." }));

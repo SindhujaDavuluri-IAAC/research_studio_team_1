@@ -43,7 +43,7 @@ import json
 import shutil
 from pathlib import Path
 
-from step09_publish_report.export_site_data import ROI_RUNS, fact, roi_allocation_verified, roi_runs
+from step09_publish_report.export_site_data import ROI_RUNS, fact, roi_allocation_verified, roi_runs, roi_sharing_check
 from step02_pv_capacity.roof_source import NOTE as ROOF_NOTE, NOTE_CHECK
 from step05_forecast_demand.owner_schedule import DEFAULT_SCHEDULE, SCHEDULES
 
@@ -96,6 +96,7 @@ def update_roi(name, data_dir="data", site_data=SITE_DATA, roi_dirs=None, text=N
             data["agreed_hourly"]["csv"] = f"data/coefficients/{dest.name}"
     if text:
         data["text"] = text
+    data["roi_sharing_check"] = roi_sharing_check(data)    # 8 Dec 2026: ROI kWh against the sharing results
     _write(site_data, data)
     return sorted(roi), data["roi_allocation_verified"]
 
