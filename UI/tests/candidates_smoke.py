@@ -184,15 +184,17 @@ def orientation_checks(p, port, example='esc_pereiv', screening='sa65'):
     expect(page.locator('#roof-copy')).to_contain_text("facing the building's southern side")
     expect(page.locator('#metric-label')).to_contain_text('SOUTH')
     expect(page.locator('#roof-copy')).to_contain_text('tilts from 10° to 35°')
-    # 8 Dec 2026: South is run on the hourly route, closed at weekends: the Fixed route and "typical" are locked
-    fixed, hourly = page.locator('#seg-conn [data-conn=legal]'), page.locator('#seg-conn [data-conn=legal_hourly]')
-    typical, closed = page.locator('[data-sched-seg] [data-sched=typical]'), page.locator('[data-sched-seg] [data-sched=closed_weekends]')
+    # 8 Dec 2026 (follow-up): Sharing and Investment always use East-West; South is a what-if on the roof tabs only,
+    # so no route is locked, the money stays East-West's and a one-line note says so
+    fixed, typical = page.locator('#seg-conn [data-conn=legal]'), page.locator('[data-sched-seg] [data-sched=typical]')
     for b in (fixed, typical.first):
-        expect(b).to_be_disabled()
-        expect(b).to_contain_text('East-West only')
-    expect(hourly).to_have_attribute('aria-pressed', 'true')
-    expect(closed.first).to_have_attribute('aria-pressed', 'true')
+        expect(b).to_be_enabled()
+    expect(page.locator('#invest-ew-note')).to_have_text('Sharing and money use East-West, the preferred layout. South is a what-if on the roof tabs only.')
+    expect(page.locator('#sharing-ew-note')).to_be_attached()
+    expect(page.locator('#invest-orient [data-orient=south]')).to_have_attribute('title', 'East-West only: South is a what-if on Roof potential and Energy to spare')
+    expect(page.locator('#ic-costs')).not_to_have_attribute('data-layout', re.compile('_south$'))
     ew.click()
+    expect(page.locator('#invest-ew-note')).to_be_hidden()
     expect(ew).to_have_attribute('aria-pressed', 'true')
     for b in (fixed, typical.first):
         expect(b).to_be_enabled()

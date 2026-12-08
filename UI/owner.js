@@ -64,7 +64,13 @@
   // schedule only: with South picked, those are forced and the others locked ("East-West only"); the owner's own
   // East-West route and schedule come back with East-West. CEP9's South is a roof what-if with no sharing run.
   const SOUTH_CONN = 'legal_hourly', SOUTH_SCHEDULE = 'closed_weekends', EW_ONLY = 'East-West only';
-  const southSharing = () => orient() === 'south' && !!(siteData && (siteData.layout_order_south || []).length);
+  // 8 Dec 2026 (follow-up): Sharing and Investment always read the East-West results (moneyKey); South is a what-if on
+  // Roof potential and Energy to spare only, to show East-West is the preferred layout. The shared orientation state is
+  // kept, so the roof tabs still show the owner's pick; the South route forcing below no longer applies.
+  const moneyKey = () => `${state.wp}_${state.option}`;
+  const EW_ONLY_NOTE = 'East-West only: South is a what-if on Roof potential and Energy to spare';
+  const EW_MONEY_NOTE = 'Sharing and money use East-West, the preferred layout. South is a what-if on the roof tabs only.';
+  const southSharing = () => false;
   function southRoute() {
     if (southSharing()) {
       if (!state.ewRoute) state.ewRoute = {conn: state.conn, schedule: state.schedule};
@@ -91,7 +97,7 @@
     document.querySelectorAll('#seg-conn button').forEach(b => lock(b, on && b.dataset.conn !== SOUTH_CONN, b.dataset.conn === state.conn));
     document.querySelectorAll('[data-sched-seg] button').forEach(b => lock(b, on && b.dataset.sched !== SOUTH_SCHEDULE, b.dataset.sched === state.schedule));
   }
-  const layoutEntry = () => siteData && siteData.layouts ? siteData.layouts[layoutKey()] : null;
+  const layoutEntry = () => siteData && siteData.layouts ? siteData.layouts[moneyKey()] : null;
   const layoutFits = () => !(layoutEntry() && layoutEntry().fits === false);
   // owner schedule (4 Dec 2026): the top level is the default schedule; siteData.schedules[k] holds the others
   function scheduleCase() {
@@ -100,7 +106,7 @@
   }
   function layoutCase() {
     const C = scheduleCase();
-    const L = C && C.layouts ? C.layouts[layoutKey()] : null;
+    const L = C && C.layouts ? C.layouts[moneyKey()] : null;
     return L && L.fits && !L.main && L.scenarios ? {...C, buildings: L.buildings, scenarios: L.scenarios} : C;
   }
   // the hourly-coefficient route shows its own sharing result (agreed_hourly) in every tab
@@ -467,6 +473,7 @@
         b.setAttribute('aria-label', `South (locked): ${o.southNote}`);
         b.querySelector('.seg-main').prepend('🔒 ');
         if (o.southNote === COMING_SOON) s.textContent = COMING_SOON;
+        if (o.southNote === EW_ONLY_NOTE) s.textContent = 'what-if on the roof tabs';
       } else if (o.onPick) b.addEventListener('click', () => { if (k !== o.on) o.onPick(k); });
     }
     return box;
@@ -682,9 +689,17 @@
     const ready = k => real ? k === 'as_installed'
       : L ? !!(L[k] && L[k].fits !== false && !L[k].not_run && (L[k].main || L[k].scenarios))
       : k === main;
-    const wrap = window.HourlyCharts.layoutPicker(slot, {id: 'sharing-layouts', key: real ? 'as_installed' : layoutKey(), last: layoutKey(),
-      sfx: orient() === 'south' ? '_south' : '', asInstalled: real, ready, lockNote: NO_SHARING_RUN, onPick: pickLayout});
-    orientPicker(wrap, {id: 'sharing-orient', on: 'ew', southNote: COMING_SOON});
+    // East-West layouts only (follow-up, 8 Dec 2026); a pick keeps the roof tabs' orientation
+    const wrap = window.HourlyCharts.layoutPicker(slot, {id: 'sharing-layouts', key: real ? 'as_installed' : moneyKey(), last: moneyKey(),
+      sfx: '', asInstalled: real, ready, lockNote: NO_SHARING_RUN, onPick: k => pickLayout(k + (orient() === 'south' ? '_south' : ''))});
+    ewNote(wrap, 'sharing-ew-note');
+    orientPicker(wrap, {id: 'sharing-orient', on: 'ew', southNote: EW_ONLY_NOTE});
+  }
+  // the one-line note above the orientation switch on Sharing / Investment when South is the roof tabs' pick
+  function ewNote(parent, id) {
+    const p = el('p', {class: 'scen-note ew-note', id, text: EW_MONEY_NOTE}, parent);
+    p.hidden = orient() !== 'south';
+    return p;
   }
   function layoutChanged() {
     renderRoof(); drawMap();
@@ -760,17 +775,21 @@
   // CEP9's money results are its real plant's: shown as installed on Investment, Not run yet for the modelled layouts.
   const COST_NOT_RUN = 'Not run yet';
   function panelCosts(tab) {
-    if (!siteData || !current || !current.owner || !layoutFits()) return null;
+    if (!siteData || !current || !current.owner) return null;
     const C = scheduleCase(), L = C && C.layouts;
-    let asInstalled = false;
+    const key = tab === 'roof' ? layoutKey() : moneyKey();     // Investment: East-West always (follow-up, 8 Dec 2026)
+    let asInstalled = false, V = null;
     if (L && Object.keys(L).length) {
-      const e = L[layoutKey()];
+      const e = L[key];
       if (!(e && e.fits !== false && !e.not_run && (e.main || e.scenarios))) return null;
+      const blk = (e.main ? C.scenarios : e.scenarios) || {};
+      V = blk[state.scenario] || blk[Object.keys(blk)[0]];
     } else if (current.owner.real) {
       if (tab !== 'investment') return null;
       asInstalled = true;
-    }
-    const V = routeView(), R = V && V.roi && (V.roi[state.conn] || V.roi[Object.keys(V.roi)[0]]);
+      V = routeView();
+    } else V = routeView();
+    const R = V && V.roi && (V.roi[state.conn] || V.roi[Object.keys(V.roi)[0]]);
     const A = R && R.options && R.options.A;
     return A && A.capex_eur != null && A.year1 && A.year1.upkeep_eur != null ? {capex: A.capex_eur, upkeep: A.year1.upkeep_eur, asInstalled} : null;
   }
@@ -783,7 +802,7 @@
         e.classList.toggle('not-run', !v);
         if (v) e.removeAttribute('title'); else e.title = COST_NOT_RUN;
       }
-      $(`${p}-costs`).dataset.layout = c ? (c.asInstalled ? 'as_installed' : layoutKey()) : 'not-run';
+      $(`${p}-costs`).dataset.layout = c ? (c.asInstalled ? 'as_installed' : tab === 'roof' ? layoutKey() : moneyKey()) : 'not-run';
       $(`${p}-cost-note`).textContent = `*Battery and sharing cables not included in this estimate.${c && c.asInstalled ? ` CEP9: the real plant as installed (${fmt(current.owner.real.panels)} panels).` : ''}`;
     }
   }
@@ -880,7 +899,7 @@
   function drawSharingDay() {
     let v = null; try { v = current && current.b.full ? view() : null; } catch (e) { v = null; }
     window.HourlyCharts && window.HourlyCharts.render(current && current.b, {scenario: state.scenario, days: v && v.days, partners: sharingPartners(v),
-      layout: current && current.owner && !(current.owner.real && current.b.id === 'cep9') ? layoutKey() : null});
+      layout: current && current.owner && !(current.owner.real && current.b.id === 'cep9') ? moneyKey() : null});
   }
   const NOFIT = 'Does not fit: no block of this layout fits on this roof, so there is nothing to share or invest in. Pick another layout on the Roof tab.';
   // "28 buildings found within 100 m; N share the solar ...": also redrawn while the partner slider moves (8 Dec 2026)
@@ -1071,7 +1090,8 @@
     routeLocks();
     renderCosts();
     investSlider();
-    if (!$('invest-orient')) orientPicker(seg.closest('.controls'), {id: 'invest-orient', on: 'ew', southNote: COMING_SOON, plain: true});
+    if (!$('invest-orient')) { ewNote(seg.closest('.controls'), 'invest-ew-note'); orientPicker(seg.closest('.controls'), {id: 'invest-orient', on: 'ew', southNote: EW_ONLY_NOTE, plain: true}); }
+    $('invest-ew-note').hidden = orient() !== 'south';
     const R = V.roi[state.conn] || V.roi[Object.keys(V.roi)[0]];
     const rec = R.options[R.recommended];
     // hourly coefficients: say what they are and offer the proposed table (4 Dec 2026)
@@ -1300,12 +1320,12 @@
   const lcMissing = (roi, k) => k === 'C' && roi.not_useful && roi.not_useful.C ? 'not useful: no surplus to store' : k === 'B' ? 'no guests' : '—';
   function layoutMoney() {
     const o = current.owner;
-    const order = orient() === 'south' && siteData.layout_order_south ? siteData.layout_order_south : siteData.layout_order;
+    const order = siteData.layout_order;     // East-West layouts only (follow-up, 8 Dec 2026)
     return (order || Object.keys(siteData.layouts)).map(key => {
       const L = siteData.layouts[key], R = o.layouts[key];
       const fill = LC_FILL[String(key).split('_')[1]];
       const label = R && LC_PANEL[R.panel_wp] && fill ? `${LC_PANEL[R.panel_wp]} · ${fill}` : (R ? R.name : key);
-      const row = {key, L, R, label, shown: key === layoutKey(), fits: !!(L && L.fits && R && R.panels)};
+      const row = {key, L, R, label, shown: key === moneyKey(), fits: !!(L && L.fits && R && R.panels)};
       if (!row.fits) return row;
       row.blk = (L.main ? siteData.scenarios : L.scenarios)[state.scenario];
       let roi = row.blk.roi[state.conn] || row.blk.roi[Object.keys(row.blk.roi)[0]];
