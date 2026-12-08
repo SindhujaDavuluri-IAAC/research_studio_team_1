@@ -440,6 +440,8 @@
     const lay = layoutPicker(ctl, {id: 'spare-layouts', key, last: st.last[b.id], sfx: south ? '_south' : '', asInstalled: keys.includes('as_installed'),
       ready: k => ready.includes(k), lockNote,
       onPick: k => { st.layout[b.id] = k; if (opts.onLayout) opts.onLayout(k); renderSpare(b, {...opts, layout: k}); }});
+    // the Roof tab's Panel orientation switch (8 Dec 2026, owner.js): South is open where this file has South results
+    if (opts.orient) opts.orient(lay, {south: !!south, southReady: (D.layout_order_south || []).some(k => layoutData(D, k))});
     if (ready.length < keys.length) el('small', {class: 'range-note', id: 'spare-layout-note', text: lockNote}, lay);
     const sc = el('div', {class: 'control hourly-control', id: 'spare-scenario'}, ctl);
     el('span', {text: 'DEMAND SCENARIO'}, sc);

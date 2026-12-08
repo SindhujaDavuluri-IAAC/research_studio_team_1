@@ -415,7 +415,32 @@
   // picked there moves the Roof tab and the map panels with it, so the two tabs stay in step
   function renderSpareTab() {
     if (!window.HourlyCharts || !current) return;
-    window.HourlyCharts.renderSpare(current.b, {layout: layoutKey(), plan: drawPlan, onLayout: pickLayout});
+    window.HourlyCharts.renderSpare(current.b, {layout: layoutKey(), plan: drawPlan, onLayout: pickLayout,
+      // Panel orientation (8 Dec 2026): the Roof tab's switch and state; South where the hourly file has it
+      orient: (parent, info) => orientPicker(parent, {id: 'spare-orient', on: info.south ? 'south' : 'ew',
+        southNote: !southData() ? SOUTH_LOCKED : !info.southReady ? 'Not run yet' : null,
+        onPick: k => { state.orient = k; renderOrient(); layoutChanged(); renderSpareTab(); }})});
+  }
+  // the Roof tab's Panel orientation switch on another tab (8 Dec 2026): {id, on: 'ew' | 'south', southNote: why South
+  // is locked (null: open), onPick(k)}. Sharing and Investment: East-West only, South "Coming soon" (display only).
+  const COMING_SOON = 'Coming soon';
+  function orientPicker(parent, o) {
+    const box = el('div', {class: o.plain ? 'control' : 'control hourly-control', id: o.id, 'data-picker': 'orient'}, parent);
+    el('span', {text: 'PANEL ORIENTATION'}, box);
+    const seg = el('div', {class: o.plain ? 'seg orient-seg' : 'seg hourly-seg orient-seg', role: 'group', 'aria-label': 'Panel orientation'}, box);
+    const t = southTilt();
+    for (const [k, main, sub] of [['ew', 'East-West', '10°'], ['south', 'South', t != null ? `best tilt: ${t}°${southData() && southData().what_if ? ' · what-if' : ''}` : 'best tilt']]) {
+      const b = el('button', {type: 'button', 'data-orient': k, 'aria-pressed': String(k === o.on)}, seg);
+      el('span', {class: 'seg-main', text: main}, b);
+      const s = el('span', {class: 'seg-sub', text: sub}, b);
+      if (k === 'south' && o.southNote) {
+        b.classList.add('locked'); b.disabled = true; b.setAttribute('aria-disabled', 'true'); b.title = o.southNote;
+        b.setAttribute('aria-label', `South (locked): ${o.southNote}`);
+        b.querySelector('.seg-main').prepend('🔒 ');
+        if (o.southNote === COMING_SOON) s.textContent = COMING_SOON;
+      } else if (o.onPick) b.addEventListener('click', () => { if (k !== o.on) o.onPick(k); });
+    }
+    return box;
   }
   $('lc-toggle').addEventListener('click', () => { lcTable = !lcTable; showLayoutView(); });
   tabs.forEach((tab, index) => {
@@ -627,8 +652,9 @@
     const ready = k => real ? k === 'as_installed'
       : L ? !!(L[k] && L[k].fits !== false && !L[k].not_run && (L[k].main || L[k].scenarios))
       : k === main;
-    window.HourlyCharts.layoutPicker(slot, {id: 'sharing-layouts', key: real ? 'as_installed' : layoutKey(), last: layoutKey(),
+    const wrap = window.HourlyCharts.layoutPicker(slot, {id: 'sharing-layouts', key: real ? 'as_installed' : layoutKey(), last: layoutKey(),
       sfx: orient() === 'south' ? '_south' : '', asInstalled: real, ready, lockNote: NO_SHARING_RUN, onPick: pickLayout});
+    orientPicker(wrap, {id: 'sharing-orient', on: 'ew', southNote: COMING_SOON});
   }
   function layoutChanged() {
     renderRoof(); drawMap();
@@ -978,6 +1004,7 @@
       }
     }
     routeLocks();
+    if (!$('invest-orient')) orientPicker(seg.closest('.controls'), {id: 'invest-orient', on: 'ew', southNote: COMING_SOON, plain: true});
     const R = V.roi[state.conn] || V.roi[Object.keys(V.roi)[0]];
     const rec = R.options[R.recommended];
     // hourly coefficients: say what they are and offer the proposed table (4 Dec 2026)
