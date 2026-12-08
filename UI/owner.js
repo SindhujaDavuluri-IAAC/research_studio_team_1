@@ -1854,6 +1854,23 @@
     } catch (e) { /* roof overlays use the documented fallback elevation below */ }
     return FALLBACK_ROOF_M;
   }
+  // the real CEP9 plant on the map (8 Dec 2026): the colour of its monthly bars and table key (owner.css --real-plant),
+  // a light fill and north-east hatch lines (the bars' -45deg stripes), REAL_HATCH_M apart on the roof
+  const REAL_HATCH_M = 0.6;
+  function realPlantRGB() {
+    const hex = getComputedStyle(document.documentElement).getPropertyValue('--real-plant').trim() || '#d81b60';
+    return [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16));
+  }
+  // hatch lines clipped to one block polygon: lines X - Y = c in local metres (45 deg), c every gap x sqrt 2
+  function hatchPaths(rings, gap = REAL_HATCH_M) {
+    const poly = new Polygon({rings, spatialReference:{wkid:4326}}), e = poly.extent;
+    const my = 110574, mx = 111320 * Math.cos((e.ymin + e.ymax) / 2 * Math.PI / 180);
+    const w = (e.xmax - e.xmin) * mx, h = (e.ymax - e.ymin) * my, paths = [];
+    const at = (X, Y) => [e.xmin + X / mx, e.ymin + Y / my];
+    for (let c = -h; c <= w; c += gap * Math.SQRT2) paths.push([at(c - 1, -1), at(c + h + 1, h + 1)]);
+    const cut = paths.length ? geometryEngine.intersect(new Polyline({paths, spatialReference:{wkid:4326}}), poly) : null;
+    return cut && cut.paths ? cut.paths : [];
+  }
   async function drawMap() {
     if (!mapReady || !current || !current.owner) return;
     const selected = current, o = selected.owner, v = layout();
@@ -1892,12 +1909,21 @@
     ownerGraphics.addMany(polygonGraphics(v?.geojson, feature => ({type:'simple-fill',
       color:feature.properties?.half === 0 ? [244,112,32,1] : [255,202,45,1],outline:{color:'#173f34',width:1.25}})));
     // real blocks with in_use false (CEP9 block A, 4 Dec 2026) are greyed out: visible on the photo, not counted in the 108
+    const pink = realPlantRGB();
     if (o.real && state.showReal) ownerGraphics.addMany(polygonGraphics(o.real.outline, feature => feature.properties?.in_use === false
       ? {type:'simple-fill',color:[140,140,140,70],outline:{color:'#8c8c8c',width:2,style:'dash'}}
-      : {type:'simple-fill',color:[47,111,224,45],outline:{color:'#2f6fe0',width:2,style:'dash'}},
+      : {type:'simple-fill',color:[...pink,0.18],outline:{color:[...pink,1],width:2}},
       feature => feature.properties?.in_use === false
         ? {attributes:{name:'Not in use / not counted in the 108'},popupTemplate:{title:'{name}',content:feature.properties.note || ''}}
         : {attributes:{name:'Real panel block'},popupTemplate:{title:'{name}',content:'Part of the 108-panel installation reported by CEP9.'}}));
+    // the hatch on the blocks in use, at the height of the block it is on
+    if (o.real && state.showReal) for (const feature of (o.real.outline?.features || [])) {
+      if (feature.geometry?.type !== 'Polygon' || feature.properties?.in_use === false) continue;
+      const z = sections.length ? sectionFor(new Polygon({rings:feature.geometry.coordinates,spatialReference:{wkid:4326}})).roofZ + ROOF_LIFT.panel + 0.05 : null;
+      const paths = hatchPaths(feature.geometry.coordinates).map(p => z == null ? p : p.map(([x, y]) => [x, y, z]));
+      if (paths.length) ownerGraphics.add(new Graphic({geometry:new Polyline({paths,hasZ:z != null,spatialReference:{wkid:4326}}),
+        symbol:{type:'simple-line',color:[...pink,1],width:1.2},attributes:{realHatch:true}}));
+    }
     // panels already on the roof (CEP9 compare case only; every other roof is treated as empty)
     const ex = o.existing_pv && o.existing_pv.outline;
     if (ex && state.roof !== 'empty') ownerGraphics.addMany(polygonGraphics(ex, () => ({type:'simple-fill',
@@ -1973,6 +1999,10 @@
     const svg = svgNode('svg', {viewBox: `0 0 ${W.toFixed(2)} ${H.toFixed(2)}`, role: 'img', id: 'spare-plan-svg',
       'aria-label': `Plan of the roof, north up: ${facts.textContent}`}, fig);
     svgNode('rect', {x: 0, y: 0, width: W.toFixed(2), height: H.toFixed(2), class: 'plan-bg'}, svg);
+    // the real plant's hatch (owner.css .plan-real .on), the bars' stripes in plan metres
+    const pat = svgNode('pattern', {id: 'plan-real-hatch', patternUnits: 'userSpaceOnUse', width: REAL_HATCH_M, height: REAL_HATCH_M, patternTransform: 'rotate(45)'}, svgNode('defs', {}, svg));
+    svgNode('rect', {width: REAL_HATCH_M, height: REAL_HATCH_M, class: 'plan-real-hatch-bg'}, pat);
+    svgNode('line', {x1: 0, y1: 0, x2: 0, y2: REAL_HATCH_M, class: 'plan-real-hatch-line', 'stroke-width': REAL_HATCH_M / 3}, pat);
     const px = Math.min(1400, Math.max(600, Math.round(W * 12)));
     const url = `${ORTHO_WMS}?SERVICE=WMS&VERSION=1.1.1&REQUEST=GetMap&LAYERS=ortofoto_color_vigent&STYLES=&SRS=EPSG:4326` +
       `&BBOX=${west.toFixed(7)},${south.toFixed(7)},${east.toFixed(7)},${north.toFixed(7)}&WIDTH=${px}&HEIGHT=${Math.round(px * H / W)}&FORMAT=image/jpeg`;
@@ -2001,7 +2031,7 @@
     const key2 = (cls, text) => { const s2 = el('span', {}, lg); el('i', {class: `plan-key ${cls}`}, s2); s2.append(document.createTextNode(text)); };
     if (panels.length && v && v.orientation === 'south') key2('sun', `Panel row facing south, tilted ${v.tilt_deg}°`);
     else if (panels.length) { key2('sun', 'Panel half facing the sunnier side'); key2('other', 'Panel half facing the other way'); }
-    if (blocks.some(f => f.properties?.in_use !== false)) key2('on', key === 'as_installed' ? 'Real panel blocks (the installation)' : 'Real panel blocks (photo count)');
+    if (blocks.some(f => f.properties?.in_use !== false)) key2('on', 'Real plant (CEP9)');
     if (blocks.some(f => f.properties?.in_use === false)) key2('off', 'Not in use / not counted');
     if (ex.length) key2('existing', 'Panels already on the roof (not ours)');
     key2('outline', rings ? 'Roof sections' : 'Building outline');
