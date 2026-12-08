@@ -120,31 +120,84 @@ def period_2_0td(hour, weekday):
     return "P2"
 
 
-# 3.0TD (over 15 kW: most offices, schools, hotels). Six periods by season and hour, Peninsula.
-# Source: Endesa periods page (Project Notes/references/SOURCES.md). Seasons (weekdays): high = Jan, Feb, Jul, Dec;
-# mid-high = Mar, Nov; mid = Jun, Aug, Sep; low = Apr, May, Oct. Weekends and national holidays = P6.
-# For mid and low seasons the page gives peak hours 9-14 and 18-22 and mid hours 8-9, 14-18 and
-# 22-24. Its high and mid-high tables do not add up (high lists P1 16-22 and P2 14-18, which
-# overlap), so we use the same hours as the other two seasons. CHECK against CNMC Circular 3/2020.
+# 3.0TD (over 15 kW: most offices, schools, hotels). Six periods by season and hour, Peninsula (8 Dec 2026).
+# Source: CNMC Circular 3/2020, art. 7.2 (memo https://www.cnmc.es/sites/default/files/2875531_0.pdf).
+# Seasons: high = Jan, Feb, Jul, Dec; medium-high = Mar, Nov; medium = Jun, Aug, Sep; low = Apr, May, Oct.
+# Weekdays: 00-08 = P6; peak hours 09-14 and 18-22, flat hours 08-09, 14-18 and 22-24.
+# High: peak P1 / flat P2; medium-high: P2 / P3; medium: P3 / P4; low: P4 / P5.
+# Saturdays, Sundays, 6 January and national holidays: P6 all day.
 SEASON_3_0TD = {1: "high", 2: "high", 7: "high", 12: "high",
                 3: "mid_high", 11: "mid_high",
                 6: "mid", 8: "mid", 9: "mid",
                 4: "low", 5: "low", 10: "low"}
 _PEAK_MID = {"high": ("P1", "P2"), "mid_high": ("P2", "P3"), "mid": ("P3", "P4"), "low": ("P4", "P5")}
+# (month, day). CNMC art. 7.2 counts the national holidays "excluding the substitutable ones and those without a fixed
+# date" (so not Good Friday), plus 6 January. ASSUMPTION: this list of fixed-date national holidays, the same every year.
+NATIONAL_HOLIDAYS_3_0TD = {(1, 1), (1, 6), (5, 1), (8, 15), (10, 12), (11, 1), (12, 6), (12, 8), (12, 25)}
 
 
-def period_3_0td(hour, weekday, month):
-    """'P1' (dearest) .. 'P6' (cheapest). Weekends, holidays and 0-8 h are always P6."""
-    if weekday >= 5 or hour < 8:
+def period_3_0td(hour, weekday, month, day=None):
+    """'P1' (dearest) .. 'P6' (cheapest) for a local clock hour. Weekends, 6 January, national holidays (when day is
+    given) and 00-08 h are P6."""
+    if weekday >= 5 or hour < 8 or (day is not None and (month, day) in NATIONAL_HOLIDAYS_3_0TD):
         return "P6"
     peak, mid = _PEAK_MID[SEASON_3_0TD[month]]
     return peak if (9 <= hour < 14 or 18 <= hour < 22) else mid
 
 
-# NOTE for big buildings: under 3.0TD the bill is (market price + the period's grid fee) per
-# kWh, plus a fee per kW of contracted power in each period. The PVPC is not available to
-# them. The tool uses the PVPC for everyone for now (team decision, 15 Nov 2026); the period
-# functions above are here so a 3.0TD price can be added once we have a real bill.
+def periods_3_0td(times_utc):
+    """The 3.0TD period of every UTC hour (Madrid clock, real daylight saving)."""
+    out = []
+    for t in np.asarray(times_utc, dtype="datetime64[m]"):
+        lt = datetime.fromisoformat(str(t)).replace(tzinfo=timezone.utc).astimezone(MADRID)
+        out.append(period_3_0td(lt.hour, lt.weekday(), lt.month, lt.day))
+    return np.array(out)
+
+
+# 2026 tolls + charges for 3.0TD [CNMC Resolución 18 Dec 2025, BOE-A-2025-26348 (tolls); Orden TED/1524/2025,
+# BOE-A-2025-26705 (charges); values as summed in https://vedraerp.es/guias/peajes-cargos-2026/].
+TOLLS_3_0TD_2026 = {
+    "power_eur_per_kw_yr": {"P1": 20.376927, "P2": 10.617621, "P3": 4.481534, "P4": 3.886333, "P5": 2.513851, "P6": 1.442287},
+    "energy_eur_per_kwh": {"P1": 0.063352, "P2": 0.038914, "P3": 0.019279, "P4": 0.009795, "P5": 0.004706, "P6": 0.002898},
+}
+RETAIL_MARGIN_3_0TD = {"value": 0.010, "low": 0.005, "high": 0.020}   # EUR/kWh over spot, ASSUMPTION
+# Electricity tax [Ley 38/1992, art. 99]: 5.11269632 %. The temporary 0.5 % rate (RDL 7/2026, AEAT page
+# https://sede.agenciatributaria.gob.es/Sede/impuestos-especiales-medioambientales/impuesto-especial-sobre-electricidad/medidas-tributarias-combatir-crisis-energetica-electricidad.html)
+# is ignored. VAT 21 % [Ley 37/1992] on top for buildings that cannot deduct it.
+ELECTRICITY_TAX = 0.0511269632
+VAT = 0.21
+# ASSUMPTION: offices deduct VAT; the public bodies (schools, fire station, social services) and homes are final consumers.
+VAT_DEDUCTIBLE_KINDS = {"office"}
+
+
+def tax_factor(kind):
+    """What a building pays on top of its pre-tax energy price: 1.0511269632 x (1.21 unless it deducts VAT)."""
+    return (1 + ELECTRICITY_TAX) * (1.0 if kind in VAT_DEDUCTIBLE_KINDS else 1 + VAT)
+
+
+def price_3_0td(times_utc, spot, margin=RETAIL_MARGIN_3_0TD["value"], periods=None):
+    """3.0TD energy price per hour, before taxes: hourly spot + retailer margin + that hour's period toll and charges.
+    Self-consumption avoids all of it (RD 244/2019 art. 17.1; Ley 24/2013 art. 9.5); the power term is not avoided."""
+    periods = periods_3_0td(times_utc) if periods is None else periods
+    toll = np.array([TOLLS_3_0TD_2026["energy_eur_per_kwh"][p] for p in periods])
+    return np.asarray(spot, float) + margin + toll
+
+
+def power_term_3_0td(demand_kwh, periods):
+    """Yearly 3.0TD power term before taxes (printed for the bill only: solar does not change it). ASSUMPTION: the
+    contracted power in each period is the highest hourly demand in that period, rounded up to 1 kW, and kept
+    P1 <= P2 <= ... <= P6 as the tariff requires. -> (EUR a year, {period: kW})."""
+    demand = np.asarray(demand_kwh, float)
+    kw, run = {}, 0.0
+    for p in ("P1", "P2", "P3", "P4", "P5", "P6"):
+        m = demand[periods == p]
+        run = max(run, float(np.ceil(m.max())) if m.size else 0.0)
+        kw[p] = run
+    return sum(kw[p] * TOLLS_3_0TD_2026["power_eur_per_kw_yr"][p] for p in kw), kw
+
+
+# NOTE: the tool's default stays PVPC for everyone (team decision, 15 Nov 2026). The 3.0TD price above is a what-if:
+# step08 roi.py --tariff 3.0td, and this module's --tariff 3.0td writes prices_3_0td_solar_year.csv.
 
 
 def summarise(times_utc, sy):
@@ -217,6 +270,8 @@ def main():
     ap.add_argument("--solar", default="examples/cep9_hourly.csv",
                     help="any step 03 <name>_hourly.csv (only its hours are used)")
     ap.add_argument("--out", default="data/prices")
+    ap.add_argument("--tariff", choices=["pvpc", "3.0td"], default="pvpc",
+                    help="3.0td: also write prices_3_0td_solar_year.csv (spot + margin + toll, before taxes; a what-if)")
     args = ap.parse_args()
     times, _ = read_hourly(args.solar)
     sy = solar_year_prices(read_prices(args.prices), times)
@@ -225,6 +280,14 @@ def main():
         print(f"{y:>8}: PVPC mean {v['pvpc_mean_eur_kwh']:.3f} EUR/kWh (from {v['pvpc_min_eur_kwh']:.3f} "
               f"to {v['pvpc_max_eur_kwh']:.3f}); evening dearer than midday on "
               f"{v['days_evening_dearer_than_midday']} of 365 days")
+    if args.tariff == "3.0td":
+        periods = periods_3_0td(times)
+        with open(Path(args.out) / "prices_3_0td_solar_year.csv", "w", newline="", encoding="utf-8") as f:
+            w = csv.writer(f)
+            w.writerow(["timestamp_utc", "period"] + [f"price_3_0td_{y}" for y in sy["spot"]])
+            cols = [price_3_0td(times, sy["spot"][y], periods=periods) for y in sy["spot"]]
+            for h, t in enumerate(times):
+                w.writerow([str(t) + ":00Z", periods[h]] + [round(float(c[h]), 5) for c in cols])
     print(f"-> {args.out}")
 
 

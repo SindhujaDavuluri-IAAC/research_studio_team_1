@@ -84,6 +84,8 @@ These come from `python -m step06_prices_and_battery.prices` and `price_model`, 
 
 ## Law (kept for `--legal-mode` in step 07 and `allocation.py` in step 07; the default tool assumes direct wiring)
 
+3.0TD what-if (8 Dec 2026): periods [CNMC Circular 3/2020, art. 7.2](https://www.cnmc.es/sites/default/files/2875531_0.pdf); 2026 tolls [CNMC Resolución 18 Dec 2025, BOE-A-2025-26348] and charges [Orden TED/1524/2025, BOE-A-2025-26705], values via [vedraerp.es](https://vedraerp.es/guias/peajes-cargos-2026/): power EUR/kW/yr P1 20.376927, P2 10.617621, P3 4.481534, P4 3.886333, P5 2.513851, P6 1.442287; energy EUR/kWh P1 0.063352, P2 0.038914, P3 0.019279, P4 0.009795, P5 0.004706, P6 0.002898. Self-consumption avoids the energy price and toll [RD 244/2019 art. 17.1; Ley 24/2013 art. 9.5]. Electricity tax 5.11269632% [Ley 38/1992]; the temporary 0.5% [RDL 7/2026, AEAT page] ignored. VAT 21% [Ley 37/1992].
+
 | Source | What it backs up |
 |---|---|
 | [RD 244/2019, consolidated text (BOE)](https://www.boe.es/buscar/act.php?id=BOE-A-2019-5089) | Collective self-consumption rules: 500 m (5 km for PV up to 5 MW since RDL 7/2026), shares agreed in advance, changeable every 4 months, compensation only up to 100 kW. Team legal check of 3 Nov 2026. |
@@ -117,6 +119,11 @@ Every row of `costs.csv` has a `source` and a `status` (`sourced` or `ASSUMPTION
 
 | Assumption | Value | Where in the code |
 |---|---|---|
+| 3.0TD what-if (8 Dec 2026): retailer margin over spot | 0.010 EUR/kWh (0.005-0.020), ASSUMPTION | `step06_prices_and_battery/prices.py` RETAIL_MARGIN_3_0TD |
+| 3.0TD what-if: contracted power in each period = the highest hourly demand there, rounded up, P1 <= ... <= P6 (power term printed for the bill only) | ASSUMPTION | `prices.py` power_term_3_0td |
+| 3.0TD what-if: national holidays counted as P6 = the fixed-date, non-substitutable ones plus 6 January (1 Jan, 6 Jan, 1 May, 15 Aug, 12 Oct, 1 Nov, 6 Dec, 8 Dec, 25 Dec) | ASSUMPTION reading of CNMC Circular 3/2020 art. 7.2 | `prices.py` NATIONAL_HOLIDAYS_3_0TD |
+| VAT: offices deduct it; schools, the fire station, social services and homes pay it (public bodies as final consumers) | ASSUMPTION; Ley 37/1992 | `prices.py` VAT_DEDUCTIBLE_KINDS, tax_factor |
+| 3.0TD what-if: options B, C and B+C (priced with PVPC in steps 06-07) get their host savings scaled by the 3.0TD / PVPC ratio of option A's self-used hours | ASSUMPTION | `step08_compare_investment/roi.py` host_tariff, _reprice |
 | Wired route: guests whose location is private (CEP9's 30 homes) share ONE cable, counted once, as long as the longest cable to another partner (CEP9: Maria Espinalt, 258 m x 1.3 = 335.4 m) | ASSUMPTION (8 Dec 2026): the homes are neighbours of each other; their location is private. Replaces counting them as 0 m | `step08_compare_investment/roi.py` run() |
 | Storey height 3.0-3.5 m, used to check Catastro's floor count against the LiDAR height (flag when more than 1.5 floors outside) | ASSUMPTION (8 Dec 2026); the 1.5-floor tolerance and the 10-degree median-slope check are from the team's brief of 8 Dec 2026 | `step01_select_host/check_floors.py` |
 | Heritage "entorn de protecció" (surroundings of an A or B building) does not protect the building itself: `heritage_protected` = False, the level is kept | ASSUMPTION (8 Dec 2026); a heritage review may still apply to works there | `step01_select_host/heritage.py` LEVELS |
