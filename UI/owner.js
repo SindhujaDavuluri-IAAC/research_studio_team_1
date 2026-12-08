@@ -1047,7 +1047,7 @@
     $('invest-pending').hidden = full;
     pendingReason('invest-reason');
     if (current.b.full && !layoutFits()) { $('invest-reason').hidden = false; $('invest-reason').textContent = NOFIT; }
-    if (!full) { renderInvestmentMap(); return; }
+    if (!full) { $('money-so-far').hidden = true; renderInvestmentMap(); return; }
     setHypo('i-hypo');
     setPvgis('i-pvgis');
     const S = star();
@@ -1139,6 +1139,7 @@
       el('small', {text: NAMES.C[1]}, c);
       el('b', {class: 'value', text: 'not useful'}, row).append(el('small', {text: 'no surplus to store'}));
     }
+    moneySoFar(R, R.recommended);
     renderLayoutCompare();
     $('i-why').textContent = R.recommendation;
     $('i-capex').textContent = `Panels cost ${eur(R.costs.panel_capex_eur_per_kwp.value)} per kWp (${R.costs.panel_capex_eur_per_kwp.status === 'ASSUMPTION' ? 'assumption' : 'sourced'}); ${R.roi_note}`;
@@ -1155,6 +1156,70 @@
     renderInvestmentMap();
   }
 
+  // ---------- money the owner has made so far (8 Dec 2026, moved from the Research tab) ----------
+  // Cumulative net cash by year for the option shown as recommended, on the tab's route, scenario, layout and partners:
+  // year 0 = minus the upfront cost, then each year's cash in minus cash out (step 08 roi.py's yearly flows, the same
+  // run as the gain / loss chart; not discounted). Year 0 is 2021, when CEP9's panels went in (ASSUMPTION from the
+  // brief; CEP9's tender is 2021): CEP9 is the actual case study, the other worked examples a what-if ("if this roof had
+  // got panels in 2021, like CEP9"), each with its own modelled production and money. The flows use the pipeline's one
+  // price year for every year (no past-price series is exported). A partner subset has year-1 money only: its line is
+  // straight (the same net gain each year).
+  const SO_FAR_START = 2021, SO_FAR_TODAY = 2026;
+  function moneySoFar(R, opt) {
+    const box = $('money-so-far');
+    const o = R && R.options && R.options[opt];
+    box.hidden = !(o && o.capex_eur != null && current && current.b.showcase);
+    if (box.hidden) return;
+    const y1 = o.year1 || {}, years = R.costs && R.costs.analysis_years ? R.costs.analysis_years.value : 25;
+    const flows = Array.isArray(o.cash_in) && Array.isArray(o.cash_out) && o.cash_in.length ? o.cash_in.map((x, i) => x - o.cash_out[i]) : null;
+    const net1 = (y1.own_use_eur || 0) + (y1.guest_sales_eur || 0) + (y1.grid_income_eur || 0) - (y1.upkeep_eur || 0);
+    const straight = !flows;
+    const net = flows || (y1.own_use_eur != null ? Array.from({length: years}, () => net1) : null);
+    const actual = current.b.id === 'cep9', S = star();
+    $('money-so-far-tag').textContent = actual ? 'ACTUAL CASE STUDY' : 'WHAT-IF, MODELLED';
+    $('money-so-far-title').textContent = actual ? 'Money the owner has made so far' : `Money the owner would have made so far: if this roof had got panels in ${SO_FAR_START}, like CEP9`;
+    const chart = $('money-so-far-chart');
+    chart.replaceChildren();
+    if (!net) { $('money-so-far-lede').textContent = 'Not run yet: no yearly money results for this option.'; $('money-so-far-note').textContent = ''; box.dataset.state = 'not-run'; return; }
+    const cum = [-o.capex_eur];
+    net.forEach((v, i) => cum.push(cum[i] + v));
+    const n = cum.length - 1, today = SO_FAR_TODAY - SO_FAR_START, even = cum.findIndex(v => v >= 0);
+    box.dataset.state = straight ? 'straight' : 'yearly';
+    box.dataset.breakEven = String(even);
+    const W = 560, H = 210, L = 58, Rm = 14, T = 16, B = 30, pw = W - L - Rm, ph = H - T - B;
+    const lo = Math.min(0, ...cum), hi = Math.max(0, ...cum), step = niceStep(hi - lo || 1);
+    const y0 = Math.floor(lo / step) * step, y1v = Math.ceil(hi / step) * step;
+    const X = t => L + t / n * pw, Y = v => T + ph - (v - y0) / (y1v - y0 || 1) * ph;
+    const svg = svgNode('svg', {viewBox: `0 0 ${W} ${H}`, role: 'img', id: 'money-so-far-svg',
+      'aria-label': `Cumulative net cash from ${SO_FAR_START} to ${SO_FAR_START + n}: ${even >= 0 ? `breaks even in year ${even}` : `does not break even in ${n} years`}; ${eur(cum[Math.min(today, n)])} by ${SO_FAR_TODAY}.`}, chart);
+    svgNode('rect', {x: L, y: T, width: X(Math.min(today, n)) - L, height: ph, class: 'ms-past'}, svg);
+    for (let v = y0; v <= y1v + 1e-6; v += step) {
+      svgNode('line', {x1: L, x2: W - Rm, y1: Y(v), y2: Y(v), class: 'profile-gridline'}, svg);
+      svgNode('text', {x: L - 6, y: Y(v) + 3, 'text-anchor': 'end', class: 'ms-axis'}, svg).textContent = kEur(v).replace('+', '');
+    }
+    for (let t = 0; t <= n; t += 5) svgNode('text', {x: X(t), y: H - 10, 'text-anchor': 'middle', class: 'ms-axis'}, svg).textContent = String(SO_FAR_START + t);
+    svgNode('line', {x1: L, x2: W - Rm, y1: Y(0), y2: Y(0), class: 'ms-zero'}, svg);
+    svgNode('polyline', {points: cum.map((v, t) => `${X(t).toFixed(1)},${Y(v).toFixed(1)}`).join(' '), class: 'ms-line'}, svg);
+    cum.forEach((v, t) => svgNode('circle', {cx: X(t), cy: Y(v), r: 6, fill: 'transparent'}, svg)
+      .append(Object.assign(svgNode('title', {}), {textContent: `${SO_FAR_START + t} (year ${t}): ${eur(v)}${S}`})));
+    if (today <= n) {
+      svgNode('line', {x1: X(today), x2: X(today), y1: T, y2: T + ph, class: 'ms-today', 'data-year': SO_FAR_TODAY}, svg);
+      svgNode('text', {x: X(today) + 4, y: T + 10, class: 'ms-axis'}, svg).textContent = `Today (${SO_FAR_TODAY})`;
+    }
+    if (even >= 0) {
+      svgNode('circle', {cx: X(even), cy: Y(cum[even]), r: 5, class: 'ms-even'}, svg);
+      const right = X(even) < W - 170;
+      svgNode('text', {x: X(even) + (right ? 8 : -8), y: Y(cum[even]) + 18, 'text-anchor': right ? 'start' : 'end', class: 'ms-label', id: 'money-so-far-even'}, svg)
+        .textContent = `Breaks even in year ${even} (${SO_FAR_START + even})`;
+    }
+    const opt2 = NAMES[opt] ? NAMES[opt][0].toLowerCase() : opt;
+    const nowV = cum[Math.min(today, n)];
+    $('money-so-far-lede').textContent = `${actual ? 'The real plant' : 'This roof'}, ${opt2}: ${eur(o.capex_eur)}${S} on day one, then each year's net gain. ` +
+      `By ${SO_FAR_TODAY}: ${eur(nowV)}${S}${nowV < 0 ? ' (not paid back yet)' : ''}. ${even >= 0 ? `Breaks even in year ${even} (${SO_FAR_START + even}).` : `Does not break even in ${n} years.`}`;
+    $('money-so-far-note').textContent = `${actual ? `Actual case study: the real plant (${fmt(current.owner && current.owner.real ? current.owner.real.panels : null)} panels, from ${SO_FAR_START}); its money is modelled from the published figures, not its bills.` : 'What-if, modelled: the same start year as CEP9 and the same price assumptions, with this roof\'s modelled production and money.'} ` +
+      `Cash, not discounted (the gain / loss figures above are discounted). ${straight ? 'Straight line: this choice of partners has year-1 money only, so each year adds the same net gain (step 08 subsets).' : 'Yearly cash in and out from step 08 (roi.py): panels slowly lose output; the dip in year 13 is the inverter.'} ` +
+      `Every year uses the pipeline's one set of prices: past prices are not exported (ASSUMPTION). Follows the route, demand scenario, layout and partners picked above.`;
+  }
   function renderInvestmentMap() {
     const box = $('map-investment-rows');
     if (!box) return;
