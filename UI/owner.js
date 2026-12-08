@@ -1753,6 +1753,7 @@
     sharingFootprints?.removeAll();
     sharingLabels?.removeAll();
     investmentArcs?.removeAll();
+    arcToken++;          // an arc draw still waiting for roof heights is dropped
     clearSharingHighlights();
     $('legend-sharing').hidden = true;
   }
@@ -1785,18 +1786,92 @@
     return hit ? hit[1] : null;
   }
   const ARC_COLORS = ['#1f5fd6', '#18a6c9', '#3fcf74', '#5b1a8f', '#e08a1e'];   // blue, cyan, green, purple, orange; by rank
-  // one coloured 3D arc from the host to a partner, with its arrow head (Investment and, from 8 Dec 2026, Sharing maps):
-  // the arc (4 px) and, on a second layer of the same colour 25% thinner, the arrow head: a line marker has no size of
-  // its own and scales with its layer's width, so the head is 25% smaller (8 Dec 2026)
-  function partnerArc(host, lon, lat, color, attributes) {
+  // one coloured 3D arc from the host to a partner, with its arrow head (Investment and, from 8 Dec 2026, Sharing maps).
+  // 8 Dec 2026 (UI/UX round): the arc starts on the host's roof and ends ARC_END_LIFT_M above the partner's roof, so the
+  // arrow head is visible from above instead of ending inside the partner building; the arch stays on top:
+  // z(t) = zStart + (zEnd - zStart) * t + h * sin(pi * t), metres above the ground (the layer is relative-to-ground).
+  // Heights: {start, end} roof heights from arcRoofHeight (the callers pass them in). Thinner: the arc is 2 px and the
+  // arrow-head layer 2.5 px (a line marker has no size of its own and scales with its layer's width, so the head's
+  // layer stays a little wider than the arc to keep the head readable).
+  const ARC_END_LIFT_M = 3, ARC_FALLBACK_ROOF_M = 15;
+  function partnerArc(host, lon, lat, color, attributes, heights = {}) {
     const kx = 111320 * Math.cos(host[1] * Math.PI / 180), ky = 110574;
     const dist = Math.hypot((lon - host[0]) * kx, (lat - host[1]) * ky), h = Math.max(25, 0.35 * dist);
+    const zStart = Number.isFinite(heights.start) ? heights.start : ARC_FALLBACK_ROOF_M;
+    const zEnd = (Number.isFinite(heights.end) ? heights.end : ARC_FALLBACK_ROOF_M) + ARC_END_LIFT_M;
     const path = Array.from({length: 32}, (_, j) => { const t = j / 31;
-      return [host[0] + (lon - host[0]) * t, host[1] + (lat - host[1]) * t, h * Math.sin(Math.PI * t)]; });
+      return [host[0] + (lon - host[0]) * t, host[1] + (lat - host[1]) * t, zStart + (zEnd - zStart) * t + h * Math.sin(Math.PI * t)]; });
     return new Graphic({geometry:new Polyline({paths:[path],hasZ:true,spatialReference:{wkid:4326}}),
-      symbol:{type:'line-3d',symbolLayers:[{type:'line',size:4,material:{color},cap:'round'},
-        {type:'line',size:3,material:{color},cap:'round',marker:{type:'style',style:'arrow',placement:'end',color}}]},
-      attributes});
+      symbol:{type:'line-3d',symbolLayers:[{type:'line',size:2,material:{color},cap:'round'},
+        {type:'line',size:2.5,material:{color},cap:'round',marker:{type:'style',style:'arrow',placement:'end',color}}]},
+      attributes:{...attributes, zStart, zEnd}});
+  }
+  // Roof height in metres above the ground of the building at a partner (or the host), as the Sharing and Investment
+  // maps draw it: those tabs always show Barcelona's municipal 3D layer, whose meshes are extruded by bldgheight. The
+  // parts are found as the sharing highlight finds them (the cadastral footprint, else within 18 m of the point); a
+  // footprint keeps the parts that really overlap it (slivers under ROOF_SLIVER_M2 left out, as for roof sections),
+  // a point takes the part under it, else the nearest one. The tallest of those parts is the roof the head must clear.
+  // The host without a Barcelona building (A160) uses the OpenStreetMap height its Roof tab is drawn with, if loaded.
+  // Unknown: null (partnerArc then uses ARC_FALLBACK_ROOF_M and drawArcs logs the building). Cached per position.
+  const arcRoofCache = new Map();
+  function arcRoofHeight(point, footprint, hostId) {
+    const key = `${point[0].toFixed(6)},${point[1].toFixed(6)}`;
+    if (!arcRoofCache.has(key)) arcRoofCache.set(key, queryArcRoofHeight(point, footprint, hostId).then(height => {
+      if (height == null) arcRoofCache.delete(key);       // tried again on the next draw
+      return height;
+    }));
+    return arcRoofCache.get(key);
+  }
+  async function queryArcRoofHeight(point, footprint, hostId) {
+    let height = null;
+    if (bcnBuildings && geometryEngine) {
+      try {
+        const query = bcnBuildings.createQuery();
+        const at = new Point({longitude:point[0], latitude:point[1], spatialReference:{wkid:4326}});
+        query.geometry = footprint || at;
+        if (!footprint) { query.distance = 18; query.units = 'meters'; }
+        query.spatialRelationship = 'intersects';
+        query.outFields = ['bldgheight'];
+        query.returnGeometry = true;
+        query.outSpatialReference = {wkid:4326};
+        const result = await withTimeout(bcnBuildings.queryFeatures(query), 3500, 'arc roof height query');
+        const parts = result.features.filter(f => Number.isFinite(Number(f.attributes.bldgheight)) && f.geometry);
+        let use = [];
+        if (footprint) use = parts.filter(f => { const c = geometryEngine.intersect(f.geometry, footprint);
+          return c && geometryEngine.geodesicArea(c, 'square-meters') >= ROOF_SLIVER_M2; });
+        else {
+          use = parts.filter(f => geometryEngine.contains(f.geometry, at));
+          if (!use.length && parts.length) use = [parts.reduce((a, f) => geometryEngine.distance(f.geometry, at) < geometryEngine.distance(a.geometry, at) ? f : a)];
+        }
+        if (use.length) height = Math.max(...use.map(f => Number(f.attributes.bldgheight)));
+      } catch (error) {
+        console.warn('Arc roof height: the Barcelona 3D query failed', error);
+      }
+    }
+    if (height == null && hostId && roofSectionCache[hostId]) {
+      const roof = await roofSectionCache[hostId].catch(() => null);
+      if (roof && roof.source === 'osm' && roof.sections.length) height = Math.max(...roof.sections.map(s => s.roofZ));
+    }
+    return height;
+  }
+  // Draws the arcs once the roof heights are known (cached after the first time). arcs: [{lon, lat, color, attributes,
+  // footprint, name}]. A newer draw or a cleared map (arcToken) drops an older one. #map data-arc-fallback lists the
+  // buildings that used ARC_FALLBACK_ROOF_M (also logged to the console); data-arc-z the start and end heights per arc.
+  let arcToken = 0;
+  async function drawArcs(host, hostFootprint, arcs) {
+    const token = ++arcToken;
+    const hostId = current && current.b.id;
+    const hostHeight = await arcRoofHeight(host, hostFootprint, hostId);
+    const ends = await Promise.all(arcs.map(a => arcRoofHeight([a.lon, a.lat], a.footprint, null)));
+    if (token !== arcToken || !investmentArcs) return;
+    investmentArcs.removeAll();
+    const fallback = [];
+    if (hostHeight == null) fallback.push(`host ${current ? current.b.name : ''}`.trim());
+    arcs.forEach((a, i) => { if (ends[i] == null) fallback.push(a.name); });
+    investmentArcs.addMany(arcs.map((a, i) => partnerArc(host, a.lon, a.lat, a.color, a.attributes, {start: hostHeight, end: ends[i]})));
+    if (fallback.length) console.warn(`Arc roof height unknown, ${ARC_FALLBACK_ROOF_M} m used for: ${fallback.join('; ')}`);
+    $('map').dataset.arcFallback = fallback.join('|');
+    $('map').dataset.arcZ = investmentArcs.graphics.toArray().map(g => `${g.attributes.arc}:${g.attributes.zStart.toFixed(1)}>${g.attributes.zEnd.toFixed(1)}`).join('|');
   }
   function typologyLabel(feature) {
     const p = (feature && feature.properties) || {};
@@ -1858,7 +1933,7 @@
     const shownFeatures = listed.length ? neighbourFeatures.filter(f => listed.includes(f.properties.building_id)) : neighbourFeatures;
     const members = RV && RV.agreed && RV.agreed.per_building ? Object.keys(RV.agreed.per_building).filter(k => k !== 'host') : null;
     const cep9 = current.b.id === 'cep9';
-    const labelTexts = [], arcIds = [];
+    const labelTexts = [], arcIds = [], arcs = [];    // arcs: drawn by drawArcs once the roof heights are known
     // one colour per partner on both maps: its rank in the top partners, else its place in the case's neighbour list
     const arcColor = (ranked, id, feature) => { const r = ranked.indexOf(id); return ARC_COLORS[(r >= 0 ? r : Math.max(0, neighbourFeatures.indexOf(feature))) % ARC_COLORS.length]; };
     for (const feature of shownFeatures) {
@@ -1884,7 +1959,7 @@
       const color = arcColor(listed, id, feature);
       if (linked) {
         const arcId = id ?? feature.properties.id ?? `n${neighbourFeatures.indexOf(feature)}`;   // CEP9's GeoJSON uses `id`
-        investmentArcs.add(partnerArc(host, lon, lat, color, {arc:arcId,link:arcId,...partner}));
+        arcs.push({lon, lat, color, attributes:{arc:arcId,link:arcId,...partner}, footprint:cadastralPolygon, name:`${typology} (${arcId})`});
         arcIds.push(arcId);
       }
       sharingGraphics.add(new Graphic({geometry:new Point({longitude:lon,latitude:lat}),
@@ -1912,7 +1987,7 @@
         const id = featId(feature) ?? `n${i}`;
         const [lon, lat] = sharingFeaturePoint(feature);
         const color = arcColor(ranked, id, feature);
-        investmentArcs.add(partnerArc(host, lon, lat, color, {arc:id}));
+        arcs.push({lon, lat, color, attributes:{arc:id}, footprint:sharingFeaturePolygon(feature), name:`${typologyLabel(feature)} (${id})`});
         const word = typologyLabel(feature);
         labelTexts.push(word);
         sharingLabels.add(new Graphic({geometry:new Point({longitude:lon,latitude:lat}),
@@ -1921,6 +1996,7 @@
         arcIds.push(id);
       });
     }
+    drawArcs(host, hostPolygon, arcs);
     $('map').dataset.arcs = arcIds.join('|');
     // for the browser tests and screen readers: which partners can be clicked and which are removed
     $('map').dataset.partners = top.join('|');
