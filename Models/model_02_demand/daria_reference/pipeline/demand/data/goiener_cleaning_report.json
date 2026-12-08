@@ -1,0 +1,94 @@
+{
+ "year_utc": [
+  "2021-06-01 00:00:00+00:00",
+  "2022-05-31 23:00:00+00:00"
+ ],
+ "rules": {
+  "max_missing_pct": 10.0,
+  "min_kwh_year": 200.0,
+  "max_zero_share": 0.3,
+  "power_factor": 1.5,
+  "max_bad_share": 0.01,
+  "homes_sample": 2000,
+  "seed": 42
+ },
+ "steps": [
+  {
+   "step": "all customers",
+   "customers": 25559
+  },
+  {
+   "step": "1 cover the whole year (Jun 2021 - May 2022)",
+   "customers": 17465
+  },
+  {
+   "step": "2 no solar panels of their own",
+   "customers": 17322
+  },
+  {
+   "step": "3 known tariff, not a very large high-voltage user (6.x)",
+   "customers": 17288
+  },
+  {
+   "step": "4 contracted power known",
+   "customers": 17288
+  },
+  {
+   "step": "5 at most 10 % missing readings",
+   "customers": 17110
+  },
+  {
+   "step": "6 activity known: residential, services or industry (not farming)",
+   "customers": 17029
+  },
+  {
+   "step": "7 every non-home customer + 2000 random homes (seed 42)",
+   "customers": 4767
+  },
+  {
+   "step": "8 found in the archive",
+   "customers": 4766
+  },
+  {
+   "step": "   dropped: 10 negative readings",
+   "customers": -1
+  },
+  {
+   "step": "   dropped: 11 not in use (under 200 kWh, or 30 % zero hours)",
+   "customers": -623
+  },
+  {
+   "step": "   dropped: 12 more than 1 % impossible readings",
+   "customers": -70
+  },
+  {
+   "step": "   dropped: 9 more than 10 % of the year missing or filled in",
+   "customers": -4
+  },
+  {
+   "step": "kept, clean",
+   "customers": 4068
+  }
+ ],
+ "not_found_in_archive": 1,
+ "kept_by_sector": {
+  "services": 1902,
+  "residential": 1892,
+  "industry": 274
+ },
+ "kept_by_type": {
+  "home": 1892,
+  "office": 626,
+  "other services": 614,
+  "industry": 274,
+  "shop": 238,
+  "school": 162,
+  "bar": 93,
+  "restaurant": 59,
+  "gym": 54,
+  "hotel": 34,
+  "supermarket": 17,
+  "cinema": 3,
+  "university": 2
+ }
+}

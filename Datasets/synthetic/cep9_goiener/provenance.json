@@ -1,0 +1,91 @@
+{
+  "description": "CEP9-scale synthetic scenarios using upstream GoiEner-derived shapes; not CEP9 meter observations",
+  "source_dataset": "https://zenodo.org/records/7362094",
+  "source_snapshot": "dd50766ab5af028ffa1b4e5e56f0b81ae6f4dc5f",
+  "hourly_shape_sha256": "e2074545f3633c0527131e75295deef54edb011567d8043e42222b38d30e21f5",
+  "daily_averages_sha256": "ddfc5c01647fe1cb9ff7e90ba612f889650c064b72e39c8cf166c4349163b1d8",
+  "source_notes": "Derived upstream from Spanish GoiEner supply points, mostly Basque Country. The locally downloaded imp-in archive is imputed 2020–21 data. Upstream code assumes input timestamps UTC before converting to Europe/Madrid; verify that assumption. Profiles are not Barcelona-specific.",
+  "annual_benchmark_sources": [
+    "https://bcnroc.ajuntament.barcelona.cat/jspui/bitstream/11703/129947/3/Consums%20Energ%c3%a8tics%20Edificis%202008-2018.pdf.txt",
+    "https://www.idae.es/sites/default/files/estudios_informes_y_estadisticas/20250911_Estudio_CONSUMO_y_GASTO_ENERGETICO_HOGARES_espanoles.pdf"
+  ],
+  "groups": {
+    "quatre_cantons": {
+      "typology": "education",
+      "annual_base_kwh": 108700,
+      "annual_source": "Barcelona municipal institut average, 2018; upstream CEP9 reference",
+      "proxy_limit": "Municipal average, not this school meter"
+    },
+    "maria_espinalt": {
+      "typology": "education",
+      "annual_base_kwh": 108700,
+      "annual_source": "Barcelona municipal institut average, 2018; upstream CEP9 reference",
+      "proxy_limit": "Municipal average, not this school meter"
+    },
+    "can_felipa_social_services": {
+      "typology": "health_social",
+      "annual_base_kwh": 85100,
+      "annual_source": "Barcelona municipal civic-centre average, 2018; upstream CEP9 reference",
+      "proxy_limit": "Whole civic-centre annual average applied to social services; likely boundary mismatch"
+    },
+    "llevant_fire_station": {
+      "typology": "other",
+      "annual_base_kwh": 172800,
+      "annual_source": "Barcelona municipal fire-station average, 2018; upstream CEP9 reference",
+      "proxy_limit": "Other is a heterogeneous weak proxy, not a fire-station schedule"
+    },
+    "households_30": {
+      "typology": "household",
+      "annual_base_kwh": 82950,
+      "annual_source": "30 homes × 2,765 kWh nonthermal electricity per household, IDAE 2025 2–3 person category",
+      "proxy_limit": "Assumed household sizes; excludes space heating, hot water and common services"
+    }
+  },
+  "scenario_factors": {
+    "low": 0.75,
+    "base": 1.0,
+    "high": 1.25
+  },
+  "annual_targets_kwh": {
+    "quatre_cantons:low": 81525.0,
+    "quatre_cantons:base": 108700.0,
+    "quatre_cantons:high": 135875.0,
+    "maria_espinalt:low": 81525.0,
+    "maria_espinalt:base": 108700.0,
+    "maria_espinalt:high": 135875.0,
+    "can_felipa_social_services:low": 63825.0,
+    "can_felipa_social_services:base": 85100.0,
+    "can_felipa_social_services:high": 106375.0,
+    "llevant_fire_station:low": 129600.0,
+    "llevant_fire_station:base": 172800.0,
+    "llevant_fire_station:high": 216000.0,
+    "households_30:low": 62212.5,
+    "households_30:base": 82950.0,
+    "households_30:high": 103687.5
+  },
+  "method": "Multiply typology seasonal/weekday hourly share by monthly/weekday median daily level and normalize each year to an assumed annual electricity target. Bounds are arbitrary ±25% magnitude sensitivities, not statistical uncertainty. All three scenarios have the same normalized time shape.",
+  "calendar": "2023 nominal local wall-clock labels, 8760 entries, no timezone or DST conversion; not UTC-aligned and no weather sequence. Do not join to PV.",
+  "restrictions": "Synthetic analog, not observed or independent forecast-validation labels; no actual CEP9 accuracy claim, no real-case sharing input. No school holidays, weather response or building-specific schedules modeled.",
+  "training_eligible": false,
+  "energy_sharing_eligible": false,
+  "output_sha256": "ce488fb022f28abd7529744b4cd63cd209e170ed5754c595aac5753e09b9c6f7",
+  "rows": 131400,
+  "typology_templates": {
+    "file": "hourly_typology_templates.csv",
+    "sha256": "418e8678fc292492793c356dcac463eff16008e250a88576732bd0471986b465",
+    "typologies": [
+      "education",
+      "health_social",
+      "hospitality",
+      "household",
+      "industry",
+      "office",
+      "other",
+      "public_admin",
+      "retail",
+      "transport_storage"
+    ],
+    "rows": 87600,
+    "unit": "fraction of assumed annual electricity consumption; not kWh"
+  }
+}

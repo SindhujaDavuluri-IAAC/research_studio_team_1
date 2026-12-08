@@ -1,0 +1,148 @@
+{
+  "description": "Barcelona-fitted GoiEner hourly profiles (step05 barcelona_pseudo_demand.py) x sourced yearly kWh; synthetic, not site measurements",
+  "profiles": "..\\Datasets\\synthetic\\a160_pseudo_demand_bcn_2025\\profiles_per_1kwh_year.csv",
+  "data_origin": "SYNTHETIC_GOIENER_BCN2025_FIT",
+  "method": "profiles_per_1kwh_year.csv: 463 GoiEner meters (imp-post, Jun 2021-Jun 2022) moved onto the 2025 calendar and fitted per day and 6-hour band to Open Data BCN 2025 (homes / non-homes). Hourly kWh = profile x yearly kWh. Nominal local clock converted to UTC: the missing spring 02:00 is added to 03:00, the doubled autumn 02:00 is split in half.",
+  "calendar": "2025, timestamp_utc = hour start in UTC; December 2025 filled from December 2024 (Open Data BCN ends 30 Nov)",
+  "energy_sharing_eligible": false,
+  "hypothetical": true,
+  "training_eligible": false,
+  "annual_assumptions": [
+    {
+      "building_id": "CEM_MARBELLA",
+      "scenario": "low",
+      "annual_electricity_target_kwh": 232080.0,
+      "kwh_in_file": 232080.0,
+      "profile_type": "other",
+      "benchmark_source_urls": "https://portalirecpro.azurewebsites.net/wp-content/uploads/2026/06/4_201712_DiagnosiEnergetica.pdf",
+      "derivation_note": "5,802 m2 sports floor (Catastro INSPIRE building parts 4134401DF3843C: covered floor = footprint x floors (DNPRC DEPORTIVO also counts open-air pitches) (3 Dec 2026)) x 40 kWh/m2 (low): ASSUMPTION: 40-60 kWh/m2 pavilion range quoted from 'Diagnosi energetica i potencial d'estalvi energetic dels equipaments esportius de Catalunya' (2017) via web search; electricity-only not confirmed; GoiEner 'other' shape (CNAE 93 sport has no type of its own)"
+    },
+    {
+      "building_id": "CEM_MARBELLA",
+      "scenario": "base",
+      "annual_electricity_target_kwh": 290100.0,
+      "kwh_in_file": 290100.1,
+      "profile_type": "other",
+      "benchmark_source_urls": "https://portalirecpro.azurewebsites.net/wp-content/uploads/2026/06/4_201712_DiagnosiEnergetica.pdf",
+      "derivation_note": "5,802 m2 sports floor (Catastro INSPIRE building parts 4134401DF3843C: covered floor = footprint x floors (DNPRC DEPORTIVO also counts open-air pitches) (3 Dec 2026)) x 50 kWh/m2 (base): ASSUMPTION: 40-60 kWh/m2 pavilion range quoted from 'Diagnosi energetica i potencial d'estalvi energetic dels equipaments esportius de Catalunya' (2017) via web search; electricity-only not confirmed; GoiEner 'other' shape (CNAE 93 sport has no type of its own)"
+    },
+    {
+      "building_id": "CEM_MARBELLA",
+      "scenario": "high",
+      "annual_electricity_target_kwh": 348120.0,
+      "kwh_in_file": 348120.1,
+      "profile_type": "other",
+      "benchmark_source_urls": "https://portalirecpro.azurewebsites.net/wp-content/uploads/2026/06/4_201712_DiagnosiEnergetica.pdf",
+      "derivation_note": "5,802 m2 sports floor (Catastro INSPIRE building parts 4134401DF3843C: covered floor = footprint x floors (DNPRC DEPORTIVO also counts open-air pitches) (3 Dec 2026)) x 60 kWh/m2 (high): ASSUMPTION: 40-60 kWh/m2 pavilion range quoted from 'Diagnosi energetica i potencial d'estalvi energetic dels equipaments esportius de Catalunya' (2017) via web search; electricity-only not confirmed; GoiEner 'other' shape (CNAE 93 sport has no type of its own)"
+    },
+    {
+      "building_id": "CEM_BOGATELL",
+      "scenario": "low",
+      "annual_electricity_target_kwh": 19000.0,
+      "kwh_in_file": 19000.0,
+      "profile_type": "other",
+      "benchmark_source_urls": "https://portalirecpro.azurewebsites.net/wp-content/uploads/2026/06/4_201712_DiagnosiEnergetica.pdf",
+      "derivation_note": "475 m2 sports floor (Catastro INSPIRE building parts 3531803DF3833B: covered floor = footprint x floors (DNPRC DEPORTIVO also counts open-air pitches) (3 Dec 2026)) x 40 kWh/m2 (low): ASSUMPTION: 40-60 kWh/m2 pavilion range quoted from 'Diagnosi energetica i potencial d'estalvi energetic dels equipaments esportius de Catalunya' (2017) via web search; electricity-only not confirmed; GoiEner 'other' shape (CNAE 93 sport has no type of its own)"
+    },
+    {
+      "building_id": "CEM_BOGATELL",
+      "scenario": "base",
+      "annual_electricity_target_kwh": 23750.0,
+      "kwh_in_file": 23750.0,
+      "profile_type": "other",
+      "benchmark_source_urls": "https://portalirecpro.azurewebsites.net/wp-content/uploads/2026/06/4_201712_DiagnosiEnergetica.pdf",
+      "derivation_note": "475 m2 sports floor (Catastro INSPIRE building parts 3531803DF3833B: covered floor = footprint x floors (DNPRC DEPORTIVO also counts open-air pitches) (3 Dec 2026)) x 50 kWh/m2 (base): ASSUMPTION: 40-60 kWh/m2 pavilion range quoted from 'Diagnosi energetica i potencial d'estalvi energetic dels equipaments esportius de Catalunya' (2017) via web search; electricity-only not confirmed; GoiEner 'other' shape (CNAE 93 sport has no type of its own)"
+    },
+    {
+      "building_id": "CEM_BOGATELL",
+      "scenario": "high",
+      "annual_electricity_target_kwh": 28500.0,
+      "kwh_in_file": 28500.0,
+      "profile_type": "other",
+      "benchmark_source_urls": "https://portalirecpro.azurewebsites.net/wp-content/uploads/2026/06/4_201712_DiagnosiEnergetica.pdf",
+      "derivation_note": "475 m2 sports floor (Catastro INSPIRE building parts 3531803DF3833B: covered floor = footprint x floors (DNPRC DEPORTIVO also counts open-air pitches) (3 Dec 2026)) x 60 kWh/m2 (high): ASSUMPTION: 40-60 kWh/m2 pavilion range quoted from 'Diagnosi energetica i potencial d'estalvi energetic dels equipaments esportius de Catalunya' (2017) via web search; electricity-only not confirmed; GoiEner 'other' shape (CNAE 93 sport has no type of its own)"
+    },
+    {
+      "building_id": "ESC_BOGATELL",
+      "scenario": "low",
+      "annual_electricity_target_kwh": 66905.0,
+      "kwh_in_file": 66905.0,
+      "profile_type": "education",
+      "benchmark_source_urls": "https://icaen.gencat.cat/web/.content/10_ICAEN/17_publicacions_informes/04_coleccio_QuadernPractic/quadern_practic/arxius/Exemple_6_QP7.pdf",
+      "derivation_note": "3,424 m2 school floor (Catastro Consulta_DNPRC 2729701DF3822H, uses DEPORTIVO + ELEMENTOS COMUNES + ENSENANZA (3 Dec 2026)) x 19.54 kWh/m2 (low): ICAEN Quadern Practic 7 example 6 (R15, audited school electricity); not this building's meter"
+    },
+    {
+      "building_id": "ESC_BOGATELL",
+      "scenario": "base",
+      "annual_electricity_target_kwh": 139322.6,
+      "kwh_in_file": 139322.6,
+      "profile_type": "education",
+      "benchmark_source_urls": "https://icaen.gencat.cat/web/.content/10_ICAEN/17_publicacions_informes/04_coleccio_QuadernPractic/quadern_practic/arxius/Exemple_6_QP7.pdf",
+      "derivation_note": "3,424 m2 school floor (Catastro Consulta_DNPRC 2729701DF3822H, uses DEPORTIVO + ELEMENTOS COMUNES + ENSENANZA (3 Dec 2026)) x 40.69 kWh/m2 (base): ICAEN Quadern Practic 7 example 6 (R15, audited school electricity); not this building's meter"
+    },
+    {
+      "building_id": "ESC_BOGATELL",
+      "scenario": "high",
+      "annual_electricity_target_kwh": 174076.2,
+      "kwh_in_file": 174076.2,
+      "profile_type": "education",
+      "benchmark_source_urls": "https://icaen.gencat.cat/web/.content/10_ICAEN/17_publicacions_informes/04_coleccio_QuadernPractic/quadern_practic/arxius/Exemple_6_QP7.pdf",
+      "derivation_note": "3,424 m2 school floor (Catastro Consulta_DNPRC 2729701DF3822H, uses DEPORTIVO + ELEMENTOS COMUNES + ENSENANZA (3 Dec 2026)) x 50.84 kWh/m2 (high): ICAEN Quadern Practic 7 example 6 (R15, audited school electricity); not this building's meter"
+    },
+    {
+      "building_id": "ESC_MARBELLA",
+      "scenario": "low",
+      "annual_electricity_target_kwh": 68702.6,
+      "kwh_in_file": 68702.6,
+      "profile_type": "education",
+      "benchmark_source_urls": "https://icaen.gencat.cat/web/.content/10_ICAEN/17_publicacions_informes/04_coleccio_QuadernPractic/quadern_practic/arxius/Exemple_6_QP7.pdf",
+      "derivation_note": "3,516 m2 school floor (Catastro Consulta_DNPRC 3536421DF3833F, uses DEPORTIVO + ELEMENTOS COMUNES + ENSENANZA (3 Dec 2026)) x 19.54 kWh/m2 (low): ICAEN Quadern Practic 7 example 6 (R15, audited school electricity); not this building's meter"
+    },
+    {
+      "building_id": "ESC_MARBELLA",
+      "scenario": "base",
+      "annual_electricity_target_kwh": 143066.0,
+      "kwh_in_file": 143066.0,
+      "profile_type": "education",
+      "benchmark_source_urls": "https://icaen.gencat.cat/web/.content/10_ICAEN/17_publicacions_informes/04_coleccio_QuadernPractic/quadern_practic/arxius/Exemple_6_QP7.pdf",
+      "derivation_note": "3,516 m2 school floor (Catastro Consulta_DNPRC 3536421DF3833F, uses DEPORTIVO + ELEMENTOS COMUNES + ENSENANZA (3 Dec 2026)) x 40.69 kWh/m2 (base): ICAEN Quadern Practic 7 example 6 (R15, audited school electricity); not this building's meter"
+    },
+    {
+      "building_id": "ESC_MARBELLA",
+      "scenario": "high",
+      "annual_electricity_target_kwh": 178753.4,
+      "kwh_in_file": 178753.4,
+      "profile_type": "education",
+      "benchmark_source_urls": "https://icaen.gencat.cat/web/.content/10_ICAEN/17_publicacions_informes/04_coleccio_QuadernPractic/quadern_practic/arxius/Exemple_6_QP7.pdf",
+      "derivation_note": "3,516 m2 school floor (Catastro Consulta_DNPRC 3536421DF3833F, uses DEPORTIVO + ELEMENTOS COMUNES + ENSENANZA (3 Dec 2026)) x 50.84 kWh/m2 (high): ICAEN Quadern Practic 7 example 6 (R15, audited school electricity); not this building's meter"
+    },
+    {
+      "building_id": "ESC_PEREIV",
+      "scenario": "low",
+      "annual_electricity_target_kwh": 61883.2,
+      "kwh_in_file": 61883.2,
+      "profile_type": "education",
+      "benchmark_source_urls": "https://icaen.gencat.cat/web/.content/10_ICAEN/17_publicacions_informes/04_coleccio_QuadernPractic/quadern_practic/arxius/Exemple_6_QP7.pdf",
+      "derivation_note": "3,167 m2 school floor (Catastro Consulta_DNPRC 3241427DF3834A, uses DEPORTIVO + ELEMENTOS COMUNES + ENSENANZA (3 Dec 2026)) x 19.54 kWh/m2 (low): ICAEN Quadern Practic 7 example 6 (R15, audited school electricity); not this building's meter"
+    },
+    {
+      "building_id": "ESC_PEREIV",
+      "scenario": "base",
+      "annual_electricity_target_kwh": 128865.2,
+      "kwh_in_file": 128865.2,
+      "profile_type": "education",
+      "benchmark_source_urls": "https://icaen.gencat.cat/web/.content/10_ICAEN/17_publicacions_informes/04_coleccio_QuadernPractic/quadern_practic/arxius/Exemple_6_QP7.pdf",
+      "derivation_note": "3,167 m2 school floor (Catastro Consulta_DNPRC 3241427DF3834A, uses DEPORTIVO + ELEMENTOS COMUNES + ENSENANZA (3 Dec 2026)) x 40.69 kWh/m2 (base): ICAEN Quadern Practic 7 example 6 (R15, audited school electricity); not this building's meter"
+    },
+    {
+      "building_id": "ESC_PEREIV",
+      "scenario": "high",
+      "annual_electricity_target_kwh": 161010.3,
+      "kwh_in_file": 161010.3,
+      "profile_type": "education",
+      "benchmark_source_urls": "https://icaen.gencat.cat/web/.content/10_ICAEN/17_publicacions_informes/04_coleccio_QuadernPractic/quadern_practic/arxius/Exemple_6_QP7.pdf",
+      "derivation_note": "3,167 m2 school floor (Catastro Consulta_DNPRC 3241427DF3834A, uses DEPORTIVO + ELEMENTOS COMUNES + ENSENANZA (3 Dec 2026)) x 50.84 kWh/m2 (high): ICAEN Quadern Practic 7 example 6 (R15, audited school electricity); not this building's meter"
+    }
+  ],
+  "rows": 131400
+}

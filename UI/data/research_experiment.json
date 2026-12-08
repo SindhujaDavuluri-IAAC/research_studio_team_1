@@ -1,0 +1,89 @@
+{
+  "case_id": "a160_repeated_year_integration_demo",
+  "research_only": true,
+  "hypothetical": true,
+  "not_a_recommendation": true,
+  "energy_sharing_eligible": false,
+  "evaluation_relationship": "Exact 365-day replay of planning solar and synthetic demand. Integration test only; evaluation is not independent.",
+  "price_source": "2025 saved price profile replayed onto the shifted evaluation hours; not later-year prices.",
+  "capacity_kwp": 200.88,
+  "guest_discount": 0.1,
+  "analysis_years": 25.0,
+  "limitations": [
+    "Synthetic research only. Replayed profiles are not independent validation.",
+    "Fixed shares selected on planning solar use, without financial, legal or consent checks.",
+    "If solar uses samples within an hour, pairing to the containing demand hour is approximate.",
+    "Finance repeats evaluation-year cash flows under cost-book assumptions; one cost varies at a time; no battery.",
+    "The assumed commercial tariff, participant counts and grid compensation require review."
+  ],
+  "source_report_sha256": "0bf8aaaad77a12ae4a061e451bab47b8d58059b88959aeff3d1ea0e411185233",
+  "scenarios": [
+    {
+      "scenario": "low",
+      "participants": [
+        "A160",
+        "NH_POBLENOU",
+        "CDG95_97"
+      ],
+      "plan_period_utc": [
+        "2024-12-31T23:00:00+00:00",
+        "2025-12-31T22:00:00+00:00"
+      ],
+      "evaluation_period_utc": [
+        "2025-12-31T23:00:00+00:00",
+        "2026-12-31T22:00:00+00:00"
+      ],
+      "generated_kwh": 233865.12639999998,
+      "host_only_used_kwh": 186842.25170000002,
+      "fixed_share_used_kwh": 229433.3605389083,
+      "change_in_used_kwh": 42591.10883890829,
+      "host_only_npv_eur": 27115.334734100492,
+      "fixed_share_npv_eur": 48795.048179772595,
+      "sensitivity_count": 10
+    },
+    {
+      "scenario": "base",
+      "participants": [
+        "A160",
+        "NH_POBLENOU"
+      ],
+      "plan_period_utc": [
+        "2024-12-31T23:00:00+00:00",
+        "2025-12-31T22:00:00+00:00"
+      ],
+      "evaluation_period_utc": [
+        "2025-12-31T23:00:00+00:00",
+        "2026-12-31T22:00:00+00:00"
+      ],
+      "generated_kwh": 233865.12639999998,
+      "host_only_used_kwh": 221841.10470000003,
+      "fixed_share_used_kwh": 233283.17009683733,
+      "change_in_used_kwh": 11442.065396837308,
+      "host_only_npv_eur": 65813.25986288748,
+      "fixed_share_npv_eur": 61376.81400077406,
+      "sensitivity_count": 10
+    },
+    {
+      "scenario": "high",
+      "participants": [
+        "A160",
+        "NH_POBLENOU"
+      ],
+      "plan_period_utc": [
+        "2024-12-31T23:00:00+00:00",
+        "2025-12-31T22:00:00+00:00"
+      ],
+      "evaluation_period_utc": [
+        "2025-12-31T23:00:00+00:00",
+        "2026-12-31T22:00:00+00:00"
+      ],
+      "generated_kwh": 233865.12639999998,
+      "host_only_used_kwh": 232639.1052,
+      "fixed_share_used_kwh": 233860.8410006685,
+      "change_in_used_kwh": 1221.73580066851,
+      "host_only_npv_eur": 78366.68363001262,
+      "fixed_share_npv_eur": 61918.44991374348,
+      "sensitivity_count": 10
+    }
+  ]
+}

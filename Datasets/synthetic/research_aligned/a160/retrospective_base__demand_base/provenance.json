@@ -1,0 +1,22 @@
+{
+  "case": "A160; not CEP9",
+  "purpose": "Research-only timeline compatibility sensitivity; not an actual sharing result",
+  "solar_scenario": "retrospective_base",
+  "demand_scenario": "base",
+  "solar_csv": "datasets/processed/pvgis/A160/hypothetical/retrospective_base.csv",
+  "solar_sha256": "98a2547f03ada95131230e8d82c1f9bda8641a6856fdace835c4290854aae91b",
+  "solar_report_sha256": "b30af8dbbd369581150d8d58688e6cf1434d73783f93ad1c1b23d6a1f28f67f8",
+  "demand_assumptions_sha256": "0dfb59c912731368bca4ec5e5d74cc04adbc8abd3e39659b6c7f6a6584abd8cb",
+  "source_tables_sha256": {
+    "hourly_shape.csv": "e2074545f3633c0527131e75295deef54edb011567d8043e42222b38d30e21f5",
+    "daily_averages.csv": "ddfc5c01647fe1cb9ff7e90ba612f889650c064b72e39c8cf166c4349163b1d8"
+  },
+  "time_method": "Recompute typology weights for each 2017 UTC PVGIS timestamp using Europe/Madrid civil month, weekday and hour, including spring skip and repeated autumn hour; normalize the 8760 weights to each assumed annual total. The synthetic 2023 file is not relabeled.",
+  "minute_offset_approximation": "Demand represents the civil-clock hour containing each PVGIS timestamp. PVGIS one-hour energy uses its preserved source minute offset; treating those as coextensive is an approximation, not exact interval overlap.",
+  "limitations": "GoiEner source timestamps and Barcelona transfer are unverified. Demand does not use 2017 weather or school holidays. PV is hypothetical A160, not CEP9 or existing measured generation. Annual figures are assumptions; no participant consent or eligibility established.",
+  "hypothetical": true,
+  "training_eligible": false,
+  "energy_sharing_eligible": false,
+  "rows": 35040,
+  "output_sha256": "d84a4d399d1bc39b705acfed5f7e7009a059969f8f259be4ae426ca56f4fa776"
+}

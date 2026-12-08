@@ -1,0 +1,2353 @@
+/* Owner view (2 Dec 2026). Journey, tabs, search and map behaviour follow Sindhuja Davuluri's web2 interface
+   (rooftops_repowered_v2, ui/web2/app.js); the content is the Breno pipeline's: data/buildings.json lists the
+   studied buildings, data/<id>_owner.json holds each roof study in lon/lat (step09 export_owner_data.py), and
+   data/site_data.json (CEP9) or data/<id>_case.json (A160, one block per demand scenario) holds the sharing and
+   investment (step09 update_roi.py), with the case's own wording in "text". Read-only: nothing is computed here. */
+(() => {
+  'use strict';
+  const $ = id => document.getElementById(id);
+  // Open on the Poblenou study cluster (CEP9, A160 and the screened candidates),
+  // so the user sees the project area immediately instead of starting city-wide.
+  const centre = [2.2, 41.404];
+  const homeCamera = {center:centre,zoom:16.2,tilt:58,heading:350};
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const fmt = (x, d = 0) => (x == null || Number.isNaN(x)) ? '—' : Number(x).toLocaleString('en-GB', {maximumFractionDigits: d, minimumFractionDigits: d});
+  const pct = x => x == null ? '—' : `${Math.round(x * 100)}%`;
+  const eur = x => x == null ? '—' : `${x < 0 ? '−' : ''}€${fmt(Math.abs(x))}`;
+  // option cards (4 Dec 2026): NPV as "+€X gain" / "−€X loss"; payback = discounted, at the NPV's rate (roi.py)
+  const gainLoss = x => x == null ? '—' : x > 0 ? `+€${fmt(x)} gain` : x < 0 ? `−€${fmt(-x)} loss` : '€0';
+  const paybackYears = o => o.npv_eur > 0 ? (o.discounted_payback_years != null ? o.discounted_payback_years : o.discounted_payback_y) : null;
+  const paybackText = (o, n = 25) => { const y = paybackYears(o); return y != null ? `Pays back in ${fmt(y, 1)} years` : `Doesn't pay back in ${n} years`; };
+  const el = (tag, attrs = {}, parent) => {
+    const e = document.createElement(tag);
+    for (const [k, v] of Object.entries(attrs)) {
+      if (k === 'text') e.textContent = v; else if (k === 'class') e.className = v; else e.setAttribute(k, v);
+    }
+    if (parent) parent.append(e);
+    return e;
+  };
+
+  let map = null, sceneView = null, bcnBuildings = null, osmBuildings = null, orthophotoLayer = null, ownerGraphics = null, sharingGraphics = null, sharingHaloGraphics = null, sharingFootprints = null, sharingLabels = null, investmentArcs = null, buildingMarkers = null;
+  let sharingSceneLayerView = null, sharingHighlightHandles = [], sharingRenderToken = 0;
+  // Sharing tab radar (sharing-radar.js, 6 Dec 2026): the tab the map last showed, the camera to restore, the 3D links
+  let mapTab = null, savedCamera = null, radarTargets = null;
+  // roof overlays per building section (7 Dec 2026): the sections of each building, the overlay's elevation mode,
+  // and the building whose roof switched the visible 3D layer to Barcelona's
+  let geometryEngine = null, reactiveUtils = null, roofSectionCache = {}, ownerElevation = {mode:'relative-to-ground',offset:25}, autoSourceFor = null, autoSwitched = false;
+  let homeDotLayer = null, homeDotNodes = [];
+  let mapReady = false, buildings = [], current = null, siteData = null, neighbourGeoJSON = null;
+  const cache = {};
+  const state = {option: 'neat', wp: 540, orient: 'ew', conn: 'legal', showReal: true, scenario: null, roof: 'free', citySource: 'osm', roofPhoto: false,
+    removedPartners: new Set()};   // top partners the owner clicked off the Sharing map (per building, 7 Dec 2026)
+  // roof_source 'pvgis_only' (step02 roof_source.py): no LiDAR tile yet, so every number gets an asterisk and the note
+  const PVGIS_NOTE = '*Uses only PVGIS data: no LiDAR roof scan yet, so roof obstacles and shade from nearby buildings are not included. Panel count and kWh may be too high. On our two LiDAR-checked roofs, PVGIS only gave 90% (CEP9) and 49% (A160) more kWh.';
+  const pvgisOnly = () => !!((current && current.owner && current.owner.roof_source === 'pvgis_only') ||
+    (siteData && siteData.roof_source === 'pvgis_only'));
+  const star = () => pvgisOnly() ? '*' : '';
+  function setPvgis(id) {
+    const on = pvgisOnly();
+    $(id).hidden = !on;
+    $(id).textContent = on ? ((current.owner && current.owner.roof_source_note) || (siteData && siteData.roof_source_note) || PVGIS_NOTE) : '';
+  }
+  const SCEN = {low: 'Low', base: 'Base', high: 'High'};
+  // the case data for the chosen demand scenario (a case without scenarios is used as it is)
+  // a case run for several layouts (run_all_properties --layouts, 3 Dec 2026): the Roof tab's layout picks the
+  // Sharing and Investment numbers; the case's own (main) layout is the top-level block
+  // Panel orientation (7 Dec 2026): 'ew' (East-West pairs, 10 deg) or 'south' (rows at the best tilt, worked examples
+  // only: owner.south and layouts "<W>_<option>_south"). The owner's pick is kept across buildings, panel types and
+  // layouts; a building without South results (screening) shows East-West and the South button is locked
+  const southData = () => (current && current.owner && current.owner.south) || null;
+  const orient = () => state.orient === 'south' && southData() ? 'south' : 'ew';
+  const southTilt = () => { const S = southData(); return S && S.tilt_by_wp ? S.tilt_by_wp[String(state.wp)] : null; };
+  const layoutKey = () => `${state.wp}_${state.option}${orient() === 'south' ? '_south' : ''}`;
+  // South's sharing and investment (8 Dec 2026) are run on the hourly-coefficient route and the "closed at weekends"
+  // schedule only: with South picked, those are forced and the others locked ("East-West only"); the owner's own
+  // East-West route and schedule come back with East-West. CEP9's South is a roof what-if with no sharing run.
+  const SOUTH_CONN = 'legal_hourly', SOUTH_SCHEDULE = 'closed_weekends', EW_ONLY = 'East-West only';
+  // 8 Dec 2026 (follow-up): Sharing and Investment always read the East-West results (moneyKey); South is a what-if on
+  // Roof potential and Energy to spare only, to show East-West is the preferred layout. The shared orientation state is
+  // kept, so the roof tabs still show the owner's pick; the South route forcing below no longer applies.
+  const moneyKey = () => `${state.wp}_${state.option}`;
+  const EW_ONLY_NOTE = 'East-West only: South is a what-if on Roof potential and Energy to spare';
+  const EW_MONEY_NOTE = 'Sharing and money use East-West, the preferred layout. South is a what-if on the roof tabs only.';
+  const southSharing = () => false;
+  function southRoute() {
+    if (southSharing()) {
+      if (!state.ewRoute) state.ewRoute = {conn: state.conn, schedule: state.schedule};
+      state.conn = SOUTH_CONN;
+      if (siteData.schedules && siteData.schedules[SOUTH_SCHEDULE]) state.schedule = SOUTH_SCHEDULE;
+    } else if (state.ewRoute) {
+      if (siteData && siteData.scenarios) { state.conn = state.ewRoute.conn; state.schedule = state.ewRoute.schedule; }
+      state.ewRoute = null;
+    }
+    routeLocks();
+  }
+  function routeLocks() {
+    const on = southSharing();
+    const lock = (b, locked, pressed) => {
+      b.classList.toggle('locked', locked);
+      b.disabled = locked;
+      b.setAttribute('aria-disabled', String(locked));
+      b.setAttribute('aria-pressed', String(pressed));
+      let sub = b.querySelector('.seg-sub');
+      if (locked && !sub) sub = el('span', {class: 'seg-sub', text: EW_ONLY}, b);
+      if (!locked && sub) sub.remove();
+      if (locked) b.title = 'South is worked out on the hourly-coefficient route, closed at weekends'; else b.removeAttribute('title');
+    };
+    document.querySelectorAll('#seg-conn button').forEach(b => lock(b, on && b.dataset.conn !== SOUTH_CONN, b.dataset.conn === state.conn));
+    document.querySelectorAll('[data-sched-seg] button').forEach(b => lock(b, on && b.dataset.sched !== SOUTH_SCHEDULE, b.dataset.sched === state.schedule));
+  }
+  const layoutEntry = () => siteData && siteData.layouts ? siteData.layouts[moneyKey()] : null;
+  const layoutFits = () => !(layoutEntry() && layoutEntry().fits === false);
+  // the East-West layout has its own sharing and money results (follow-up, 8 Dec 2026): a case with a layouts block
+  // that does not list the layout, or lists it as not run, has none, and nothing falls back to the main layout's money
+  const NOT_RUN_LAYOUT = 'Not run yet: no sharing or money results for this layout. Pick another layout above.';
+  function layoutRun() {
+    const C = scheduleCase(), L = C && C.layouts;
+    if (!L || !Object.keys(L).length) return true;
+    const e = L[moneyKey()];
+    return !!(e && (e.fits === false || (!e.not_run && (e.main || e.scenarios))));
+  }
+  // owner schedule (4 Dec 2026): the top level is the default schedule; siteData.schedules[k] holds the others
+  function scheduleCase() {
+    const S = siteData && siteData.schedules && state.schedule ? siteData.schedules[state.schedule] : null;
+    return S && S.scenarios ? {...siteData, buildings: S.buildings, scenarios: S.scenarios, layouts: S.layouts || siteData.layouts} : siteData;
+  }
+  function layoutCase() {
+    const C = scheduleCase();
+    const L = C && C.layouts ? C.layouts[moneyKey()] : null;
+    return L && L.fits && !L.main && L.scenarios ? {...C, buildings: L.buildings, scenarios: L.scenarios} : C;
+  }
+  // the hourly-coefficient route shows its own sharing result (agreed_hourly) in every tab
+  const routeView = () => {
+    const C = layoutCase();
+    const V = C && C.scenarios ? {...C, ...C.scenarios[state.scenario]} : C;
+    return V && state.conn === 'legal_hourly' && V.agreed_hourly ? {...V, agreed: V.agreed_hourly, guests: V.guests_hourly || V.guests} : V;
+  };
+  // ---- removing partners (7 Dec 2026): the owner clicks a top partner (an arrow on the Sharing map) to drop it. The
+  // results for the partners left come from the pipeline (step 07 --partner-subsets: every subset of the top partners,
+  // on both legal routes; step 08: roi[route].subsets), looked up by the sorted ids of the partners left. Nothing is
+  // worked out here. A removed partner is not replaced. CEP9's members are its real agreement: not clickable.
+  const CEP9_FIXED = 'Real CEP9 agreement, members fixed.';
+  const NO_REPLACE = 'Removed partners are not replaced; the search only ranks the top 5 (ASSUMPTION).';
+  const HOURLY_DILUTION = "With hourly coefficients, a member that can't use all of its share can lower the total slightly; removing it can raise shared kWh a little.";
+  const MORE_PARTNERS_NOTE = 'More than 5 partners available on request as a service';
+  const NOT_RUN_SUBSET = 'Not run yet: rerun sharing for this building to see results without this partner.';
+  // the choice list (7 Dec 2026): the top 5 partners the owner can pick, from a scenario block or a view; [] without the
+  // top-5 search. The default community is its first default_n (where the 250 kWh rule stops the search).
+  const choiceCommunity = V => V && ((V.agreed_hourly && V.agreed_hourly.community) || (V.agreed && V.agreed.community));
+  function topPartners(V) {
+    const C = choiceCommunity(V);
+    if (!C || C.min_gain_kwh == null || !Array.isArray(C.ranking)) return [];
+    return C.ranking.map(r => r.building_id);
+  }
+  const clickablePartners = () => !!(current && current.b.id !== 'cep9' && siteData && siteData.scenarios);
+  const onHourlyRoute = V => !!(state.conn === 'legal_hourly' && V && V.agreed_hourly && V.agreed_hourly.community);
+  // the slider's N on the hourly route (0 = nobody), the default community until the owner moves it
+  function communityN(V) {
+    const C = choiceCommunity(V);
+    return state.communityN != null ? state.communityN : (C && C.default_n) || 0;
+  }
+  // the partners in play: the N slider's top N on the hourly route; on the fixed route, the listed partners that are
+  // members of its own (grown) community, which keeps its other members
+  function partnersInPlay(V) {
+    const top = topPartners(V);
+    if (onHourlyRoute(V)) return top.slice(0, communityN(V));
+    const members = V && V.agreed && V.agreed.per_building;
+    return members ? top.filter(i => i in members) : top;
+  }
+  // the route's own result, with nobody removed: the default community on the hourly route, everyone on the fixed one
+  function defaultPartners(V) {
+    const C = choiceCommunity(V);
+    return onHourlyRoute(V) ? topPartners(V).slice(0, (C && C.default_n) || 0) : partnersInPlay(V);
+  }
+  const subsetKey = ids => [...ids].sort().join('|');
+  // {key, kept, removed, changed}: changed = not the route's default result (the default community, none removed)
+  function partnerChoice(V) {
+    const top = topPartners(V), shown = partnersInPlay(V);
+    const kept = shown.filter(i => !state.removedPartners.has(i));
+    const key = subsetKey(kept);
+    return {top, shown, kept, key, removed: shown.filter(i => state.removedPartners.has(i)), changed: key !== subsetKey(defaultPartners(V))};
+  }
+  // a route's sharing block and ROI with the partners left; .missing names what has no precomputed result
+  function withPartners(V) {
+    if (!V || !V.agreed || !clickablePartners()) return V;
+    const P = partnerChoice(V);
+    if (!P.changed) return V;
+    const out = {...V, partnerChoice: P, partnerMissing: []};
+    const sub = V.agreed.partner_subsets && V.agreed.partner_subsets.subsets && V.agreed.partner_subsets.subsets[P.key];
+    // a published subset (7 Dec 2026, slimmed): totals, n, and per_building rows for the host and the listed partners only
+    if (sub) out.agreed = {...V.agreed, per_building: sub.per_building, used_kwh: sub.shared_kwh + sub.host_used_kwh,
+      to_grid_kwh: sub.to_grid_kwh, used_share: sub.used_share, members_n: sub.n + 1, subset: sub};
+    else out.partnerMissing.push('sharing');
+    const R = V.roi && V.roi[state.conn], rs = R && R.subsets && R.subsets[P.key];
+    if (rs) out.roi = {...V.roi, [state.conn]: {...R, options: rs.options, recommended: rs.recommended, recommendation: rs.recommendation, subset: rs}};
+    else if (R) out.partnerMissing.push('investment');
+    return out;
+  }
+  const view = () => withPartners(routeView());
+  const text = () => (siteData && siteData.text) || {};
+  // fill {members}, {kwp}, ... in a sentence from the case's text block
+  const fill = (s, vars) => (s || '').replace(/\{(\w+)\}/g, (m, k) => vars[k] != null ? vars[k] : m);
+  function textVars() {
+    const V = view();
+    if (!V) return {};
+    const A = V.agreed || {}, g = A.guest_price_share_of_grid;
+    return {members: A.members_n != null ? A.members_n : A.per_building ? Object.keys(A.per_building).length : '—',
+      kwp: V.facts && V.facts.kwp ? fmt(V.facts.kwp.v, 2) : '—',
+      shared_used_share: V.facts && V.facts.shared_used_share ? pct(V.facts.shared_used_share.v) : '—',
+      scenario: state.scenario || '', guest_terms: g == null ? '' : g === 0 ? 'The energy is given for free.'
+        : `Guests pay ${pct(g)} of the grid price for the solar they use.`};
+  }
+  function setHypo(id) {
+    const label = siteData ? fill(text().kwp_label, textVars()) : '';
+    $(id).hidden = !label;
+    $(id).textContent = label;
+  }
+  function setScenario(k) {
+    if (!siteData || !siteData.scenarios || !siteData.scenarios[k]) return;
+    state.scenario = k;
+    document.querySelectorAll('[data-scen-seg] button').forEach(x => x.setAttribute('aria-pressed', String(x.dataset.scen === k)));
+    renderSharing(); renderInvestment(); renderResearch();
+  }
+  // ranked neighbours and the N slider (hourly route, 4 Dec 2026): direct hourly absorption, not a prediction model
+  // Neighbour range (team decision, 4 Dec 2026): only 100 m is searched; wider ranges are locked, a service on request
+  const WIDER_RANGE_NOTE = 'Wider ranges available on request as a service (Spanish rules allow up to 5 km for solar up to 5 MW, RDL 7/2026)';
+  function rangeControl() {
+    if ($('s-range')) return;
+    const anchor = document.querySelector('#view-sharing .neighbour-heading');
+    if (!anchor) return;
+    const box = el('div', {id: 's-range', class: 'control range-control'});
+    el('span', {text: 'NEIGHBOUR RANGE'}, box);
+    const seg = el('div', {class: 'seg', role: 'group', 'aria-label': 'Neighbour range'}, box);
+    el('button', {type: 'button', 'aria-pressed': 'true', text: '100 m'}, seg);
+    for (const r of ['500 m', '1 km', '2 km']) {
+      el('button', {type: 'button', class: 'locked', disabled: '', 'aria-disabled': 'true', 'aria-pressed': 'false',
+        title: WIDER_RANGE_NOTE, 'aria-label': `${r} (locked): ${WIDER_RANGE_NOTE}`, text: '\u{1F512} ' + r}, seg);
+    }
+    el('small', {class: 'range-note', text: WIDER_RANGE_NOTE}, box);
+    anchor.after(box);
+  }
+  function renderCommunity(A, S) {
+    let box = $('s-community');
+    if (!box) { box = el('div', {id: 's-community', class: 'community'}); $('s-fixed-why').after(box); }
+    const C = A && A.community;
+    box.hidden = !(C && C.ranking && C.ranking.length);
+    box.replaceChildren();
+    $('community-slot').replaceChildren();
+    if (box.hidden) return;
+    const comms = C.communities, n0 = C.default_n || 0, RV0 = routeView(), hourly = onHourlyRoute(RV0);
+    if (state.communityN == null || state.communityN > comms.length) state.communityN = n0;
+    // 6 Dec 2026: greedy top-5 partner search (fixed_shares.py; min_gain_kwh marks it). Data from the earlier rule
+    // (ranked alone, default N where the next adds < 5%) may remain on layouts not rerun: keep its own wording.
+    const greedy = C.min_gain_kwh != null;
+    // 8 Dec 2026: on the hourly route the slider sits directly above the Production vs consumption chart (#community-slot)
+    const top = hourly ? el('div', {class: 'community community-top', id: 's-community-top'}, $('community-slot')) : box;
+    el('div', {class: 'sharing-flow-title', text: greedy ? 'PARTNERS PICKED BY THE SOLAR THEY ADD' : 'NEIGHBOURS RANKED BY THE SOLAR THEY CAN TAKE'}, top);
+    const lab = el('label', {class: 'community-n'}, top);
+    lab.hidden = !hourly;            // the fixed route keeps its own members: no slider, its listed partners can be removed
+    const out = el('span', {}, lab);
+    const slider = el('input', {type: 'range', min: '0', max: String(comms.length), step: '1', value: String(state.communityN),
+      'aria-label': 'Number of neighbours in the community'}, lab);
+    const sum = el('p', {class: 'scen-note'}, top);
+    el('p', {class: 'smallprint', text: greedy
+      ? `${C.headline || `${fmt(C.candidates)} found within 100 m · top ${comms.length} listed · ${n0} in the default community`}. Partners are listed one at a time, each time the building that adds the most solar used (closer first on ties), up to the top ${C.top_n}; the default community stops where the next would add less than ${fmt(C.min_gain_kwh)} kWh a year (both ASSUMPTIONS). Default: ${!n0 ? 'nobody' : n0 === 1 ? 'the first partner' : 'the first ' + n0}${hourly ? '; move the slider to add the others' : ''}; the investment tab uses the partners shown here. Every combination of the listed partners was worked out. On hourly coefficients: a direct hourly calculation on synthetic demand, not a prediction model.`
+      : `Default: ${n0 ? 'the top ' + n0 : 'nobody'}, the point after which the next neighbour adds less than 5% more shared kWh (ASSUMPTION). The investment tab uses the default. Ranked by the kWh each building takes alone with the host (closer first on ties), on hourly coefficients; a direct hourly calculation on synthetic demand, not a prediction model.`}, box);
+    const ol = el('ol', {class: 'community-list'}, box);
+    const clickable = greedy && clickablePartners();
+    const inPlay = partnersInPlay(RV0);
+    const changed = !!(A.subset);      // the list shows the partners left (a precomputed subset), not the default
+    for (const r of C.ranking) {
+      const m = A.per_building[r.building_id];
+      const d = m && m.used_kwh_by_day_type;
+      const extra = m ? ` · in ${changed ? 'this' : 'the default'} community: ${fmt(d ? d.open : 0)} kWh on open days, ${fmt(d ? d.closed : 0)} on closed days, ${pct(m.own_use_covered_share || 0)} of its own use, saves ${eur(m.saving_eur)} a year` : '';
+      const li = el('li', {'data-partner': r.building_id}, ol);
+      // hourly route only: past the slider's default community, "adds under 250 kWh a year" in grey
+      const below = hourly && greedy && r.rank > n0;
+      li.classList.toggle('below', below);
+      // fixed route (7 Dec 2026): the listed partners are members of its own community, one line like any member
+      const fixedRow = !hourly && m;
+      el('span', {class: 'partner-text', text: fixedRow
+        ? `${typologyWord(r.use_type) || 'Building'} · ${fmt(r.distance_m)} m · ${fmt(m.used_kwh)}${S} kWh used a year · saves ${eur(m.saving_eur)} a year`
+        : greedy && r.added_kwh != null
+        ? `${typologyWord(r.use_type) || 'Building'} · ${fmt(r.distance_m)} m · ${below ? `adds under ${fmt(C.min_gain_kwh)} kWh a year · ` : ''}uses ${fmt(r.used_kwh)}${S} kWh a year; solar used overall rises by ${fmt(r.added_kwh)}${S} kWh (lower: with shares fixed for each hour, the host sometimes gets less than it needs)${extra}`
+        : `${typologyWord(r.use_type) || 'Building'} · ${fmt(r.distance_m)} m · takes ${fmt(r.absorbed_alone_kwh)}${S} kWh a year alone${extra}`}, li);
+      if (clickable && inPlay.includes(r.building_id)) {     // clicks work on the partners in the slider's range
+        const gone = state.removedPartners.has(r.building_id);
+        li.classList.toggle('removed', gone);
+        const t = el('button', {type: 'button', class: 'link-button partner-toggle', 'data-partner-toggle': r.building_id,
+          text: gone ? 'Add back' : 'Remove', 'aria-label': `${gone ? 'Add back' : 'Remove'} partner ${r.building_id} (${typologyWord(r.use_type) || 'Building'})`}, li);
+        t.addEventListener('click', () => togglePartner(r.building_id));
+      }
+    }
+    if (clickable) {
+      const tools = el('p', {class: 'smallprint partner-tools'}, box);
+      tools.append(document.createTextNode('Click a partner on the map, or here, to remove it. '));
+      if (state.removedPartners.size) {
+        const reset = el('button', {type: 'button', id: 'partners-reset', class: 'link-button', text: 'Reset partners'}, tools);
+        reset.addEventListener('click', () => { state.removedPartners.clear(); partnersChanged(); });
+      }
+      el('p', {class: 'smallprint', id: 'partners-no-replace', text: NO_REPLACE}, box);
+      el('p', {class: 'smallprint', id: 'partners-hourly-note', text: HOURLY_DILUTION}, box);
+      const more = el('div', {class: 'range-control partner-more'}, box);
+      const seg = el('div', {class: 'seg', role: 'group', 'aria-label': 'More partners'}, more);
+      el('button', {type: 'button', class: 'locked', disabled: '', 'aria-disabled': 'true', 'aria-pressed': 'false', id: 'partners-more',
+        title: MORE_PARTNERS_NOTE, 'aria-label': `More than 5 partners (locked): ${MORE_PARTNERS_NOTE}`, text: '🔒 More than 5 partners: service on request'}, seg);
+    }
+    const show = () => {
+      const N = state.communityN, c = N > 0 ? comms[N - 1] : null;
+      const P = partnerChoice(routeView()), subs = A.partner_subsets && A.partner_subsets.subsets;
+      const sub = subs ? subs[P.key] : null;
+      out.textContent = `${N} of top ${comms.length}${N === n0 ? ' (default)' : ''}${P.removed.length ? ` · ${P.removed.length} removed by you` : ''} `;
+      const x = sub || (P.removed.length ? null : c);
+      const line = y => `Shared: ${fmt(y.shared_kwh)}${S} kWh a year · the building uses ${fmt(y.host_used_kwh)}${S} kWh · to the grid ${fmt(y.to_grid_kwh)}${S} kWh` +
+        (y.guests_saving_eur != null ? ` · guests save ${eur(y.guests_saving_eur)} a year` : '') + ' (modelled).';
+      sum.textContent = !P.kept.length && sub
+        ? `No partners: the host uses its own solar and the rest goes to the grid. The building uses ${fmt(sub.host_used_kwh)}${S} kWh · to the grid ${fmt(sub.to_grid_kwh)}${S} kWh a year (modelled).`
+        : x ? line(x) : c ? `${line(c)} ${NOT_RUN_SUBSET}` : NOT_RUN_SUBSET;
+      sum.dataset.subset = sub ? P.key : (P.removed.length ? 'missing' : 'default');
+      [...ol.children].forEach((li, i) => li.classList.toggle('in', (hourly ? i < N : inPlay.includes(li.dataset.partner)) && !state.removedPartners.has(li.dataset.partner)));
+    };
+    // dragging updates the line and the day chart; letting go redraws the tabs that follow the partners (Investment too)
+    slider.addEventListener('input', () => { state.communityN = Number(slider.value); show(); drawSharingDay(); guestsLine(); });
+    slider.addEventListener('change', () => {
+      partnersChanged();
+      const again = document.querySelector('#s-community-top input[type=range], #s-community input[type=range]');
+      again && again.focus({preventScroll: true});
+    });
+    show();
+  }
+  // the same slider on the Investment tab (8 Dec 2026), above the gain / loss chart: one state (state.communityN) with
+  // the Sharing tab's. Dragging it redraws the numbers, the chart and the map from the precomputed partner subsets
+  // (roi[route].subsets); a count without money results says "Not run yet". Hourly route only, as on Sharing.
+  function investSlider() {
+    const box = $('i-community');
+    if (!box) return;
+    let RV = null; try { RV = siteData && siteData.scenarios ? routeView() : null; } catch (e) { RV = null; }
+    const C = choiceCommunity(RV), comms = C && C.communities;
+    box.hidden = !(clickablePartners() && onHourlyRoute(RV) && C.min_gain_kwh != null && comms && comms.length);
+    if (box.hidden) { box.replaceChildren(); return; }
+    const n0 = C.default_n || 0;
+    if (state.communityN == null || state.communityN > comms.length) state.communityN = n0;
+    if (!box.firstChild) {
+      el('div', {class: 'sharing-flow-title', text: 'PARTNERS PICKED BY THE SOLAR THEY ADD'}, box);
+      const lab = el('label', {class: 'community-n'}, box);
+      el('span', {id: 'i-community-n'}, lab);
+      const s = el('input', {type: 'range', id: 'i-community-slider', min: '0', step: '1', 'aria-label': 'Number of partners in the community'}, lab);
+      el('p', {class: 'scen-note', id: 'i-community-note'}, box);
+      s.addEventListener('input', () => { state.communityN = Number(s.value); partnersChanged(); });
+    }
+    const s = $('i-community-slider');
+    s.max = String(comms.length);
+    if (document.activeElement !== s || s.value !== String(state.communityN)) s.value = String(state.communityN);
+    const V = view(), P = partnerChoice(RV), N = state.communityN;
+    $('i-community-n').textContent = `${N} of top ${comms.length}${N === n0 ? ' (default)' : ''}${P.removed.length ? ` · ${P.removed.length} removed by you` : ''} `;
+    const missing = !!(V && V.partnerMissing && V.partnerMissing.includes('investment'));
+    $('i-community-note').textContent = missing ? NOT_RUN_SUBSET : 'The same partners as the Sharing tab: moving this slider moves that one too. Results for each number of partners are precomputed (step 08).';
+    $('i-community-note').dataset.subset = missing ? 'missing' : P.key;
+  }
+  // a click on the map or the list: drop the partner, or add it back; every tab redraws from the precomputed subsets
+  function togglePartner(id) {
+    if (!clickablePartners() || !partnersInPlay(routeView()).includes(id)) return;
+    if (state.removedPartners.has(id)) state.removedPartners.delete(id); else state.removedPartners.add(id);
+    partnersChanged();
+  }
+  // for the browser tests: the same toggle, and where a partner's marker is on screen (to click it on the map)
+  window.OwnerPartners = {toggle: id => togglePartner(id), reset: () => { state.removedPartners.clear(); partnersChanged(); },
+    removed: () => [...state.removedPartners],
+    screenOf: id => {
+      const f = (neighbourGeoJSON?.features || []).find(x => x.properties?.building_id === id);
+      const at = f && sceneView ? sceneView.toScreen(new Point({longitude: sharingFeaturePoint(f)[0], latitude: sharingFeaturePoint(f)[1]})) : null;
+      return at ? {x: at.x, y: at.y} : null;
+    }};
+  function partnersChanged() {
+    renderSharing(); renderInvestment(); renderResearch();
+    if (mapTab === 'sharing' || mapTab === 'investment') drawSharingMap();
+    window.SharingRadar && window.SharingRadar.mark && window.SharingRadar.mark([...state.removedPartners]);
+  }
+  function setSchedule(k) {
+    state.schedule = k;
+    state.communityN = null;
+    document.querySelectorAll('[data-sched-seg] button').forEach(x => x.setAttribute('aria-pressed', String(x.dataset.sched === k)));
+    renderSharing(); renderInvestment(); renderResearch();
+  }
+  // "Typical (synthetic shape as is)" / "Closed at weekends" (step05 owner_schedule.py), next to the demand scenario
+  function scheduleSwitch() {
+    const has = !!(siteData && siteData.schedules);
+    for (const id of ['scen-box-s', 'scen-box-i']) {
+      const anchor = $(id);
+      let box = anchor.parentNode.querySelector(`[data-sched-for="${id}"]`);
+      if (!box) {
+        box = el('div', {class: 'control', 'data-sched-for': id});
+        el('span', {text: 'OPENING SCHEDULE'}, box);
+        el('div', {class: 'seg', role: 'group', 'aria-label': 'Opening schedule', 'data-sched-seg': ''}, box);
+        anchor.after(box);
+      }
+      box.hidden = !has;
+      const seg = box.querySelector('[data-sched-seg]');
+      seg.replaceChildren();
+      if (!has) continue;
+      for (const k of siteData.schedule_order || Object.keys(siteData.schedules)) {
+        const b = el('button', {type: 'button', 'data-sched': k, 'aria-pressed': String(k === state.schedule),
+          text: siteData.schedules[k].label + (k === siteData.default_schedule ? ' (default)' : '')}, seg);
+        b.addEventListener('click', () => setSchedule(k));
+      }
+    }
+    routeLocks();
+  }
+  function scenarioSwitch() {
+    scheduleSwitch();
+    const has = !!(siteData && siteData.scenarios);
+    for (const id of ['scen-box-s', 'scen-box-i']) $(id).hidden = !has;
+    document.querySelectorAll('[data-scen-seg]').forEach(seg => {
+      seg.replaceChildren();
+      if (!has) return;
+      for (const k of siteData.scenario_order || Object.keys(siteData.scenarios)) {
+        const b = el('button', {type: 'button', 'data-scen': k, 'aria-pressed': String(k === state.scenario),
+          text: (SCEN[k] || k) + (k === siteData.default_scenario ? ' (default)' : '')}, seg);
+        b.addEventListener('click', () => setScenario(k));
+      }
+    });
+    for (const id of ['scen-box-s', 'scen-box-i']) {
+      const box = $(id).querySelector('.control') || $(id);
+      const s = box.querySelector('.scen-note') || el('small', {class: 'scen-note'}, box);
+      s.textContent = has ? (text().scenario_note || '') : '';
+    }
+  }
+
+  // ---------- tabs (keyboard as in web2) ----------
+  const tabs = [...document.querySelectorAll('[data-view]')];
+  // Research tab (8 Dec 2026): the whole project research (research.html, steps 00-07 with its EXPLORE menu) in place of
+  // the map, the same page as the separate view (embedded, loaded the first time the tab opens); phone: in the tab
+  const PHONE_RESEARCH = window.matchMedia('(max-width: 900px)');
+  function researchPanel() {
+    const s = $('research-left'), parent = PHONE_RESEARCH.matches ? $('research-stage-slot') : document.querySelector('.map-stage');
+    if (s && parent && s.parentElement !== parent) parent.append(s);
+    return s;
+  }
+  PHONE_RESEARCH.addEventListener('change', researchPanel);
+  function showResearch(open) {
+    const s = researchPanel();
+    if (!s) return;
+    const was = document.body.classList.contains('research-view');
+    document.body.classList.toggle('research-view', open);
+    s.hidden = !open;
+    if (open && !$('research-frame').getAttribute('src')) $('research-frame').setAttribute('src', 'research.html?embed=1');
+    if (open !== was) requestAnimationFrame(() => requestAnimationFrame(() => window.dispatchEvent(new Event('resize'))));
+  }
+  function showView(name, focus = false) {
+    document.body.dataset.mapView = name;
+    tabs.forEach(tab => {
+      const active = tab.dataset.view === name;
+      tab.setAttribute('aria-selected', String(active));
+      tab.tabIndex = active ? 0 : -1;
+      $(`view-${tab.dataset.view}`).hidden = !active;
+      if (active && focus) tab.focus();
+    });
+    $('map-investment').hidden = name !== 'investment';
+    $('roof-imagery-control').hidden = name !== 'roof' || !current?.owner?.outline;
+    if (name !== 'roof' && state.roofPhoto) setRoofPhoto(false, false);
+    $('map-source-control').hidden = name === 'sharing' || name === 'investment' || state.roofPhoto;
+    if (name === 'investment') renderInvestmentMap();
+    // Energy to spare (7 Dec 2026): a scrolling panel with the panel plan and the charts takes the map's place (the 3D
+    // map is only hidden); leaving the tab brings the map back and syncMapView frames it again
+    if (window.HourlyCharts) { window.HourlyCharts.show(name === 'spare'); if (name === 'spare') renderSpareTab(); }
+    showResearch(name === 'research');
+    syncMapView(name);
+  }
+  // the Energy to spare tab: the map's layout (state.wp / state.option, as the Roof tab) picks the numbers; a layout
+  // picked there moves the Roof tab and the map panels with it, so the two tabs stay in step
+  function renderSpareTab() {
+    if (!window.HourlyCharts || !current) return;
+    window.HourlyCharts.renderSpare(current.b, {layout: layoutKey(), plan: drawPlan, onLayout: pickLayout,
+      // Panel orientation (8 Dec 2026): the Roof tab's switch and state; South where the hourly file has it
+      orient: (parent, info) => orientPicker(parent, {id: 'spare-orient', on: info.south ? 'south' : 'ew',
+        southNote: !southData() ? SOUTH_LOCKED : !info.southReady ? 'Not run yet' : null,
+        onPick: k => { state.orient = k; renderOrient(); layoutChanged(); renderSpareTab(); }})});
+  }
+  // the Roof tab's Panel orientation switch on another tab (8 Dec 2026): {id, on: 'ew' | 'south', southNote: why South
+  // is locked (null: open), onPick(k)}. Sharing and Investment: East-West only, South "Coming soon" (display only).
+  const COMING_SOON = 'Coming soon';
+  function orientPicker(parent, o) {
+    const box = el('div', {class: o.plain ? 'control' : 'control hourly-control', id: o.id, 'data-picker': 'orient'}, parent);
+    el('span', {text: 'PANEL ORIENTATION'}, box);
+    const seg = el('div', {class: o.plain ? 'seg orient-seg' : 'seg hourly-seg orient-seg', role: 'group', 'aria-label': 'Panel orientation'}, box);
+    const t = southTilt();
+    for (const [k, main, sub] of [['ew', 'East-West', '10°'], ['south', 'South', t != null ? `best tilt: ${t}°${southData() && southData().what_if ? ' · what-if' : ''}` : 'best tilt']]) {
+      const b = el('button', {type: 'button', 'data-orient': k, 'aria-pressed': String(k === o.on)}, seg);
+      el('span', {class: 'seg-main', text: main}, b);
+      const s = el('span', {class: 'seg-sub', text: sub}, b);
+      if (k === 'south' && o.southNote) {
+        b.classList.add('locked'); b.disabled = true; b.setAttribute('aria-disabled', 'true'); b.title = o.southNote;
+        b.setAttribute('aria-label', `South (locked): ${o.southNote}`);
+        b.querySelector('.seg-main').prepend('🔒 ');
+        if (o.southNote === COMING_SOON) s.textContent = COMING_SOON;
+        if (o.southNote === EW_ONLY_NOTE) s.textContent = 'what-if on the roof tabs';
+      } else if (o.onPick) b.addEventListener('click', () => { if (k !== o.on) o.onPick(k); });
+    }
+    return box;
+  }
+  $('lc-toggle').addEventListener('click', () => { lcTable = !lcTable; showLayoutView(); });
+  tabs.forEach((tab, index) => {
+    tab.addEventListener('click', () => showView(tab.dataset.view));
+    tab.addEventListener('keydown', event => {
+      if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
+      event.preventDefault();
+      const i = event.key === 'Home' ? 0 : event.key === 'End' ? tabs.length - 1 :
+        (index + (event.key === 'ArrowRight' ? 1 : -1) + tabs.length) % tabs.length;
+      showView(tabs[i].dataset.view, true);
+    });
+  });
+
+  // ---------- building list and search ----------
+  const norm = s => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+  function renderList() {
+    const list = $('building-list');
+    list.replaceChildren();
+    // worked examples first (7 Dec 2026); a stable sort of a copy, so `buildings` itself keeps its order
+    const ordered = [...buildings].sort((a, b) => (b.showcase ? 1 : 0) - (a.showcase ? 1 : 0));
+    for (const b of ordered) {
+      const btn = el('button', {type: 'button', class: 'building-option', 'data-id': b.id}, list);
+      el('span', {class: 'building-icon', text: b.kind.toLowerCase().includes('school') ? '▤' : '⌂', 'aria-hidden': 'true'}, btn);
+      const t = el('span', {}, btn);
+      el('strong', {text: b.name}, t);
+      el('small', {text: `${b.address} · ${b.kind}`}, t);
+      // worked example or screening only (step 09 showcase.py, 4 Dec 2026); older data without the field shows nothing
+      if (b.example_label) el('small', {class: `example-label${b.showcase ? ' showcase' : ''}`, text: b.example_label}, t);
+      el('span', {class: 'option-icon', text: '↗', 'aria-hidden': 'true'}, btn);
+      btn.addEventListener('click', () => select(b.id));
+    }
+    list.scrollTop = 0;
+  }
+  function updateHomeDots() {
+    $('home-legend').hidden = !!current;      // the key to the start page's dots
+    if (!homeDotLayer || !sceneView) return;
+    const show = !current;
+    homeDotLayer.hidden = !show;
+    if (!show) return;
+    const mapWidth=$('map').clientWidth, mapHeight=$('map').clientHeight;
+    homeDotNodes.forEach(({building, node}) => {
+      const screen = sceneView.toScreen(new window.Point({longitude:building.lon,latitude:building.lat}));
+      const visible = screen && Number.isFinite(screen.x) && Number.isFinite(screen.y) && screen.x >= 0 && screen.y >= 0 && screen.x <= mapWidth && screen.y <= mapHeight;
+      node.hidden = !visible;
+      if (visible) { node.style.left = `${screen.x}px`; node.style.top = `${screen.y}px`; }
+    });
+  }
+  function goHome() {
+    if (sceneView) sceneView.goTo({...homeCamera,center:[...centre]}, {duration:reducedMotion ? 0 : 1400}).catch(() => {});
+  }
+  function makeHomeDots() {
+    homeDotLayer?.remove();
+    homeDotNodes = [];
+    homeDotLayer = document.createElement('div');
+    homeDotLayer.className = 'home-dot-layer';
+    homeDotLayer.setAttribute('aria-hidden', 'true');
+    for (const building of buildings.filter(b => Number.isFinite(b.lat) && Number.isFinite(b.lon))) {
+      const node = document.createElement('span');
+      node.className = `home-dot${building.map ? ' studied' : ''}${building.showcase ? ' showcase' : ''}`;
+      node.title = building.example_label ? `${building.name} · ${building.example_label}` : building.name;
+      homeDotLayer.append(node);
+      homeDotNodes.push({building,node});
+    }
+    $('map').append(homeDotLayer);
+    updateHomeDots();
+  }
+  $('building-search').addEventListener('input', event => {
+    const q = norm(event.target.value.trim());
+    let shown = 0;
+    document.querySelectorAll('#building-list .building-option').forEach(btn => {
+      const b = buildings.find(x => x.id === btn.dataset.id);
+      const hit = !q || norm(`${b.name} ${b.address} ${b.kind} ${b.id}`).includes(q);
+      btn.hidden = !hit;
+      shown += hit;
+    });
+    $('no-results').hidden = shown > 0;
+  });
+
+  // ---------- selecting a building ----------
+  async function loadJSON(path) {
+    if (!cache[path]) cache[path] = fetch(path).then(r => { if (!r.ok) throw new Error(path); return r.json(); });
+    return cache[path];
+  }
+  async function select(id) {
+    const b = buildings.find(x => x.id === id);
+    if (!b) return;
+    current = {b, owner: null};
+    if (autoSwitched) state.citySource = 'osm';   // the next roof decides again (drawMap)
+    autoSourceFor = null; autoSwitched = false;
+    state.roofPhoto = false;
+    orthophotoLayer && (orthophotoLayer.visible = false);
+    $('roof-view-3d').setAttribute('aria-pressed', 'true');
+    $('roof-view-photo').setAttribute('aria-pressed', 'false');
+    updateHomeDots();
+    $('welcome').hidden = true;
+    $('study').hidden = false;
+    $('case-name').firstChild.textContent = b.name;
+    $('case-address').textContent = b.address;
+    $('case-kind').textContent = b.kind.toUpperCase();
+    $('case-example').hidden = !b.example_label;
+    $('case-example').textContent = b.example_label || '';
+    $('case-example').classList.toggle('showcase', !!b.showcase);
+    $('map-caption').textContent = `${b.name.toUpperCase()} · ${b.address.split(',').slice(-1)[0].trim().toUpperCase()}`;
+    showView('roof');
+    $('change-building').focus({preventScroll: true});
+    $('roof-pending').hidden = !!b.map;
+    $('roof-ready').hidden = !b.map;
+    $('roof-imagery-control').hidden = true;
+    siteData = null;
+    neighbourGeoJSON = null;
+    if (!b.map) {
+      clearMap();
+      $('map-legend').hidden = true;
+      $('candidate-scale').textContent = b.pending ? `Pending: ${b.pending}` : (b.scale || 'Building scale is awaiting review.');
+      $('candidate-priority').textContent = b.priority || 'Screening status awaiting review.';
+      $('candidate-location').textContent = Number.isFinite(b.lat) && Number.isFinite(b.lon)
+        ? `Map position is an approximate ${b.coordinate_provider === 'ICGC' ? 'ICGC' : 'OpenStreetMap'} address match, not a verified parcel.`
+        : 'An address-level map location has not been verified yet.';
+      if (!Number.isFinite(b.lat) || !Number.isFinite(b.lon)) $('map-caption').textContent = `${b.name.toUpperCase()} · LOCATION TO CONFIRM`;
+      $('candidate-source').hidden = !b.source_url;
+      if (b.source_url) $('candidate-source').href = b.source_url;
+      renderSharing(); renderInvestment(); renderResearch(); flyTo(b);
+      return;
+    }
+    try {
+      const owner = await loadJSON(`data/${b.map}`);
+      const details = b.full ? await loadJSON(`data/${b.full}`) : null;
+      // sharing links: the case's members with a position (step 09 update_roi); A160 keeps its hand-checked file
+      const neighbours = b.id === 'a160' ? await loadJSON('data/a160_neighbours.geojson').catch(() => null)
+        : b.id === 'cep9' ? await loadJSON('data/cep9_sharing.geojson').catch(() => caseNeighbours(details)) : caseNeighbours(details);
+      if (!current || current.b.id !== b.id) return;
+      current.owner = owner;
+      siteData = details;
+      neighbourGeoJSON = neighbours;
+      state.scenario = details && details.scenarios ? (details.default_scenario || Object.keys(details.scenarios)[0]) : null;
+      state.conn = (details && details.default_conn) || 'legal';   // CEP9 pays no manager fee: legal_fee0
+      state.schedule = details && details.schedules ? (details.default_schedule || Object.keys(details.schedules)[0]) : null;
+      state.communityN = null;
+      state.removedPartners = new Set();   // the owner's removed partners are per building
+      state.roof = 'free';
+      state.ewRoute = null;                          // the saved East-West route and schedule are per building
+      state.option = owner.main_option || 'neat';   // 'max' where no neat block fits (run_all_properties.py)
+      state.wp = 540;                                // every building opens on 540 W (the main layout)
+      $('seg-wp').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(Number(x.dataset.wp) === 540)));
+      $('seg-option').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(x.dataset.option === state.option)));
+      $('seg-roof').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(x.dataset.roof === 'free')));
+      $('seg-conn').replaceChildren();     // each case lists its own routes
+    } catch (e) {
+      if (!current || current.b.id !== b.id) return;
+      $('kwp-foot').textContent = 'The rooftop study could not be loaded';
+      return;
+    }
+    scenarioSwitch();
+    renderRoof();
+    renderSharing();
+    renderInvestment();
+    renderResearch();
+    flyTo(b);
+    drawMap();
+    // the Sharing tab was opened before this building's data arrived: the radar waited for it (see startRadar)
+    if (radarWaiting && mapTab === 'sharing' && current && current.b.id === b.id) { const r = radarWaiting; radarWaiting = null; startRadar(r); }
+  }
+  $('change-building').addEventListener('click', () => {
+    current = null;
+    updateHomeDots();
+    $('welcome').hidden = false;
+    $('study').hidden = true;
+    $('map-caption').textContent = 'EXPLORE THE CITY';
+    $('map-legend').hidden = true;
+    window.HourlyCharts && window.HourlyCharts.close();
+    // a roof that switched the city to Barcelona's 3D buildings hands it back to the default on the way home
+    if (autoSwitched) state.citySource = 'osm';
+    autoSourceFor = null; autoSwitched = false;
+    clearMap();
+    goHome();
+    $('building-search').focus({preventScroll: true});
+  });
+
+  // ---------- roof tab ----------
+  function segment(groupId, key, onPick) {
+    const group = $(groupId);
+    group.querySelectorAll('button').forEach(btn => btn.addEventListener('click', () => {
+      group.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(x === btn)));
+      onPick(btn.dataset[key]);
+    }));
+  }
+  // a layout picked on another tab (Energy to spare, Sharing: HourlyCharts.layoutPicker, 8 Dec 2026) moves the Roof
+  // tab's switches and the map with it: one state (state.wp / state.option) for every tab
+  function pickLayout(key) {
+    const m = /^(540|420)_(neat|max)(_south)?$/.exec(key);
+    if (!m || key === layoutKey()) return;
+    state.wp = Number(m[1]); state.option = m[2];
+    if (southData()) state.orient = m[3] ? 'south' : 'ew';
+    renderOrient();
+    $('seg-wp').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(Number(x.dataset.wp) === state.wp)));
+    $('seg-option').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(x.dataset.option === state.option)));
+    layoutChanged();
+  }
+  // the Sharing tab's Panel type + Layout switches: a layout is open when the pipeline ran its sharing (the schedule's
+  // layouts block: fits, not "not_run", the main layout or its own scenarios). CEP9's sharing is the real plant's
+  // agreement: "As installed" only, the modelled layouts locked. Buildings without a layouts block: the main layout.
+  const NO_SHARING_RUN = 'Not run yet: no sharing results for this layout.';
+  function sharingLayouts(tab = 'sharing') {
+    const slot = $(`${tab}-layouts-slot`);
+    slot.replaceChildren();
+    if (!window.HourlyCharts || !current || !current.owner || !siteData) return;
+    const real = current.b.id === 'cep9' || (siteData.scenarios == null && current.owner.real && !siteData.layouts);
+    const C = scheduleCase(), L = C && C.layouts;
+    const main = `540_${current.owner.main_option || 'neat'}`;
+    const ready = k => real ? k === 'as_installed'
+      : L ? !!(L[k] && L[k].fits !== false && !L[k].not_run && (L[k].main || L[k].scenarios))
+      : k === main;
+    // East-West layouts only (follow-up, 8 Dec 2026); a pick keeps the roof tabs' orientation
+    // Investment (follow-up, 8 Dec 2026): the same switches; a layout without money results is locked, "Not run yet"
+    const wrap = window.HourlyCharts.layoutPicker(slot, {id: `${tab}-layouts`, key: real ? 'as_installed' : moneyKey(), last: moneyKey(),
+      sfx: '', asInstalled: real, ready, lockNote: tab === 'sharing' ? NO_SHARING_RUN : COST_NOT_RUN, onPick: k => pickLayout(k + (orient() === 'south' ? '_south' : ''))});
+    ewNote(wrap, `${tab === 'sharing' ? 'sharing' : 'invest'}-ew-note`);
+    orientPicker(wrap, {id: `${tab === 'sharing' ? 'sharing' : 'invest'}-orient`, on: 'ew', southNote: EW_ONLY_NOTE});
+  }
+  // the one-line note above the orientation switch on Sharing / Investment when South is the roof tabs' pick
+  function ewNote(parent, id) {
+    const p = el('p', {class: 'scen-note ew-note', id, text: EW_MONEY_NOTE}, parent);
+    p.hidden = orient() !== 'south';
+    return p;
+  }
+  function layoutChanged() {
+    renderRoof(); drawMap();
+    if (!current || !current.owner) return;
+    if (current.b.id !== 'a160') neighbourGeoJSON = layoutRun() ? caseNeighbours(layoutCase()) : null;
+    renderSharing(); renderInvestment(); renderResearch();
+  }
+  segment('seg-option', 'option', v => { state.option = v; layoutChanged(); });
+  segment('seg-wp', 'wp', v => { state.wp = Number(v); layoutChanged(); });
+  // Panel orientation: a locked South button (no South results here) does nothing
+  $('seg-orient').querySelectorAll('button').forEach(btn => btn.addEventListener('click', () => {
+    if (btn.disabled || btn.classList.contains('locked')) return;
+    state.orient = btn.dataset.orient;
+    renderOrient();
+    layoutChanged();
+  }));
+  const SOUTH_LOCKED = 'South is worked out for the worked examples only';
+  function renderOrient() {
+    const box = $('seg-orient');
+    if (!box) return;
+    const S = southData(), on = orient();
+    box.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(x.dataset.orient === on)));
+    const south = box.querySelector('[data-orient="south"]'), sub = south.querySelector('.seg-sub');
+    south.classList.toggle('locked', !S);
+    south.disabled = !S;
+    south.setAttribute('aria-disabled', String(!S));
+    if (S) south.removeAttribute('title'); else south.title = SOUTH_LOCKED;
+    const t = southTilt();
+    sub.textContent = !S ? 'worked examples only' : `best tilt: ${t != null ? t : '—'}°${S.what_if ? ' · what-if' : ''}`;
+    southRoute();
+  }
+  segment('seg-roof', 'roof', v => { state.roof = v; renderRoof(); drawMap(); });
+  $('show-real').addEventListener('change', e => {
+    state.showReal = e.target.checked;
+    drawMap();
+    const v = layout();
+    if (v && v.panels) drawMonths(v);
+  });
+
+  function layout() {
+    const o = current && current.owner;
+    const L = o && (state.roof === 'empty' && o.layouts_empty ? o.layouts_empty : o.layouts);
+    return L ? L[layoutKey()] : null;
+  }
+  // the real plant's months (CEP9): the same values the research view draws, its "actual" layout in site_data.json
+  const realMonths = () => {
+    const a = current && current.owner && current.owner.real && siteData && siteData.roof && (siteData.roof.variants || []).find(x => x.actual);
+    return a && Array.isArray(a.monthly_kwh) && a.monthly_kwh.length === 12 ? a.monthly_kwh : null;
+  };
+  const MONTH_NAMES = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  function drawMonths(v) {
+    const months = $('months');
+    months.replaceChildren();
+    const o = current.owner;
+    const real = state.showReal ? realMonths() : null;
+    months.classList.toggle('grouped', !!real);
+    $('months-legend').hidden = !real;
+    const max = Math.max(...Object.values(o.layouts).flatMap(x => x.monthly_kwh || [0]), ...(real || [0]));
+    (v.monthly_kwh || []).forEach((m, i) => {
+      const box = real ? el('span', {class: 'month-group'}, months) : months;
+      const bar = el('i', {title: `${MONTH_NAMES[i]}: ${fmt(m)} kWh, our layout`}, box);
+      bar.style.height = `${Math.max(2, (m / max) * 100)}%`;
+      if (real) {
+        const rb = el('i', {class: 'real', title: `${MONTH_NAMES[i]}: ${fmt(real[i])} kWh, real plant (reported yearly total, our monthly shape)`}, box);
+        rb.style.height = `${Math.max(2, (real[i] / max) * 100)}%`;
+      }
+    });
+  }
+  // ---------- estimated costs (8 Dec 2026) ----------
+  // The upfront cost and the yearly maintenance the Investment tab already uses (step 08 roi.py): option A, the panels
+  // alone (capex_eur, year1.upkeep_eur), of the layout, panel type and orientation picked, on the route shown. Nothing
+  // is worked out here. A layout without money results (not in the case's layouts block, or not run) is "Not run yet";
+  // CEP9's money results are its real plant's: shown as installed on Investment, Not run yet for the modelled layouts.
+  const COST_NOT_RUN = 'Not run yet';
+  function panelCosts(tab) {
+    if (!siteData || !current || !current.owner) return null;
+    const C = scheduleCase(), L = C && C.layouts;
+    const key = tab === 'roof' ? layoutKey() : moneyKey();     // Investment: East-West always (follow-up, 8 Dec 2026)
+    let asInstalled = false, V = null;
+    if (L && Object.keys(L).length) {
+      const e = L[key];
+      if (!(e && e.fits !== false && !e.not_run && (e.main || e.scenarios))) return null;
+      const blk = (e.main ? C.scenarios : e.scenarios) || {};
+      V = blk[state.scenario] || blk[Object.keys(blk)[0]];
+    } else if (current.owner.real) {
+      if (tab !== 'investment') return null;
+      asInstalled = true;
+      V = routeView();
+    } else V = routeView();
+    const R = V && V.roi && (V.roi[state.conn] || V.roi[Object.keys(V.roi)[0]]);
+    const A = R && R.options && R.options.A;
+    return A && A.capex_eur != null && A.year1 && A.year1.upkeep_eur != null ? {capex: A.capex_eur, upkeep: A.year1.upkeep_eur, asInstalled} : null;
+  }
+  function renderCosts() {
+    for (const [p, tab] of [['rc', 'roof'], ['ic', 'investment']]) {
+      const c = panelCosts(tab), S = star();
+      for (const [k, v] of [['capex', c && `${eur(c.capex)}${S}`], ['upkeep', c && `${eur(c.upkeep)}${S} a year`]]) {
+        const e = $(`${p}-${k}`);
+        e.textContent = v || COST_NOT_RUN;
+        e.classList.toggle('not-run', !v);
+        if (v) e.removeAttribute('title'); else e.title = COST_NOT_RUN;
+      }
+      $(`${p}-costs`).dataset.layout = c ? (c.asInstalled ? 'as_installed' : tab === 'roof' ? layoutKey() : moneyKey()) : 'not-run';
+      $(`${p}-cost-note`).textContent = `*Battery and sharing cables not included in this estimate.${c && c.asInstalled ? ` CEP9: the real plant as installed (${fmt(current.owner.real.panels)} panels).` : ''}`;
+    }
+  }
+  function renderRoof() {
+    renderOrient();
+    renderCosts();
+    const v = layout();
+    const o = current.owner;
+    $('roof-imagery-control').hidden = !o?.outline || document.querySelector('[data-view][aria-selected="true"]')?.dataset.view !== 'roof';
+    if (!v) { $('kwp-foot').textContent = 'This layout has not been run for this building'; return; }
+    if (!v.panels) {
+      $('metric-label').textContent = `PEAK POWER · ${v.name.toUpperCase()} · ${v.panel_wp} W`;
+      $('kwp').textContent = '—';
+      $('kwp-foot').textContent = 'Does not fit: no block of this layout fits on this roof';
+      $('f-kwh').textContent = '—'; $('f-kwhkwp').textContent = '—'; $('f-blocks').textContent = '0';
+      $('months').replaceChildren();
+      return;
+    }
+    const south = orient() === 'south';
+    $('metric-label').textContent = `PEAK POWER · ${v.name.toUpperCase()} · ${v.panel_wp} W${south ? ` · SOUTH ${v.tilt_deg}°${southData().what_if ? ' · WHAT-IF' : ''}` : ''}`;
+    const S = star();
+    $('kwp').textContent = fmt(v.kwp, 1) + S;
+    if (v.panels) $('kwp-foot').textContent = `${fmt(v.panels)}${S} panels in ${v.blocks} ${v.blocks === 1 ? 'block' : 'blocks'} · modelled, step 03`;
+    $('f-kwh').textContent = `${fmt(v.yearly_kwh)}${S} kWh`;
+    $('f-kwhkwp').textContent = `${fmt(v.kwh_per_kwp)}${S} kWh/kWp`;
+    $('f-blocks').textContent = String(v.blocks);
+    drawMonths(v);
+    $('roof-rule').textContent = `${v.name}: ${v.rule}.`;
+    setHypo('roof-hypo');
+    setPvgis('roof-pvgis');
+    const hasEmpty = !!o.layouts_empty;
+    $('roof-state-box').hidden = !hasEmpty;
+    $('roof-empty-note').hidden = !(hasEmpty && state.roof === 'empty');
+    const usable = hasEmpty && state.roof === 'empty' ? o.usable_empty_m2 : o.usable_m2;
+    const where = pvgisOnly() ? 'the Catastro footprint minus a 0.5 m edge strip (no LiDAR roof scan yet)' : 'read from ICGC LiDAR';
+    $('roof-copy').textContent = south
+      ? `Tidy rows of panels facing the building's southern side, tilted ${v.tilt_deg}°, spaced so they don't shade each other. The tool tried tilts from 10° to 35° and kept the one that gives the most energy. Pick a layout and a panel size; the map shows every panel.`
+      : pvgisOnly()
+      ? 'Tidy blocks of East-West panel pairs, laid on the Catastro footprint treated as one flat roof (no LiDAR scan yet). Pick a layout and a panel size; the map shows every panel.'
+      : 'Tidy blocks of East-West panel pairs, laid on the flat roof read from ICGC LiDAR. Pick a layout and a panel size; the map shows every panel.';
+    $('roof-method').textContent = south
+      ? `Panels are ${v.tilt_deg}° rows facing ${fmt(southData().azimuth_deg)}° (the building's side closest to south), spaced so the 21 December noon sun (25° high) clears the row in front. Tilts tried: ${(southData().tilts_tried || []).join(', ')}°; the one with the most yearly kWh is kept (ties within 0.5% go to the lower tilt). Sunlight comes from a PVGIS typical year with shade from the LiDAR surface. Structural, electrical and access checks are still needed.`
+      : pvgisOnly()
+      ? 'Panels are 10° East-West pairs, back to back, 0.40 m between pairs, on one shared grid along the building\'s long axis. Sunlight comes from a PVGIS typical year with PVGIS\'s terrain horizon only: no shade from nearby buildings, and no plant rooms or skylights on the roof. Structural, electrical and access checks are still needed.'
+      : 'Panels are 10° East-West pairs, back to back, 0.40 m between pairs, on one shared grid along the building\'s long axis. Sunlight comes from a PVGIS typical year with shade from the LiDAR surface. Structural, electrical and access checks are still needed.';
+    const ex = o.existing_pv;
+    const exText = ex ? (ex.checked ? ` Panels already on the roof: about ${fmt(ex.panels)} (${fmt(ex.m2)} m², found on the aerial photo${pvgisOnly() ? ', not checked with LiDAR' : ''}); they are not ours and their output is never added.` : ' Existing panels not checked.') : '';
+    const terr = o.terraces_m2 ? ` Terraces (not used): ${fmt(o.terraces_m2)} m², lower roofs more than ${fmt(o.terrace_drop_m || 7)} m below the main roof.` : '';
+    const empty = (o.roof_assumption ? ` ${o.roof_assumption}` : '') + (south && southData().what_if ? ` ${southData().note || 'What-if: the real plant is East-West.'}` : '');
+    $('roof-note').textContent = `${o.note || ''} Usable roof ${fmt(usable)}${star()} m², ${where}.${terr}${exText}${empty}`.trim();
+    const real = o.real;
+    $('real-box').hidden = !real;
+    $('legend-real').hidden = !real;
+    if (real) {
+      const tb = $('real-table');
+      tb.replaceChildren();
+      for (const [label, p, k, e, key] of [
+        [`Our layout (${v.name.toLowerCase()}, ${v.panel_wp} W)`, v.panels, v.kwp, v.yearly_kwh, 'ours'],
+        [`Real plant (${real.source})`, real.panels, real.kwp, real.yearly_kwh, 'real']]) {
+        const tr = el('tr', {}, tb);
+        const td = el('td', {}, tr);
+        el('i', {class: `bar-key ${key}`, 'aria-hidden': 'true'}, td);   // the colour of this row's bars in the chart
+        td.append(el('strong', {text: label}));
+        el('td', {text: fmt(p)}, tr); el('td', {text: fmt(k, 1)}, tr); el('td', {text: fmt(e)}, tr);
+      }
+    }
+  }
+
+  // a building that stopped at a step (run_all_properties.py): its reason, on every tab that has no result
+  function pendingReason(id) {
+    const r = current && current.b.pending;
+    $(id).hidden = !r;
+    $(id).textContent = r ? `Pending: ${r}` : '';
+  }
+
+  // ---------- sharing tab ----------
+  // the partners the Sharing tab shows (7 Dec 2026): the N slider's community on a route that has one, else every
+  // member of the route's sharing result; their hourly demand is summed for the day chart's purple line
+  function sharingPartners(V) {
+    const A = V && V.agreed;
+    if (!A) return null;
+    const C = A.community, route = CONN[state.conn] || null;
+    const removed = clickablePartners() ? state.removedPartners : new Set();
+    if (C && C.communities && C.communities.length && state.conn === 'legal_hourly') {
+      const N = Math.min(C.communities.length, state.communityN != null ? state.communityN : C.default_n || 0);
+      const c = N > 0 ? C.communities[N - 1] : null;
+      const ids = c ? c.members : [];
+      return {ids: ids.filter(i => !removed.has(i)), route, removed: ids.filter(i => removed.has(i)).length};
+    }
+    const ids = Object.keys(A.per_building || {}).filter(k => k !== 'host');
+    return {ids: ids.filter(i => !removed.has(i)), route, removed: [...removed].filter(i => topPartners(V).includes(i)).length};
+  }
+  // the day chart (Production vs consumption, with the partners' consumption): redrawn by the N slider and the route
+  function drawSharingDay() {
+    let v = null; try { v = current && current.b.full ? view() : null; } catch (e) { v = null; }
+    window.HourlyCharts && window.HourlyCharts.render(current && current.b, {scenario: state.scenario, days: v && v.days, partners: sharingPartners(v),
+      layout: current && current.owner && !(current.owner.real && current.b.id === 'cep9') ? moneyKey() : null});
+  }
+  const NOFIT = 'Does not fit: no block of this layout fits on this roof, so there is nothing to share or invest in. Pick another layout on the Roof tab.';
+  // "28 buildings found within 100 m; N share the solar ...": also redrawn while the partner slider moves (8 Dec 2026)
+  function guestsLine(V = view()) {
+    const A = V && V.agreed, S = star();
+    if (!A) return;
+    let G = V.guests;
+    // 7 Dec 2026: with partners removed or the slider moved, the line counts the partners left (precomputed subset)
+    const PS = A.subset;
+    if (G && PS && G.found_100m) {
+      // as the default line: the spare solar taken up = the surplus minus what still goes to the grid (hourly
+      // coefficients also move some of the host's own use to the guests, so the guests' gross kWh would overstate it)
+      const left = Math.max(0, PS.to_grid_kwh || 0), taken = Math.max(0, G.surplus_kwh - left);
+      G = {...G, sharing: PS.n, taken_kwh: taken, left_kwh: left, kept_share: G.surplus_kwh ? taken / G.surplus_kwh : 0};
+    }
+    $('s-guests').hidden = !G;
+    $('s-fixed-why').hidden = !(G && G.sharing > 0);
+    if (G) $('s-guests').textContent = PS && !PS.n && G.found_100m
+      ? 'No partners: the host uses its own solar and the rest goes to the grid.'
+      : !G.found_100m
+      ? `No buildings within 100 m to share with: all ${fmt(G.surplus_kwh)}${S} kWh of spare solar goes to the grid.`
+      : !G.sharing && A.community
+      ? (A.community.min_gain_kwh != null
+        ? `${fmt(G.found_100m)} buildings found within 100 m; on the hourly route none of them would add ${fmt(A.community.min_gain_kwh)} kWh a year or more of solar used (ASSUMPTION), so none is added. ${fmt(G.left_kwh)}${S} kWh goes to the grid.`
+        : `${fmt(G.found_100m)} buildings found within 100 m; on the hourly route none of them can take spare solar. ${fmt(G.left_kwh)}${S} kWh goes to the grid.`)
+      : !G.sharing
+      ? `${fmt(G.found_100m)} buildings found within 100 m; none is added on the legal route: without them less than 5%` +
+        ` of the solar goes to the grid (ASSUMPTION), or they could not use the spare solar. ${fmt(G.left_kwh)}${S} kWh goes to the grid.`
+      : `${fmt(G.found_100m)} buildings found within 100 m; ${fmt(G.sharing)} share the solar. Of the ${fmt(G.surplus_kwh)}${S} kWh` +
+        ` of spare solar, ${pct(G.kept_share)} is now used nearby; ${fmt(G.left_kwh)}${S} kWh is left over and goes to the grid.`;
+  }
+  function renderSharing() {
+    // hourly charts of the worked examples (hourly-charts.js, 6 Dec 2026), drawn once this tab's sections are set
+    // the day chart (Production vs consumption) and the 8,760-hour spare chart, for every worked example
+    queueMicrotask(drawSharingDay);
+    sharingLayouts();
+    $('sharing-profile').hidden = true;
+    const V = view();
+    const full = !!(current.b.full && V && V.agreed) && layoutFits() && layoutRun();
+    // no surplus: one line saying why, instead of an empty sharing study (team rule, 3 Dec 2026)
+    const none = full && V.facts && V.facts.surplus_kwh && V.facts.surplus_kwh.v === 0;
+    $('sharing-full').hidden = !full || none;
+    $('sharing-none').hidden = !none;
+    $('sharing-pending').hidden = full;
+    pendingReason('sharing-reason');
+    if (current.b.full && !layoutFits()) { $('sharing-reason').hidden = false; $('sharing-reason').textContent = NOFIT; }
+    else if (current.b.full && !layoutRun()) { $('sharing-reason').hidden = false; $('sharing-reason').textContent = NOT_RUN_LAYOUT; }
+    if (none) {
+      const cover = V.agreed.generated_kwh / V.facts.host_use_kwh.v;
+      $('sharing-none-text').textContent = `The panels cover ${cover < 0.01 ? (cover * 100).toFixed(1) : Math.round(cover * 100)}%${star()} of this building's use, so nothing is left to share: the building uses every kWh itself.`;
+      return;
+    }
+    if (!full) { renderCandidates(); return; }
+    const F = V.facts, A = V.agreed, T = text(), vars = textVars();
+    $('sharing-copy').textContent = fill(T.sharing_copy, vars);
+    setHypo('s-hypo');
+    setPvgis('s-pvgis');
+    const S = star();
+    $('s-used').textContent = Math.round(A.used_share * 100) + S;
+    $('s-foot').textContent = `of ${fmt(A.generated_kwh)} kWh a year, under the ${T.shares_label || 'fixed shares'} · ${fmt(A.to_grid_kwh)} kWh still go to the grid`;
+    $('s-host').textContent = pct(F.host_self_share.v) + S;
+    $('s-spare').textContent = `${fmt(F.surplus_kwh.v)}${S} kWh`;
+    $('s-weekend').textContent = `${fmt(F.surplus_weekend_kwh.v)}${S} kWh`;
+    $('s-case').textContent = T.case_heading || `THE ${current.b.name.toUpperCase()} COMMUNITY`;
+    $('s-members-note').textContent = fill(T.members_note, vars);
+    guestsLine(V);
+    rangeControl();
+    renderCommunity(A, S);
+    const list = $('member-list');
+    list.replaceChildren();
+    const icons = {school: '▤', sports: '▤', office: '▥', hotel: '▥', home: '⌂', shop: '▧'};
+    const sharePct = s => s > 0 && s < 0.01 ? `${(s * 100).toFixed(1)}%` : pct(s);   // 0.4%, not 0%
+    const maxShare = Math.max(...Object.values(A.per_building).map(m => m.share));
+    const rows = Object.entries(A.per_building).sort((a, b) => (b[0] === 'host') - (a[0] === 'host') || b[1].share - a[1].share);
+    const hostUsed = A.per_building.host ? A.per_building.host.used_kwh : 0;
+    const guestUsed = A.used_kwh != null ? A.used_kwh - hostUsed : rows.filter(([id]) => id !== 'host').reduce((sum, [, m]) => sum + (m.used_kwh || 0), 0);
+    const solarTotal = A.generated_kwh || (hostUsed + guestUsed + (A.to_grid_kwh || 0));
+    const flow = $('sharing-flow');
+    flow.replaceChildren();
+    el('div', {class: 'sharing-flow-title', text: 'WHERE THE SOLAR GOES'}, flow);
+    const track = el('div', {class: 'sharing-flow-track', role: 'presentation'}, flow);
+    for (const [label, value, cls] of [['Used here', hostUsed, 'host'], ['Used nearby', guestUsed, 'guests'], ['Sent to grid', A.to_grid_kwh || 0, 'grid']]) {
+      const segment = el('div', {class: `sharing-flow-segment ${cls}`, title: `${label}: ${fmt(value)} kWh/year`}, track);
+      segment.style.width = `${solarTotal > 0 ? Math.max(0, value / solarTotal * 100) : 0}%`;
+    }
+    const flowLegend = el('div', {class: 'sharing-flow-legend'}, flow);
+    for (const [label, value, cls] of [['Used here', hostUsed, 'host'], ['Used nearby', guestUsed, 'guests'], ['Grid export', A.to_grid_kwh || 0, 'grid']]) {
+      const item = el('span', {}, flowLegend);
+      el('i', {class: cls}, item);
+      el('span', {text: `${label} · ${fmt(value)} kWh`}, item);
+    }
+    const listedIds = clickablePartners() ? topPartners(routeView()) : [];
+    const listRows = listedIds.length ? rows.filter(([id]) => id === 'host' || listedIds.includes(id)) : rows;
+    const others = (A.members_n != null ? A.members_n : rows.length) - listRows.length;
+    for (const [id, m] of listRows) {
+      const info = V.buildings.find(x => x.id === id) || {label: id};
+      const row = el('div', {class: `neighbour-row${id === 'host' ? ' is-host' : ''}`}, list);
+      el('span', {class: 'neighbour-icon', text: icons[info.kind] || '▧', 'aria-hidden': 'true'}, row);
+      const c = el('div', {}, row);
+      el('strong', {text: info.label}, c);
+      const dist = id === 'host' ? 'host' : (info.distance_label || 'location private');
+      el('small', {text: `${sharePct(m.share)} share · ${fmt(m.used_kwh)} kWh used a year · ${dist}`}, c);
+      const bar = el('div', {class: 'share-bar'}, c);
+      bar.setAttribute('role', 'img');
+      bar.setAttribute('aria-label', `${info.label}: ${sharePct(m.share)} of solar, ${fmt(m.used_kwh)} kilowatt hours used a year; estimated saving ${eur(m.saving_with_taxes_eur)} a year`);
+      bar.title = `Solar share · ${sharePct(m.share)} · ${fmt(m.used_kwh)} kWh/year · ${eur(m.saving_with_taxes_eur)}/year`;
+      el('i', {}, bar).style.width = `${(m.share / maxShare) * 100}%`;   // relative to the largest share
+      const r = el('div', {class: 'n-right'}, row);
+      el('strong', {text: eur(m.saving_with_taxes_eur) + S}, r);
+      el('small', {text: m.dwellings ? `a year · ${eur(m.per_dwelling_saving_with_taxes_eur)} per home` : 'a year'}, r);
+    }
+    if (listedIds.length && others > 0)
+      el('p', {class: 'smallprint member-others', text: `${fmt(others)} other member${others === 1 ? '' : 's'} of this route's community: counted in the totals above, not listed (at most 5 partners are shown).`}, list);
+    $('s-small').textContent = fill(T.small_print, vars);
+  }
+
+  // candidate neighbours of a building whose sharing study is not run yet (A160), as in web2's case-study list,
+  // each with whether our demand model covers it (step05 baseline_profiles.demand_model_fit)
+  const FIT = {ready: ['Hourly profile available', '#2f7a52'], check: ['Profile mapping needs review', '#b07d1f'],
+    not_covered: ['Profile unavailable', '#b0442f']};
+  function renderCandidates() {
+    const o = current.owner, n = (o && o.neighbours) || [];
+    $('cand-box').hidden = $('cand-model').hidden = $('cand-small').hidden = !n.length;
+    if (!n.length) return;
+    $('cand-case').textContent = `THE ${current.b.name.toUpperCase()} CASE STUDY`;
+    $('cand-note').textContent = n.length + " nearby buildings are included in this research scenario. They are potential users, not confirmed participants.";
+    const icons = {Education: '▤', Residential: '⌂', Hospitality: '▥', Office: '▥'};
+    const list = $('cand-list');
+    list.replaceChildren();
+    for (const x of n) {
+      const row = el('div', {class: 'neighbour-row'}, list);
+      el('span', {class: 'neighbour-icon', text: icons[x.building_use] || '▧', 'aria-hidden': 'true'}, row);
+      const c = el('div', {}, row);
+      el('strong', {text: x.name.replace(/\s*\(.*\)$/, '')}, c);
+      el('small', {text: `${x.building_use} · ${x.address}`}, c);
+      if (x.scale || x.priority) el('small', {class: 'candidate-meta', text: [x.scale, x.priority].filter(Boolean).join(' · ')}, c);
+      const r = el('div', {class: 'n-right'}, row);
+      el('strong', {text: `${fmt(x.distance_m)} m`}, r);
+      const tag = el('small', {text: FIT[x.fit.status][0]}, r);
+      tag.style.color = FIT[x.fit.status][1];
+    }
+    const box = $('cand-fit');
+    box.replaceChildren();
+    const all = (o.host_fit ? [{name: `${current.b.name} (host)`, fit: o.host_fit}] : []).concat(n);
+    for (const x of all) {
+      const p = el('p', {}, box);
+      el('strong', {text: `${x.name.replace(/\s*\(.*\)$/, '')}${x === all[0] && o.host_fit ? ' (host)' : ''}: ${FIT[x.fit.status][0].replace('Demand model: ', '').replace('Demand model ', '')}. `}, p);
+      p.append(document.createTextNode(x.fit.note));
+    }
+    el('p', {text: 'The demand model is trained on GoiEner smart meters (mostly Basque Country, not Barcelona): it gives each building type its hourly shape; the yearly level still comes from floor area, not a meter.'}, box);
+  }
+
+  // ---------- investment tab ----------
+  const NAMES = {A: ['Sell the surplus to the grid', 'Own use, exports compensated'], B: ['Share with neighbours', 'Guests pay for what they use'],
+    C: ['Add a battery', 'Store the surplus for the evening'], 'B+C': ['Neighbours and a battery', 'Both together'],
+    REF: ['CEP9\'s real terms', 'Power given to members for free']};
+  // 4 Dec 2026: no manager fee (an owner may charge one; the tool doesn't assume it): legal = legal_fee0 = fixed shares
+  const CONN = {legal_hourly: 'Legal, hourly coefficients', legal: 'Legal, fixed', legal_fee0: 'Legal, fixed', wired: 'Own cables'};
+  function renderInvestment() {
+    // Historical ROI files can mix fixed coefficients and flexible wired
+    // dispatch. Do not show their recommendation until the energy-flow
+    // compatibility has been independently reviewed and explicitly marked.
+    const V = view();
+    sharingLayouts('invest');
+    const full = !!(current.b.full && V && V.roi && V.roi_allocation_verified === true) && layoutFits() && layoutRun();
+    $('invest-full').hidden = !full;
+    $('invest-pending').hidden = full;
+    pendingReason('invest-reason');
+    if (current.b.full && !layoutFits()) { $('invest-reason').hidden = false; $('invest-reason').textContent = NOFIT; }
+    else if (current.b.full && !layoutRun()) { $('invest-reason').hidden = false; $('invest-reason').textContent = NOT_RUN_LAYOUT; }
+    if (!full) { $('money-so-far').hidden = true; renderInvestmentMap(); return; }
+    setHypo('i-hypo');
+    setPvgis('i-pvgis');
+    const S = star();
+    const seg = $('seg-conn');
+    if (!seg.childElementCount) {
+      // the routes of the building's main (East-West) layout: a South view has only the hourly route
+      const mainRoi = (siteData.scenarios && siteData.scenarios[state.scenario] && siteData.scenarios[state.scenario].roi) || V.roi;
+      for (const k of Object.keys(CONN).filter(k => mainRoi[k])) {
+        // CEP9 keeps its real fixed shares as the default; hourly coefficients are a "What if" there
+        if (k === 'legal' && V.roi.legal_fee0) continue;     // an older file with both: one "Legal, fixed" button
+        const label = k === 'legal_hourly' && siteData.default_conn && siteData.default_conn !== 'legal_hourly' ? `What if: ${CONN[k]}` : CONN[k];
+        const b = el('button', {type: 'button', 'data-conn': k, 'aria-pressed': String(k === state.conn), text: label}, seg);
+        b.addEventListener('click', () => {
+          seg.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+          state.conn = k; renderSharing(); renderInvestment(); renderResearch();
+          if (mapTab === 'sharing' || mapTab === 'investment') drawSharingMap();   // the route's own partners and links
+        });
+      }
+    }
+    routeLocks();
+    renderCosts();
+    investSlider();
+    const R = V.roi[state.conn] || V.roi[Object.keys(V.roi)[0]];
+    const rec = R.options[R.recommended];
+    // hourly coefficients: say what they are and offer the proposed table (4 Dec 2026)
+    let cn = $('conn-note');
+    if (!cn) { cn = el('p', {id: 'conn-note', class: 'scen-note'}); seg.closest('.controls').after(cn); }
+    const H = state.conn === 'legal_hourly' && V.agreed && V.agreed.coefficients ? V.agreed : null;
+    cn.hidden = !H;
+    cn.replaceChildren();
+    if (H) {
+      cn.append(document.createTextNode((R.sharing_allocation_label || H.coefficients.label) + '. One coefficient per member for each hour, on open and closed days; each hour adds up to 1. '));
+      if (H.csv) el('a', {href: H.csv, download: '', text: 'Download the table (CSV)'}, cn);
+      cn.append(document.createTextNode(' The distributor needs a .txt file (CUPS;hour 1-8760;coefficient) that this tool does not write.'));
+    }
+    $('i-rate').textContent = pct(R.costs.discount_rate.value);
+    $('i-label').textContent = `RECOMMENDED · ${NAMES[R.recommended][0].toUpperCase()}`;
+    $('i-npv').textContent = fmt(rec.npv_eur) + S;
+    const years = R.costs.analysis_years ? R.costs.analysis_years.value : 25;
+    $('i-foot').textContent = `Net present value · ${paybackText(rec, years)} · invest ${eur(rec.capex_eur)}`;
+    // the partners removed on the Sharing map (7 Dec 2026): which result this is, or why it is still the default one
+    let pn = $('i-partners');
+    if (!pn) { pn = el('p', {id: 'i-partners', class: 'scen-note'}); $('i-foot').closest('.metric-card').after(pn); }
+    const PC = V.partnerChoice;
+    pn.hidden = !PC;
+    if (PC) {
+      const who = !PC.kept.length ? 'No partners: the host uses its own solar and the rest goes to the grid.'
+        : `Partners: ${PC.kept.length} of the top ${PC.top.length}${PC.removed.length ? ` (${PC.removed.length} removed by you)` : ''}.`;
+      pn.textContent = V.partnerMissing.includes('investment')
+        ? `${who} ${state.conn === 'wired' ? 'Own cables: results without removed partners are not worked out; these numbers are for all partners.' : NOT_RUN_SUBSET}`
+        : `${who} Results for these partners (precomputed). ${NO_REPLACE}`;
+      pn.dataset.subset = V.partnerMissing.includes('investment') ? 'missing' : PC.key;
+    }
+    const box = $('options');
+    let head = $('options-head');
+    if (!head) { head = el('div', {id: 'options-head', class: 'options-head'}); box.before(head); }
+    head.replaceChildren();
+    el('h3', {text: `What you'd gain or lose over ${years} years`}, head);
+    el('p', {class: 'smallprint', text: `Total savings and income minus all costs (panels, maintenance, battery, sharing), in today's euros (future money discounted at ${pct(R.costs.discount_rate.value)} a year, ASSUMPTION). Payback = years until your money is back.`}, head);
+    box.replaceChildren();
+    const chart = document.querySelector('.investment-chart');
+    chart.querySelectorAll('.investment-chart-row').forEach(row => row.remove());
+    const optionEntries = Object.entries(R.options);
+    const scale = Math.max(1, ...optionEntries.map(([, o]) => Math.abs(o.npv_eur || 0)));
+    const optionLabels = {A: 'Sell to grid', B: 'Share with neighbours', C: 'Add a battery', 'B+C': 'Share + battery', REF: 'CEP9 terms'};
+    optionEntries.forEach(([k, o], i) => {
+      const chartRow = el('div', {class: 'investment-chart-row'}, chart);
+      el('span', {text: optionLabels[k] || k}, chartRow);
+      const track = el('div', {class: 'npv-track'}, chartRow);
+      el('i', {class: 'npv-zero'}, track);
+      const bar = el('i', {class: `npv-bar ${o.npv_eur < 0 ? 'negative' : 'positive'}`}, track);
+      bar.style.width = `${Math.max(1, Math.abs(o.npv_eur || 0) / scale * 48)}%`;
+      bar.style.left = o.npv_eur < 0 ? `${50 - Math.abs(o.npv_eur || 0) / scale * 48}%` : '50%';
+      bar.setAttribute('aria-label', `${optionLabels[k] || k}: ${eur(o.npv_eur)}`);
+      const row = el('div', {class: k === R.recommended ? 'recommended' : ''}, box);
+      el('span', {text: String(i + 1).padStart(2, '0')}, row);
+      const c = el('div', {}, row);
+      el('strong', {text: NAMES[k] ? NAMES[k][0] : k}, c);
+      el('small', {text: NAMES[k] ? NAMES[k][1] : ''}, c);
+      const v = el('b', {class: `value ${o.npv_eur > 0 ? 'gain' : o.npv_eur < 0 ? 'loss' : ''}`, text: gainLoss(o.npv_eur) + S}, row);
+      el('small', {text: paybackText(o, years)}, v);
+    });
+    if (R.not_useful && R.not_useful.C && !R.options.C) {
+      const row = el('div', {}, box);
+      el('span', {text: String(optionEntries.length + 1).padStart(2, '0')}, row);
+      const c = el('div', {}, row);
+      el('strong', {text: NAMES.C[0]}, c);
+      el('small', {text: NAMES.C[1]}, c);
+      el('b', {class: 'value', text: 'not useful'}, row).append(el('small', {text: 'no surplus to store'}));
+    }
+    moneySoFar(R, R.recommended);
+    renderLayoutCompare();
+    $('i-why').textContent = R.recommendation;
+    $('i-capex').textContent = `Panels cost ${eur(R.costs.panel_capex_eur_per_kwp.value)} per kWp (${R.costs.panel_capex_eur_per_kwp.status === 'ASSUMPTION' ? 'assumption' : 'sourced'}); ${R.roi_note}`;
+    const T = text(), unused = 'a neighbour\'s unused share goes to the grid on its own bill. ';
+    const split = R.sharing_allocation_method === 'verified_fixed_coefficients'
+      ? `Legal route: neighbours get fixed shares every hour (${R.sharing_shares_source}); ${unused}`
+      : R.sharing_allocation_method === 'assumed_fixed_coefficients'
+        ? `Legal route: neighbours get fixed shares every hour, the ${T.shares_label || 'assumed shares'}: an ASSUMPTION, not an agreement; ${unused}`
+        : R.sharing_allocation_method === 'hourly_coefficients'
+          ? `Legal route: ${R.sharing_allocation_label || 'hourly coefficients set in advance'}; ${unused}`
+          : 'Own cables: the split between host and neighbours can change every hour. ';
+    const fee = R.connection === 'legal' ? "An owner may charge members a fee; the tool doesn't assume one. " : '';
+    $('i-small').textContent = `${split}${fee}${R.warnings.join(' ')} ${fill(T.invest_note, textVars())}`.trim();
+    renderInvestmentMap();
+  }
+
+  // ---------- money the owner has made so far (8 Dec 2026, moved from the Research tab) ----------
+  // Cumulative net cash by year for the option shown as recommended, on the tab's route, scenario, layout and partners:
+  // year 0 = minus the upfront cost, then each year's cash in minus cash out (step 08 roi.py's yearly flows, the same
+  // run as the gain / loss chart; not discounted). Year 0 is 2021, when CEP9's panels went in (ASSUMPTION from the
+  // brief; CEP9's tender is 2021): CEP9 is the actual case study, the other worked examples a what-if ("if this roof had
+  // got panels in 2021, like CEP9"), each with its own modelled production and money. The flows use the pipeline's one
+  // price year for every year (no past-price series is exported). A partner subset has year-1 money only: its line is
+  // straight (the same net gain each year).
+  const SO_FAR_START = 2021, SO_FAR_TODAY = 2026;
+  function moneySoFar(R, opt) {
+    const box = $('money-so-far');
+    const o = R && R.options && R.options[opt];
+    box.hidden = !(o && o.capex_eur != null && current && current.b.showcase);
+    if (box.hidden) return;
+    const y1 = o.year1 || {}, years = R.costs && R.costs.analysis_years ? R.costs.analysis_years.value : 25;
+    const flows = Array.isArray(o.cash_in) && Array.isArray(o.cash_out) && o.cash_in.length ? o.cash_in.map((x, i) => x - o.cash_out[i]) : null;
+    const net1 = (y1.own_use_eur || 0) + (y1.guest_sales_eur || 0) + (y1.grid_income_eur || 0) - (y1.upkeep_eur || 0);
+    const straight = !flows;
+    const net = flows || (y1.own_use_eur != null ? Array.from({length: years}, () => net1) : null);
+    const actual = current.b.id === 'cep9', S = star();
+    $('money-so-far-tag').textContent = actual ? 'ACTUAL CASE STUDY' : 'WHAT-IF, MODELLED';
+    $('money-so-far-title').textContent = actual ? 'Money the owner has made so far' : `Money the owner would have made so far: if this roof had got panels in ${SO_FAR_START}, like CEP9`;
+    const chart = $('money-so-far-chart');
+    chart.replaceChildren();
+    if (!net) { $('money-so-far-lede').textContent = 'Not run yet: no yearly money results for this option.'; $('money-so-far-note').textContent = ''; box.dataset.state = 'not-run'; return; }
+    const cum = [-o.capex_eur];
+    net.forEach((v, i) => cum.push(cum[i] + v));
+    const n = cum.length - 1, today = SO_FAR_TODAY - SO_FAR_START, even = cum.findIndex(v => v >= 0);
+    box.dataset.state = straight ? 'straight' : 'yearly';
+    box.dataset.breakEven = String(even);
+    const W = 560, H = 210, L = 58, Rm = 14, T = 16, B = 30, pw = W - L - Rm, ph = H - T - B;
+    const lo = Math.min(0, ...cum), hi = Math.max(0, ...cum), step = niceStep(hi - lo || 1);
+    const y0 = Math.floor(lo / step) * step, y1v = Math.ceil(hi / step) * step;
+    const X = t => L + t / n * pw, Y = v => T + ph - (v - y0) / (y1v - y0 || 1) * ph;
+    const svg = svgNode('svg', {viewBox: `0 0 ${W} ${H}`, role: 'img', id: 'money-so-far-svg',
+      'aria-label': `Cumulative net cash from ${SO_FAR_START} to ${SO_FAR_START + n}: ${even >= 0 ? `breaks even in year ${even}` : `does not break even in ${n} years`}; ${eur(cum[Math.min(today, n)])} by ${SO_FAR_TODAY}.`}, chart);
+    svgNode('rect', {x: L, y: T, width: X(Math.min(today, n)) - L, height: ph, class: 'ms-past'}, svg);
+    for (let v = y0; v <= y1v + 1e-6; v += step) {
+      svgNode('line', {x1: L, x2: W - Rm, y1: Y(v), y2: Y(v), class: 'profile-gridline'}, svg);
+      svgNode('text', {x: L - 6, y: Y(v) + 3, 'text-anchor': 'end', class: 'ms-axis'}, svg).textContent = kEur(v).replace('+', '');
+    }
+    for (let t = 0; t <= n; t += 5) svgNode('text', {x: X(t), y: H - 10, 'text-anchor': 'middle', class: 'ms-axis'}, svg).textContent = String(SO_FAR_START + t);
+    svgNode('line', {x1: L, x2: W - Rm, y1: Y(0), y2: Y(0), class: 'ms-zero'}, svg);
+    svgNode('polyline', {points: cum.map((v, t) => `${X(t).toFixed(1)},${Y(v).toFixed(1)}`).join(' '), class: 'ms-line'}, svg);
+    cum.forEach((v, t) => svgNode('circle', {cx: X(t), cy: Y(v), r: 6, fill: 'transparent'}, svg)
+      .append(Object.assign(svgNode('title', {}), {textContent: `${SO_FAR_START + t} (year ${t}): ${eur(v)}${S}`})));
+    if (today <= n) {
+      svgNode('line', {x1: X(today), x2: X(today), y1: T, y2: T + ph, class: 'ms-today', 'data-year': SO_FAR_TODAY}, svg);
+      svgNode('text', {x: X(today) + 4, y: T + 10, class: 'ms-axis'}, svg).textContent = `Today (${SO_FAR_TODAY})`;
+    }
+    if (even >= 0) {
+      svgNode('circle', {cx: X(even), cy: Y(cum[even]), r: 5, class: 'ms-even'}, svg);
+      const right = X(even) < W - 170;
+      svgNode('text', {x: X(even) + (right ? 8 : -8), y: Y(cum[even]) + 18, 'text-anchor': right ? 'start' : 'end', class: 'ms-label', id: 'money-so-far-even'}, svg)
+        .textContent = `Breaks even in year ${even} (${SO_FAR_START + even})`;
+    }
+    const opt2 = NAMES[opt] ? NAMES[opt][0].toLowerCase() : opt;
+    const nowV = cum[Math.min(today, n)];
+    $('money-so-far-lede').textContent = `${actual ? 'The real plant' : 'This roof'}, ${opt2}: ${eur(o.capex_eur)}${S} on day one, then each year's net gain. ` +
+      `By ${SO_FAR_TODAY}: ${eur(nowV)}${S}${nowV < 0 ? ' (not paid back yet)' : ''}. ${even >= 0 ? `Breaks even in year ${even} (${SO_FAR_START + even}).` : `Does not break even in ${n} years.`}`;
+    $('money-so-far-note').textContent = `${actual ? `Actual case study: the real plant (${fmt(current.owner && current.owner.real ? current.owner.real.panels : null)} panels, from ${SO_FAR_START}); its money is modelled from the published figures, not its bills.` : 'What-if, modelled: the same start year as CEP9 and the same price assumptions, with this roof\'s modelled production and money.'} ` +
+      `Cash, not discounted (the gain / loss figures above are discounted). ${straight ? 'Straight line: this choice of partners has year-1 money only, so each year adds the same net gain (step 08 subsets).' : 'Yearly cash in and out from step 08 (roi.py): panels slowly lose output; the dip in year 13 is the inverter.'} ` +
+      `Uses the tool's current price set for every year since ${SO_FAR_START}, not actual past prices. Follows the route, demand scenario, layout and partners picked above.`;
+  }
+  function renderInvestmentMap() {
+    const box = $('map-investment-rows');
+    if (!box) return;
+    box.replaceChildren();
+    const V = view(), full = !!(current && current.b.full && V && V.roi && V.roi_allocation_verified === true) && layoutFits() && layoutRun();
+    $('map-investment').hidden = document.querySelector('[data-view][aria-selected="true"]')?.dataset.view !== 'investment' || !full;
+    if (!full) return;
+    const R = V.roi[state.conn] || V.roi[Object.keys(V.roi)[0]];
+    const labels = {A:'Grid', B:'Neighbours', C:'Battery', 'B+C':'Share + battery', REF:'CEP9 terms'};
+    const entries = Object.entries(R.options || {});
+    const scale = Math.max(1, ...entries.map(([, x]) => Math.abs(x.npv_eur || 0)));
+    for (const [key, option] of entries) {
+      const row = el('div', {class:`map-investment-row ${option.npv_eur < 0 ? 'negative' : 'positive'}${key === R.recommended ? ' recommended' : ''}`}, box);
+      el('span', {text:labels[key] || key}, row);
+      const track = el('span', {class:'map-investment-track', 'aria-hidden':'true'}, row);
+      const bar = el('i', {}, track);
+      bar.style.width = `${Math.max(3, Math.abs(option.npv_eur || 0) / scale * 100)}%`;
+      el('b', {text:eur(option.npv_eur)}, row);
+    }
+  }
+
+  // Case evidence panel is a read-only summary of the already-published model outputs.
+  function renderResearch() {
+    if (!current) return;
+    const owner = current.owner || {};
+    const V = view();
+    const roof = layout();
+    $('research-case-name').textContent = current.b.name;
+    $('research-case-status').textContent = current.b.full ? 'STUDIED CASE' : 'SCREENING CANDIDATE';
+    $('research-case-note').textContent = owner.note || (current.b.pending ? `Roof result pending: ${current.b.pending}.` : 'This location is listed for screening; detailed case data is not available yet.');
+
+    const layoutResult = roof && roof.panels ? `${fmt(roof.kwp, 1)} kWp · ${fmt(roof.yearly_kwh)} kWh/year` : 'Not available';
+    $('research-roof-value').textContent = layoutResult;
+    $('research-roof-source').textContent = owner.roof_source === 'pvgis_only' ? 'PVGIS-only roof estimate' : roof ? 'Modelled from LiDAR layout + PVGIS' : 'No published layout result';
+
+    const demand = V && V.facts && V.facts.host_use_kwh;
+    $('research-demand-value').textContent = demand ? `${fmt(demand.v)} kWh/year` : 'Not available';
+    $('research-demand-source').textContent = demand ? `${(demand.kind || 'source').toUpperCase()} · ${demand.src || 'source recorded'}${demand.note ? ` · ${demand.note}` : ''}` : current.b.pending || 'No published demand case';
+
+    const agreed = V && V.agreed;
+    const guestCount = agreed && agreed.per_building ? Object.keys(agreed.per_building).filter(id => id !== 'host').length : 0;
+    $('research-sharing-value').textContent = agreed ? (guestCount ? `${guestCount} participant groups · ${pct(agreed.used_share)} used` : 'No solar left to share') : 'Pending';
+    const shareLabel = V && V.text && V.text.shares_label || (agreed && agreed.shares_source) || 'Modelled allocation';
+    $('research-sharing-source').textContent = agreed ? `${shareLabel} · consent and eligibility are not inferred` : 'No sharing result for this case';
+
+    const R = V && V.roi && (V.roi[state.conn] || V.roi[Object.keys(V.roi)[0]]);
+    const verified = !!(R && V.roi_allocation_verified === true);
+    $('research-invest-value').textContent = verified && R.options[R.recommended] ? `${NAMES[R.recommended][0]} · ${eur(R.options[R.recommended].npv_eur)}` : 'Comparison not verified';
+    $('research-invest-source').textContent = R ? `25-year scenario · ${state.conn.replace('_', ' ')} · ${SCEN[state.scenario] || 'base'} demand` : 'No published investment case';
+
+    const coverage = $('research-coverage');
+    const solar = roof && roof.yearly_kwh, annualUse = demand && demand.v;
+    coverage.hidden = !(Number.isFinite(solar) && Number.isFinite(annualUse) && annualUse > 0);
+    if (!coverage.hidden) {
+      const share = solar / annualUse;
+      $('research-coverage-label').textContent = `${fmt(share * 100, 1)}% of estimated annual use`;
+      $('research-coverage-bar').querySelector('i').style.width = `${Math.min(100, Math.max(0, share * 100))}%`;
+    }
+
+    const limits = $('research-limit-list');
+    limits.replaceChildren();
+    const notes = [owner.note, owner.roof_assumption, demand && demand.note,
+      V && V.text && V.text.invest_note, R && R.roi_note,
+      current.b.full ? null : current.b.pending ? `Screening only: ${current.b.pending}.` : 'Screening candidate; detailed demand and investment evidence may be incomplete.',
+      V && V.agreed && V.shares_same_in_every_scenario ? 'Participant shares are reported inputs; participation and legal terms still require confirmation.' : null,
+      R && R.warnings ? R.warnings.join(' ') : null].filter(Boolean);
+    [...new Set(notes)].forEach(note => el('li', {text:note}, limits));
+  }
+
+  // one row per layout: what it makes, how much the building uses itself, and A / B / C money on the chosen route
+  // and scenario. Nothing here is marked recommended: the owner picks the layout (3 Dec 2026).
+  // the numbers behind both the layout chart and the table: one entry per layout in layout_order, with the route's
+  // money (the Sharing tab's partner subset swapped in) or fits: false. Same lookup the table always used.
+  const LC_PANEL = {540: 'Commercial Standard', 420: 'Residential Standard'};
+  const LC_FILL = {neat: 'Neat blocks', max: 'Fill the roof'};
+  const LC_OPTIONS = [['A', 'A · Sell'], ['B', 'B · Share'], ['C', 'C · Battery']];
+  const lcMissing = (roi, k) => k === 'C' && roi.not_useful && roi.not_useful.C ? 'not useful: no surplus to store' : k === 'B' ? 'no guests' : '—';
+  function layoutMoney() {
+    const o = current.owner;
+    const order = siteData.layout_order;     // East-West layouts only (follow-up, 8 Dec 2026)
+    return (order || Object.keys(siteData.layouts)).map(key => {
+      const L = siteData.layouts[key], R = o.layouts[key];
+      const fill = LC_FILL[String(key).split('_')[1]];
+      const label = R && LC_PANEL[R.panel_wp] && fill ? `${LC_PANEL[R.panel_wp]} · ${fill}` : (R ? R.name : key);
+      const row = {key, L, R, label, shown: key === moneyKey(), fits: !!(L && L.fits && R && R.panels && (L.main || L.scenarios) && !L.not_run)};
+      row.edge = L && L.fits === false || (R && !R.panels) ? 'does not fit on this roof' : 'Not run yet';
+      if (!row.fits) return row;
+      row.blk = (L.main ? siteData.scenarios : L.scenarios)[state.scenario];
+      let roi = row.blk.roi[state.conn] || row.blk.roi[Object.keys(row.blk.roi)[0]];
+      const PC = clickablePartners() ? partnerChoice(row.blk) : null;     // the partners left on the Sharing tab, this layout's own top 5
+      if (PC && PC.changed && roi.subsets && roi.subsets[PC.key]) roi = {...roi, ...roi.subsets[PC.key]};
+      row.roi = roi;
+      return row;
+    });
+  }
+
+  function renderLayoutCompare() {
+    const box = $('layout-compare');
+    const o = current.owner;
+    box.hidden = !(siteData && siteData.layouts && o && o.layouts);
+    if (box.hidden) return;
+    $('lc-note').textContent = `${SCEN[state.scenario] || state.scenario} scenario · ${CONN[state.conn] || state.conn}`;
+    const body = $('lc-body');
+    body.replaceChildren();
+    const S = star();
+    const rows = layoutMoney();
+    for (const {key, R, shown, fits, blk, roi, edge} of rows) {
+      const tr = el('tr', {class: shown ? 'shown' : ''}, body);
+      const name = el('td', {text: R ? R.name : key}, tr);
+      if (R) el('small', {text: `${R.panel_wp} W panels`}, name);
+      if (!fits) { el('td', {class: 'nofit', colspan: '5', text: edge}, tr); continue; }
+      const out = el('td', {text: `${fmt(R.panels)}${S} panels`}, tr);
+      el('small', {text: `${fmt(R.kwp, 1)}${S} kWp · ${fmt(R.yearly_kwh)}${S} kWh a year`}, out);
+      const use = el('td', {text: `${pct(blk.facts.host_self_share.v)}${S} on site`}, tr);
+      el('small', {text: `${fmt(blk.facts.surplus_kwh.v)}${S} kWh surplus`}, use);
+      for (const k of ['A', 'B', 'C']) {
+        const x = roi.options[k];
+        if (!x) {
+          el('td', {class: 'nofit wrap', text: lcMissing(roi, k)}, tr);
+          continue;
+        }
+        const td = el('td', {class: x.npv_eur < 0 ? 'neg' : '', text: eur(x.npv_eur) + S}, tr);
+        const y = paybackYears(x);
+        el('small', {text: y != null ? `pays back in ${fmt(y, 1)} y` : "doesn't pay back"}, td);
+      }
+    }
+    lcRows = rows;
+    lcDrawnWidth = -1;
+    showLayoutView();
+  }
+
+  // ---------- layout chart (7 Dec 2026): gain / loss bars grouped by layout, one shared x-scale ----------
+  const LC_GREEN = '#2e7d4f', LC_RED = '#c0392b', LC_INK = '#173b35', LC_MUTED = '#7b8580', LC_BAND = '#efefeb';
+  let lcRows = null, lcDrawnWidth = -1, lcTable = false, lcObserver = null, lcCanvas = null;
+  function showLayoutView() {
+    $('lc-chart').hidden = lcTable;
+    $('lc-table').hidden = !lcTable;
+    $('lc-toggle').textContent = lcTable ? 'Show as chart' : 'Show as table';
+    $('lc-toggle').setAttribute('aria-pressed', String(lcTable));
+    if (!lcObserver && window.ResizeObserver) {
+      lcObserver = new ResizeObserver(() => { if (lcRows && $('lc-chart').clientWidth !== lcDrawnWidth) drawLayoutChart(); });
+      lcObserver.observe($('lc-chart'));
+      // text widths come from a canvas: measure again once the web font has loaded
+      if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { lcDrawnWidth = -1; if (lcRows) drawLayoutChart(); });
+    }
+    drawLayoutChart();
+  }
+  function textWidth(s, size, bold) {
+    lcCanvas = lcCanvas || document.createElement('canvas');
+    const c = lcCanvas.getContext('2d');
+    c.font = `${bold ? 700 : 400} ${size}px 'DM Sans', system-ui, sans-serif`;
+    return c.measureText(s).width;
+  }
+  const kEur = v => { const k = Math.round(v / 1000); return k === 0 ? '€0k' : `${k < 0 ? '−' : '+'}€${fmt(Math.abs(k))}k`; };
+  function niceStep(span) {
+    const raw = span / 4, mag = Math.pow(10, Math.floor(Math.log10(raw)));
+    return [1, 2, 2.5, 5, 10].map(m => m * mag).find(s => s >= raw) || 10 * mag;
+  }
+  // 7 Dec 2026 (v2): grouped by layout, 3 bars each (sell, share, battery); short muted labels outside the bar ends
+  const LC_WORD = {A: 'sell', B: 'share', C: 'battery'};
+  const LC_GAP = '  ';
+  const lcEdgeWord = (roi, k) => k === 'C' && roi.not_useful && roi.not_useful.C ? 'not useful' : k === 'B' ? 'no guests' : '—';
+  function drawLayoutChart() {
+    const host = $('lc-chart');
+    if (!host || !lcRows || host.hidden) return;
+    const W = host.clientWidth;
+    lcDrawnWidth = W;
+    host.replaceChildren();
+    if (!W) return;                          // the tab is hidden: the resize observer draws it when it shows
+    const S = star(), narrow = W < 520;
+    el('p', {class: 'lc-chart-title', text: 'Total return over 25 years'}, host);
+
+    // every bar's label: the option word and the short amount (or the edge-case words), outside the bar end
+    const label = (r, o) => {
+      const x = r.roi.options[o];
+      return x ? `${LC_WORD[o]}${LC_GAP}${kEur(x.npv_eur)}${S}` : `${LC_WORD[o]}${LC_GAP}${lcEdgeWord(r.roi, o)}`;
+    };
+    const vals = [];
+    for (const r of lcRows) if (r.fits) for (const [k] of LC_OPTIONS) if (r.roi.options[k]) vals.push(r.roi.options[k].npv_eur);
+    const lo = Math.min(0, ...vals), hi = Math.max(0, ...vals);
+    const FS = narrow ? 10 : 11, pad = 6;
+    const panelOf = r => (r.R && LC_PANEL[r.R.panel_wp]) || (r.R ? r.R.name : r.key);
+    const wattOf = r => r.R && r.R.panel_wp ? ` (${r.R.panel_wp} W)` : '';
+    const fillOf = r => LC_FILL[String(r.key).split('_')[1]] || '';
+    let labelW = 0;
+    if (!narrow) for (const r of lcRows) labelW = Math.max(labelW, textWidth(panelOf(r), FS + 1, true) + textWidth(wattOf(r), FS + 1), textWidth(fillOf(r), FS + 1, true));
+    labelW = narrow ? 0 : Math.min(Math.ceil(labelW) + 4, Math.round(W * 0.42));
+    const xa = labelW + (narrow ? 8 : 14), xb = W - 4;
+    // one shared scale, widened until every label fits: those at or right of zero after their end, the rest before it
+    const items = [];
+    for (const r of lcRows) if (r.fits) for (const [o] of LC_OPTIONS) {
+      const x = r.roi.options[o];
+      items.push({v: x ? x.npv_eur : 0, w: textWidth(label(r, o), FS)});
+    }
+    let leftRoom = 0, k = 1, z = xa;
+    for (let pass = 0; pass < 4; pass++) {
+      k = (xb - xa - leftRoom) / Math.max(hi - lo, 1);
+      for (const it of items) if (it.v >= 0) k = Math.min(k, (xb - xa - leftRoom - it.w - pad) / Math.max(it.v - lo, 1));
+      k = Math.max(k, 1e-9);
+      z = xa + leftRoom + (-lo) * k;
+      let need = 0;
+      for (const it of items) if (it.v < 0) need = Math.max(need, it.w + pad - (z + it.v * k - xa) + leftRoom);
+      if (need <= leftRoom + 0.5) break;
+      leftRoom = need;
+    }
+    const X = v => z + v * k;
+
+    const rowH = 20, barH = 13, headH = narrow ? 32 : 0, groupPad = 6, gap = 6;
+    const groupH = headH + LC_OPTIONS.length * rowH + 2 * groupPad;
+    const groupsH = lcRows.length * groupH + (lcRows.length - 1) * gap;
+    const H = groupsH + 26 + 30;
+    const svg = svgNode('svg', {width: W, height: H, viewBox: `0 0 ${W} ${H}`, role: 'img', class: 'lc-svg', 'data-min': lo, 'data-max': hi,
+      'aria-label': 'Total return over 25 years (net present value) for each layout: sell, share and battery bars. Green bars gain, red bars lose. Show as table gives the exact numbers.'}, host);
+    const tip = el('div', {class: 'lc-tip', role: 'tooltip', id: 'lc-tip'}, host);
+    tip.hidden = true;
+    const text = (x, y, s, attrs = {}, parent = svg) => { const t = svgNode('text', {x, y, 'font-size': FS, fill: LC_MUTED, ...attrs}, parent); t.textContent = s; return t; };
+
+    lcRows.forEach((r, gi) => {
+      const top = gi * (groupH + gap);
+      const grp = svgNode('g', {class: 'lc-group', 'data-layout': r.key}, svg);
+      if (r.shown) svgNode('rect', {x: 0, y: top, width: W, height: groupH, fill: LC_BAND, class: 'lc-shown'}, grp);
+      // the layout's name: right-aligned beside its bars, or above them on a narrow screen; the wattage muted
+      const weight = r.shown ? 700 : 600;
+      const name = (x, y, anchor) => {
+        const t = svgNode('text', {x, y, 'font-size': FS + 1, fill: LC_INK, 'text-anchor': anchor, class: 'lc-glabel'}, grp);
+        const a = svgNode('tspan', {'font-weight': weight}, t); a.textContent = panelOf(r);
+        const b = svgNode('tspan', {fill: LC_MUTED, 'font-weight': 400}, t); b.textContent = wattOf(r);
+        const t2 = svgNode('text', {x, y: y + FS + 4, 'font-size': FS + 1, fill: LC_INK, 'text-anchor': anchor, 'font-weight': weight, class: 'lc-glabel'}, grp);
+        t2.textContent = fillOf(r);
+      };
+      const barsTop = top + groupPad + headH;
+      if (narrow) name(6, top + groupPad + FS + 1, 'start');
+      else name(labelW, barsTop + (LC_OPTIONS.length * rowH) / 2 - 2, 'end');
+      if (!r.fits) {
+        text(narrow ? 6 : xa, barsTop + rowH * 1.5 + 4, r.edge === 'Not run yet' ? '🔒 Not run yet' : r.edge, {class: 'lc-edge', 'data-edge': r.edge}, grp);
+        return;
+      }
+      LC_OPTIONS.forEach(([o, title], ri) => {
+        const y0 = barsTop + ri * rowH, by = y0 + (rowH - barH) / 2, mid = y0 + rowH / 2 + 4;
+        const g = svgNode('g', {class: 'lc-row', 'data-layout': r.key, 'data-option': o}, grp);
+        const x = r.roi.options[o];
+        if (!x) {
+          const note = label(r, o);
+          text(z + pad, mid, note, {class: 'lc-edge', 'data-edge': lcMissing(r.roi, o)}, g);
+          return;
+        }
+        const v = x.npv_eur, x1 = X(v), w = Math.abs(x1 - z);
+        if (v !== 0) svgNode('rect', {x: Math.min(z, x1), y: by, width: Math.max(w, 0.5), height: barH, fill: v < 0 ? LC_RED : LC_GREEN, class: 'lc-bar', 'data-npv': v}, g);
+        if (v < 0) text(x1 - pad, mid, label(r, o), {'text-anchor': 'end', class: 'lc-value'}, g);
+        else text(x1 + pad, mid, label(r, o), {class: 'lc-value'}, g);
+        // hover or keyboard focus on the row shows the exact numbers (payback only here)
+        const y = paybackYears(x);
+        const tipText = `${title} · ${r.label}: NPV ${eur(v)}${S} over 25 years · ${y != null ? `pays back in ${fmt(y, 1)} years` : 'no payback within 25 years'} · ${fmt(r.R.panels)}${S} panels · ${fmt(r.R.kwp, 1)}${S} kWp · ${fmt(r.R.yearly_kwh)}${S} kWh a year`;
+        const hit = svgNode('rect', {x: 0, y: y0, width: W, height: rowH, fill: 'transparent', tabindex: 0, class: 'lc-hit', 'aria-label': tipText}, g);
+        const show = () => {
+          tip.textContent = tipText;
+          tip.hidden = false;
+          const tw = Math.min(260, W - 8);
+          tip.style.width = `${tw}px`;
+          tip.style.left = `${Math.max(4, Math.min(W - tw - 4, (v < 0 ? x1 : z) - 20))}px`;
+          tip.style.top = `${host.querySelector('.lc-svg').offsetTop + y0 + rowH + 2}px`;
+        };
+        const hide = () => { tip.hidden = true; };
+        hit.addEventListener('mouseenter', show); hit.addEventListener('focus', show);
+        hit.addEventListener('mouseleave', hide); hit.addEventListener('blur', hide);
+      });
+    });
+
+    // the zero line through all groups; the two sides named just above the €k axis (two rows if they do not fit)
+    if (!narrow) svgNode('line', {x1: z, x2: z, y1: 0, y2: groupsH + 4, stroke: LC_INK, 'stroke-width': 1}, svg);
+    else lcRows.forEach((r, gi) => {        // narrow: only beside the bars, not through the names above them
+      const t0 = gi * (groupH + gap) + groupPad + headH - 2;
+      svgNode('line', {x1: z, x2: z, y1: t0, y2: gi === lcRows.length - 1 ? groupsH + 4 : t0 + LC_OPTIONS.length * rowH + 4, stroke: LC_INK, 'stroke-width': 1}, svg);
+    });
+    const spaced = s => textWidth(s, 9.5, true) + s.length * 0.38 + 2;      // with the .04em letter-spacing
+    const negW = spaced('◀ NEGATIVE RETURN'), posW = spaced('POSITIVE RETURN ▶');
+    const oneRow = z - pad - negW >= 0 && z + pad + posW <= W;
+    const sideY = groupsH + 16;
+    const side = (s, x, y, anchor, colour) => text(x, y, s, {'text-anchor': anchor, 'font-size': 9.5, 'font-weight': 700, fill: colour, 'letter-spacing': '.04em', class: 'lc-side'});
+    if (oneRow) {
+      side('◀ NEGATIVE RETURN', z - pad, sideY, 'end', LC_RED);
+      side('POSITIVE RETURN ▶', z + pad, sideY, 'start', LC_GREEN);
+    } else {
+      side('◀ NEGATIVE RETURN', Math.max(negW + 2, Math.min(W - 2, z - pad)), sideY - 11, 'end', LC_RED);
+      side('POSITIVE RETURN ▶', Math.min(W - posW - 2, Math.max(2, z + pad)), sideY, 'start', LC_GREEN);
+    }
+    const axisY = sideY + 8;
+    svgNode('line', {x1: X(lo), x2: X(hi), y1: axisY, y2: axisY, stroke: '#b9c2bc', 'stroke-width': 1}, svg);
+    if (hi > lo) {
+      const step = niceStep(hi - lo);
+      for (let t = Math.ceil(lo / step) * step; t <= hi + 1e-6; t += step) {
+        svgNode('line', {x1: X(t), x2: X(t), y1: axisY, y2: axisY + 4, stroke: '#b9c2bc'}, svg);
+        text(X(t), axisY + 15, Math.abs(t) < 1e-6 ? '0' : kEur(t), {'text-anchor': 'middle', 'font-size': 9.5, class: 'lc-tick'});
+      }
+    }
+  }
+
+  // ---------- map ----------
+  function flyTo(b) {
+    if (!sceneView) return;
+    if (!Number.isFinite(b.lat) || !Number.isFinite(b.lon)) {
+      goHome();
+      return;
+    }
+    if (document.querySelector('[data-view][aria-selected="true"]')?.dataset.view === 'sharing') return radarCamera(b);
+    if (!b.map) {
+      sceneView.goTo({center:[b.lon, b.lat], zoom:17, tilt:58, heading:342}, {duration:reducedMotion ? 0 : 1500}).catch(() => {});
+      return;
+    }
+    if (state.roofPhoto) {
+      sceneView.goTo({center:[b.lon,b.lat],zoom:20.1,tilt:0,heading:0}, {duration:reducedMotion ? 0 : 1000}).catch(() => {});
+      return;
+    }
+    const az = current && current.owner ? current.owner.azimuth_deg : 180;
+    const activeTab = document.querySelector('[data-view][aria-selected="true"]')?.dataset.view;
+    const detailView = activeTab === 'sharing' || activeTab === 'investment';
+    if (detailView && neighbourGeoJSON && neighbourGeoJSON.features.length) {
+      sceneView.goTo({center:[b.lon,b.lat], zoom:16.2, tilt:54, heading:350}, {duration:reducedMotion ? 0 : 1400}).catch(() => {});
+      return;
+    }
+    sceneView.goTo({center:[b.lon, b.lat], zoom:19.2, tilt:64, heading:((az + 180) % 360 + 360) % 360},
+      {duration:reducedMotion ? 0 : 1600}).catch(() => {});
+  }
+  function syncMapView(name) {
+    const was = mapTab;
+    if (!sceneView || !current) return;
+    mapTab = name;
+    applyCitySource();
+    $('map-source-control').hidden = name === 'sharing' || name === 'investment' || state.roofPhoto;
+    if (name === 'sharing') {
+      // the radar: top-down on the host, the camera before it kept so leaving the tab puts it back
+      if (was !== 'sharing' && mapReady) savedCamera = sceneView.camera.clone();
+      startRadar(flyTo(current.b));
+      drawSharingMap();
+      return;
+    }
+    stopRadar();
+    if (name === 'investment') {
+      drawSharingMap();
+      flyTo(current.b);
+    } else {
+      clearSharingMap();
+      if (was === 'sharing' && savedCamera) sceneView.goTo(savedCamera, {duration:reducedMotion ? 0 : 1200}).catch(() => {});
+      else flyTo(current.b);
+    }
+    if (was === 'sharing') savedCamera = null;
+  }
+  // ---------- Sharing tab radar ----------
+  // a ring of `radius` metres around [lon, lat] (also the old 3D halos)
+  function geoRing(centre, radius, step = 5) {
+    const points = [], earth = 6371008.8, lat1 = centre[1] * Math.PI / 180, lon1 = centre[0] * Math.PI / 180;
+    for (let bearing = 0; bearing <= 360; bearing += step) {
+      const theta = bearing * Math.PI / 180, delta = radius / earth;
+      const lat2 = Math.asin(Math.sin(lat1) * Math.cos(delta) + Math.cos(lat1) * Math.sin(delta) * Math.cos(theta));
+      const lon2 = lon1 + Math.atan2(Math.sin(theta) * Math.sin(delta) * Math.cos(lat1), Math.cos(delta) - Math.sin(lat1) * Math.sin(lat2));
+      points.push([lon2 * 180 / Math.PI, lat2 * 180 / Math.PI]);
+    }
+    return new Polygon({rings:[points],spatialReference:{wkid:4326}});
+  }
+  // top-down (tilt 0, north up) on the host, framed so the 500 m ring fits the map panel with room for its label
+  const RADAR_FIT_M = 560;    // 500 m ring plus room for its label and the range chips
+  function radarCamera(b, ms = 1300) {
+    if (!sceneView || !Number.isFinite(b.lon) || !Number.isFinite(b.lat)) return Promise.resolve();
+    const host = new Point({longitude:b.lon, latitude:b.lat, spatialReference:{wkid:4326}});
+    const px = () => Math.max(120, Math.min(sceneView.width, sceneView.height) / 2);
+    // map scale = metres per pixel x 96 px per inch / 0.0254 m per inch; then measured on screen and corrected once
+    const scale = RADAR_FIT_M / px() * 96 / 0.0254;
+    return sceneView.goTo({target:host, tilt:0, heading:0, scale}, {duration:reducedMotion ? 0 : ms}).then(() => {
+      const c = sceneView.toScreen(host), e = sceneView.toScreen(new Point({longitude:b.lon, latitude:b.lat + RADAR_FIT_M / 110574, spatialReference:{wkid:4326}}));
+      const got = c && e ? Math.hypot(e.x - c.x, e.y - c.y) : 0;
+      if (got > 0 && Math.abs(got / px() - 1) > 0.04) return sceneView.goTo({target:host, tilt:0, heading:0, scale:sceneView.scale * got / px()}, {duration:0});
+    }).catch(() => {});
+  }
+  // what the radar reveals: only what the pipeline already chose (case data), never searched here
+  function radarData() {
+    const b = current.b, out = {partners: [], others: [], eligible: 0, unpositioned: 0, endText: '', status: ''};
+    const pos = x => Number.isFinite(x.lon) && Number.isFinite(x.lat);
+    let V = null;
+    try { V = siteData ? view() : null; } catch (e) { V = null; }
+    if (siteData && Array.isArray(siteData.candidates) && !siteData.scenarios) {
+      // CEP9, the actual case study: its candidate list and the members of its real fixed split
+      const C = siteData.candidates, near = C.filter(x => Number(x.distance_m) <= 100);
+      const joined = C.filter(x => x.joined === true || x.joined === 'yes');
+      const drawable = x => pos(x) && x.location_private !== 'yes';
+      out.partners = joined.filter(drawable).map(x => ({lon: x.lon, lat: x.lat, name: x.name, note: CEP9_FIXED}));
+      out.others = near.filter(x => !joined.includes(x) && drawable(x)).map(x => ({lon: x.lon, lat: x.lat, name: x.name}));
+      out.eligible = near.length;
+      out.unpositioned = near.filter(x => !drawable(x)).length;
+      out.endText = `${fmt(out.eligible)} eligible neighbour${out.eligible === 1 ? '' : 's'} within 100 m · ${joined.length} members in the real community`;
+      const far = joined.filter(x => Number(x.distance_m) > 100).length, hidden = joined.filter(x => !drawable(x)).length;
+      out.status = [far ? `${far} member${far === 1 ? '' : 's'} beyond 100 m (the real agreement)` : '',
+        hidden ? `${hidden} at a private location, not drawn` : ''].filter(Boolean).join(' · ');
+      return out;
+    }
+    if (!V || !V.agreed || !layoutRun()) {
+      out.endText = 'Not run yet';
+      out.status = 'Not run yet: no sharing results for this building.';
+      return out;
+    }
+    const G = V.guests || {}, A = V.agreed_hourly || V.agreed, C = A && A.community;
+    const near = (V.buildings || []).filter(x => x.id !== 'host' && pos(x) && !(Number(x.distance_m) > 100));
+    out.eligible = G.found_100m != null ? G.found_100m : near.length;
+    const greedy = C && C.min_gain_kwh != null && Array.isArray(C.ranking);
+    const top = greedy ? partnersInPlay(routeView()) : [];       // the partners in play (the slider's top N)
+    out.partners = near.filter(x => top.includes(x.id)).map(x => ({id: x.id, lon: x.lon, lat: x.lat, name: x.label}));
+    out.removed = clickablePartners() ? top.filter(i => state.removedPartners.has(i)) : [];
+    out.others = near.filter(x => !top.includes(x.id)).map(x => ({lon: x.lon, lat: x.lat, name: x.label}));
+    out.unpositioned = Math.max(0, out.eligible - near.length);
+    const N = `${fmt(out.eligible)} eligible neighbour${out.eligible === 1 ? '' : 's'} within 100 m`;
+    out.endText = greedy ? `${N} · top ${top.length} selected` : `${N} · top partners: Not run yet`;
+    const missing = top.length - out.partners.length;
+    out.status = [greedy ? '' : 'Not run yet: sharing not rerun with the top-5 partner rule.',
+      out.unpositioned ? `${fmt(out.unpositioned)} not drawn: no position in the published data${missing > 0 ? ` (${missing === top.length && missing === 1 ? 'the top partner' : missing + ' top partner' + (missing === 1 ? '' : 's')} included)` : ''}.` : ''].filter(Boolean).join(' ');
+    return out;
+  }
+  const sharingOverlayLayers = () => [sharingGraphics, sharingLabels, sharingFootprints, investmentArcs].filter(Boolean);
+  function fadeSharingLayers(to, ms) {
+    const layers = sharingOverlayLayers();
+    if (!ms) { layers.forEach(l => { l.opacity = to; }); return; }
+    const from = layers.length ? layers[0].opacity : 0, t0 = performance.now();
+    const step = now => { const k = Math.min(1, (now - t0) / ms); layers.forEach(l => { l.opacity = from + (to - from) * k; }); if (k < 1) requestAnimationFrame(step); };
+    requestAnimationFrame(step);
+  }
+  let radarWaiting = null;
+  function startRadar(ready) {
+    if (!window.SharingRadar || !mapReady || !current || !Number.isFinite(current.b.lon) || !Number.isFinite(current.b.lat)) return;
+    // a worked example whose case file is still loading (7 Dec 2026: big files) would read "Not run yet": wait for it
+    if (current.b.full && !siteData) { radarWaiting = ready || Promise.resolve(); return; }
+    radarWaiting = null;
+    if (sharingHaloGraphics) sharingHaloGraphics.visible = false;      // the radar draws its own rings
+    window.SharingRadar.show({...radarData(), view: sceneView, Point, container: $('map'), ready,
+      buildingId: current.b.id, hostName: current.b.name, host: [current.b.lon, current.b.lat], lockNote: WIDER_RANGE_NOTE, reducedMotion,
+      // during the scan the 3D links, arrows, labels and guest highlights wait; the host stays highlighted
+      onStart: () => fadeSharingLayers(0, 0),
+      onEnd: animate => {
+        // more than 8 neighbours: their 3D name labels pile up over the rings, so the radar dots' tooltips carry the names
+        if (sharingLabels) sharingLabels.visible = !(radarTargets && radarTargets.neighbours.length > 8);
+        fadeSharingLayers(1, animate && !reducedMotion ? 600 : 0);
+        if (radarTargets && mapTab === 'sharing') highlightSharingBuildings(radarTargets.host, radarTargets.neighbours);
+      }});
+  }
+  // the map changes size (spare-solar chart opened or closed, window resized): frame the 500 m ring again
+  let radarFitTimer = 0;
+  window.addEventListener('resize', () => {
+    clearTimeout(radarFitTimer);
+    radarFitTimer = setTimeout(() => { if (mapTab === 'sharing' && current && document.getElementById('radar-overlay')) radarCamera(current.b, 500); }, 250);
+  });
+  function stopRadar() {
+    radarWaiting = null;
+    window.SharingRadar && window.SharingRadar.hide();
+    if (sharingHaloGraphics) sharingHaloGraphics.visible = true;
+    if (sharingLabels) sharingLabels.visible = true;
+    fadeSharingLayers(1, 0);
+  }
+  function applyCitySource() {
+    if (!bcnBuildings || !osmBuildings) return;
+    const sharing = ['sharing','investment'].includes(document.querySelector('[data-view][aria-selected="true"]')?.dataset.view);
+    // Sharing highlights and roof-height queries still use the queryable municipal layer.
+    const source = sharing ? 'bcn' : state.citySource;
+    bcnBuildings.visible = !state.roofPhoto && source === 'bcn';
+    osmBuildings.visible = !state.roofPhoto && source === 'osm';
+    document.querySelectorAll('[data-city-source]').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.citySource === state.citySource)));
+    const attribution = $('map-source-attribution');
+    if (attribution) attribution.textContent = sharing ? 'Sharing overlays · Barcelona cadastral / municipal reference' : state.citySource === 'osm'
+      ? '3D buildings: OpenStreetMap · Esri hosted scene · © OpenStreetMap contributors'
+      : '3D buildings: Ajuntament de Barcelona · CC BY 4.0';
+  }
+  function setRoofPhoto(enabled, moveCamera = true) {
+    state.roofPhoto = !!enabled;
+    if (orthophotoLayer) orthophotoLayer.visible = state.roofPhoto;
+    if (bcnBuildings) bcnBuildings.visible = !state.roofPhoto && state.citySource === 'bcn';
+    if (osmBuildings) osmBuildings.visible = !state.roofPhoto && state.citySource === 'osm';
+    if (buildingMarkers) buildingMarkers.visible = !state.roofPhoto;
+    // back in 3D the overlay keeps the elevation its last drawMap chose (z per section, or the old single offset)
+    ownerGraphics && (ownerGraphics.elevationInfo = state.roofPhoto ? {mode:'on-the-ground'} : ownerElevation);
+    $('roof-view-3d').setAttribute('aria-pressed', String(!state.roofPhoto));
+    $('roof-view-photo').setAttribute('aria-pressed', String(state.roofPhoto));
+    $('map-source-control').hidden = state.roofPhoto || ['sharing','investment'].includes(document.querySelector('[data-view][aria-selected="true"]')?.dataset.view);
+    if (current?.b && moveCamera) flyTo(current.b);
+    applyCitySource();
+  }
+  document.querySelectorAll('[data-city-source]').forEach(button => button.addEventListener('click', () => {
+    state.citySource = button.dataset.citySource;
+    autoSwitched = false;   // the user's pick stands for this building
+    applyCitySource();
+  }));
+  $('roof-view-3d').addEventListener('click', () => setRoofPhoto(false));
+  $('roof-view-photo').addEventListener('click', () => setRoofPhoto(true));
+  function clearMap() {
+    if (!mapReady) return;
+    ownerGraphics?.removeAll();
+    setRoofPhoto(false, false);
+    clearSharingMap();
+  }
+  function clearSharingMap() {
+    if (!mapReady) return;
+    sharingGraphics?.removeAll();
+    sharingHaloGraphics?.removeAll();
+    sharingFootprints?.removeAll();
+    sharingLabels?.removeAll();
+    investmentArcs?.removeAll();
+    clearSharingHighlights();
+    $('legend-sharing').hidden = true;
+  }
+  function clearSharingHighlights() {
+    sharingRenderToken++;
+    sharingHighlightHandles.forEach(handle => handle.remove());
+    sharingHighlightHandles = [];
+  }
+  // the members of a case file (other than the host) that have a position, as GeoJSON points
+  function caseNeighbours(details) {
+    const feats = ((details && details.buildings) || []).filter(m => m.id !== 'host' && Number.isFinite(m.lon) && Number.isFinite(m.lat))
+      .map(m => ({type: 'Feature', geometry: {type: 'Point', coordinates: [m.lon, m.lat]},
+        properties: {building_id: m.id, name: m.label, ...(m.use_type ? {use_type: m.use_type} : {})}}));
+    return feats.length ? {type: 'FeatureCollection', features: feats} : null;
+  }
+  // 7 Dec 2026: what users see of a partner is its building type only, never a plot number or cadastral code.
+  // First match wins, so the specific types (fire station, civic centre, school) come before the generic ones.
+  const TYPOLOGY_WORDS = [
+    [/bombers|fire station/i, 'Fire station'],
+    [/civic cent|can felipa/i, 'Civic centre'],
+    [/school|escola|institut|educat/i, 'School'],
+    [/sport|poliesportiu/i, 'Sports centre'],
+    [/office/i, 'Office'],
+    [/shop|retail|commerc/i, 'Commercial'],
+    [/home|residential|housing|dwelling/i, 'Housing'],
+    [/industr|warehouse/i, 'Industrial'],
+  ];
+  function typologyWord(text) {
+    const hit = text ? TYPOLOGY_WORDS.find(([re]) => re.test(String(text))) : null;
+    return hit ? hit[1] : null;
+  }
+  const ARC_COLORS = ['#1f5fd6', '#18a6c9', '#3fcf74', '#5b1a8f', '#e08a1e'];   // blue, cyan, green, purple, orange; by rank
+  // one coloured 3D arc from the host to a partner, with its arrow head (Investment and, from 8 Dec 2026, Sharing maps):
+  // the arc (4 px) and, on a second layer of the same colour 25% thinner, the arrow head: a line marker has no size of
+  // its own and scales with its layer's width, so the head is 25% smaller (8 Dec 2026)
+  function partnerArc(host, lon, lat, color, attributes) {
+    const kx = 111320 * Math.cos(host[1] * Math.PI / 180), ky = 110574;
+    const dist = Math.hypot((lon - host[0]) * kx, (lat - host[1]) * ky), h = Math.max(25, 0.35 * dist);
+    const path = Array.from({length: 32}, (_, j) => { const t = j / 31;
+      return [host[0] + (lon - host[0]) * t, host[1] + (lat - host[1]) * t, h * Math.sin(Math.PI * t)]; });
+    return new Graphic({geometry:new Polyline({paths:[path],hasZ:true,spatialReference:{wkid:4326}}),
+      symbol:{type:'line-3d',symbolLayers:[{type:'line',size:4,material:{color},cap:'round'},
+        {type:'line',size:3,material:{color},cap:'round',marker:{type:'style',style:'arrow',placement:'end',color}}]},
+      attributes});
+  }
+  function typologyLabel(feature) {
+    const p = (feature && feature.properties) || {};
+    const name = String(p.name || '');
+    return typologyWord(p.use_type) || typologyWord(name.split(' · ')[0]) || typologyWord(name) || 'Building';
+  }
+  // a real name (e.g. "Parc de Bombers de Llevant") may be shown; a generated one with a plot number or code may not
+  const CADASTRAL_CODE = /\b\d{7}[A-Z]{2}\d{4}[A-Z]\b|\bplot\b/i;
+  function readableName(name) { return name && !CADASTRAL_CODE.test(name) ? name : ''; }
+  function sharingFeaturePoint(feature) {
+    if (feature.geometry?.type === 'Point') return feature.geometry.coordinates;
+    const {lon, lat} = feature.properties || {};
+    return Number.isFinite(lon) && Number.isFinite(lat) ? [lon, lat] : null;
+  }
+  function sharingFeaturePolygon(feature) {
+    const rings = feature.geometry?.type === 'Polygon' ? feature.geometry.coordinates : null;
+    return rings?.length ? new Polygon({rings,spatialReference:{wkid:4326}}) : null;
+  }
+  function drawSharingMap() {
+    if (!mapReady || !current || !Number.isFinite(current.b.lon) || !Number.isFinite(current.b.lat)) {
+      $('legend-sharing').hidden = true;
+      return;
+    }
+    sharingGraphics.removeAll();
+    sharingHaloGraphics.removeAll();
+    sharingFootprints.removeAll();
+    sharingLabels.removeAll();
+    investmentArcs.removeAll();
+    clearSharingHighlights();
+    const host = [current.b.lon, current.b.lat];
+    const invest = mapTab === 'investment';
+    // Elevated, translucent bands read as a halo above the 3D city instead of being hidden at ground level.
+    const ring = radius => geoRing(host, radius);
+    sharingHaloGraphics.addMany([
+      ...(invest ? [] : [new Graphic({geometry:ring(500),symbol:{type:'simple-fill',color:[220,45,55,0.025],outline:{color:[190,28,42,0.9],width:2,style:'dash'}}})]),
+      new Graphic({geometry:ring(100),symbol:{type:'simple-fill',color:[220,45,55,0.055],outline:{color:[173,20,37,1],width:2.5,style:'solid'}}}),
+    ]);
+    const hostFeature = (neighbourGeoJSON?.features || []).find(feature => feature.properties?.role === 'host');
+    const hostPolygon = hostFeature && sharingFeaturePolygon(hostFeature);
+    if (hostPolygon) sharingFootprints.add(new Graphic({geometry:hostPolygon,
+      symbol:{type:'simple-fill',color:[176,24,39,0.42],outline:{color:'#7e1020',width:3}},
+      attributes:{name:current.b.name,refcat:hostFeature.properties.refcat,source:hostFeature.properties.footprint_source},
+      popupTemplate:{title:'{name}',content:'Host footprint · {source} geometry.'}}));
+    sharingGraphics.add(new Graphic({geometry: new Point({longitude:host[0], latitude:host[1]}),
+      symbol: {type:'simple-marker', style:'circle', color:'#a7192b', size:18, outline:{color:'#fff',width:2.5}},
+      attributes:{buildingId:current.b.id,name:`${current.b.name} · host`}, popupTemplate:{title:'{name}',content:'Host building for the synthetic sharing scenario.'}}));
+    sharingLabels.add(new Graphic({geometry:new Point({longitude:host[0],latitude:host[1]}),
+      symbol:{type:'text',text:current.b.name.replace(/^Institut /, ''),color:'#70101d',haloColor:'#fff',haloSize:2,font:{size:10,weight:'bold'}},
+      attributes:{name:current.b.name}}));
+    const neighbourFeatures = (neighbourGeoJSON?.features || []).filter(feature => sharingFeaturePoint(feature) && feature.properties?.role !== 'host');
+    // 7 Dec 2026: the top partners (hourly route's search) can be clicked off and on; on the hourly route only they get a
+    // link and an arrow, on the fixed route every member of its own community does. CEP9: the real members, not clickable.
+    let RV = null; try { RV = siteData && siteData.scenarios && layoutRun() ? routeView() : null; } catch (e) { RV = null; }
+    const top = clickablePartners() ? partnersInPlay(RV) : [];      // clickable: the partners in the slider's range
+    const listed = clickablePartners() ? topPartners(RV) : [];
+    const hourlyRoute = onHourlyRoute(RV);
+    // 7 Dec 2026, max 5 partners: where partners can be clicked the map shows only the listed ones (both routes); the
+    // fixed route's other members count in its totals only. CEP9 keeps its real members.
+    const shownFeatures = listed.length ? neighbourFeatures.filter(f => listed.includes(f.properties.building_id)) : neighbourFeatures;
+    const members = RV && RV.agreed && RV.agreed.per_building ? Object.keys(RV.agreed.per_building).filter(k => k !== 'host') : null;
+    const cep9 = current.b.id === 'cep9';
+    const labelTexts = [], arcIds = [];
+    // one colour per partner on both maps: its rank in the top partners, else its place in the case's neighbour list
+    const arcColor = (ranked, id, feature) => { const r = ranked.indexOf(id); return ARC_COLORS[(r >= 0 ? r : Math.max(0, neighbourFeatures.indexOf(feature))) % ARC_COLORS.length]; };
+    for (const feature of shownFeatures) {
+      const [lon,lat] = sharingFeaturePoint(feature);
+      const id = feature.properties.building_id;
+      const name = feature.properties.name || id || 'Participant building';
+      const typology = typologyLabel(feature), realName = readableName(feature.properties.name);
+      const namePrefix = realName ? `${realName} · ` : '';
+      const clickable = top.includes(id), removed = clickable && state.removedPartners.has(id);
+      // hourly route: an arrow only to the partners in play; fixed route: to every member of its own community
+      const linked = !removed && (clickable || (!(hourlyRoute && listed.length) && (!top.length || !members || members.includes(id))));
+      const partner = clickable ? {partnerId:id} : {};
+      const cadastralPolygon = sharingFeaturePolygon(feature);
+      const fixedText = cep9 ? ` ${CEP9_FIXED}` : '';
+      if (cadastralPolygon) sharingFootprints.add(new Graphic({geometry:cadastralPolygon,
+        symbol:removed ? {type:'simple-fill',color:[150,150,150,0.18],outline:{color:'#8a8a8a',width:2,style:'dash'}}
+          : {type:'simple-fill',color:feature.properties.footprint_source === 'catastro' ? [229,87,96,0.34] : [232,135,111,0.3],
+          outline:{color:feature.properties.footprint_source === 'catastro' ? '#c52b3c' : '#a85243',width:2.5,style:feature.properties.footprint_source === 'catastro' ? 'solid' : 'dash'}},
+        attributes:{name,typology,refcat:feature.properties.refcat,source:feature.properties.footprint_source,...partner},
+        ...(clickable ? {} : {popupTemplate:{title:'{typology}',content:`${namePrefix}Participant footprint · {source} geometry. Sharing is a proposed scenario, not confirmed consent.${fixedText}`}})}));
+      if (invest) continue;     // the Investment map: footprints only here; arcs and labels for the shown partners below
+      // 8 Dec 2026: the Investment map's coloured 3D arc and type word (colour by rank), in place of the straight link
+      const color = arcColor(listed, id, feature);
+      if (linked) {
+        const arcId = id ?? feature.properties.id ?? `n${neighbourFeatures.indexOf(feature)}`;   // CEP9's GeoJSON uses `id`
+        investmentArcs.add(partnerArc(host, lon, lat, color, {arc:arcId,link:arcId,...partner}));
+        arcIds.push(arcId);
+      }
+      sharingGraphics.add(new Graphic({geometry:new Point({longitude:lon,latitude:lat}),
+        symbol:removed ? {type:'simple-marker',style:'circle',color:'#a3a3a3',size:12,outline:{color:'#6f6f6f',width:2,style:'dash'}}
+          : {type:'simple-marker',style:'circle',color:linked ? color : '#c9b8a8',size:linked ? 12 : 9,outline:{color:'#fff',width:2}},
+        attributes:{buildingId:id,name,typology,...partner,...(removed ? {removed:true} : {})},
+        ...(clickable ? {} : {popupTemplate:{title:'{typology}',content:namePrefix + (cep9 ? CEP9_FIXED : 'Potential participant in the modelled sharing scenario. Position, eligibility and participation are not verified.')}})}));
+      labelTexts.push(removed ? `${typology} · removed` : typology);
+      sharingLabels.add(new Graphic({geometry:new Point({longitude:lon,latitude:lat}),
+        symbol:{type:'text',text:labelTexts[labelTexts.length - 1],color:removed ? '#666' : linked ? color : '#8b2631',haloColor:'#fff',haloSize:2,font:{size:10,weight:'bold'}},
+        attributes:{name,typology,refcat:feature.properties.refcat || '',...partner}}));
+    }
+    // 7 Dec 2026, Investment map: a coloured 3D arc from the host to each partner in play (first 5, ranking order),
+    // labelled with its building type in the same colour. No straight links, triangles or other labels on this tab.
+    if (invest) {
+      const featId = f => f.properties.building_id ?? f.properties.id;    // CEP9's GeoJSON uses `id`
+      const byId = new Map(neighbourFeatures.map(f => [featId(f), f]));
+      const ranked = topPartners(RV);
+      let ids = clickablePartners() ? partnersInPlay(RV).filter(i => !state.removedPartners.has(i)) : [];
+      // CEP9 (not clickable): its real members (those with a position); a worked example with no partners left: no arcs
+      if (!clickablePartners() && members) ids = members;
+      let chosen = ids.filter(i => byId.has(i)).map(i => byId.get(i));
+      if (!chosen.length && !clickablePartners()) chosen = neighbourFeatures;
+      chosen.slice(0, 5).forEach((feature, i) => {
+        const id = featId(feature) ?? `n${i}`;
+        const [lon, lat] = sharingFeaturePoint(feature);
+        const color = arcColor(ranked, id, feature);
+        investmentArcs.add(partnerArc(host, lon, lat, color, {arc:id}));
+        const word = typologyLabel(feature);
+        labelTexts.push(word);
+        sharingLabels.add(new Graphic({geometry:new Point({longitude:lon,latitude:lat}),
+          symbol:{type:'text',text:word,color,haloColor:'#fff',haloSize:2,font:{size:10,weight:'bold'}},
+          attributes:{name:feature.properties.name || id,typology:word,arc:id}}));
+        arcIds.push(id);
+      });
+    }
+    $('map').dataset.arcs = arcIds.join('|');
+    // for the browser tests and screen readers: which partners can be clicked and which are removed
+    $('map').dataset.partners = top.join('|');
+    $('map').dataset.partnerLabels = labelTexts.join('|');
+    $('map').dataset.removed = top.filter(i => state.removedPartners.has(i)).join('|');
+    $('legend-sharing').hidden = false;
+    $('legend-sharing').classList.toggle('investment', invest);     // no 500 m ring or straight links drawn there
+    // while the radar scans, only the host is highlighted; the guests follow when the scan ends
+    radarTargets = {host, neighbours: shownFeatures};
+    highlightSharingBuildings(host, window.SharingRadar && window.SharingRadar.scanning() ? [] : shownFeatures);
+  }
+  async function highlightSharingBuildings(host, neighbours) {
+    const token = ++sharingRenderToken;
+    sharingHighlightHandles.forEach(handle => handle.remove());
+    sharingHighlightHandles = [];
+    try {
+      sharingSceneLayerView = sharingSceneLayerView || await sceneView.whenLayerView(bcnBuildings);
+      const objectIdField = bcnBuildings.objectIdField || 'OBJECTID';
+      const hostFeature = (neighbourGeoJSON?.features || []).find(feature => feature.properties?.role === 'host');
+      const targets = [{point:host, footprint:hostFeature && sharingFeaturePolygon(hostFeature), name:'sharing-host'},
+        ...neighbours.map(feature => ({point:sharingFeaturePoint(feature), footprint:sharingFeaturePolygon(feature), name:'sharing-guest'}))];
+      for (const target of targets) {
+        const query = bcnBuildings.createQuery();
+        query.geometry = target.footprint || new Point({longitude:target.point[0], latitude:target.point[1]});
+        if (!target.footprint) { query.distance = 18; query.units = 'meters'; }
+        query.spatialRelationship = 'intersects';
+        query.outFields = [objectIdField];
+        query.returnGeometry = false;
+        const result = await bcnBuildings.queryFeatures(query);
+        if (token !== sharingRenderToken) return;
+        const ids = [...new Set(result.features.map(feature => feature.attributes[objectIdField]).filter(Number.isFinite))];
+        if (ids.length) sharingHighlightHandles.push(sharingSceneLayerView.highlight(ids, {name:target.name}));
+      }
+    } catch (error) {
+      // Markers and proposed links remain as a fallback if the municipal scene layer cannot be queried.
+      console.warn('Could not highlight sharing buildings in the 3D layer', error);
+    }
+  }
+  // ---------- roof sections (7 Dec 2026) ----------
+  // Each section of the building under the owner outline gets its own roof height, so the outline and the panels sit
+  // on the roof the user sees. Barcelona's 3D layer (BCN_3DtoFeat) can be queried by footprint; its mesh roof is at
+  // baseelev + bldgheight metres above sea level (bldgheight is above the base; checked with hit tests on CEP9,
+  // Escola Pere IV, Escola Bogatell and P180, 7 Dec 2026), so those sections are drawn in absolute height.
+  // OpenStreetMap's 3D layer has no feature layer to query and one height per whole building, so it is only used
+  // where Barcelona's layer has no building under the outline (A160): its height above ground, for the whole outline.
+  // If the query fails, null: drawMap falls back to the old single-height overlay.
+  // Only the worked examples (showcase) are drawn per section; every other roof keeps the old overlay (7 Dec 2026).
+  const ROOF_LIFT = {outline: 0.15, panel: 0.30};   // m above the roof, only to avoid z-fighting with the mesh
+  const ROOF_SLIVER_M2 = 5, FALLBACK_ROOF_M = 24;
+  const withTimeout = (promise, ms, what) => Promise.race([promise,
+    new Promise((_, reject) => setTimeout(() => reject(new Error(`${what} timeout`)), ms))]);
+  function outlinePolygon(outline) {
+    const parts = (outline?.features || []).filter(feature => feature.geometry?.type === 'Polygon')
+      .map(feature => new Polygon({rings:feature.geometry.coordinates,spatialReference:{wkid:4326}}));
+    if (!parts.length) return null;
+    return parts.length === 1 ? parts[0] : geometryEngine.union(parts);
+  }
+  function roofSections(b, outline) {
+    // one query per building; a failed or empty one is tried again on the next draw
+    if (!roofSectionCache[b.id]) roofSectionCache[b.id] = queryRoofSections(outline).then(result => {
+      if (!result) delete roofSectionCache[b.id];
+      return result;
+    });
+    return roofSectionCache[b.id];
+  }
+  async function queryRoofSections(outline) {
+    if (!bcnBuildings || !geometryEngine) return null;
+    const area = outlinePolygon(outline);
+    if (!area) return null;
+    try {
+      const query = bcnBuildings.createQuery();
+      query.geometry = area;
+      query.spatialRelationship = 'intersects';
+      query.outFields = ['bldgheight','baseelev'];
+      query.returnGeometry = true;
+      query.outSpatialReference = {wkid:4326};
+      const result = await withTimeout(bcnBuildings.queryFeatures(query), 3500, 'roof section query');
+      const sections = result.features.map(feature => {
+        const height = Number(feature.attributes.bldgheight), base = Number(feature.attributes.baseelev);
+        const clipped = feature.geometry && geometryEngine.intersect(feature.geometry, area);
+        if (!clipped || !Number.isFinite(height) || !Number.isFinite(base)) return null;
+        if (geometryEngine.geodesicArea(clipped, 'square-meters') < ROOF_SLIVER_M2) return null;
+        return {polygon: clipped, roofZ: base + height};
+      }).filter(Boolean);
+      if (sections.length) return {source:'bcn', sections, elevation:{mode:'absolute-height'}};
+    } catch (error) {
+      console.warn('Roof sections: the Barcelona 3D query failed; showing the single-height overlay', error);
+      return null;
+    }
+    const osmHeight = await osmRoofHeight(area).catch(() => null);
+    if (Number.isFinite(osmHeight)) return {source:'osm', sections:[{polygon:area, roofZ:osmHeight}], elevation:{mode:'relative-to-ground'}};
+    console.warn('Roof sections: no building geometry under this outline; showing the single-height overlay');
+    return null;
+  }
+  async function osmRoofHeight(area) {
+    if (!osmBuildings || !osmBuildings.visible || !reactiveUtils) return null;
+    const layerView = await withTimeout(sceneView.whenLayerView(osmBuildings), 4000, 'OpenStreetMap layer view');
+    // its features are only in the browser once the camera has reached the building and the tiles have loaded
+    await new Promise(resolve => setTimeout(resolve, 300));
+    await withTimeout(reactiveUtils.whenOnce(() => sceneView.stationary && !layerView.updating), 12000, 'OpenStreetMap load');
+    // its queries match on each mesh's extent, so the building is the smallest extent holding the outline's centre
+    const query = layerView.createQuery();
+    query.geometry = area;
+    query.spatialRelationship = 'intersects';
+    query.outFields = ['height'];
+    query.returnGeometry = true;
+    const result = await layerView.queryFeatures(query);
+    const centre = area.centroid;
+    const hits = result.features.filter(feature => Number(feature.attributes.height) > 0 && feature.geometry?.extent?.contains(centre))
+      .sort((a, b) => a.geometry.extent.width * a.geometry.extent.height - b.geometry.extent.width * b.geometry.extent.height);
+    return hits.length ? Number(hits[0].attributes.height) : null;
+  }
+  // the old single height: the tallest Barcelona 3D part at the building's point (24 m if none)
+  async function roofHeight(b) {
+    if (!bcnBuildings) return FALLBACK_ROOF_M;
+    try {
+      const query = bcnBuildings.createQuery();
+      query.geometry = new Point({longitude:b.lon,latitude:b.lat});
+      query.spatialRelationship = 'intersects';
+      query.outFields = ['bldgheight'];
+      query.returnGeometry = false;
+      const result = await withTimeout(bcnBuildings.queryFeatures(query), 3500, 'height query');
+      const heights = result.features.map(x => Number(x.attributes.bldgheight)).filter(Number.isFinite);
+      if (heights.length) return Math.max(...heights);
+    } catch (e) { /* roof overlays use the documented fallback elevation below */ }
+    return FALLBACK_ROOF_M;
+  }
+  // the real CEP9 plant on the map (8 Dec 2026): the colour of its monthly bars and table key (owner.css --real-plant),
+  // a light fill and north-east hatch lines (the bars' -45deg stripes), REAL_HATCH_M apart on the roof
+  const REAL_HATCH_M = 0.6;
+  function realPlantRGB() {
+    const hex = getComputedStyle(document.documentElement).getPropertyValue('--real-plant').trim() || '#d81b60';
+    return [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16));
+  }
+  // hatch lines clipped to one block polygon: lines X - Y = c in local metres (45 deg), c every gap x sqrt 2
+  function hatchPaths(rings, gap = REAL_HATCH_M) {
+    const poly = new Polygon({rings, spatialReference:{wkid:4326}}), e = poly.extent;
+    const my = 110574, mx = 111320 * Math.cos((e.ymin + e.ymax) / 2 * Math.PI / 180);
+    const w = (e.xmax - e.xmin) * mx, h = (e.ymax - e.ymin) * my, paths = [];
+    const at = (X, Y) => [e.xmin + X / mx, e.ymin + Y / my];
+    for (let c = -h; c <= w; c += gap * Math.SQRT2) paths.push([at(c - 1, -1), at(c + h + 1, h + 1)]);
+    const cut = paths.length ? geometryEngine.intersect(new Polyline({paths, spatialReference:{wkid:4326}}), poly) : null;
+    return cut && cut.paths ? cut.paths : [];
+  }
+  const siteColour = name => getComputedStyle(document.documentElement).getPropertyValue(name).trim() || (name === '--site-green' ? '#173e34' : '#d6ad5c');
+  async function drawMap() {
+    if (!mapReady || !current || !current.owner) return;
+    const selected = current, o = selected.owner, v = layout();
+    const roof = selected.b.showcase ? await roofSections(selected.b, o.outline) : null;
+    const height = roof ? null : await roofHeight(selected.b);
+    if (!current || current.b.id !== selected.b.id) return;
+    ownerGraphics.removeAll();
+    // z is written into each polygon (roof height + a small lift); without sections, the old single offset
+    ownerElevation = roof ? roof.elevation : {mode:'relative-to-ground',offset:height + 4};
+    ownerGraphics.elevationInfo = state.roofPhoto ? {mode:'on-the-ground'} : ownerElevation;
+    // the panels sit on Barcelona's roofs, so Barcelona's 3D buildings are shown (once per selection; the toggle still works)
+    if (roof?.source === 'bcn' && autoSourceFor !== selected.b.id) {
+      autoSourceFor = selected.b.id;
+      if (state.citySource !== 'bcn') { state.citySource = 'bcn'; autoSwitched = true; applyCitySource(); }
+    }
+    const sections = roof ? roof.sections : [];
+    // the section under a polygon's centroid (the highest, if sections overlap); else the nearest section
+    const sectionFor = polygon => {
+      const c = polygon.centroid;
+      const under = sections.filter(s => geometryEngine.contains(s.polygon, c));
+      if (under.length) return under.reduce((a, s) => s.roofZ > a.roofZ ? s : a);
+      return sections.reduce((a, s) => geometryEngine.distance(s.polygon, c) < geometryEngine.distance(a.polygon, c) ? s : a);
+    };
+    const withZ = (rings, z) => new Polygon({rings:rings.map(ring => ring.map(([x, y]) => [x, y, z])),hasZ:true,spatialReference:{wkid:4326}});
+    const polygonGraphics = (collection, symbolForFeature, extra, lift = ROOF_LIFT.panel) => (collection?.features || []).map(feature => {
+      const geometry = feature.geometry;
+      if (!geometry || geometry.type !== 'Polygon') return null;
+      const flat = new Polygon({rings:geometry.coordinates,spatialReference:{wkid:4326}});
+      return new Graphic({geometry:sections.length ? withZ(geometry.coordinates, sectionFor(flat).roofZ + lift) : flat,
+        symbol:symbolForFeature(feature),...(extra ? extra(feature) : {})});
+    }).filter(Boolean);
+    const outlineSymbol = {type:'simple-fill',color:[0,0,0,0],outline:{color:'#edb84c',width:2.5}};
+    if (sections.length) ownerGraphics.addMany(sections.map(s => new Graphic({geometry:withZ(s.polygon.rings, s.roofZ + ROOF_LIFT.outline),
+      symbol:outlineSymbol,attributes:{roofZ:s.roofZ}})));
+    else ownerGraphics.addMany(polygonGraphics(o.outline, () => outlineSymbol));
+    ownerGraphics.addMany(polygonGraphics(v?.geojson, feature => ({type:'simple-fill',
+      color:feature.properties?.half === 0 ? [244,112,32,1] : [255,202,45,1],outline:{color:'#173f34',width:1.25}})));
+    // real blocks with in_use false (CEP9 block A, 4 Dec 2026) are greyed out: visible on the photo, not counted in the 108
+    const pink = realPlantRGB();
+    if (o.real && state.showReal) ownerGraphics.addMany(polygonGraphics(o.real.outline, feature => feature.properties?.in_use === false
+      ? {type:'simple-fill',color:[140,140,140,70],outline:{color:'#8c8c8c',width:2,style:'dash'}}
+      : {type:'simple-fill',color:[...pink,0.18],outline:{color:[...pink,1],width:2}},
+      feature => feature.properties?.in_use === false
+        ? {attributes:{name:'Not in use / not counted in the 108'},popupTemplate:{title:'{name}',content:feature.properties.note || ''}}
+        : {attributes:{name:'Real panel block'},popupTemplate:{title:'{name}',content:'Part of the 108-panel installation reported by CEP9.'}}));
+    // the hatch on the blocks in use, at the height of the block it is on
+    if (o.real && state.showReal) for (const feature of (o.real.outline?.features || [])) {
+      if (feature.geometry?.type !== 'Polygon' || feature.properties?.in_use === false) continue;
+      const z = sections.length ? sectionFor(new Polygon({rings:feature.geometry.coordinates,spatialReference:{wkid:4326}})).roofZ + ROOF_LIFT.panel + 0.05 : null;
+      const paths = hatchPaths(feature.geometry.coordinates).map(p => z == null ? p : p.map(([x, y]) => [x, y, z]));
+      if (paths.length) ownerGraphics.add(new Graphic({geometry:new Polyline({paths,hasZ:z != null,spatialReference:{wkid:4326}}),
+        symbol:{type:'simple-line',color:[...pink,1],width:1.2},attributes:{realHatch:true}}));
+    }
+    // panels already on the roof (CEP9 compare case only; every other roof is treated as empty)
+    const ex = o.existing_pv && o.existing_pv.outline;
+    if (ex && state.roof !== 'empty') ownerGraphics.addMany(polygonGraphics(ex, () => ({type:'simple-fill',
+      color:[91,75,196,30],outline:{color:'#5b4bc4',width:2.5}})));
+    $('legend-existing').hidden = !(ex && ex.features.length);
+    $('map-legend').hidden = false;
+  }
+  // ---------- Energy to spare: the panel-layout plan (7 Dec 2026) ----------
+  // A flat, north-up plan of the roof for the tab's layout, from the same data as the 3D map (drawMap): roof sections
+  // (else the outline) in gold, our panels as orange / yellow halves with dark green edges, CEP9's real blocks in blue
+  // and its block not in use in grey. Underneath, one static GetMap image of the ICGC orthophoto (the map's roof-photo
+  // source) for the roof's box + 10 m; if it fails, a plain background. SVG units are metres, north up (a local
+  // equirectangular projection: at roof scale the WMS image in EPSG:4326 lines up with it exactly).
+  const PLAN_MARGIN_M = 10, PLAN_SCALE_M = 10, M_PER_DEG_LAT = 111320;
+  const ORTHO_WMS = 'https://geoserveis.icgc.cat/servei/catalunya/orto-territorial/wms';
+  const PLAN_LABEL = {as_installed: 'As installed', '540_neat': 'Commercial Standard, neat blocks', '540_max': 'Commercial Standard, fill the roof',
+    '420_neat': 'Residential Standard, neat blocks', '420_max': 'Residential Standard, fill the roof'};   // the Roof tab's names (8 Dec 2026)
+  const NS_SVG = 'http://www.w3.org/2000/svg';
+  let planToken = 0;
+  const svgNode = (tag, attrs, parent) => {
+    const e = document.createElementNS(NS_SVG, tag);
+    for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v);
+    if (parent) parent.append(e);
+    return e;
+  };
+  async function drawPlan(key) {
+    const host = $('spare-plan');
+    if (!host) return;
+    const mine = ++planToken, sel = current, o = sel && sel.owner;
+    host.replaceChildren();
+    host.dataset.layout = key || '';
+    const head = el('div', {class: 'profile-heading'}, host), ht = el('div', {}, head);
+    el('span', {class: 'tag', text: 'PANEL PLAN · NORTH UP'}, ht);
+    el('h3', {id: 'spare-plan-title', text: `Panel placement · ${PLAN_LABEL[key] || (window.HourlyCharts && window.HourlyCharts.LAYOUT_LABEL[key]) || key || 'no layout'}${o && o.real && key !== 'as_installed' ? ' (what-if)' : ''}`}, ht);
+    if (sel) el('span', {class: 'profile-unit', text: sel.b.name}, head);
+    if (!o || !o.outline) {
+      el('p', {class: 'hypo-note', id: 'spare-plan-none', text: 'No roof layout for this building yet: the rooftop study has not been run.'}, host);
+      return;
+    }
+    // what is drawn: as installed = the real blocks only; a modelled layout = our panels, and the real plant always
+    // stays on the plan (pink hatch, 8 Dec 2026) to compare with
+    const L = state.roof === 'empty' && o.layouts_empty ? o.layouts_empty : o.layouts;
+    const v = key === 'as_installed' ? null : L && L[key];
+    const real = o.real, showReal = !!real;
+    const facts = el('p', {class: 'spare-plan-facts', id: 'spare-plan-facts'}, host);
+    if (key === 'as_installed' && real) facts.textContent = `${fmt(real.panels)} panels · ${fmt(real.kwp, 2)} kWp · ${real.blocks} blocks in use · real plant (${real.source})`;
+    else if (v && v.panels) facts.textContent = `${fmt(v.panels)} panels · ${fmt(v.kwp, 1)} kWp · ${v.blocks} ${v.blocks === 1 ? 'block' : 'blocks'} · modelled, step 03`;
+    else facts.textContent = v ? 'Does not fit: no block of this layout fits on this roof.' : 'This layout has not been run for this building.';
+    // the roof sections the map uses, when the Barcelona 3D query has them (else the outline)
+    let rings = null;
+    if (sel.b.showcase && mapReady && bcnBuildings && geometryEngine) {
+      const roof = await roofSections(sel.b, o.outline).catch(() => null);
+      if (mine !== planToken) return;
+      if (roof && roof.sections.length) rings = roof.sections.map(sec => sec.polygon.rings);
+    }
+    const polys = fc => (fc?.features || []).filter(f => f.geometry?.type === 'Polygon');
+    const outlineRings = rings || polys(o.outline).map(f => f.geometry.coordinates);
+    const panels = v && v.panels ? polys(v.geojson) : [];
+    const blocks = showReal ? polys(real.outline) : [];
+    const ex = state.roof !== 'empty' && o.existing_pv ? polys(o.existing_pv.outline) : [];
+    // the box: the roof and everything drawn on it, + 10 m each side
+    const pts = [...outlineRings.flat(2), ...[...panels, ...blocks, ...ex].flatMap(f => f.geometry.coordinates.flat())];
+    const lons = pts.map(p => p[0]), lats = pts.map(p => p[1]);
+    const lat0 = (Math.min(...lats) + Math.max(...lats)) / 2, mLon = M_PER_DEG_LAT * Math.cos(lat0 * Math.PI / 180);
+    const west = Math.min(...lons) - PLAN_MARGIN_M / mLon, east = Math.max(...lons) + PLAN_MARGIN_M / mLon;
+    const south = Math.min(...lats) - PLAN_MARGIN_M / M_PER_DEG_LAT, north = Math.max(...lats) + PLAN_MARGIN_M / M_PER_DEG_LAT;
+    const W = (east - west) * mLon, H = (north - south) * M_PER_DEG_LAT;
+    const xy = ([lon, lat]) => `${((lon - west) * mLon).toFixed(2)},${((north - lat) * M_PER_DEG_LAT).toFixed(2)}`;
+    const path = polygonRings => polygonRings.map(r => `M${r.map(xy).join('L')}Z`).join('');
+    const fig = el('div', {class: 'spare-plan-figure'}, host);
+    // the figure has the plan's own proportions (at most 70% of the screen height), so the overlays line up with it
+    fig.style.aspectRatio = `${W.toFixed(2)} / ${H.toFixed(2)}`;
+    fig.style.width = `min(100%, ${(70 * W / H).toFixed(1)}vh)`;
+    const svg = svgNode('svg', {viewBox: `0 0 ${W.toFixed(2)} ${H.toFixed(2)}`, role: 'img', id: 'spare-plan-svg',
+      'aria-label': `Plan of the roof, north up: ${facts.textContent}`}, fig);
+    svgNode('rect', {x: 0, y: 0, width: W.toFixed(2), height: H.toFixed(2), class: 'plan-bg'}, svg);
+    // the real plant's hatch (owner.css .plan-real .on), the bars' stripes in plan metres
+    const pat = svgNode('pattern', {id: 'plan-real-hatch', patternUnits: 'userSpaceOnUse', width: REAL_HATCH_M, height: REAL_HATCH_M, patternTransform: 'rotate(45)'}, svgNode('defs', {}, svg));
+    svgNode('rect', {width: REAL_HATCH_M, height: REAL_HATCH_M, class: 'plan-real-hatch-bg'}, pat);
+    svgNode('line', {x1: 0, y1: 0, x2: 0, y2: REAL_HATCH_M, class: 'plan-real-hatch-line', 'stroke-width': REAL_HATCH_M / 3}, pat);
+    const px = Math.min(1400, Math.max(600, Math.round(W * 12)));
+    const url = `${ORTHO_WMS}?SERVICE=WMS&VERSION=1.1.1&REQUEST=GetMap&LAYERS=ortofoto_color_vigent&STYLES=&SRS=EPSG:4326` +
+      `&BBOX=${west.toFixed(7)},${south.toFixed(7)},${east.toFixed(7)},${north.toFixed(7)}&WIDTH=${px}&HEIGHT=${Math.round(px * H / W)}&FORMAT=image/jpeg`;
+    const img = svgNode('image', {href: url, x: 0, y: 0, width: W.toFixed(2), height: H.toFixed(2), preserveAspectRatio: 'none', class: 'plan-photo'}, svg);
+    const credit = el('p', {class: 'smallprint spare-plan-source', id: 'spare-plan-source'}, host);
+    const creditText = photo => `${photo ? 'Aerial photo: ICGC current territorial orthophoto (ortofoto_color_vigent). ' : 'The aerial photo could not load: plan only. '}` +
+      `Roof outline and panels: the same layout as the 3D map${key === 'as_installed' ? '; as installed = the real blocks traced on the photo' : ''}.`;
+    credit.textContent = creditText(true);
+    img.addEventListener('error', () => { img.remove(); fig.classList.add('no-photo'); credit.textContent = creditText(false); }, {once: true});
+    const g = (cls) => svgNode('g', {class: cls}, svg);
+    const gOut = g('plan-outline'), gPanels = g('plan-panels'), gReal = g('plan-real'), gEx = g('plan-existing');   // drawMap's order
+    outlineRings.forEach(r => svgNode('path', {d: path(r)}, gOut));
+    ex.forEach(f => svgNode('path', {d: path(f.geometry.coordinates)}, gEx));
+    blocks.forEach(f => svgNode('path', {d: path(f.geometry.coordinates), class: f.properties?.in_use === false ? 'off' : 'on'}, gReal)
+      .append(Object.assign(svgNode('title', {}), {textContent: f.properties?.in_use === false ? 'Not in use / not counted in the 108' : 'Real panel block'})));
+    panels.forEach(f => svgNode('path', {d: path(f.geometry.coordinates), class: f.properties?.half === 0 ? 'sun' : 'other'}, gPanels));
+    svg.dataset.panelShapes = String(panels.length);
+    svg.dataset.realBlocks = String(blocks.length);
+    // north arrow and a 10 m scale bar (HTML over the plan, sized as a share of its width)
+    el('div', {class: 'plan-north', 'aria-hidden': 'true'}, fig).innerHTML = '<span>N</span><i></i>';
+    const bar = el('div', {class: 'plan-scale', 'aria-hidden': 'true'}, fig);
+    bar.style.width = `${(PLAN_SCALE_M / W * 100).toFixed(2)}%`;
+    el('i', {}, bar);
+    el('span', {text: `${PLAN_SCALE_M} m`}, bar);
+    const lg = el('div', {class: 'profile-legend spare-plan-legend'}, host);
+    const key2 = (cls, text) => { const s2 = el('span', {}, lg); el('i', {class: `plan-key ${cls}`}, s2); s2.append(document.createTextNode(text)); };
+    if (panels.length && v && v.orientation === 'south') key2('sun', `Panel row facing south, tilted ${v.tilt_deg}°`);
+    else if (panels.length) { key2('sun', 'Panel half facing the sunnier side'); key2('other', 'Panel half facing the other way'); }
+    if (blocks.some(f => f.properties?.in_use !== false)) key2('on', 'Real plant (CEP9)');
+    if (blocks.some(f => f.properties?.in_use === false)) key2('off', 'Not in use / not counted');
+    if (ex.length) key2('existing', 'Panels already on the roof (not ours)');
+    key2('outline', rings ? 'Roof sections' : 'Building outline');
+  }
+  $('recenter').addEventListener('click', () => {
+    if (!sceneView) return;
+    if (current) flyTo(current.b); else goHome();
+  });
+  function initMap() {
+    const showMapFallback = message => {
+      const fallback = $('map-fallback');
+      fallback.querySelector('span').textContent = message;
+      fallback.hidden = false;
+    };
+    if (!window.require) { showMapFallback('The map service could not start. You can still explore the studied buildings on the right.'); return; }
+    try {
+      window.require(['esri/Map','esri/Basemap','esri/views/SceneView','esri/layers/SceneLayer','esri/layers/GraphicsLayer','esri/layers/TileLayer','esri/layers/WMSLayer','esri/Graphic',
+        'esri/geometry/Point','esri/geometry/Polyline','esri/geometry/Polygon','esri/geometry/geometryEngine','esri/core/reactiveUtils'],
+        (EsriMap,Basemap,SceneView,SceneLayer,GraphicsLayer,TileLayer,WMSLayer,Graphic,Point,Polyline,Polygon,GeometryEngine,ReactiveUtils) => {
+          geometryEngine = GeometryEngine; reactiveUtils = ReactiveUtils;
+          window.Graphic = Graphic; window.Point = Point; window.Polyline = Polyline; window.Polygon = Polygon;
+          const lightBase = new TileLayer({
+            url:'https://services.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer',
+            title:'Light Gray Canvas · no street labels',
+          });
+          map = new EsriMap({basemap:new Basemap({baseLayers:[lightBase],title:'Quiet Barcelona canvas'}),ground:'world-elevation'});
+          bcnBuildings = new SceneLayer({url:'https://geo.bcn.cat/agisserver/rest/services/Hosted/BCN_3DtoFeat/SceneServer/layers/0',
+            title:'Barcelona municipal 3D buildings · query and height reference',popupEnabled:false,outFields:['bldgheight'],visible:false});
+          osmBuildings = new SceneLayer({url:'https://basemaps3d.arcgis.com/arcgis/rest/services/OpenStreetMap3D_Buildings_v1/SceneServer/layers/0',
+            title:'OpenStreetMap 3D buildings · Esri hosted scene',popupEnabled:false,outFields:['height'],visible:true});
+          orthophotoLayer = new WMSLayer({url:'https://geoserveis.icgc.cat/servei/catalunya/orto-territorial/wms',
+            title:'ICGC current territorial orthophoto · flat reference',sublayers:[{name:'ortofoto_color_vigent'}],visible:false});
+          ownerGraphics = new GraphicsLayer({title:'Roof and PV overlays',elevationInfo:{mode:'relative-to-ground',offset:25}});
+          sharingHaloGraphics = new GraphicsLayer({title:'Sharing distance halos',elevationInfo:{mode:'relative-to-ground',offset:82}});
+          sharingFootprints = new GraphicsLayer({title:'Cadastral participant footprints',elevationInfo:{mode:'relative-to-ground',offset:3}});
+          sharingGraphics = new GraphicsLayer({title:'Proposed sharing links',elevationInfo:{mode:'relative-to-ground',offset:58}});
+          sharingLabels = new GraphicsLayer({title:'Cadastral participant labels',elevationInfo:{mode:'relative-to-ground',offset:135}});
+          investmentArcs = new GraphicsLayer({title:'Investment map partner arcs',elevationInfo:{mode:'relative-to-ground'}});
+          buildingMarkers = new GraphicsLayer({title:'Studied buildings and candidates',elevationInfo:{mode:'on-the-ground'}});
+          map.addMany([orthophotoLayer,bcnBuildings,osmBuildings,buildingMarkers,ownerGraphics,sharingFootprints,sharingHaloGraphics,sharingGraphics,investmentArcs,sharingLabels]);
+          bcnBuildings.when().catch(error => {
+            console.error('Barcelona 3D building layer could not load', error);
+            showMapFallback('Barcelona’s 3D buildings could not load. The street map and building list remain available.');
+          });
+          osmBuildings.when().catch(error => {
+            console.error('OpenStreetMap 3D building layer could not load', error);
+            showMapFallback('The OpenStreetMap 3D scene is unavailable. Switch to Barcelona buildings using the map control.');
+          });
+          orthophotoLayer.when().catch(error => console.error('ICGC orthophoto could not load', error));
+          sceneView = new SceneView({container:'map',map,qualityProfile:'medium',
+            camera:homeCamera,
+            environment:{starsEnabled:false,atmosphereEnabled:false,background:{type:'color',color:'#e4eee6'}}});
+          sceneView.highlights.addMany([
+            {name:'sharing-host',color:'#bd1e32',haloOpacity:1,fillOpacity:0.72},
+            {name:'sharing-guest',color:'#ed7c83',haloOpacity:0.98,fillOpacity:0.5},
+          ]);
+          sceneView.when(() => {
+            $('map-fallback').hidden = true;
+            mapReady = true;
+            applyCitySource();
+            for (const b of buildings) {
+              if (!Number.isFinite(b.lat) || !Number.isFinite(b.lon)) continue;
+              buildingMarkers.add(new Graphic({geometry:new Point({longitude:b.lon,latitude:b.lat}),
+                // 8 Dec 2026: the worked examples (showcase) in the site's dark green, the rest in its gold (owner.css)
+                symbol:{type:'simple-marker',style:'circle',color:siteColour(b.showcase ? '--site-green' : '--site-gold'),size:b.map?13:10,outline:{color:'#fff',width:2}},
+                attributes:{buildingId:b.id,name:b.name},popupTemplate:{title:'{name}',content:b.showcase?'Full study (worked example)':b.map?'Screening only: rooftop estimate':'Screening candidate; roof analysis not yet available.'}}));
+            }
+            makeHomeDots();
+            sceneView.watch('camera', updateHomeDots);
+            sceneView.watch('stationary', updateHomeDots);
+            sceneView.watch('size', updateHomeDots);
+            sceneView.on('click', event => sceneView.hitTest(event).then(({results}) => {
+              // a top partner on the Sharing map: drop it or add it back (7 Dec 2026)
+              const partner = results.find(item => item.graphic?.attributes?.partnerId);
+              if (partner && mapTab === 'sharing') { togglePartner(partner.graphic.attributes.partnerId); return; }   // Sharing tab only
+              const hit = results.find(item => item.graphic?.attributes?.buildingId && buildings.some(b => b.id === item.graphic.attributes.buildingId));
+              if (hit) select(hit.graphic.attributes.buildingId);
+            }));
+            if (current) {
+              flyTo(current.b);
+              drawMap();
+              const activeTab = document.querySelector('[data-view][aria-selected="true"]')?.dataset.view;
+              if (activeTab === 'sharing') { mapTab = 'sharing'; startRadar(radarCamera(current.b)); }
+              if (activeTab === 'investment') mapTab = 'investment';
+              if (activeTab === 'sharing' || activeTab === 'investment') drawSharingMap();
+            } else goHome();
+          }).catch(error => {
+            console.error('Barcelona map view could not start', error);
+            showMapFallback('The map could not start. You can still explore the studied buildings on the right.');
+          });
+        }, error => {
+          console.error('ArcGIS map modules could not load', error);
+          showMapFallback('The map service could not start. You can still explore the studied buildings on the right.');
+        });
+    } catch (e) {
+      console.error('ArcGIS map initialization failed', e);
+      showMapFallback('The map service could not start. You can still explore the studied buildings on the right.');
+    }
+  }
+
+  // ---------- start ----------
+  Promise.all([loadJSON('data/buildings.json'), loadJSON('data/candidate_offices.json').catch(() => ({buildings:[]}))]).then(([d, candidates]) => {
+    const studied = new Set(d.buildings.map(b => b.id));
+    buildings = d.buildings.concat(candidates.buildings.filter(b => !studied.has(b.id)));
+    renderList();
+    if (window.require) initMap();
+    else {
+      const s = $('arcgis-script');
+      s.addEventListener('load', initMap, {once: true});
+      s.addEventListener('error', () => { $('map-fallback').hidden = false; $('map-fallback').querySelector('span').textContent = 'The map service could not start. You can still explore the studied buildings on the right.'; }, {once: true});
+      window.setTimeout(() => { if (!window.require) { $('map-fallback').hidden = false; $('map-fallback').querySelector('span').textContent = 'The map service could not start. You can still explore the studied buildings on the right.'; } }, 8000);
+    }
+    // deep links: ?building=cep9&tab=sharing (and &scenario=low for a case with demand scenarios)
+    const params = new URLSearchParams(location.search);
+    const wanted = params.get('building');
+    if (wanted) select(wanted).then(() => {
+      if (params.get('scenario')) setScenario(params.get('scenario'));
+      if (['roof', 'spare', 'sharing', 'investment', 'research'].includes(params.get('tab'))) showView(params.get('tab'));
+    });
+  }).catch(() => {
+    $('building-list').textContent = 'The list of studied buildings could not be loaded. Open the page through a web server (see README).';
+  });
+})();
