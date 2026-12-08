@@ -244,3 +244,9 @@ body.spare-view .map-stage>:not(.spare-left){display:none}body.spare-view .map-s
 .layout-picker{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 18px;align-items:flex-start}.layout-picker .hourly-control{flex-direction:column;align-items:center;gap:6px}.layout-picker>.range-note{flex-basis:100%}
 /* the partner slider above the Production vs consumption chart (8 Dec 2026) */
 .community-top{margin:22px 0 4px}
+/* Research tab (8 Dec 2026): the project research (research.html?embed=1) takes the map's place, as Energy to spare's
+   panel does; the 3D map is only hidden. Phone: under the tab's evidence card */
+body.research-view .map-stage>:not(.research-left){display:none}
+body.research-view .map-stage>#map{display:block;visibility:hidden}
+.research-left{position:absolute;inset:0;z-index:7;background:#fbfcf9}.research-left iframe{display:block;width:100%;height:100%;border:0}
+@media(max-width:900px){body.research-view .map-stage{display:none}#research-stage-slot .research-left{position:static;margin-top:18px;height:85vh;border:1px solid #e1e9e2;border-radius:9px;overflow:hidden}}

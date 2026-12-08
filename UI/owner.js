@@ -373,6 +373,24 @@
 
   // ---------- tabs (keyboard as in web2) ----------
   const tabs = [...document.querySelectorAll('[data-view]')];
+  // Research tab (8 Dec 2026): the whole project research (research.html, steps 00-07 with its EXPLORE menu) in place of
+  // the map, the same page as the separate view (embedded, loaded the first time the tab opens); phone: in the tab
+  const PHONE_RESEARCH = window.matchMedia('(max-width: 900px)');
+  function researchPanel() {
+    const s = $('research-left'), parent = PHONE_RESEARCH.matches ? $('research-stage-slot') : document.querySelector('.map-stage');
+    if (s && parent && s.parentElement !== parent) parent.append(s);
+    return s;
+  }
+  PHONE_RESEARCH.addEventListener('change', researchPanel);
+  function showResearch(open) {
+    const s = researchPanel();
+    if (!s) return;
+    const was = document.body.classList.contains('research-view');
+    document.body.classList.toggle('research-view', open);
+    s.hidden = !open;
+    if (open && !$('research-frame').getAttribute('src')) $('research-frame').setAttribute('src', 'research.html?embed=1');
+    if (open !== was) requestAnimationFrame(() => requestAnimationFrame(() => window.dispatchEvent(new Event('resize'))));
+  }
   function showView(name, focus = false) {
     document.body.dataset.mapView = name;
     tabs.forEach(tab => {
@@ -390,6 +408,7 @@
     // Energy to spare (7 Dec 2026): a scrolling panel with the panel plan and the charts takes the map's place (the 3D
     // map is only hidden); leaving the tab brings the map back and syncMapView frames it again
     if (window.HourlyCharts) { window.HourlyCharts.show(name === 'spare'); if (name === 'spare') renderSpareTab(); }
+    showResearch(name === 'research');
     syncMapView(name);
   }
   // the Energy to spare tab: the map's layout (state.wp / state.option, as the Roof tab) picks the numbers; a layout
