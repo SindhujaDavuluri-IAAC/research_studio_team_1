@@ -14,6 +14,7 @@ The tool combines rooftop geometry and PV production, hourly demand scenarios, s
 | [`UI`](UI/README.md) | Owner-facing website, research views, and UI design reference. |
 | [`Project Notes`](Project%20Notes/README.md) | Sources, methods, handovers, project decisions, and exported research graphics. |
 | [`Sites`](Sites/README.md) | Site configurations used by pipeline commands. |
+| [`Old Preview`](Old%20Preview/README.md) | The first version (V1, Eixample co-investment communities, Oct–Nov 2026), kept for reference. Not used by the pipeline or the website. |
 
 ## Quick start
 

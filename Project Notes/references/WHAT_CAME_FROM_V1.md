@@ -2,6 +2,8 @@
 
 Source: V1 repository, `main` as of 6 Nov 2026 (the pipeline is the same in Breno's fork and in iaac-maai).
 
+Since 8 Dec 2026, V1 is in the [`Old Preview`](../../Old%20Preview/README.md) folder of this repository. "Still in V1" below means it is there.
+
 ## Kept
 
 | V1 file | V2 place | Changes |
