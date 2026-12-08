@@ -179,3 +179,50 @@ The website stays on PVPC before tax.
 - No real multi-building plot found to test "Other buildings on this plot".
 - Can Felipa is heritage level C: check what that allows on its roof.
 - `check_floors` flags 4 candidates' floors and One Parc's slope: check on the orthophoto.
+
+---
+
+# Follow-up 2, 8 Dec 2026: hourly arrays, 3.0TD hour by hour, legal_fee0
+
+## Step 1. Hourly arrays of steps 06/07, rebuilt without rerunning them: done (modelled)
+`python -m step08_compare_investment.hourly_arrays`. Step 07: `export_hourly.sharing_flows` (split out of
+`sharing_hours`) -> `data/sharing/<dir>/hourly_flows.csv` (host self-use, kWh received and demand per guest, export,
+guests' excess; 8,760 rows). Step 06: the 5 kWh battery option C chose, replayed with `dispatch.simulate_year` /
+`account` as `battery_size` calls them -> `data/battery/<dir>/hourly_lfp_5kwh.csv` (PV to host, charge, discharge,
+SOC, export, curtailed). Yearly sums vs the steps' own files: sharing within 0.004-0.092% (limit 0.5%); battery
+host saving equal to the euro, discharge = cycles x usable kWh within the 0.1-cycle rounding.
+
+## Step 2. 3.0TD hour by hour (Part A): done. Switch rule FAILED, so Part D NOT run
+`roi.py --hourly-arrays`: options B and C priced every hour from those files (check: with PVPC + taxes it gives the
+ratio runs back, C within EUR 7). Guests over 10 kW (peak hourly kWh per dwelling, ASSUMPTION) on 3.0TD, CEP9's homes
+(0.6 kW each) and one Bogatell guest (1.3 kW) on PVPC 2.0TD; guests before taxes. `UI/dec8-tariff-whatif.md`
+rewritten with the column "NPV ratio estimate -> hourly"; the ratio note is gone.
+
+| Building | B: ratio estimate -> hourly | C: ratio estimate -> hourly |
+|---|---|---|
+| CEP9 | 23,800 -> 8,594 (-64%) | -3,866 -> -3,029 (+22%) |
+| A160 | 15,641 -> 1,661 (-89%) | -5,454 -> -5,400 (+1%) |
+| P180 | 25,604 -> 23,537 (-8%) | 19,583 -> 19,612 (+0%) |
+| Escola Pere IV | 47,640 -> 13,174 (-72%) | -4,827 -> -5,466 (-13%) |
+| Escola Bogatell | 84,529 -> 46,353 (-45%) | -21,978 -> -21,759 (+1%) |
+
+Outside 10%: B at CEP9, A160, Pere IV and Bogatell; C at CEP9 and Pere IV. Main reason for B: the ratio estimate kept
+guest sales at PVPC, but the guests over 10 kW also pay 3.0TD, about 30% cheaper, so the owner's sales to them fall.
+The website stays on PVPC before tax. On the hourly figures, 3.0TD cuts option B's NPV by 64-99% against PVPC with
+taxes (A160 143,112 -> 1,661).
+
+## Step 3. legal_fee0: done
+Kept in the case files (= legal), never a separate option: `owner.js` now opens on `legal_fee0` when a case file has
+both (the 5 screening pages without `default_conn` opened with no route button pressed), `app.js` lists one legal
+row. `candidates_smoke.py`: legal_fee0 and legal NPVs within EUR 1 in every case file (95 option NPVs), and one
+pressed "Legal, fixed" button on sa65.
+
+## Finish
+`research_smoke.py` passed; `candidates_smoke.py` passed; `check_partner_subsets.py` 156 rows, 0 failed, 9 warnings
+(as before); Pipeline pytest 371 passed.
+
+## Still open
+- Part D (website on 3.0TD): blocked by the switch rule; decide whether to switch anyway on the hourly figures.
+- No real multi-building plot found to test "Other buildings on this plot".
+- Can Felipa is heritage level C: check what that allows on its roof.
+- `check_floors` flags 4 candidates' floors and One Parc's slope: check on the orthophoto.
