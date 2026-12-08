@@ -219,19 +219,22 @@
     const C = A && A.community;
     box.hidden = !(C && C.ranking && C.ranking.length);
     box.replaceChildren();
+    $('community-slot').replaceChildren();
     if (box.hidden) return;
     const comms = C.communities, n0 = C.default_n || 0, RV0 = routeView(), hourly = onHourlyRoute(RV0);
     if (state.communityN == null || state.communityN > comms.length) state.communityN = n0;
     // 6 Dec 2026: greedy top-5 partner search (fixed_shares.py; min_gain_kwh marks it). Data from the earlier rule
     // (ranked alone, default N where the next adds < 5%) may remain on layouts not rerun: keep its own wording.
     const greedy = C.min_gain_kwh != null;
-    el('div', {class: 'sharing-flow-title', text: greedy ? 'PARTNERS PICKED BY THE SOLAR THEY ADD' : 'NEIGHBOURS RANKED BY THE SOLAR THEY CAN TAKE'}, box);
-    const lab = el('label', {class: 'community-n'}, box);
+    // 8 Dec 2026: on the hourly route the slider sits directly above the Production vs consumption chart (#community-slot)
+    const top = hourly ? el('div', {class: 'community community-top', id: 's-community-top'}, $('community-slot')) : box;
+    el('div', {class: 'sharing-flow-title', text: greedy ? 'PARTNERS PICKED BY THE SOLAR THEY ADD' : 'NEIGHBOURS RANKED BY THE SOLAR THEY CAN TAKE'}, top);
+    const lab = el('label', {class: 'community-n'}, top);
     lab.hidden = !hourly;            // the fixed route keeps its own members: no slider, its listed partners can be removed
     const out = el('span', {}, lab);
     const slider = el('input', {type: 'range', min: '0', max: String(comms.length), step: '1', value: String(state.communityN),
       'aria-label': 'Number of neighbours in the community'}, lab);
-    const sum = el('p', {class: 'scen-note'}, box);
+    const sum = el('p', {class: 'scen-note'}, top);
     el('p', {class: 'smallprint', text: greedy
       ? `${C.headline || `${fmt(C.candidates)} found within 100 m · top ${comms.length} listed · ${n0} in the default community`}. Partners are listed one at a time, each time the building that adds the most solar used (closer first on ties), up to the top ${C.top_n}; the default community stops where the next would add less than ${fmt(C.min_gain_kwh)} kWh a year (both ASSUMPTIONS). Default: ${!n0 ? 'nobody' : n0 === 1 ? 'the first partner' : 'the first ' + n0}${hourly ? '; move the slider to add the others' : ''}; the investment tab uses the partners shown here. Every combination of the listed partners was worked out. On hourly coefficients: a direct hourly calculation on synthetic demand, not a prediction model.`
       : `Default: ${n0 ? 'the top ' + n0 : 'nobody'}, the point after which the next neighbour adds less than 5% more shared kWh (ASSUMPTION). The investment tab uses the default. Ranked by the kWh each building takes alone with the host (closer first on ties), on hourly coefficients; a direct hourly calculation on synthetic demand, not a prediction model.`}, box);
@@ -291,10 +294,10 @@
       [...ol.children].forEach((li, i) => li.classList.toggle('in', (hourly ? i < N : inPlay.includes(li.dataset.partner)) && !state.removedPartners.has(li.dataset.partner)));
     };
     // dragging updates the line and the day chart; letting go redraws the tabs that follow the partners (Investment too)
-    slider.addEventListener('input', () => { state.communityN = Number(slider.value); show(); drawSharingDay(); });
+    slider.addEventListener('input', () => { state.communityN = Number(slider.value); show(); drawSharingDay(); guestsLine(); });
     slider.addEventListener('change', () => {
       partnersChanged();
-      const again = document.querySelector('#s-community input[type=range]');
+      const again = document.querySelector('#s-community-top input[type=range], #s-community input[type=range]');
       again && again.focus({preventScroll: true});
     });
     show();
@@ -770,6 +773,35 @@
       layout: current && current.owner && !(current.owner.real && current.b.id === 'cep9') ? layoutKey() : null});
   }
   const NOFIT = 'Does not fit: no block of this layout fits on this roof, so there is nothing to share or invest in. Pick another layout on the Roof tab.';
+  // "28 buildings found within 100 m; N share the solar ...": also redrawn while the partner slider moves (8 Dec 2026)
+  function guestsLine(V = view()) {
+    const A = V && V.agreed, S = star();
+    if (!A) return;
+    let G = V.guests;
+    // 7 Dec 2026: with partners removed or the slider moved, the line counts the partners left (precomputed subset)
+    const PS = A.subset;
+    if (G && PS && G.found_100m) {
+      // as the default line: the spare solar taken up = the surplus minus what still goes to the grid (hourly
+      // coefficients also move some of the host's own use to the guests, so the guests' gross kWh would overstate it)
+      const left = Math.max(0, PS.to_grid_kwh || 0), taken = Math.max(0, G.surplus_kwh - left);
+      G = {...G, sharing: PS.n, taken_kwh: taken, left_kwh: left, kept_share: G.surplus_kwh ? taken / G.surplus_kwh : 0};
+    }
+    $('s-guests').hidden = !G;
+    $('s-fixed-why').hidden = !(G && G.sharing > 0);
+    if (G) $('s-guests').textContent = PS && !PS.n && G.found_100m
+      ? 'No partners: the host uses its own solar and the rest goes to the grid.'
+      : !G.found_100m
+      ? `No buildings within 100 m to share with: all ${fmt(G.surplus_kwh)}${S} kWh of spare solar goes to the grid.`
+      : !G.sharing && A.community
+      ? (A.community.min_gain_kwh != null
+        ? `${fmt(G.found_100m)} buildings found within 100 m; on the hourly route none of them would add ${fmt(A.community.min_gain_kwh)} kWh a year or more of solar used (ASSUMPTION), so none is added. ${fmt(G.left_kwh)}${S} kWh goes to the grid.`
+        : `${fmt(G.found_100m)} buildings found within 100 m; on the hourly route none of them can take spare solar. ${fmt(G.left_kwh)}${S} kWh goes to the grid.`)
+      : !G.sharing
+      ? `${fmt(G.found_100m)} buildings found within 100 m; none is added on the legal route: without them less than 5%` +
+        ` of the solar goes to the grid (ASSUMPTION), or they could not use the spare solar. ${fmt(G.left_kwh)}${S} kWh goes to the grid.`
+      : `${fmt(G.found_100m)} buildings found within 100 m; ${fmt(G.sharing)} share the solar. Of the ${fmt(G.surplus_kwh)}${S} kWh` +
+        ` of spare solar, ${pct(G.kept_share)} is now used nearby; ${fmt(G.left_kwh)}${S} kWh is left over and goes to the grid.`;
+  }
   function renderSharing() {
     // hourly charts of the worked examples (hourly-charts.js, 6 Dec 2026), drawn once this tab's sections are set
     // the day chart (Production vs consumption) and the 8,760-hour spare chart, for every worked example
@@ -803,30 +835,7 @@
     $('s-weekend').textContent = `${fmt(F.surplus_weekend_kwh.v)}${S} kWh`;
     $('s-case').textContent = T.case_heading || `THE ${current.b.name.toUpperCase()} COMMUNITY`;
     $('s-members-note').textContent = fill(T.members_note, vars);
-    let G = V.guests;
-    // 7 Dec 2026: with partners removed or the slider moved, the line counts the partners left (precomputed subset)
-    const PS = A.subset;
-    if (G && PS && G.found_100m) {
-      // as the default line: the spare solar taken up = the surplus minus what still goes to the grid (hourly
-      // coefficients also move some of the host's own use to the guests, so the guests' gross kWh would overstate it)
-      const left = Math.max(0, PS.to_grid_kwh || 0), taken = Math.max(0, G.surplus_kwh - left);
-      G = {...G, sharing: PS.n, taken_kwh: taken, left_kwh: left, kept_share: G.surplus_kwh ? taken / G.surplus_kwh : 0};
-    }
-    $('s-guests').hidden = !G;
-    $('s-fixed-why').hidden = !(G && G.sharing > 0);
-    if (G) $('s-guests').textContent = PS && !PS.n && G.found_100m
-      ? 'No partners: the host uses its own solar and the rest goes to the grid.'
-      : !G.found_100m
-      ? `No buildings within 100 m to share with: all ${fmt(G.surplus_kwh)}${S} kWh of spare solar goes to the grid.`
-      : !G.sharing && A.community
-      ? (A.community.min_gain_kwh != null
-        ? `${fmt(G.found_100m)} buildings found within 100 m; on the hourly route none of them would add ${fmt(A.community.min_gain_kwh)} kWh a year or more of solar used (ASSUMPTION), so none is added. ${fmt(G.left_kwh)}${S} kWh goes to the grid.`
-        : `${fmt(G.found_100m)} buildings found within 100 m; on the hourly route none of them can take spare solar. ${fmt(G.left_kwh)}${S} kWh goes to the grid.`)
-      : !G.sharing
-      ? `${fmt(G.found_100m)} buildings found within 100 m; none is added on the legal route: without them less than 5%` +
-        ` of the solar goes to the grid (ASSUMPTION), or they could not use the spare solar. ${fmt(G.left_kwh)}${S} kWh goes to the grid.`
-      : `${fmt(G.found_100m)} buildings found within 100 m; ${fmt(G.sharing)} share the solar. Of the ${fmt(G.surplus_kwh)}${S} kWh` +
-        ` of spare solar, ${pct(G.kept_share)} is now used nearby; ${fmt(G.left_kwh)}${S} kWh is left over and goes to the grid.`;
+    guestsLine(V);
     rangeControl();
     renderCommunity(A, S);
     const list = $('member-list');
