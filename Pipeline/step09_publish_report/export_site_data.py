@@ -433,7 +433,7 @@ def main():
                              "step 06", "€/kWh"),
         "forecast_worth_eur": fact(share["forecast_test_2025"]["most_a_better_forecast_could_add_eur"], "modelled",
                                    "step 07", "€/yr", "2025, perfect vs typical-year forecast"),
-        "pv_capex": fact(capex.get("direct_no_battery"), "assumption", "step 08", "€", "€1,061 per kWp (Marblanc Solar average of 10 quotes, homes under 20 kW)"),
+        "pv_capex": fact(capex.get("direct_no_battery"), "assumption", "step 08", "€", "€900 per kWp (commercial 700-1,100, APPA 2025 via SFE Solar; midpoint ASSUMPTION)"),
     }
 
     warnings = []
