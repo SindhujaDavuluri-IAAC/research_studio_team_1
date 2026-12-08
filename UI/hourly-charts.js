@@ -283,7 +283,14 @@
   }
   const SHARING_DAY = {section: 'sharing-profile', options: 'profile-day-options', chart: 'sharing-profile-chart', legend: 'sharing-profile-legend', note: 'sharing-profile-gap'};
   const SPARE_DAY = {section: 'spare-day', options: 'spare-day-options', chart: 'spare-day-chart', legend: 'spare-day-legend', note: 'spare-day-note'};
-  function renderDay(b, opts, D) { drawDay(SHARING_DAY, `sharing:${b.id}`, sharingDaySource(b, opts, D)); }
+  // the Sharing tab's layout (8 Dec 2026, its Panel type + Layout switches): that layout's production and the host's
+  // demand from the file's layouts block (the same data as Energy to spare); the partners' demand is the main block's
+  function renderDay(b, opts, D) {
+    const L = D && opts.layout && opts.layout !== D.layout ? layoutData(D, opts.layout) : null;
+    const D2 = L && L.days ? {...D, layout: opts.layout, scenarios: L.scenarios,
+      days: Object.fromEntries(Object.entries(L.days).map(([k, d]) => [k, {...(D.days[k] || {}), ...d}]))} : D;
+    drawDay(SHARING_DAY, `sharing:${b.id}`, sharingDaySource(b, opts, D2));
+  }
 
   // ---------- 2. spare solar, 365 days x 24 Barcelona clock hours ----------
   function localGrid(D, values) {

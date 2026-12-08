@@ -393,16 +393,7 @@
   // picked there moves the Roof tab and the map panels with it, so the two tabs stay in step
   function renderSpareTab() {
     if (!window.HourlyCharts || !current) return;
-    window.HourlyCharts.renderSpare(current.b, {layout: layoutKey(), plan: drawPlan, onLayout: key => {
-      const m = /^(540|420)_(neat|max)(_south)?$/.exec(key);
-      if (!m || key === layoutKey()) return;
-      state.wp = Number(m[1]); state.option = m[2];
-      if (southData()) state.orient = m[3] ? 'south' : 'ew';
-      renderOrient();
-      $('seg-wp').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(Number(x.dataset.wp) === state.wp)));
-      $('seg-option').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(x.dataset.option === state.option)));
-      layoutChanged();
-    }});
+    window.HourlyCharts.renderSpare(current.b, {layout: layoutKey(), plan: drawPlan, onLayout: pickLayout});
   }
   $('lc-toggle').addEventListener('click', () => { lcTable = !lcTable; showLayoutView(); });
   tabs.forEach((tab, index) => {
@@ -588,6 +579,35 @@
       onPick(btn.dataset[key]);
     }));
   }
+  // a layout picked on another tab (Energy to spare, Sharing: HourlyCharts.layoutPicker, 8 Dec 2026) moves the Roof
+  // tab's switches and the map with it: one state (state.wp / state.option) for every tab
+  function pickLayout(key) {
+    const m = /^(540|420)_(neat|max)(_south)?$/.exec(key);
+    if (!m || key === layoutKey()) return;
+    state.wp = Number(m[1]); state.option = m[2];
+    if (southData()) state.orient = m[3] ? 'south' : 'ew';
+    renderOrient();
+    $('seg-wp').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(Number(x.dataset.wp) === state.wp)));
+    $('seg-option').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(x.dataset.option === state.option)));
+    layoutChanged();
+  }
+  // the Sharing tab's Panel type + Layout switches: a layout is open when the pipeline ran its sharing (the schedule's
+  // layouts block: fits, not "not_run", the main layout or its own scenarios). CEP9's sharing is the real plant's
+  // agreement: "As installed" only, the modelled layouts locked. Buildings without a layouts block: the main layout.
+  const NO_SHARING_RUN = 'Not run yet: no sharing results for this layout.';
+  function sharingLayouts() {
+    const slot = $('sharing-layouts-slot');
+    slot.replaceChildren();
+    if (!window.HourlyCharts || !current || !current.owner || !siteData) return;
+    const real = current.b.id === 'cep9' || (siteData.scenarios == null && current.owner.real && !siteData.layouts);
+    const C = scheduleCase(), L = C && C.layouts;
+    const main = `540_${current.owner.main_option || 'neat'}`;
+    const ready = k => real ? k === 'as_installed'
+      : L ? !!(L[k] && L[k].fits !== false && !L[k].not_run && (L[k].main || L[k].scenarios))
+      : k === main;
+    window.HourlyCharts.layoutPicker(slot, {id: 'sharing-layouts', key: real ? 'as_installed' : layoutKey(), last: layoutKey(),
+      sfx: orient() === 'south' ? '_south' : '', asInstalled: real, ready, lockNote: NO_SHARING_RUN, onPick: pickLayout});
+  }
   function layoutChanged() {
     renderRoof(); drawMap();
     if (!current || !current.owner) return;
@@ -746,13 +766,15 @@
   // the day chart (Production vs consumption, with the partners' consumption): redrawn by the N slider and the route
   function drawSharingDay() {
     let v = null; try { v = current && current.b.full ? view() : null; } catch (e) { v = null; }
-    window.HourlyCharts && window.HourlyCharts.render(current && current.b, {scenario: state.scenario, days: v && v.days, partners: sharingPartners(v)});
+    window.HourlyCharts && window.HourlyCharts.render(current && current.b, {scenario: state.scenario, days: v && v.days, partners: sharingPartners(v),
+      layout: current && current.owner && !(current.owner.real && current.b.id === 'cep9') ? layoutKey() : null});
   }
   const NOFIT = 'Does not fit: no block of this layout fits on this roof, so there is nothing to share or invest in. Pick another layout on the Roof tab.';
   function renderSharing() {
     // hourly charts of the worked examples (hourly-charts.js, 6 Dec 2026), drawn once this tab's sections are set
     // the day chart (Production vs consumption) and the 8,760-hour spare chart, for every worked example
     queueMicrotask(drawSharingDay);
+    sharingLayouts();
     $('sharing-profile').hidden = true;
     const V = view();
     const full = !!(current.b.full && V && V.agreed) && layoutFits();
