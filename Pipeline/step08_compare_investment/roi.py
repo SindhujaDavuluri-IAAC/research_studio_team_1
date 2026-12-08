@@ -555,7 +555,9 @@ def max_cable_m(inputs, c):
 def describe(name, o, inputs):
     n_b = len(inputs["guests"])
     n_g = sum(g["count"] for g in inputs["guests"])
-    who = f"{n_b} neighbours" if n_g == n_b else f"{n_b} neighbouring buildings ({n_g} guests)"
+    # 8 Dec 2026: singular for one ("share with 1 neighbour", "1 neighbouring building (N guests)")
+    plural = lambda n, word: f"{n} {word}" + ("" if n == 1 else "s")
+    who = plural(n_b, "neighbour") if n_g == n_b else f"{plural(n_b, 'neighbouring building')} ({plural(n_g, 'guest')})"
     route = "through the legal route" if o.get("connection") == "legal" else "with a cable to each"
     text = {"A": "sell the surplus to the grid",
             "B": f"share with {who} {route}",
