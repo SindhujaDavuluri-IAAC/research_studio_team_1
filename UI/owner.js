@@ -133,6 +133,11 @@
   const HOURLY_DILUTION = "With hourly coefficients, a member that can't use all of its share can lower the total slightly; removing it can raise shared kWh a little.";
   const MORE_PARTNERS_NOTE = 'More than 5 partners available on request as a service';
   const NOT_RUN_SUBSET = 'Not run yet: rerun sharing for this building to see results without this partner.';
+  // 8 Dec 2026: savings on the Sharing tab are shown with taxes (saving_with_taxes_eur). The subsets carry the guests'
+  // saving without taxes only, so it is scaled with step 07's TAX_FACTOR (agreed_shares.py: electricity tax 5.11%,
+  // then VAT 21%; ASSUMPTION) until a rerun writes guests_saving_with_taxes_eur
+  const TAX_FACTOR = 1.0511 * 1.21;
+  const withTaxes = (y, key) => y[key + '_with_taxes_eur'] != null ? y[key + '_with_taxes_eur'] : y[key + '_eur'] != null ? Math.round(y[key + '_eur'] * TAX_FACTOR) : null;
   // the choice list (7 Dec 2026): the top 5 partners the owner can pick, from a scenario block or a view; [] without the
   // top-5 search. The default community is its first default_n (where the 250 kWh rule stops the search).
   const choiceCommunity = V => V && ((V.agreed_hourly && V.agreed_hourly.community) || (V.agreed && V.agreed.community));
@@ -251,8 +256,8 @@
       'aria-label': 'Number of neighbours in the community'}, lab);
     const sum = el('p', {class: 'scen-note'}, top);
     el('p', {class: 'smallprint', text: greedy
-      ? `${C.headline || `${fmt(C.candidates)} found within 100 m · top ${comms.length} listed · ${n0} in the default community`}. Partners are listed one at a time, each time the building that adds the most solar used (closer first on ties), up to the top ${C.top_n}; the default community stops where the next would add less than ${fmt(C.min_gain_kwh)} kWh a year (both ASSUMPTIONS). Default: ${!n0 ? 'nobody' : n0 === 1 ? 'the first partner' : 'the first ' + n0}${hourly ? '; move the slider to add the others' : ''}; the investment tab uses the partners shown here. Every combination of the listed partners was worked out. On hourly coefficients: a direct hourly calculation on synthetic demand, not a prediction model.`
-      : `Default: ${n0 ? 'the top ' + n0 : 'nobody'}, the point after which the next neighbour adds less than 5% more shared kWh (ASSUMPTION). The investment tab uses the default. Ranked by the kWh each building takes alone with the host (closer first on ties), on hourly coefficients; a direct hourly calculation on synthetic demand, not a prediction model.`}, box);
+      ? `${C.headline || `${fmt(C.candidates)} found within 100 m · top ${comms.length} listed · ${n0} in the default community`}. Partners are listed one at a time, each time the building that adds the most solar used (closer first on ties), up to the top ${C.top_n}; the default community stops where the next would add less than ${fmt(C.min_gain_kwh)} kWh a year (both ASSUMPTIONS). Default: ${!n0 ? 'nobody' : n0 === 1 ? 'the first partner' : 'the first ' + n0}${hourly ? '; move the slider to add the others' : ''}; the investment tab uses the partners shown here. Every combination of the listed partners was worked out. On hourly coefficients: a direct hourly calculation on synthetic demand, not a prediction model. Savings are euros a year, incl. taxes (electricity tax and VAT).`
+      : `Default: ${n0 ? 'the top ' + n0 : 'nobody'}, the point after which the next neighbour adds less than 5% more shared kWh (ASSUMPTION). The investment tab uses the default. Ranked by the kWh each building takes alone with the host (closer first on ties), on hourly coefficients; a direct hourly calculation on synthetic demand, not a prediction model. Savings are euros a year, incl. taxes (electricity tax and VAT).`}, box);
     const ol = el('ol', {class: 'community-list'}, box);
     const clickable = greedy && clickablePartners();
     const inPlay = partnersInPlay(RV0);
@@ -260,7 +265,18 @@
     for (const r of C.ranking) {
       const m = A.per_building[r.building_id];
       const d = m && m.used_kwh_by_day_type;
-      const extra = m ? ` · in ${changed ? 'this' : 'the default'} community: ${fmt(d ? d.open : 0)} kWh on open days, ${fmt(d ? d.closed : 0)} on closed days, ${pct(m.own_use_covered_share || 0)} of its own use, saves ${eur(m.saving_eur)} a year` : '';
+      const extra = m ? ` · in ${changed ? 'this' : 'the default'} community: ${fmt(d ? d.open : 0)} kWh on open days, ${fmt(d ? d.closed : 0)} on closed days, ${pct(m.own_use_covered_share || 0)} of its own use, saves ${eur(withTaxes(m, 'saving'))} a year` : '';
+      // 8 Dec 2026 (greedy rows): "uses" is the building's yearly electricity (ranking demand_kwh, left out if
+      // missing), not ranking used_kwh (solar used with all the listed partners in). The gain is never negative: 0 or
+      // less reads "adds no solar used". The "(lower: ...)" note only where 0 < added < the solar this partner uses in
+      // the community it joined (the top `rank`): joined_used_kwh when the run wrote it; for rank 1 that community's
+      // shared kWh (it is the only guest); else used_kwh with all listed partners in (a lower bound, ASSUMPTION).
+      const added = r.added_kwh;
+      const joined = r.joined_used_kwh != null ? r.joined_used_kwh : r.rank === 1 && comms[0] ? comms[0].shared_kwh : r.used_kwh;
+      const greedyText = () => `${typologyWord(r.use_type) || 'Building'} · ${fmt(r.distance_m)} m · ${below ? `adds under ${fmt(C.min_gain_kwh)} kWh a year · ` : ''}` +
+        `${r.demand_kwh != null ? `uses ${fmt(r.demand_kwh)}${S} kWh of electricity a year; ` : ''}` +
+        `${added > 0 ? `adding it raises solar used by ${fmt(added)}${S} kWh a year` : 'adds no solar used'}` +
+        `${added > 0 && joined != null && added < joined ? ' (lower: with shares fixed for each hour, the host sometimes gets less than it needs)' : ''}${extra}`;
       const li = el('li', {'data-partner': r.building_id}, ol);
       // hourly route only: past the slider's default community, "adds under 250 kWh a year" in grey
       const below = hourly && greedy && r.rank > n0;
@@ -268,9 +284,9 @@
       // fixed route (7 Dec 2026): the listed partners are members of its own community, one line like any member
       const fixedRow = !hourly && m;
       el('span', {class: 'partner-text', text: fixedRow
-        ? `${typologyWord(r.use_type) || 'Building'} · ${fmt(r.distance_m)} m · ${fmt(m.used_kwh)}${S} kWh used a year · saves ${eur(m.saving_eur)} a year`
+        ? `${typologyWord(r.use_type) || 'Building'} · ${fmt(r.distance_m)} m · ${fmt(m.used_kwh)}${S} kWh used a year · saves ${eur(withTaxes(m, 'saving'))} a year`
         : greedy && r.added_kwh != null
-        ? `${typologyWord(r.use_type) || 'Building'} · ${fmt(r.distance_m)} m · ${below ? `adds under ${fmt(C.min_gain_kwh)} kWh a year · ` : ''}uses ${fmt(r.used_kwh)}${S} kWh a year; solar used overall rises by ${fmt(r.added_kwh)}${S} kWh (lower: with shares fixed for each hour, the host sometimes gets less than it needs)${extra}`
+        ? greedyText()
         : `${typologyWord(r.use_type) || 'Building'} · ${fmt(r.distance_m)} m · takes ${fmt(r.absorbed_alone_kwh)}${S} kWh a year alone${extra}`}, li);
       if (clickable && inPlay.includes(r.building_id)) {     // clicks work on the partners in the slider's range
         const gone = state.removedPartners.has(r.building_id);
@@ -301,7 +317,7 @@
       out.textContent = `${N} of top ${comms.length}${N === n0 ? ' (default)' : ''}${P.removed.length ? ` · ${P.removed.length} removed by you` : ''} `;
       const x = sub || (P.removed.length ? null : c);
       const line = y => `Shared: ${fmt(y.shared_kwh)}${S} kWh a year · the building uses ${fmt(y.host_used_kwh)}${S} kWh · to the grid ${fmt(y.to_grid_kwh)}${S} kWh` +
-        (y.guests_saving_eur != null ? ` · guests save ${eur(y.guests_saving_eur)} a year` : '') + ' (modelled).';
+        (withTaxes(y, 'guests_saving') != null ? ` · guests save ${eur(withTaxes(y, 'guests_saving'))} a year` : '') + ' (modelled).';
       sum.textContent = !P.kept.length && sub
         ? `No partners: the host uses its own solar and the rest goes to the grid. The building uses ${fmt(sub.host_used_kwh)}${S} kWh · to the grid ${fmt(sub.to_grid_kwh)}${S} kWh a year (modelled).`
         : x ? line(x) : c ? `${line(c)} ${NOT_RUN_SUBSET}` : NOT_RUN_SUBSET;
@@ -943,7 +959,24 @@
       ? `${fmt(G.found_100m)} buildings found within 100 m; none is added on the legal route: without them less than 5%` +
         ` of the solar goes to the grid (ASSUMPTION), or they could not use the spare solar. ${fmt(G.left_kwh)}${S} kWh goes to the grid.`
       : `${fmt(G.found_100m)} buildings found within 100 m; ${fmt(G.sharing)} share the solar. Of the ${fmt(G.surplus_kwh)}${S} kWh` +
-        ` of spare solar, ${pct(G.kept_share)} is now used nearby; ${fmt(G.left_kwh)}${S} kWh is left over and goes to the grid.`;
+        ` of spare solar, ${pct(G.kept_share)} is now used nearby; ${fmt(G.left_kwh)}${S} kWh is left over and goes to the grid.` +
+        hostShortfall(A, G, PS, S);
+  }
+  // 8 Dec 2026, hourly route: when the host uses less of its own solar than alone (the hourly table is fixed in advance,
+  // so in some hours the guests' shares take solar the host would have used), one sentence after the headline:
+  // partners' solar used, the host's shortfall (its stand-alone self-use = output - spare solar, minus what it uses in
+  // the community) and the rise in solar used (spare solar - what still goes to the grid, as the headline's share).
+  // With the slider or removed partners, the precomputed subset's numbers. Pere IV base: 71,155 / 8,744 / 62,411.
+  function hostShortfall(A, G, PS, S) {
+    if (!onHourlyRoute(routeView()) || !A.per_building || !A.per_building.host || A.generated_kwh == null) return '';
+    const guestsUsed = PS ? PS.shared_kwh : (A.used_kwh != null ? A.used_kwh - A.per_building.host.used_kwh : null);
+    const hostUsed = PS ? PS.host_used_kwh : A.per_building.host.used_kwh;
+    const toGrid = PS ? Math.max(0, PS.to_grid_kwh || 0) : G.left_kwh;
+    if (guestsUsed == null || hostUsed == null || toGrid == null) return '';
+    const alone = A.generated_kwh - G.surplus_kwh, shortfall = Math.round(alone - hostUsed), rise = Math.max(0, G.surplus_kwh - toGrid);
+    if (shortfall < 1) return '';
+    return ` Partners use ${fmt(guestsUsed)}${S} kWh; the host uses ${fmt(shortfall)}${S} kWh less of its own solar than alone,` +
+      ` because the hourly table is fixed in advance, so solar used rises by ${fmt(rise)}${S} kWh.`;
   }
   function renderSharing() {
     // hourly charts of the worked examples (hourly-charts.js, 6 Dec 2026), drawn once this tab's sections are set
@@ -1015,14 +1048,14 @@
       const c = el('div', {}, row);
       el('strong', {text: info.label}, c);
       const dist = id === 'host' ? 'host' : (info.distance_label || 'location private');
-      el('small', {text: `${sharePct(m.share)} share · ${fmt(m.used_kwh)} kWh used a year · ${dist}`}, c);
+      el('small', {text: `${sharePct(m.share)} of the solar on average · ${fmt(m.used_kwh)} kWh of solar used a year · ${dist}`}, c);
       const bar = el('div', {class: 'share-bar'}, c);
       bar.setAttribute('role', 'img');
-      bar.setAttribute('aria-label', `${info.label}: ${sharePct(m.share)} of solar, ${fmt(m.used_kwh)} kilowatt hours used a year; estimated saving ${eur(m.saving_with_taxes_eur)} a year`);
-      bar.title = `Solar share · ${sharePct(m.share)} · ${fmt(m.used_kwh)} kWh/year · ${eur(m.saving_with_taxes_eur)}/year`;
+      bar.setAttribute('aria-label', `${info.label}: ${sharePct(m.share)} of the solar on average, ${fmt(m.used_kwh)} kilowatt hours of solar used a year; estimated saving ${eur(withTaxes(m, 'saving'))} a year incl. taxes`);
+      bar.title = `Solar share on average · ${sharePct(m.share)} · ${fmt(m.used_kwh)} kWh of solar/year · ${eur(withTaxes(m, 'saving'))}/year incl. taxes`;
       el('i', {}, bar).style.width = `${(m.share / maxShare) * 100}%`;   // relative to the largest share
       const r = el('div', {class: 'n-right'}, row);
-      el('strong', {text: eur(m.saving_with_taxes_eur) + S}, r);
+      el('strong', {text: eur(withTaxes(m, 'saving')) + S}, r);
       el('small', {text: m.dwellings ? `a year · ${eur(m.per_dwelling_saving_with_taxes_eur)} per home` : 'a year'}, r);
     }
     if (listedIds.length && others > 0)
