@@ -1,4 +1,4 @@
-/* Roofscapes (Re)Powered website. Reads data/site_data.json (written by
+/* Rooftops (Re)Powered website. Reads data/site_data.json (written by
    pipeline/step09_publish_report/export_site_data.py) and draws every section.
    No modelling happens here except the guest-discount slider, which uses the same
    formula as step 08 (owner_total_at_discount). Charts are plain SVG. */
