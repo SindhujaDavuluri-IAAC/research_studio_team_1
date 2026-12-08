@@ -542,14 +542,19 @@ def main():
                         expect(page.locator('#spare-plan-title')).to_have_text('Panel placement · As installed')
                         expect(page.locator('#spare-plan-svg')).to_have_attribute('data-real-blocks', str(len(owner['real']['outline']['features'])))
                     else:
-                        expect(page.locator('#spare-plan-title')).to_have_text('Panel placement · 540 W neat')
+                        expect(page.locator('#spare-plan-title')).to_have_text('Panel placement · Commercial Standard, neat blocks')
                         expect(page.locator('#spare-plan-svg')).to_have_attribute('data-panel-shapes', str(len(owner['layouts']['540_neat']['geojson']['features'])))
                     expect(page.locator('#spare-plan-svg image, #spare-plan-svg .plan-bg')).not_to_have_count(0)
-                    main_layout = 'As installed' if x['id'] == 'cep9' else '540 W neat'
+                    main_layout = 'As installed' if x['id'] == 'cep9' else 'Commercial Standard, neat blocks'
                     expect(page.locator('#spare-title')).to_have_text(f'Spare solar, every hour of the year · {main_layout} layout · Base demand')
-                    expect(page.locator('#spare-layouts button[aria-pressed="true"]')).to_have_text(main_layout)
+                    # 8 Dec 2026: the Roof tab's Panel type and Layout switches (CEP9: As installed greys the panel type)
+                    expect(page.locator('#spare-layouts [data-picker="option"] button[aria-pressed="true"]')).to_have_text('As installed' if x['id'] == 'cep9' else 'Neat blocks')
+                    if x['id'] == 'cep9':
+                        expect(page.locator('#spare-layouts [data-picker="wp"] button.locked:disabled')).to_have_count(2)
+                    else:
+                        expect(page.locator('#spare-layouts [data-picker="wp"] button[aria-pressed="true"]')).to_have_attribute('data-wp', '540')
                     # 7 Dec 2026: every layout has hourly results (step 03) for the 5 worked examples: nothing locked
-                    expect(page.locator('#spare-layouts button.locked')).to_have_count(0)
+                    expect(page.locator('#spare-layouts [data-picker="option"] button.locked')).to_have_count(0)
                     expect(page.locator('#spare-layout-note')).to_have_count(0)
                     if x['id'] == 'cep9':   # low / high stay locked for CEP9
                         expect(page.locator('#spare-scenario button.locked:disabled')).to_have_count(2)
@@ -571,12 +576,29 @@ def main():
                         expect(page.locator('#spare-totals [data-fact="spare"] strong')).to_have_text('34,154 kWh')
                     # each layout x scenario: used + spare = produced, from its own block; the title, the plan, the day
                     # chart and the Roof tab's switches follow; the loop ends on the default layout, base demand
-                    labels = {'540_neat': '540 W neat', '540_max': '540 W max', '420_neat': '420 W neat', '420_max': '420 W max', 'as_installed': 'As installed'}
+                    labels = {'540_neat': 'Commercial Standard, neat blocks', '540_max': 'Commercial Standard, fill the roof',
+                              '420_neat': 'Residential Standard, neat blocks', '420_max': 'Residential Standard, fill the roof', 'as_installed': 'As installed'}
+
+                    def pick_layout(k):
+                        if k == 'as_installed':
+                            page.locator('#spare-layouts [data-key="as_installed"]').click()
+                            return
+                        wp_btn = page.locator(f'#spare-layouts [data-picker="wp"] button[data-wp="{k[:3]}"]')
+                        if wp_btn.get_attribute('aria-pressed') != 'true':
+                            if wp_btn.is_disabled():    # As installed: pick a layout option first, then the panel type
+                                page.locator(f'#spare-layouts [data-option="{k[4:]}"]').click()
+                                wp_btn = page.locator(f'#spare-layouts [data-picker="wp"] button[data-wp="{k[:3]}"]')
+                            if wp_btn.get_attribute('aria-pressed') != 'true':
+                                wp_btn.click()
+                        opt = page.locator(f'#spare-layouts [data-option="{k[4:]}"]')
+                        if opt.get_attribute('aria-pressed') != 'true':
+                            opt.click()
+                        expect(page.locator(f'#spare-layouts [data-option="{k[4:]}"]')).to_have_attribute('aria-pressed', 'true')
                     order = [k for k in ['540_neat', '540_max', '420_neat', '420_max', 'as_installed'] if k != hd['layout'] and (k != 'as_installed' or x['id'] == 'cep9')] + [hd['layout']]
                     days = []
                     for k in order:
                         lab = labels[k]
-                        page.locator('#spare-layouts button', has_text=lab).click()
+                        pick_layout(k)
                         L = hd if k == hd['layout'] else hd['layouts'][k]
                         for scen in [sc for sc in ['low', 'high', 'base'] if sc in L['scenarios']]:
                             page.locator('#spare-scenario button', has_text=scen.title()).click()

@@ -1861,7 +1861,8 @@
   // equirectangular projection: at roof scale the WMS image in EPSG:4326 lines up with it exactly).
   const PLAN_MARGIN_M = 10, PLAN_SCALE_M = 10, M_PER_DEG_LAT = 111320;
   const ORTHO_WMS = 'https://geoserveis.icgc.cat/servei/catalunya/orto-territorial/wms';
-  const PLAN_LABEL = {as_installed: 'As installed', '540_neat': '540 W neat', '540_max': '540 W max', '420_neat': '420 W neat', '420_max': '420 W max'};
+  const PLAN_LABEL = {as_installed: 'As installed', '540_neat': 'Commercial Standard, neat blocks', '540_max': 'Commercial Standard, fill the roof',
+    '420_neat': 'Residential Standard, neat blocks', '420_max': 'Residential Standard, fill the roof'};   // the Roof tab's names (8 Dec 2026)
   const NS_SVG = 'http://www.w3.org/2000/svg';
   let planToken = 0;
   const svgNode = (tag, attrs, parent) => {
@@ -1878,7 +1879,7 @@
     host.dataset.layout = key || '';
     const head = el('div', {class: 'profile-heading'}, host), ht = el('div', {}, head);
     el('span', {class: 'tag', text: 'PANEL PLAN · NORTH UP'}, ht);
-    el('h3', {id: 'spare-plan-title', text: `Panel placement · ${PLAN_LABEL[key] || key || 'no layout'}`}, ht);
+    el('h3', {id: 'spare-plan-title', text: `Panel placement · ${PLAN_LABEL[key] || (window.HourlyCharts && window.HourlyCharts.LAYOUT_LABEL[key]) || key || 'no layout'}`}, ht);
     if (sel) el('span', {class: 'profile-unit', text: sel.b.name}, head);
     if (!o || !o.outline) {
       el('p', {class: 'hypo-note', id: 'spare-plan-none', text: 'No roof layout for this building yet: the rooftop study has not been run.'}, host);
