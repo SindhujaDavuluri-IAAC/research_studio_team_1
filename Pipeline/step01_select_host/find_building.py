@@ -43,6 +43,9 @@ class BuildingRecord:
     flat_roof: bool | None = None    # None = not checked (no LiDAR given)
     heritage_protected: bool | None = None  # None = unknown (no layer given)
     heritage_details: dict | None = None
+    heritage_level: str | None = None       # catalogue level (A, B, C, ...), 8 Dec 2026
+    # 8 Dec 2026: every building Catastro has on the plot, [{id, area_m2, height_m, height_source, floors, picked}]
+    plot_buildings: list = field(default_factory=list)
     warnings: list = field(default_factory=list)
 
 
@@ -90,6 +93,21 @@ def load_footprint(path):
     fc = json.loads(Path(path).read_text(encoding="utf-8"))
     feats = fc["features"] if "features" in fc else [fc]
     return unary_union([shape(f["geometry"]) for f in feats])
+
+
+def plot_building_list(buildings, parts, picked, laz_dir):
+    """Every building on the plot (8 Dec 2026), largest first, so the user can choose another one:
+    id, outline area, height (LiDAR if given, else Catastro floors x 3 m, ASSUMPTION), floors, picked."""
+    out = []
+    for x in buildings:
+        fp = x["footprint"]
+        floors = max_floors(parts, fp) if fp is not None else None
+        h = height.height_from_lidar(fp, laz_dir) if (laz_dir and fp is not None) else None
+        out.append({"id": x["id"], "area_m2": round(fp.area, 1) if fp is not None else None,
+                    "height_m": h["building_height_m"] if h else height.height_from_floors(floors),
+                    "height_source": "lidar" if h else ("estimate (3 m per Catastro floor)" if floors else None),
+                    "floors": floors, "picked": x is picked})
+    return sorted(out, key=lambda r: -(r["area_m2"] or 0))
 
 
 def find_building(address=None, lat=None, lon=None, laz_dir=None, heritage_path=None):
@@ -151,8 +169,12 @@ def find_building(address=None, lat=None, lon=None, laz_dir=None, heritage_path=
             if record.flat_roof is False:
                 warnings.append("roof does not look flat: outside the tool's scope")
 
+    if footprint_source == "catastro" and len(buildings) > 1:
+        record.plot_buildings = plot_building_list(buildings, parts, b, laz_dir)
+
     protected = heritage.load_protected(heritage_path) if heritage_path else None
-    record.heritage_protected, record.heritage_details = heritage.heritage_flag(fp, protected)
+    record.heritage_protected, record.heritage_level, record.heritage_details = heritage.heritage_match(
+        fp, protected, record.refcat)
     return record, fp
 
 
@@ -173,7 +195,8 @@ def main():
     ap.add_argument("--lat", type=float)
     ap.add_argument("--lon", type=float)
     ap.add_argument("--laz-dir", help="folder with downloaded ICGC/CNIG LAZ tiles")
-    ap.add_argument("--heritage", help="GeoJSON of protected buildings (optional)")
+    ap.add_argument("--heritage", help="protected-heritage layer: data/heritage/bcn_patrimoni.geojson (step01 heritage.py), "
+                                       "the catalogue .shp, or any GeoJSON of protected buildings (optional)")
     ap.add_argument("--out", default="building.json")
     args = ap.parse_args()
     if not args.address and (args.lat is None or args.lon is None):

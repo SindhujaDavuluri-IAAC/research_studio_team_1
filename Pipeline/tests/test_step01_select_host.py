@@ -241,3 +241,36 @@ def test_find_building_falls_back_to_lidar(tmp_path, monkeypatch):
     assert record.footprint_source == "lidar"
     assert abs(record.footprint_area_m2 - 300) < 30
     assert record.year_built is None and any("LiDAR" in w for w in record.warnings)
+
+
+def _layer(*polys):
+    return [(box(*b), p) for b, p in polys]
+
+
+def test_heritage_match_levels_8dec():
+    """Barcelona catalogue levels (8 Dec 2026): strongest level wins; surroundings are not protection;
+    no outline and no reference match = unknown; a cadastral reference matches first."""
+    fp = box(X0, Y0, X0 + 20, Y0 + 15)
+    c = {"NIVELL": "CPA_03_PL", "protected": True, "level": heritage.LEVELS["CPA_03_PL"][1]}
+    a = {"NIVELL": "CPA_01_PL", "protected": True, "level": heritage.LEVELS["CPA_01_PL"][1]}
+    env = {"NIVELL": "CPA_11_PL", "protected": False, "level": heritage.LEVELS["CPA_11_PL"][1]}
+    big = (X0 - 1, Y0 - 1, X0 + 21, Y0 + 16)
+    assert heritage.heritage_match(fp, _layer((big, c), (big, a)))[:2] == (True, a["level"])
+    assert heritage.heritage_match(fp, _layer((big, env)))[:2] == (False, env["level"])
+    assert heritage.heritage_match(fp, _layer(((X0 + 30, Y0, X0 + 40, Y0 + 5), c)))[:2] == (False, None)
+    assert heritage.heritage_match(None, _layer((big, c))) == (None, None, None)
+    far = (X0 + 500, Y0, X0 + 510, Y0 + 5)
+    flag, level, props = heritage.heritage_match(None, _layer((far, {**c, "refcat": "0123456DF3802C"})), "0123456DF3802C")
+    assert flag is True and props["matched_by"] == "refcat"
+
+
+def test_plot_building_list_8dec():
+    """Several Catastro buildings on one plot (8 Dec 2026): all kept, largest first, the picked one marked."""
+    small = {"id": "B2", "footprint": box(X0 + 30, Y0, X0 + 35, Y0 + 5)}
+    large = {"id": "B1", "footprint": box(X0, Y0, X0 + 20, Y0 + 15)}
+    parts = [{"floors_above_ground": 4, "footprint": box(X0, Y0, X0 + 20, Y0 + 15)},
+             {"floors_above_ground": 2, "footprint": box(X0 + 30, Y0, X0 + 35, Y0 + 5)}]
+    rows = find_building.plot_building_list([small, large], parts, large, None)
+    assert [r["id"] for r in rows] == ["B1", "B2"]
+    assert rows[0]["picked"] and not rows[1]["picked"]
+    assert rows[0]["area_m2"] == 300.0 and rows[0]["floors"] == 4 and rows[0]["height_m"] == 12.0

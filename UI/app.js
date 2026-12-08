@@ -148,6 +148,9 @@
   }
 
   function norm(t) { return String(t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9 ]/g, " ").replace(/\s+/g, " ").trim(); }
+  // an address reduced to its street words and numbers, to tell whether two spellings are the same address
+  const ADDR_SKIP = new Set(["cl", "carrer", "c", "cm", "cami", "pl", "placa", "av", "avinguda", "de", "del", "dels", "la", "les", "el", "d", "barcelona"]);
+  function addrKey(t) { return norm(t).split(" ").filter((w) => w && !ADDR_SKIP.has(w)).join(" "); }
   const USE = { "4_3_publicServices": "Public services", "4_1_office": "Office", "1_residential": "Residential", "3_industrial": "Industrial", "4_2_retail": "Retail" };
 
   function property(D) {
@@ -172,7 +175,12 @@
       const f = $("prop-facts"), fd = $("prop-detail-facts");
       f.replaceChildren(); fd.replaceChildren();
       const rf = r.roof || {};
-      field(fd, "Address in Catastro", r.catastro_address, "Catastro");
+      // 8 Dec 2026: the address the user typed and Catastro's, both on the card when they differ
+      const typed = r.typed_address || (/^\s*-?\d+(\.\d+)?\s*,\s*-?\d+(\.\d+)?\s*$/.test(r.query || "") ? null : r.query);
+      if (typed && r.catastro_address && addrKey(typed) !== addrKey(r.catastro_address)) {
+        field(f, "Address you typed", typed, r.typed_address_source || "your search");
+        field(f, "Address in Catastro", r.catastro_address, "Catastro: same plot, the address Catastro lists");
+      } else field(fd, "Address in Catastro", r.catastro_address, "Catastro");
       field(fd, "Cadastral reference", r.refcat, "Catastro");
       field(fd, "Coordinates", r.lat != null ? `${r.lat.toFixed(5)}, ${r.lon.toFixed(5)}` : null, r.geocoder ? "geocoder: " + r.geocoder : "");
       field(fd, "Year built", r.year_built, "Catastro");
@@ -183,7 +191,14 @@
       field(fd, "LiDAR sheets", (r.lidar_tiles || []).map((t) => (t.match(/1km(\d+)/) || [, t])[1]).join(", "), "ICGC Territorial LiDAR");
       field(f, "Roof shape", r.flat_roof == null ? null : (r.flat_roof ? "flat" : "sloped") + (rf.flat_share != null ? `: ${pct(rf.flat_share)} of cells under 5°, median slope ${fmt(rf.median_slope_deg, 1)}°` : ""), "modelled from LiDAR");
       field(fd, "Roof height range", rf.roof_height_min != null ? `${fmt(rf.roof_height_min, 1)} to ${fmt(rf.roof_height_max, 1)} m` : null, "LiDAR");
-      field(fd, "Heritage protected", r.heritage_protected == null ? "unknown, not checked yet" : (r.heritage_protected ? "yes" : "no"), "see gaps below");
+      // 8 Dec 2026: the Open Data BCN heritage catalogue (step01 heritage.py); heritage_level is new
+      field(fd, "Heritage protected", r.heritage_protected == null ? (r.heritage_level ? `no, but ${r.heritage_level}` : "unknown, not checked yet")
+        : (r.heritage_protected ? `yes${r.heritage_level ? ": level " + r.heritage_level : ""}` : (r.heritage_level ? `no, but inside ${r.heritage_level}` : "no, not in the catalogue")),
+        r.heritage_source ? "Open Data BCN heritage catalogue (CC BY 4.0)" : "see gaps below");
+      // 8 Dec 2026: every other building Catastro has on this plot (step01 plot_buildings, new field)
+      const others = (r.plot_buildings || []).filter((x) => !x.picked);
+      if (others.length) field(fd, "Other buildings on this plot", others.map((x) =>
+        `${x.id}: ${x.area_m2 != null ? fmt(x.area_m2, 0) + " m²" : "no outline"}${x.height_m != null ? `, ${fmt(x.height_m, 1)} m high` : ""}`).join("; "), "Catastro");
       const w = $("prop-warn");
       w.replaceChildren();
       for (const t of r.warnings || []) {
