@@ -1569,7 +1569,7 @@
       out.unpositioned ? `${fmt(out.unpositioned)} not drawn: no position in the published data${missing > 0 ? ` (${missing === top.length && missing === 1 ? 'the top partner' : missing + ' top partner' + (missing === 1 ? '' : 's')} included)` : ''}.` : ''].filter(Boolean).join(' ');
     return out;
   }
-  const sharingOverlayLayers = () => [sharingGraphics, sharingLabels, sharingFootprints].filter(Boolean);
+  const sharingOverlayLayers = () => [sharingGraphics, sharingLabels, sharingFootprints, investmentArcs].filter(Boolean);
   function fadeSharingLayers(to, ms) {
     const layers = sharingOverlayLayers();
     if (!ms) { layers.forEach(l => { l.opacity = to; }); return; }
@@ -1687,6 +1687,19 @@
     return hit ? hit[1] : null;
   }
   const ARC_COLORS = ['#1f5fd6', '#18a6c9', '#3fcf74', '#5b1a8f', '#e08a1e'];   // blue, cyan, green, purple, orange; by rank
+  // one coloured 3D arc from the host to a partner, with its arrow head (Investment and, from 8 Dec 2026, Sharing maps):
+  // the arc (4 px) and, on a second layer of the same colour 25% thinner, the arrow head: a line marker has no size of
+  // its own and scales with its layer's width, so the head is 25% smaller (8 Dec 2026)
+  function partnerArc(host, lon, lat, color, attributes) {
+    const kx = 111320 * Math.cos(host[1] * Math.PI / 180), ky = 110574;
+    const dist = Math.hypot((lon - host[0]) * kx, (lat - host[1]) * ky), h = Math.max(25, 0.35 * dist);
+    const path = Array.from({length: 32}, (_, j) => { const t = j / 31;
+      return [host[0] + (lon - host[0]) * t, host[1] + (lat - host[1]) * t, h * Math.sin(Math.PI * t)]; });
+    return new Graphic({geometry:new Polyline({paths:[path],hasZ:true,spatialReference:{wkid:4326}}),
+      symbol:{type:'line-3d',symbolLayers:[{type:'line',size:4,material:{color},cap:'round'},
+        {type:'line',size:3,material:{color},cap:'round',marker:{type:'style',style:'arrow',placement:'end',color}}]},
+      attributes});
+  }
   function typologyLabel(feature) {
     const p = (feature && feature.properties) || {};
     const name = String(p.name || '');
@@ -1747,7 +1760,9 @@
     const shownFeatures = listed.length ? neighbourFeatures.filter(f => listed.includes(f.properties.building_id)) : neighbourFeatures;
     const members = RV && RV.agreed && RV.agreed.per_building ? Object.keys(RV.agreed.per_building).filter(k => k !== 'host') : null;
     const cep9 = current.b.id === 'cep9';
-    const labelTexts = [];
+    const labelTexts = [], arcIds = [];
+    // one colour per partner on both maps: its rank in the top partners, else its place in the case's neighbour list
+    const arcColor = (ranked, id, feature) => { const r = ranked.indexOf(id); return ARC_COLORS[(r >= 0 ? r : Math.max(0, neighbourFeatures.indexOf(feature))) % ARC_COLORS.length]; };
     for (const feature of shownFeatures) {
       const [lon,lat] = sharingFeaturePoint(feature);
       const id = feature.properties.building_id;
@@ -1767,29 +1782,25 @@
         attributes:{name,typology,refcat:feature.properties.refcat,source:feature.properties.footprint_source,...partner},
         ...(clickable ? {} : {popupTemplate:{title:'{typology}',content:`${namePrefix}Participant footprint · {source} geometry. Sharing is a proposed scenario, not confirmed consent.${fixedText}`}})}));
       if (invest) continue;     // the Investment map: footprints only here; arcs and labels for the shown partners below
+      // 8 Dec 2026: the Investment map's coloured 3D arc and type word (colour by rank), in place of the straight link
+      const color = arcColor(listed, id, feature);
       if (linked) {
-        sharingGraphics.add(new Graphic({geometry:new Polyline({paths:[[[host[0],host[1]],[lon,lat]]],spatialReference:{wkid:4326}}),
-          symbol:{type:'simple-line',color:'#c52b3c',width:3,style:'solid'},attributes:{link:id,...partner}}));
-        const bearing = Math.atan2((lon - host[0]) * Math.cos((lat + host[1]) * Math.PI / 360), lat - host[1]) * 180 / Math.PI;
-        const arrowAt = [host[0] + (lon - host[0]) * 0.84, host[1] + (lat - host[1]) * 0.84];
-        sharingGraphics.add(new Graphic({geometry:new Point({longitude:arrowAt[0],latitude:arrowAt[1]}),
-          symbol:{type:'simple-marker',style:'triangle',color:'#b51f32',size:12,angle:bearing,outline:{color:'#fff',width:1}},
-          attributes:{name,arrow:id,...partner},
-          ...(clickable ? {} : {popupTemplate:{title:'Proposed solar link',content:`Illustrative direction to a potential sharing participant; this is not measured dispatch.${fixedText}`}})}));
+        const arcId = id ?? feature.properties.id ?? `n${neighbourFeatures.indexOf(feature)}`;   // CEP9's GeoJSON uses `id`
+        investmentArcs.add(partnerArc(host, lon, lat, color, {arc:arcId,link:arcId,...partner}));
+        arcIds.push(arcId);
       }
       sharingGraphics.add(new Graphic({geometry:new Point({longitude:lon,latitude:lat}),
         symbol:removed ? {type:'simple-marker',style:'circle',color:'#a3a3a3',size:12,outline:{color:'#6f6f6f',width:2,style:'dash'}}
-          : {type:'simple-marker',style:'circle',color:linked ? '#f0a36d' : '#c9b8a8',size:linked ? 12 : 9,outline:{color:'#fff',width:2}},
+          : {type:'simple-marker',style:'circle',color:linked ? color : '#c9b8a8',size:linked ? 12 : 9,outline:{color:'#fff',width:2}},
         attributes:{buildingId:id,name,typology,...partner,...(removed ? {removed:true} : {})},
         ...(clickable ? {} : {popupTemplate:{title:'{typology}',content:namePrefix + (cep9 ? CEP9_FIXED : 'Potential participant in the modelled sharing scenario. Position, eligibility and participation are not verified.')}})}));
       labelTexts.push(removed ? `${typology} · removed` : typology);
       sharingLabels.add(new Graphic({geometry:new Point({longitude:lon,latitude:lat}),
-        symbol:{type:'text',text:labelTexts[labelTexts.length - 1],color:removed ? '#666' : '#8b2631',haloColor:'#fff',haloSize:2,font:{size:9,weight:'bold'}},
+        symbol:{type:'text',text:labelTexts[labelTexts.length - 1],color:removed ? '#666' : linked ? color : '#8b2631',haloColor:'#fff',haloSize:2,font:{size:10,weight:'bold'}},
         attributes:{name,typology,refcat:feature.properties.refcat || '',...partner}}));
     }
     // 7 Dec 2026, Investment map: a coloured 3D arc from the host to each partner in play (first 5, ranking order),
     // labelled with its building type in the same colour. No straight links, triangles or other labels on this tab.
-    const arcIds = [];
     if (invest) {
       const featId = f => f.properties.building_id ?? f.properties.id;    // CEP9's GeoJSON uses `id`
       const byId = new Map(neighbourFeatures.map(f => [featId(f), f]));
@@ -1802,17 +1813,8 @@
       chosen.slice(0, 5).forEach((feature, i) => {
         const id = featId(feature) ?? `n${i}`;
         const [lon, lat] = sharingFeaturePoint(feature);
-        const rank = ranked.indexOf(id), color = ARC_COLORS[(rank >= 0 ? rank : i) % ARC_COLORS.length];
-        const kx = 111320 * Math.cos(host[1] * Math.PI / 180), ky = 110574;
-        const dist = Math.hypot((lon - host[0]) * kx, (lat - host[1]) * ky), h = Math.max(25, 0.35 * dist);
-        const path = Array.from({length: 32}, (_, j) => { const t = j / 31;
-          return [host[0] + (lon - host[0]) * t, host[1] + (lat - host[1]) * t, h * Math.sin(Math.PI * t)]; });
-        investmentArcs.add(new Graphic({geometry:new Polyline({paths:[path],hasZ:true,spatialReference:{wkid:4326}}),
-          // the arc (4 px) and, on a second layer of the same colour 25% thinner, the arrow head: a line marker has no
-          // size of its own and scales with its layer's width, so the head is 25% smaller (8 Dec 2026)
-          symbol:{type:'line-3d',symbolLayers:[{type:'line',size:4,material:{color},cap:'round'},
-            {type:'line',size:3,material:{color},cap:'round',marker:{type:'style',style:'arrow',placement:'end',color}}]},
-          attributes:{arc:id}}));
+        const color = arcColor(ranked, id, feature);
+        investmentArcs.add(partnerArc(host, lon, lat, color, {arc:id}));
         const word = typologyLabel(feature);
         labelTexts.push(word);
         sharingLabels.add(new Graphic({geometry:new Point({longitude:lon,latitude:lat}),
