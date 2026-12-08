@@ -723,8 +723,43 @@
       }
     });
   }
+  // ---------- estimated costs (8 Dec 2026) ----------
+  // The upfront cost and the yearly maintenance the Investment tab already uses (step 08 roi.py): option A, the panels
+  // alone (capex_eur, year1.upkeep_eur), of the layout, panel type and orientation picked, on the route shown. Nothing
+  // is worked out here. A layout without money results (not in the case's layouts block, or not run) is "Not run yet";
+  // CEP9's money results are its real plant's: shown as installed on Investment, Not run yet for the modelled layouts.
+  const COST_NOT_RUN = 'Not run yet';
+  function panelCosts(tab) {
+    if (!siteData || !current || !current.owner || !layoutFits()) return null;
+    const C = scheduleCase(), L = C && C.layouts;
+    let asInstalled = false;
+    if (L && Object.keys(L).length) {
+      const e = L[layoutKey()];
+      if (!(e && e.fits !== false && !e.not_run && (e.main || e.scenarios))) return null;
+    } else if (current.owner.real) {
+      if (tab !== 'investment') return null;
+      asInstalled = true;
+    }
+    const V = routeView(), R = V && V.roi && (V.roi[state.conn] || V.roi[Object.keys(V.roi)[0]]);
+    const A = R && R.options && R.options.A;
+    return A && A.capex_eur != null && A.year1 && A.year1.upkeep_eur != null ? {capex: A.capex_eur, upkeep: A.year1.upkeep_eur, asInstalled} : null;
+  }
+  function renderCosts() {
+    for (const [p, tab] of [['rc', 'roof'], ['ic', 'investment']]) {
+      const c = panelCosts(tab), S = star();
+      for (const [k, v] of [['capex', c && `${eur(c.capex)}${S}`], ['upkeep', c && `${eur(c.upkeep)}${S} a year`]]) {
+        const e = $(`${p}-${k}`);
+        e.textContent = v || COST_NOT_RUN;
+        e.classList.toggle('not-run', !v);
+        if (v) e.removeAttribute('title'); else e.title = COST_NOT_RUN;
+      }
+      $(`${p}-costs`).dataset.layout = c ? (c.asInstalled ? 'as_installed' : layoutKey()) : 'not-run';
+      $(`${p}-cost-note`).textContent = `*Battery and sharing cables not included in this estimate.${c && c.asInstalled ? ` CEP9: the real plant as installed (${fmt(current.owner.real.panels)} panels).` : ''}`;
+    }
+  }
   function renderRoof() {
     renderOrient();
+    renderCosts();
     const v = layout();
     const o = current.owner;
     $('roof-imagery-control').hidden = !o?.outline || document.querySelector('[data-view][aria-selected="true"]')?.dataset.view !== 'roof';
@@ -1004,6 +1039,7 @@
       }
     }
     routeLocks();
+    renderCosts();
     if (!$('invest-orient')) orientPicker(seg.closest('.controls'), {id: 'invest-orient', on: 'ew', southNote: COMING_SOON, plain: true});
     const R = V.roi[state.conn] || V.roi[Object.keys(V.roi)[0]];
     const rec = R.options[R.recommended];
