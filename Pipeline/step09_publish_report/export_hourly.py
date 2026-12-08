@@ -229,6 +229,17 @@ def stale_reason(summary, roi):
 
 def sharing_hours(pid, actual, schedule, s, web=WEB):
     """-> (host used, shared) hourly arrays from the building's step 7 result for scenario s, or (None, reason)."""
+    got, why = sharing_flows(pid, actual, schedule, s, web)
+    if got is None:
+        return None, why
+    used = got["used"]
+    return (used[0], used[1:].sum(0), len(got["ids"]) - 1), None
+
+
+def sharing_flows(pid, actual, schedule, s, web=WEB):
+    """Step 7's hourly flows worked out again (see the module docstring) -> ({ids, used, excess, host, summary_path},
+    None) with used / excess [members, hours], member 0 = host, or (None, reason). 8 Dec 2026: split out of
+    sharing_hours so step08 hourly_arrays can save them per member."""
     from step04_read_host_demand.host_table import read_host_table
     from step05_forecast_demand.baseline_profiles import local_hours
     from step07_share_energy.candidates import read_demand
@@ -243,6 +254,7 @@ def sharing_hours(pid, actual, schedule, s, web=WEB):
         ids = list(agreed["per_building"])
         shares = np.array([agreed["per_building"][i]["share"] for i in ids])
         expected = {i: agreed["per_building"][i]["used_kwh"] for i in ids}
+        sp = HERE / "data" / "sharing" / f"{pid}_fixed" / "fixed_share_summary.json"
     else:
         tag = pid + SCHEDULE_SUFFIX[schedule]
         sp = HERE / "data" / "sharing" / f"{tag}_{s}_hourly" / "fixed_share_summary.json"
@@ -265,12 +277,12 @@ def sharing_hours(pid, actual, schedule, s, web=WEB):
     if ids[0] != "host" or missing:
         return None, f"step 7 members not in the neighbour demand file: {missing}"
     demands = np.vstack([host["host_demand_kwh"]] + [others[i] for i in ids[1:]])
-    _, used, _ = flows(host["generation_kwh"], demands, shares)
+    _, used, excess = flows(host["generation_kwh"], demands, shares)
     off = {i: round(float(used[k].sum())) - expected[i] for k, i in enumerate(ids)
            if abs(float(used[k].sum()) - expected[i]) > 1}
     if off:
         return None, f"worked-out hours do not give step 7's yearly kWh ({off})"
-    return (used[0], used[1:].sum(0), len(ids) - 1), None
+    return {"ids": ids, "used": used, "excess": excess, "host": host, "demands": demands, "summary_path": sp}, None
 
 
 def partner_ids(case):
