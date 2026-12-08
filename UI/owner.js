@@ -99,6 +99,15 @@
   }
   const layoutEntry = () => siteData && siteData.layouts ? siteData.layouts[moneyKey()] : null;
   const layoutFits = () => !(layoutEntry() && layoutEntry().fits === false);
+  // the East-West layout has its own sharing and money results (follow-up, 8 Dec 2026): a case with a layouts block
+  // that does not list the layout, or lists it as not run, has none, and nothing falls back to the main layout's money
+  const NOT_RUN_LAYOUT = 'Not run yet: no sharing or money results for this layout. Pick another layout above.';
+  function layoutRun() {
+    const C = scheduleCase(), L = C && C.layouts;
+    if (!L || !Object.keys(L).length) return true;
+    const e = L[moneyKey()];
+    return !!(e && (e.fits === false || (!e.not_run && (e.main || e.scenarios))));
+  }
   // owner schedule (4 Dec 2026): the top level is the default schedule; siteData.schedules[k] holds the others
   function scheduleCase() {
     const S = siteData && siteData.schedules && state.schedule ? siteData.schedules[state.schedule] : null;
@@ -679,8 +688,8 @@
   // layouts block: fits, not "not_run", the main layout or its own scenarios). CEP9's sharing is the real plant's
   // agreement: "As installed" only, the modelled layouts locked. Buildings without a layouts block: the main layout.
   const NO_SHARING_RUN = 'Not run yet: no sharing results for this layout.';
-  function sharingLayouts() {
-    const slot = $('sharing-layouts-slot');
+  function sharingLayouts(tab = 'sharing') {
+    const slot = $(`${tab}-layouts-slot`);
     slot.replaceChildren();
     if (!window.HourlyCharts || !current || !current.owner || !siteData) return;
     const real = current.b.id === 'cep9' || (siteData.scenarios == null && current.owner.real && !siteData.layouts);
@@ -690,10 +699,11 @@
       : L ? !!(L[k] && L[k].fits !== false && !L[k].not_run && (L[k].main || L[k].scenarios))
       : k === main;
     // East-West layouts only (follow-up, 8 Dec 2026); a pick keeps the roof tabs' orientation
-    const wrap = window.HourlyCharts.layoutPicker(slot, {id: 'sharing-layouts', key: real ? 'as_installed' : moneyKey(), last: moneyKey(),
-      sfx: '', asInstalled: real, ready, lockNote: NO_SHARING_RUN, onPick: k => pickLayout(k + (orient() === 'south' ? '_south' : ''))});
-    ewNote(wrap, 'sharing-ew-note');
-    orientPicker(wrap, {id: 'sharing-orient', on: 'ew', southNote: EW_ONLY_NOTE});
+    // Investment (follow-up, 8 Dec 2026): the same switches; a layout without money results is locked, "Not run yet"
+    const wrap = window.HourlyCharts.layoutPicker(slot, {id: `${tab}-layouts`, key: real ? 'as_installed' : moneyKey(), last: moneyKey(),
+      sfx: '', asInstalled: real, ready, lockNote: tab === 'sharing' ? NO_SHARING_RUN : COST_NOT_RUN, onPick: k => pickLayout(k + (orient() === 'south' ? '_south' : ''))});
+    ewNote(wrap, `${tab === 'sharing' ? 'sharing' : 'invest'}-ew-note`);
+    orientPicker(wrap, {id: `${tab === 'sharing' ? 'sharing' : 'invest'}-orient`, on: 'ew', southNote: EW_ONLY_NOTE});
   }
   // the one-line note above the orientation switch on Sharing / Investment when South is the roof tabs' pick
   function ewNote(parent, id) {
@@ -704,7 +714,7 @@
   function layoutChanged() {
     renderRoof(); drawMap();
     if (!current || !current.owner) return;
-    if (current.b.id !== 'a160') neighbourGeoJSON = caseNeighbours(layoutCase());
+    if (current.b.id !== 'a160') neighbourGeoJSON = layoutRun() ? caseNeighbours(layoutCase()) : null;
     renderSharing(); renderInvestment(); renderResearch();
   }
   segment('seg-option', 'option', v => { state.option = v; layoutChanged(); });
@@ -938,7 +948,7 @@
     sharingLayouts();
     $('sharing-profile').hidden = true;
     const V = view();
-    const full = !!(current.b.full && V && V.agreed) && layoutFits();
+    const full = !!(current.b.full && V && V.agreed) && layoutFits() && layoutRun();
     // no surplus: one line saying why, instead of an empty sharing study (team rule, 3 Dec 2026)
     const none = full && V.facts && V.facts.surplus_kwh && V.facts.surplus_kwh.v === 0;
     $('sharing-full').hidden = !full || none;
@@ -946,6 +956,7 @@
     $('sharing-pending').hidden = full;
     pendingReason('sharing-reason');
     if (current.b.full && !layoutFits()) { $('sharing-reason').hidden = false; $('sharing-reason').textContent = NOFIT; }
+    else if (current.b.full && !layoutRun()) { $('sharing-reason').hidden = false; $('sharing-reason').textContent = NOT_RUN_LAYOUT; }
     if (none) {
       const cover = V.agreed.generated_kwh / V.facts.host_use_kwh.v;
       $('sharing-none-text').textContent = `The panels cover ${cover < 0.01 ? (cover * 100).toFixed(1) : Math.round(cover * 100)}%${star()} of this building's use, so nothing is left to share: the building uses every kWh itself.`;
@@ -1062,11 +1073,13 @@
     // dispatch. Do not show their recommendation until the energy-flow
     // compatibility has been independently reviewed and explicitly marked.
     const V = view();
-    const full = !!(current.b.full && V && V.roi && V.roi_allocation_verified === true) && layoutFits();
+    sharingLayouts('invest');
+    const full = !!(current.b.full && V && V.roi && V.roi_allocation_verified === true) && layoutFits() && layoutRun();
     $('invest-full').hidden = !full;
     $('invest-pending').hidden = full;
     pendingReason('invest-reason');
     if (current.b.full && !layoutFits()) { $('invest-reason').hidden = false; $('invest-reason').textContent = NOFIT; }
+    else if (current.b.full && !layoutRun()) { $('invest-reason').hidden = false; $('invest-reason').textContent = NOT_RUN_LAYOUT; }
     if (!full) { $('money-so-far').hidden = true; renderInvestmentMap(); return; }
     setHypo('i-hypo');
     setPvgis('i-pvgis');
@@ -1090,8 +1103,6 @@
     routeLocks();
     renderCosts();
     investSlider();
-    if (!$('invest-orient')) { ewNote(seg.closest('.controls'), 'invest-ew-note'); orientPicker(seg.closest('.controls'), {id: 'invest-orient', on: 'ew', southNote: EW_ONLY_NOTE, plain: true}); }
-    $('invest-ew-note').hidden = orient() !== 'south';
     const R = V.roi[state.conn] || V.roi[Object.keys(V.roi)[0]];
     const rec = R.options[R.recommended];
     // hourly coefficients: say what they are and offer the proposed table (4 Dec 2026)
@@ -1245,7 +1256,7 @@
     const box = $('map-investment-rows');
     if (!box) return;
     box.replaceChildren();
-    const V = view(), full = !!(current && current.b.full && V && V.roi && V.roi_allocation_verified === true) && layoutFits();
+    const V = view(), full = !!(current && current.b.full && V && V.roi && V.roi_allocation_verified === true) && layoutFits() && layoutRun();
     $('map-investment').hidden = document.querySelector('[data-view][aria-selected="true"]')?.dataset.view !== 'investment' || !full;
     if (!full) return;
     const R = V.roi[state.conn] || V.roi[Object.keys(V.roi)[0]];
@@ -1325,7 +1336,8 @@
       const L = siteData.layouts[key], R = o.layouts[key];
       const fill = LC_FILL[String(key).split('_')[1]];
       const label = R && LC_PANEL[R.panel_wp] && fill ? `${LC_PANEL[R.panel_wp]} · ${fill}` : (R ? R.name : key);
-      const row = {key, L, R, label, shown: key === moneyKey(), fits: !!(L && L.fits && R && R.panels)};
+      const row = {key, L, R, label, shown: key === moneyKey(), fits: !!(L && L.fits && R && R.panels && (L.main || L.scenarios) && !L.not_run)};
+      row.edge = L && L.fits === false || (R && !R.panels) ? 'does not fit on this roof' : 'Not run yet';
       if (!row.fits) return row;
       row.blk = (L.main ? siteData.scenarios : L.scenarios)[state.scenario];
       let roi = row.blk.roi[state.conn] || row.blk.roi[Object.keys(row.blk.roi)[0]];
@@ -1346,11 +1358,11 @@
     body.replaceChildren();
     const S = star();
     const rows = layoutMoney();
-    for (const {key, R, shown, fits, blk, roi} of rows) {
+    for (const {key, R, shown, fits, blk, roi, edge} of rows) {
       const tr = el('tr', {class: shown ? 'shown' : ''}, body);
       const name = el('td', {text: R ? R.name : key}, tr);
       if (R) el('small', {text: `${R.panel_wp} W panels`}, name);
-      if (!fits) { el('td', {class: 'nofit', colspan: '5', text: 'does not fit on this roof'}, tr); continue; }
+      if (!fits) { el('td', {class: 'nofit', colspan: '5', text: edge}, tr); continue; }
       const out = el('td', {text: `${fmt(R.panels)}${S} panels`}, tr);
       el('small', {text: `${fmt(R.kwp, 1)}${S} kWp · ${fmt(R.yearly_kwh)}${S} kWh a year`}, out);
       const use = el('td', {text: `${pct(blk.facts.host_self_share.v)}${S} on site`}, tr);
@@ -1474,7 +1486,7 @@
       if (narrow) name(6, top + groupPad + FS + 1, 'start');
       else name(labelW, barsTop + (LC_OPTIONS.length * rowH) / 2 - 2, 'end');
       if (!r.fits) {
-        text(narrow ? 6 : xa, barsTop + rowH * 1.5 + 4, 'does not fit on this roof', {class: 'lc-edge', 'data-edge': 'does not fit on this roof'}, grp);
+        text(narrow ? 6 : xa, barsTop + rowH * 1.5 + 4, r.edge === 'Not run yet' ? '🔒 Not run yet' : r.edge, {class: 'lc-edge', 'data-edge': r.edge}, grp);
         return;
       }
       LC_OPTIONS.forEach(([o, title], ri) => {
@@ -1634,7 +1646,7 @@
         hidden ? `${hidden} at a private location, not drawn` : ''].filter(Boolean).join(' · ');
       return out;
     }
-    if (!V || !V.agreed) {
+    if (!V || !V.agreed || !layoutRun()) {
       out.endText = 'Not run yet';
       out.status = 'Not run yet: no sharing results for this building.';
       return out;
@@ -1837,7 +1849,7 @@
     const neighbourFeatures = (neighbourGeoJSON?.features || []).filter(feature => sharingFeaturePoint(feature) && feature.properties?.role !== 'host');
     // 7 Dec 2026: the top partners (hourly route's search) can be clicked off and on; on the hourly route only they get a
     // link and an arrow, on the fixed route every member of its own community does. CEP9: the real members, not clickable.
-    let RV = null; try { RV = siteData && siteData.scenarios ? routeView() : null; } catch (e) { RV = null; }
+    let RV = null; try { RV = siteData && siteData.scenarios && layoutRun() ? routeView() : null; } catch (e) { RV = null; }
     const top = clickablePartners() ? partnersInPlay(RV) : [];      // clickable: the partners in the slider's range
     const listed = clickablePartners() ? topPartners(RV) : [];
     const hourlyRoute = onHourlyRoute(RV);
