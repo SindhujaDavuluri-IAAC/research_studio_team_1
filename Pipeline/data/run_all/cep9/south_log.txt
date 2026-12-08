@@ -1,0 +1,72 @@
+
+$ py -m step03_simulate_generation.shade_yield --lat 41.404361 --lon 2.2 --usable data/roof/cep9_yellow_good_usable.geojson --panel cep9_540 --compare-wp 420,540 --layout neat --south-tilts --name cep9 --out data/pv/cep9_institut_blocks_south
+# 76.4 s
+note: lidar-territorial-v3r1-full1km433584-2021-2023.laz has no building class; using its unclassified points as building
+  South 420 W tilt 10: 275 panels, 146,815 kWh/yr
+  South 420 W tilt 15: 247 panels, 134,461 kWh/yr
+  South 420 W tilt 20: 230 panels, 126,676 kWh/yr
+  South 420 W tilt 25: 216 panels, 119,024 kWh/yr
+  South 420 W tilt 30: 200 panels, 112,029 kWh/yr
+  South 420 W tilt 35: 189 panels, 103,911 kWh/yr
+  South 540 W tilt 10: 198 panels, 134,400 kWh/yr
+  South 540 W tilt 15: 185 panels, 128,854 kWh/yr
+  South 540 W tilt 20: 170 panels, 119,562 kWh/yr
+  South 540 W tilt 25: 151 panels, 104,333 kWh/yr
+  South 540 W tilt 30: 141 panels, 101,525 kWh/yr
+  South 540 W tilt 35: 135 panels, 94,927 kWh/yr
+{
+  "building": {
+    "refcat": "3241428DF3834A",
+    "address": "CL BATISTA 1 BARCELONA (BARCELONA)",
+    "query": "41.404361,2.2"
+  },
+  "roof_source": "lidar",
+  "yield": {
+    "panels": 98,
+    "kwp": 52.92,
+    "tilt_deg": 10.0,
+    "azimuth_deg": 218.5,
+    "layout_kind": "south",
+    "azimuths_deg": [
+      218.5
+    ],
+    "yearly_kwh": 69882,
+    "kwh_per_kwp": 1321,
+    "mean_shade_loss": 0.097,
+    "monthly_kwh": [
+      2782,
+      3752,
+      5966,
+      7605,
+      8690,
+      8968,
+      9186,
+      8552,
+      5663,
+      3098,
+      2999,
+      2621
+    ],
+    "peak_hour_kw": 42.41,
+    "panels_left_out": 0,
+    "max_shade_loss": 0.4,
+    "panel_wp": 540,
+    "layout": "neat"
+  },
+  "usable_area_m2": 896.8
+}
+
+Layout options (choose with --panel-wp and --layout):
+  420 W  max   Fill the roof   275 panels  115.50 kWp  146,815 kWh/yr   1271 kWh/kWp
+  420 W  neat  Neat blocks     132 panels   55.44 kWp   72,807 kWh/yr   1313 kWh/kWp
+  540 W  max   Fill the roof   198 panels  106.92 kWp  134,400 kWh/yr   1257 kWh/kWp
+  540 W  neat  Neat blocks      98 panels   52.92 kWp   69,882 kWh/yr   1321 kWh/kWp
+Pictures: data/pv/cep9_institut_blocks_south_options.png
+
+
+
+$ py -m step09_publish_report.add_south --id cep9 --south-yield data/pv/cep9_institut_blocks_south_yield.json --what-if
+# 0.7 s
+cep9: South layouts ['420_max_south', '420_neat_south', '540_max_south', '540_neat_south'], tilt {'420': 10, '540': 10}
+
+
