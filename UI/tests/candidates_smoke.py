@@ -449,8 +449,8 @@ def main():
                         page.locator('#spare-day-options button', has_text='Open weekday').click()
                         expect(page.locator('#spare-day-chart svg')).to_have_attribute('data-y-max', sharing_left)
                         page.get_by_role('tab', name='Sharing').click()
-                    if page.locator('#s-community input[type=range]').count():   # the N slider redraws the purple line
-                        slider = page.locator('#s-community input[type=range]')
+                    if page.locator(':is(#s-community-top, #s-community) input[type=range]').count():   # the N slider redraws the purple line
+                        slider = page.locator(':is(#s-community-top, #s-community) input[type=range]')
                         top = slider.get_attribute('max')
                         slider.fill('1')
                         expect(page.locator('#sharing-profile-gap')).to_contain_text('the one partner chosen')
@@ -464,16 +464,16 @@ def main():
                         expect(toggles).to_have_count(0)
                     elif toggles.count():
                         n = toggles.count()
-                        page.locator('#s-community input[type=range]').fill(str(n))
-                        before = page.locator('#s-community .scen-note').inner_text()
+                        page.locator(':is(#s-community-top, #s-community) input[type=range]').fill(str(n))
+                        before = page.locator(':is(#s-community-top, #s-community) .scen-note').inner_text()
                         first = toggles.first.get_attribute('data-partner-toggle')
                         toggles.first.click()
                         expect(page.locator('#s-community li.removed')).to_have_count(1)
-                        expect(page.locator('#s-community .community-n')).to_contain_text('1 removed by you')
+                        expect(page.locator(':is(#s-community-top, #s-community) .community-n')).to_contain_text('1 removed by you')
                         expect(page.locator(f'#s-community [data-partner-toggle="{first}"]')).to_have_text('Add back')
                         expect(page.locator('#partners-reset')).to_be_visible()
                         expect(page.locator('#partners-no-replace')).to_have_text('Removed partners are not replaced; the search only ranks the top 5 (ASSUMPTION).')
-                        summary = page.locator('#s-community p.scen-note[data-subset]')
+                        summary = page.locator(':is(#s-community-top, #s-community) p.scen-note[data-subset]')
                         assert summary.get_attribute('data-subset') != 'missing', (x['id'], 'subset not exported')
                         if n == 1:
                             expect(summary).to_contain_text('No partners: the host uses its own solar and the rest goes to the grid')
@@ -489,7 +489,7 @@ def main():
                         for t in page.locator('#s-community [data-partner-toggle]').all():   # remove everyone left
                             if t.inner_text() == 'Remove':
                                 t.click()
-                        expect(page.locator('#s-community p.scen-note[data-subset]')).to_contain_text('No partners: the host uses its own solar')
+                        expect(page.locator(':is(#s-community-top, #s-community) p.scen-note[data-subset]')).to_contain_text('No partners: the host uses its own solar')
                         expect(page.locator('#sharing-profile-gap')).to_contain_text('No partners: the host uses its own solar')
                         page.get_by_role('tab', name='Investment').click()
                         expect(page.locator('#i-partners')).to_contain_text('No partners')
@@ -497,7 +497,7 @@ def main():
                         page.get_by_role('tab', name='Sharing').click()
                         page.locator('#partners-reset').click()
                         expect(page.locator('#s-community li.removed')).to_have_count(0)
-                        expect(page.locator('#s-community p.scen-note[data-subset]')).to_have_text(before)
+                        expect(page.locator(':is(#s-community-top, #s-community) p.scen-note[data-subset]')).to_have_text(before)
                     if x['id'] == 'esc_bogatell':   # the route (Investment tab) redraws the partners
                         page.get_by_role('tab', name='Investment').click()
                         fixed = page.locator('#seg-conn button', has_text='Legal, fixed')
