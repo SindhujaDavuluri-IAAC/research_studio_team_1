@@ -119,3 +119,63 @@ Modelled, not measured: synthetic demand profiles and the tool's typical price y
 - Screening candidates' case files still use the old costs.
 - `check_floors` flags 4 candidates' floors and One Parc's slope: check on the orthophoto.
 - The heritage catalogue file is from Nov 2022 and its text has lost its accents at the source.
+
+---
+
+# Follow-up, 8 Dec 2026: 3.0TD hour by hour, fire station, screening costs, website on 3.0TD
+
+## Part A. 3.0TD hour by hour for options B, C, B+C: STOPPED (nothing changed)
+The brief's stop rule applies: the hourly arrays of steps 06 and 07 are not saved, so no hour can be repriced without
+rerunning those steps. Missing, for all 5 showcase default runs:
+- step 06 battery (option C): `data/battery/{cep9, a160__closed_base, p180__closed_base, esc_pereiv__closed_base,
+  esc_bogatell__closed_base}` hold only `battery_sizing.json` / `.csv` (yearly rows, no hourly charge/discharge).
+- step 07 sharing (option B): `data/sharing/{cep9_fixed, a160__closed_base_hourly, p180__closed_base_hourly,
+  esc_pereiv__closed_base_hourly, esc_bogatell__closed_base_hourly}` hold only `fixed_share_summary.json` (plus
+  `hourly_coefficients.csv` and `partner_subsets.json`): no hourly host self-use or kWh per guest.
+`UI/dec8-tariff-whatif.md` and its ratio ASSUMPTION note are unchanged. **Still to do:** save the hourly arrays
+(or replay them, as `export_hourly.sharing_hours` already does for step 7, checked against the yearly kWh), then
+reprice. Possible route: add the replay for step 06's battery dispatch too.
+
+## Part B. Fire station outline: done (measured, LiDAR)
+- LiDAR sheet 432584 downloaded from ICGC datacloud (the URL pattern in `Project Notes/references/A160_roof_assessment`;
+  same product as our other sheets: the datacloud copy of 432583 has the same size as ours). SHA-256 in SOURCES.md.
+- `find_building` rerun for the Llevant fire station: footprint **949.1 -> 1,222.1 m2** (was cut off at the sheet
+  edge, x = 433,000 m), flat share 0.604 -> 0.633, height 12.3 m unchanged; the "92% covered" warning is gone.
+- Updated: `cases/bombers_llevant_outline.geojson`, the fire station in `cases/cep9.json`, `cep9_next_door.json` and
+  `cep9_map.geojson` (other features untouched), `known_gaps.json`, site_data step01. Edge distance to the Institut
+  still 83 m, so the CEP9 cable and money are unchanged.
+
+## Part C. Screening candidates on EUR 900/kWp: done (modelled)
+90 step 08 runs (8 buildings, every roi line of `data/run_all/<id>/commands.txt`), then their step 09
+`export_owner_data` and `update_roi`; elapsed 61 s. a100 and incubadora_165 have no step 08 run (not rerun).
+NPV, default scenario, legal route (= legal_fee0: no manager fee since 4 Dec), best option shown:
+
+| Building | Option | NPV old EUR | NPV new EUR |
+|---|---|---|---|
+| atrium_22 | A | 192,324 | 243,966 |
+| smart22 | A | 19,999 | 25,737 |
+| sa65 | A | 12,709 | 15,665 |
+| one_parc | A | 18,554 | 24,118 |
+| mediatic | A | 82,062 | 98,233 |
+| cem_marbella | A | -148,201 | -47,698 |
+| cem_bogatell | B | 14,095 | 17,910 |
+| esc_marbella | A | 12,804 | 16,105 |
+
+Fixed along the way: `update_roi --case` had stopped reading `legal_fee0` (4 Dec), so re-exporting removed that field
+from the case files; it now keeps an existing `legal_fee0` folder (`CASE_ROI_RUNS`) and `test_a160_chain` expects it.
+`export_owner_data` also drops `showcase` / `example_label` from `buildings.json`; `step09 showcase` was rerun and the
+file is unchanged.
+
+## Part D. Website on 3.0TD: NOT RUN
+Its condition (every Part A hourly NPV within 10% of the ratio estimate) cannot be checked because Part A stopped.
+The website stays on PVPC before tax.
+
+## Finish (follow-up)
+`research_smoke.py` passed (3 ROI allocation pairs OK); `candidates_smoke.py` passed; `check_partner_subsets.py`
+156 rows, 0 failed, 9 warnings (as before); Pipeline pytest 371 passed.
+
+## Still open (follow-up)
+- Part A and Part D (hourly arrays of steps 06/07 not saved).
+- No real multi-building plot found to test "Other buildings on this plot".
+- Can Felipa is heritage level C: check what that allows on its roof.
+- `check_floors` flags 4 candidates' floors and One Parc's slope: check on the orthophoto.
