@@ -260,3 +260,26 @@ def test_partner_subsets_end_to_end_full_set_is_the_main_result_and_nobody_is_ho
     none = roi.partner_subset_options(inputs_nobody, values(costs), "legal", 0.0, None)[""]
     assert set(none["options"]) == {"A"} and none["recommended"] == "A" and none["guests"] == 0
     assert none["options"]["A"]["npv_eur"] == pytest.approx(s["options"]["A"]["npv_eur"])
+
+
+def test_search_partners_writes_each_partners_demand_and_its_joined_community_use(tmp_path):
+    """8 Dec 2026, the Sharing tab's partner rows: ranking demand_kwh = the building's yearly use (its demand row),
+    joined_used_kwh = the solar it uses in the community it joined (the top `rank`); for rank 1 that community's
+    shared kWh. used_kwh stays the solar it uses with all listed partners in."""
+    gen, demands, times, pvpc, _ = _hours()
+    hours = np.arange(H) % 24
+    slots = (np.where((np.arange(H) // 24) % 7 < 5, "open", "closed"), hours)
+    (tmp_path / "shortlist.csv").write_text("building_id,distance_m,use_type\nhomes_30,10,home\ncan_felipa,40,shop\n",
+                                            encoding="utf-8")
+    c = fs.search_partners(gen, demands, slots, IDS, tmp_path, pvpc, 0.9)
+    assert [r["rank"] for r in c["ranking"]] == list(range(1, len(c["ranking"]) + 1)) and c["ranking"]
+    for r in c["ranking"]:
+        row = IDS.index(r["building_id"])
+        assert r["demand_kwh"] == round(float(demands[row].sum()))
+        assert 0 <= r["joined_used_kwh"] <= r["demand_kwh"]
+    first = c["ranking"][0]
+    assert first["joined_used_kwh"] == c["communities"][0]["shared_kwh"]
+    if len(c["ranking"]) == len(IDS) - 1:                  # the last one joined the full list: the same as used_kwh
+        assert c["ranking"][-1]["joined_used_kwh"] == c["ranking"][-1]["used_kwh"]
+    for s in c["subsets"]:
+        assert s["guests_saving_with_taxes_eur"] == pytest.approx(s["guests_saving_eur"] * 1.0511 * 1.21, abs=1)

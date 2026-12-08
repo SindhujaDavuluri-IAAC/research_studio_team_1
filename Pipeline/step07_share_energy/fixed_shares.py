@@ -234,6 +234,7 @@ def subsets(gen, demands, slots, chosen, pvpc=None, guest_price=1.0):
                 value = float((used[1:] * np.asarray(pvpc)).sum())
                 row["owner_sales_eur"] = round(guest_price * value)
                 row["guests_saving_eur"] = round((1.0 - guest_price) * value)
+                row["guests_saving_with_taxes_eur"] = round((1.0 - guest_price) * value * TAX_FACTOR)   # 8 Dec 2026
             out.append(row)
     return out
 
@@ -292,7 +293,9 @@ def partner_subsets(gen, demands, ids, top, slots, sy, months, guest_price, dwel
                         "to_grid_kwh": typ["generated_kwh"] - typ["used_by_buildings_kwh"],
                         "used_share": typ["used_share"],
                         "owner_sales_eur": round(typ["owner_sales_to_guests_eur"]),
-                        "guests_saving_eur": sum(per[i]["saving_eur"] for i in guests), "per_building": per,
+                        "guests_saving_eur": sum(per[i]["saving_eur"] for i in guests),
+                        "guests_saving_with_taxes_eur": sum(per[i]["saving_with_taxes_eur"] for i in guests),   # 8 Dec 2026
+                        "per_building": per,
                         "price_years": {y: {k: v for k, v in r.items() if k != "per_building"} for y, r in years.items()}}
     return out, coefs
 
@@ -428,9 +431,14 @@ def search_partners(gen, demands, slots, ids, neighbours_dir, pvpc, guest_price,
     ranking = []
     for r, c in enumerate(chosen):
         value = float((used[r + 1] * np.asarray(pvpc)).sum())
+        # 8 Dec 2026: demand_kwh = the building's yearly electricity use (the website's "uses X kWh of electricity a
+        # year"; used_kwh is the solar it uses with all listed partners in); joined_used_kwh = the solar it uses in the
+        # community it joined (the top r + 1), for the website's "(lower: ...)" note
+        joined = _community(gen, demands, slots, [0] + [cc + 1 for cc in chosen[:r + 1]])[0][r + 1]
         ranking.append({"rank": r + 1, "building_id": ids[c + 1], "use_type": dist[ids[c + 1]][1],
                         "distance_m": dist[ids[c + 1]][0], "absorbed_alone_kwh": round(solo[c]),
                         "added_kwh": round(added[r]), "used_kwh": round(float(used[r + 1].sum())),
+                        "demand_kwh": round(float(demands[c + 1].sum())), "joined_used_kwh": round(float(joined.sum())),
                         "owner_sales_eur": round(guest_price * value), "guest_saving_eur": round((1.0 - guest_price) * value)})
     found = len(ids) - 1
     headline = f"{found} found within {max_distance_m:.0f} m · top {len(chosen)} listed · {n0} in the default community"
