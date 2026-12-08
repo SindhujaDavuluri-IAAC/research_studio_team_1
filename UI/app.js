@@ -1,4 +1,4 @@
-/* Roofscapes (Re)Powered website. Reads data/site_data.json (written by
+/* Rooftops (Re)Powered website. Reads data/site_data.json (written by
    pipeline/step09_publish_report/export_site_data.py) and draws every section.
    No modelling happens here except the guest-discount slider, which uses the same
    formula as step 08 (owner_total_at_discount). Charts are plain SVG. */
@@ -148,6 +148,9 @@
   }
 
   function norm(t) { return String(t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9 ]/g, " ").replace(/\s+/g, " ").trim(); }
+  // an address reduced to its street words and numbers, to tell whether two spellings are the same address
+  const ADDR_SKIP = new Set(["cl", "carrer", "c", "cm", "cami", "pl", "placa", "av", "avinguda", "de", "del", "dels", "la", "les", "el", "d", "barcelona"]);
+  function addrKey(t) { return norm(t).split(" ").filter((w) => w && !ADDR_SKIP.has(w)).join(" "); }
   const USE = { "4_3_publicServices": "Public services", "4_1_office": "Office", "1_residential": "Residential", "3_industrial": "Industrial", "4_2_retail": "Retail" };
 
   function property(D) {
@@ -172,7 +175,12 @@
       const f = $("prop-facts"), fd = $("prop-detail-facts");
       f.replaceChildren(); fd.replaceChildren();
       const rf = r.roof || {};
-      field(fd, "Address in Catastro", r.catastro_address, "Catastro");
+      // 8 Dec 2026: the address the user typed and Catastro's, both on the card when they differ
+      const typed = r.typed_address || (/^\s*-?\d+(\.\d+)?\s*,\s*-?\d+(\.\d+)?\s*$/.test(r.query || "") ? null : r.query);
+      if (typed && r.catastro_address && addrKey(typed) !== addrKey(r.catastro_address)) {
+        field(f, "Address you typed", typed, r.typed_address_source || "your search");
+        field(f, "Address in Catastro", r.catastro_address, "Catastro: same plot, the address Catastro lists");
+      } else field(fd, "Address in Catastro", r.catastro_address, "Catastro");
       field(fd, "Cadastral reference", r.refcat, "Catastro");
       field(fd, "Coordinates", r.lat != null ? `${r.lat.toFixed(5)}, ${r.lon.toFixed(5)}` : null, r.geocoder ? "geocoder: " + r.geocoder : "");
       field(fd, "Year built", r.year_built, "Catastro");
@@ -183,7 +191,14 @@
       field(fd, "LiDAR sheets", (r.lidar_tiles || []).map((t) => (t.match(/1km(\d+)/) || [, t])[1]).join(", "), "ICGC Territorial LiDAR");
       field(f, "Roof shape", r.flat_roof == null ? null : (r.flat_roof ? "flat" : "sloped") + (rf.flat_share != null ? `: ${pct(rf.flat_share)} of cells under 5°, median slope ${fmt(rf.median_slope_deg, 1)}°` : ""), "modelled from LiDAR");
       field(fd, "Roof height range", rf.roof_height_min != null ? `${fmt(rf.roof_height_min, 1)} to ${fmt(rf.roof_height_max, 1)} m` : null, "LiDAR");
-      field(fd, "Heritage protected", r.heritage_protected == null ? "unknown, not checked yet" : (r.heritage_protected ? "yes" : "no"), "see gaps below");
+      // 8 Dec 2026: the Open Data BCN heritage catalogue (step01 heritage.py); heritage_level is new
+      field(fd, "Heritage protected", r.heritage_protected == null ? (r.heritage_level ? `no, but ${r.heritage_level}` : "unknown, not checked yet")
+        : (r.heritage_protected ? `yes${r.heritage_level ? ": level " + r.heritage_level : ""}` : (r.heritage_level ? `no, but inside ${r.heritage_level}` : "no, not in the catalogue")),
+        r.heritage_source ? "Open Data BCN heritage catalogue (CC BY 4.0)" : "see gaps below");
+      // 8 Dec 2026: every other building Catastro has on this plot (step01 plot_buildings, new field)
+      const others = (r.plot_buildings || []).filter((x) => !x.picked);
+      if (others.length) field(fd, "Other buildings on this plot", others.map((x) =>
+        `${x.id}: ${x.area_m2 != null ? fmt(x.area_m2, 0) + " m²" : "no outline"}${x.height_m != null ? `, ${fmt(x.height_m, 1)} m high` : ""}`).join("; "), "Catastro");
       const w = $("prop-warn");
       w.replaceChildren();
       for (const t of r.warnings || []) {
@@ -1079,7 +1094,7 @@
       const items = [
         ["Owner's value a year", "€" + fmt(owner), "modelled", "host savings + sales + export"],
         ["Neighbours save a year", "€" + fmt(guests), "modelled", "all guests together"],
-        ["Panels installed", "€" + fmt(capex), "assumption", "€1,061 per kWp, Marblanc Solar quotes"],
+        ["Panels installed", "€" + fmt(capex), "assumption", (D.facts.pv_capex && D.facts.pv_capex.note) || "published market average, not a quote"],
         ["Simple payback", net > 0 ? fmt(capex / net, 1) + " years" : "never", "modelled", "after €" + fmt(om) + " upkeep a year"],
       ];
       for (const [label, value, kind, src] of items) {
@@ -1125,12 +1140,33 @@
     $("agreed-note").textContent = `Solar used: our tool ${pct(tot.used_share)}, CEP9 terms ${pct(A.used_share)} (${fmt(A.to_grid_kwh)} kWh a year goes to the grid because a share isn't always needed). ` + (D.compare_note || "");
   }
 
+  // 8 Dec 2026: the "review required" caution stays only while the ROI allocation is unverified or the kWh each
+  // ROI route was paid for differ from the sharing results shown (site_data.roi_sharing_check, step 09).
+  function roiCaution(D) {
+    const box = document.querySelector("#roi .research-caution");
+    if (!box) return;
+    const check = D.roi_sharing_check || {};
+    const routes = Object.keys(D.roi || {});
+    const bad = routes.filter((k) => !(check[k] && check[k].ok));
+    if (D.roi_allocation_verified && routes.length && !bad.length) {
+      box.classList.add("research-checked");
+      box.replaceChildren(el("p", { text: `Allocation checked against the sharing results on ${D.meta.generated}.` }));
+      return;
+    }
+    for (const k of bad) {
+      const c = check[k] || {};
+      console.warn(`ROI allocation check: ${k} uses ${c.roi_kwh ?? "unknown"} kWh, sharing results show ${c.sharing_kwh ?? "unknown"} kWh (${c.sharing_field ?? "no reference"})`);
+    }
+  }
+
   // ---- step 08: 25-year return (roi.py) -----------------------------------------
   // The only maths here: re-discounting the yearly cash in and out that roi.py wrote, when the
   // discount-rate slider moves. Same formula as roi.py: running total = -capex + sum (in - out) / (1 + r)^t.
   function roi(D) {
     const R = D.roi || {};
-    const keys = ["legal", "legal_fee0", "wired"].filter((k) => R[k]).concat(Object.keys(R).filter((k) => !["legal", "legal_fee0", "wired"].includes(k)));
+    roiCaution(D);
+    // legal_fee0 = legal since 4 Dec 2026 (no manager fee): one row, never both (8 Dec 2026)
+    const keys = ["legal", "legal_fee0", "wired"].filter((k) => R[k] && !(k === "legal" && R.legal_fee0)).concat(Object.keys(R).filter((k) => !["legal", "legal_fee0", "wired"].includes(k)));
     if (!keys.length) {
       $("roi-card").replaceChildren(el("p", { class: "note", text: "No step 08 results in site_data.json yet. Run step08_compare_investment.roi, then step 09." }));
       $("roi-sens-card").hidden = true;

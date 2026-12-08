@@ -144,3 +144,31 @@ def test_price_model_beats_or_reports_against_baselines():
     r = report["horizons"]["2_days"]
     assert set(r) >= {"model", "same_hour_last_week", "typical_year", "model_beats_baselines"}
     assert r["model"]["mae"] < 0.02
+
+
+def test_period_3_0td_cnmc_8dec():
+    """CNMC Circular 3/2020 art. 7.2 (8 Dec 2026): one weekday hour per season, a Sunday, 6 January and a holiday."""
+    # weekday = 2 (Wednesday)
+    assert pr.period_3_0td(10, 2, 1, 14) == "P1"     # high season, peak
+    assert pr.period_3_0td(15, 2, 3, 11) == "P3"     # medium-high, flat
+    assert pr.period_3_0td(19, 2, 6, 10) == "P3"     # medium, peak
+    assert pr.period_3_0td(8, 2, 4, 15) == "P5"      # low, flat (08-09)
+    assert pr.period_3_0td(23, 2, 9, 17) == "P4"     # medium, flat (22-24)
+    assert pr.period_3_0td(7, 2, 7, 15) == "P6"      # 00-08 every day
+    assert pr.period_3_0td(12, 6, 7, 19) == "P6"     # Sunday in high season
+    assert pr.period_3_0td(12, 2, 1, 6) == "P6"      # 6 January on a weekday
+    assert pr.period_3_0td(12, 2, 12, 8) == "P6"     # national holiday
+    assert pr.period_3_0td(12, 2, 12, 9) == "P1"     # next day, high peak
+
+
+def test_price_and_tax_3_0td_8dec():
+    import numpy as np
+    t = np.array(["2023-01-11T09:00", "2023-01-15T11:00"], dtype="datetime64[m]")   # Wed 10:00 local, Sun 12:00
+    p = pr.periods_3_0td(t)
+    assert list(p) == ["P1", "P6"]
+    price = pr.price_3_0td(t, [0.10, 0.10], margin=0.01, periods=p)
+    assert np.allclose(price, [0.10 + 0.01 + 0.063352, 0.10 + 0.01 + 0.002898])
+    assert abs(pr.tax_factor("office") - 1.0511269632) < 1e-12
+    assert abs(pr.tax_factor("school") - 1.0511269632 * 1.21) < 1e-12
+    eur, kw = pr.power_term_3_0td(np.array([30.2, 10.0]), p)
+    assert kw["P1"] == 31 and kw["P6"] == 31

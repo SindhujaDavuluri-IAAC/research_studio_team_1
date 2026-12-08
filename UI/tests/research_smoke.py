@@ -1,14 +1,38 @@
 """Research view visual structure and existing data-driven controls."""
 import functools
 import http.server
+import json
 import threading
 from pathlib import Path
 from playwright.sync_api import expect, sync_playwright
 
 WEB = Path(__file__).resolve().parents[1]
+# 8 Dec 2026: the sharing result each ROI route must match (kWh used by the buildings), tolerance 1 %
+ROI_REFERENCE = {"legal": ("agreed", "used_kwh"), "legal_fee0": ("agreed", "used_kwh"),
+                 "legal_hourly": ("agreed_hourly", "used_kwh"),
+                 "wired": ("sharing.typical.without", "used_by_buildings_kwh")}
+
+
+def roi_allocation_pairs(data):
+    """[(route, ROI kWh, sharing kWh, ok)] worked out here from the raw fields, not from step 09's check."""
+    out = []
+    for route, r in (data.get("roi") or {}).items():
+        path, key = ROI_REFERENCE.get(route, ("", ""))
+        ref = data
+        for p in path.split("."):
+            ref = ref.get(p) if isinstance(ref, dict) else None
+        want = ref.get(key) if isinstance(ref, dict) else None
+        got = (r.get("sharing_kwh") or {}).get("used_by_buildings_kwh")
+        ok = got is not None and bool(want) and abs(got - want) / want <= 0.01
+        print(f"ROI allocation {route}: ROI uses {got} kWh, {path}.{key} = {want} kWh -> {'OK' if ok else 'MISMATCH'}")
+        out.append((route, got, want, ok))
+    return out
 
 
 def main():
+    data = json.loads((WEB / "data" / "site_data.json").read_text(encoding="utf-8"))
+    pairs = roi_allocation_pairs(data)
+    checked = bool(data.get("roi_allocation_verified")) and bool(pairs) and all(p[3] for p in pairs)
     handler = functools.partial(http.server.SimpleHTTPRequestHandler, directory=str(WEB))
     # the research card loads 10 files at once: Python's default queue of 5 refuses some on Windows
     server = type('Server', (http.server.ThreadingHTTPServer,), {'request_queue_size': 64})(('127.0.0.1', 0), handler)
@@ -43,7 +67,11 @@ def main():
                 page.get_by_text('Explore the hypothetical financial comparison').click()
                 expect(page.locator('#experiment-host-npv')).to_be_visible()
                 page.locator('#roi').scroll_into_view_if_needed()
-                expect(page.get_by_text('Historical model output · review required')).to_be_visible()
+                if checked:   # 8 Dec 2026: the caution goes once the ROI kWh match the sharing results
+                    expect(page.locator('#roi .research-caution')).to_have_text(
+                        f"Allocation checked against the sharing results on {data['meta']['generated']}.")
+                else:
+                    expect(page.get_by_text('Historical model output · review required')).to_be_visible()
                 expect(page.locator('#roi-card')).to_be_visible()   # shown directly since the 3 Dec UI update
                 assert page.evaluate('document.documentElement.scrollWidth <= window.innerWidth')
                 assert not errors, errors
@@ -65,6 +93,9 @@ def main():
         server.shutdown()
         server.server_close()
     print('Research view: desktop and mobile passed')
+    bad = [p[0] for p in pairs if not p[3]]
+    if bad:   # the banner is right to stay, but the ROI and sharing kWh must agree (8 Dec 2026)
+        raise SystemExit(f'ROI allocation check failed for {bad}: the review-required caution stays')
 
 
 if __name__ == '__main__':

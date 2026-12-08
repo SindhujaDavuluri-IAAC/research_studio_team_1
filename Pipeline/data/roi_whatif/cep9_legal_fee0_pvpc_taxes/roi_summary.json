@@ -1,0 +1,1083 @@
+{
+  "connection": "legal",
+  "kwp": 58.32,
+  "price_year": "typical",
+  "sharing_allocation_method": "verified_fixed_coefficients",
+  "sharing_shares_source": "CEP9, email from Cesar Ochoa, 27 Nov 2026",
+  "sharing_kwh": {
+    "file": "fixed_share_summary.json",
+    "generated_kwh": 72398,
+    "used_by_buildings_kwh": 64473
+  },
+  "guest_discount": 0.1,
+  "guests": [
+    {
+      "id": "homes_30",
+      "use_type": "home",
+      "location_private": true,
+      "distance_m": 0.0,
+      "count": 30
+    },
+    {
+      "id": "can_felipa",
+      "use_type": "office",
+      "location_private": false,
+      "distance_m": 10.0,
+      "count": 1
+    },
+    {
+      "id": "bombers_llevant",
+      "use_type": "shop",
+      "location_private": false,
+      "distance_m": 83.0,
+      "count": 1
+    },
+    {
+      "id": "maria_espinalt",
+      "use_type": "school",
+      "location_private": false,
+      "distance_m": 258.0,
+      "count": 1
+    }
+  ],
+  "cable_m": 791.7,
+  "cable_m_source": "sum of the guests' straight-line distances x 1.3 (ASSUMPTION); 30 homes: one cable, length = longest other partner (ASSUMPTION)",
+  "tariff": {
+    "tariff": "pvpc",
+    "host_kind": "school",
+    "tax_factor": 1.2719,
+    "taxes": true,
+    "retail_margin_eur_per_kwh": null,
+    "mean_price_eur_per_kwh": 0.1817,
+    "bill_energy_without_solar_eur": 19750,
+    "bill_power_term_eur": 0,
+    "contracted_kw_assumed": {},
+    "bill_without_solar_eur": 19750,
+    "own_use_ratio": 1.2719,
+    "grid_ratio": 1.2719,
+    "note": "Every hour priced: options A, B and C from the host table and the saved step 06/07 hours (step08 hourly_arrays.py). Guests over 10 kW pay 3.0TD, homes PVPC 2.0TD, both before taxes. Exports unchanged. Battery: the size option C chose under PVPC, its dispatch planned on PVPC (ASSUMPTION).",
+    "hourly": true,
+    "guest_tariffs": {
+      "homes_30": [
+        "pvpc_2.0td",
+        0.6
+      ],
+      "can_felipa": [
+        "pvpc_2.0td",
+        25.0
+      ],
+      "bombers_llevant": [
+        "pvpc_2.0td",
+        67.6
+      ],
+      "maria_espinalt": [
+        "pvpc_2.0td",
+        43.5
+      ]
+    }
+  },
+  "cable_notes": [
+    "30 homes: one cable, length = longest other partner (ASSUMPTION)"
+  ],
+  "host": {
+    "generation_kwh": 72398,
+    "self_consumed_kwh": 40965,
+    "surplus_kwh": 31433
+  },
+  "options": {
+    "A": {
+      "option": "A",
+      "npv_eur": 42700.96,
+      "roi_lifetime": 2.1644,
+      "simple_payback_y": 7.1392,
+      "discounted_payback_y": 10,
+      "discounted_payback_years": 9.3,
+      "lifetime_cash_in_eur": 193792.57,
+      "lifetime_cash_out_eur": 27702.0,
+      "capex_eur": 52488.0,
+      "capex_parts": {
+        "panels_eur": 52488.0,
+        "option_eur": 0.0
+      },
+      "year1": {
+        "own_use_eur": 6843.26,
+        "guest_sales_eur": 0.0,
+        "grid_income_eur": 1383.65,
+        "upkeep_eur": 874.8
+      },
+      "grid": {
+        "rule": "simplified compensation, monthly cap",
+        "income_eur": 1383.65,
+        "uncapped_eur": 1571.64,
+        "lost_to_cap_eur": 188.0,
+        "by_month_eur": [
+          29.71,
+          31.83,
+          67.86,
+          184.2,
+          144.66,
+          149.62,
+          277.5,
+          312.43,
+          86.36,
+          41.14,
+          25.84,
+          32.49
+        ],
+        "lost_by_month_eur": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          130.15,
+          57.84,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "exported_kwh": 31432.89
+      },
+      "money_breakdown": {
+        "own_use_eur": 161199.45,
+        "guest_sales_eur": 0.0,
+        "grid_income_eur": 32593.12,
+        "upkeep_eur": -21870.0,
+        "replacements_eur": -5832.0,
+        "capex_eur": -52488.0
+      },
+      "cash_in": [
+        8226.9,
+        8185.77,
+        8144.84,
+        8104.12,
+        8063.6,
+        8023.28,
+        7983.16,
+        7943.25,
+        7903.53,
+        7864.01,
+        7824.69,
+        7785.57,
+        7746.64,
+        7707.91,
+        7669.37,
+        7631.02,
+        7592.87,
+        7554.9,
+        7517.13,
+        7479.54,
+        7442.14,
+        7404.93,
+        7367.91,
+        7331.07,
+        7294.41
+      ],
+      "cash_out": [
+        874.8,
+        874.8,
+        874.8,
+        874.8,
+        874.8,
+        874.8,
+        874.8,
+        874.8,
+        874.8,
+        874.8,
+        874.8,
+        874.8,
+        6706.8,
+        874.8,
+        874.8,
+        874.8,
+        874.8,
+        874.8,
+        874.8,
+        874.8,
+        874.8,
+        874.8,
+        874.8,
+        874.8,
+        874.8
+      ],
+      "cumulative_cash": [
+        -52488.0,
+        -45486.0,
+        -38854.73,
+        -32574.59,
+        -26627.02,
+        -20994.41,
+        -15660.1,
+        -10608.32,
+        -5824.12,
+        -1293.34,
+        2997.43,
+        7060.89,
+        10909.07,
+        11460.52,
+        14911.7,
+        18180.0,
+        21275.11,
+        24206.18,
+        26981.9,
+        29610.49,
+        32099.75,
+        34457.05,
+        36689.37,
+        38803.34,
+        40805.23,
+        42700.96
+      ]
+    },
+    "B": {
+      "option": "B",
+      "connection": "legal",
+      "connection_parts": {
+        "net_meter_eur": 500.0,
+        "members": 34,
+        "manager_eur_per_year": 0.0
+      },
+      "guests": 4,
+      "npv_eur": 38132.24,
+      "roi_lifetime": 2.0,
+      "simple_payback_y": 7.5166,
+      "discounted_payback_y": 10,
+      "discounted_payback_years": 9.9,
+      "lifetime_cash_in_eur": 186664.12,
+      "lifetime_cash_out_eur": 27702.0,
+      "capex_eur": 52988.0,
+      "capex_parts": {
+        "panels_eur": 52488.0,
+        "option_eur": 500.0
+      },
+      "year1": {
+        "own_use_eur": 2640.85,
+        "guest_sales_eur": 5036.96,
+        "grid_income_eur": 246.48,
+        "upkeep_eur": 874.8
+      },
+      "grid": {
+        "rule": "simplified compensation, monthly cap",
+        "income_eur": 246.48,
+        "uncapped_eur": 246.48,
+        "lost_to_cap_eur": 0.0,
+        "by_month_eur": [
+          1.53,
+          3.62,
+          10.33,
+          29.77,
+          23.37,
+          23.54,
+          71.39,
+          63.96,
+          11.74,
+          4.36,
+          2.04,
+          0.82
+        ],
+        "lost_by_month_eur": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "exported_kwh": 4929.57
+      },
+      "money_breakdown": {
+        "own_use_eur": 62207.75,
+        "guest_sales_eur": 118650.34,
+        "grid_income_eur": 5806.03,
+        "upkeep_eur": -21870.0,
+        "replacements_eur": -5832.0,
+        "capex_eur": -52988.0
+      },
+      "cash_in": [
+        7924.29,
+        7884.67,
+        7845.24,
+        7806.02,
+        7766.99,
+        7728.15,
+        7689.51,
+        7651.06,
+        7612.81,
+        7574.74,
+        7536.87,
+        7499.19,
+        7461.69,
+        7424.38,
+        7387.26,
+        7350.32,
+        7313.57,
+        7277.0,
+        7240.62,
+        7204.42,
+        7168.39,
+        7132.55,
+        7096.89,
+        7061.4,
+        7026.1
+      ],
+      "cash_out": [
+        874.8,
+        874.8,
+        874.8,
+        874.8,
+        874.8,
+        874.8,
+        874.8,
+        874.8,
+        874.8,
+        874.8,
+        874.8,
+        874.8,
+        6706.8,
+        874.8,
+        874.8,
+        874.8,
+        874.8,
+        874.8,
+        874.8,
+        874.8,
+        874.8,
+        874.8,
+        874.8,
+        874.8,
+        874.8
+      ],
+      "cumulative_cash": [
+        -52988.0,
+        -46274.2,
+        -39916.05,
+        -33894.72,
+        -28192.39,
+        -22792.18,
+        -17678.11,
+        -12835.02,
+        -8248.58,
+        -3905.2,
+        207.99,
+        4103.16,
+        7791.87,
+        8192.2,
+        11500.18,
+        14632.79,
+        17599.3,
+        20408.52,
+        23068.76,
+        25587.93,
+        27973.5,
+        30232.54,
+        32371.75,
+        34397.48,
+        36315.75,
+        38132.24
+      ]
+    },
+    "C": {
+      "option": "C",
+      "battery_kwh": 5.0,
+      "battery_capex_eur": 2950.0,
+      "battery_life_years": 9.1919,
+      "battery_cycles_per_year": 261.1,
+      "npv_eur": 36579.74,
+      "roi_lifetime": 1.8878,
+      "simple_payback_y": 7.5401,
+      "discounted_payback_y": 11,
+      "discounted_payback_years": 10.5,
+      "lifetime_cash_in_eur": 195536.87,
+      "lifetime_cash_out_eur": 35445.75,
+      "capex_eur": 55438.0,
+      "capex_parts": {
+        "panels_eur": 52488.0,
+        "option_eur": 2950.0
+      },
+      "year1": {
+        "own_use_eur": 7089.78,
+        "guest_sales_eur": 0.0,
+        "grid_income_eur": 1211.17,
+        "upkeep_eur": 948.55
+      },
+      "grid": {
+        "rule": "simplified compensation, monthly cap",
+        "income_eur": 1211.17,
+        "uncapped_eur": 1434.64,
+        "lost_to_cap_eur": 223.47,
+        "by_month_eur": [
+          26.64,
+          29.97,
+          64.87,
+          151.61,
+          101.43,
+          138.12,
+          246.98,
+          279.71,
+          81.02,
+          37.47,
+          24.11,
+          29.24
+        ],
+        "lost_by_month_eur": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          150.9,
+          72.56,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "exported_kwh": 28692.73
+      },
+      "money_breakdown": {
+        "own_use_eur": 167006.6,
+        "guest_sales_eur": 0.0,
+        "grid_income_eur": 28530.27,
+        "upkeep_eur": -23713.75,
+        "replacements_eur": -11732.0,
+        "capex_eur": -55438.0
+      },
+      "cash_in": [
+        8300.95,
+        8259.45,
+        8218.15,
+        8177.06,
+        8136.18,
+        8095.5,
+        8055.02,
+        8014.74,
+        7974.67,
+        7934.8,
+        7895.12,
+        7855.65,
+        7816.37,
+        7777.29,
+        7738.4,
+        7699.71,
+        7661.21,
+        7622.9,
+        7584.79,
+        7546.86,
+        7509.13,
+        7471.58,
+        7434.23,
+        7397.06,
+        7360.07
+      ],
+      "cash_out": [
+        948.55,
+        948.55,
+        948.55,
+        948.55,
+        948.55,
+        948.55,
+        948.55,
+        948.55,
+        3898.55,
+        948.55,
+        948.55,
+        948.55,
+        6780.55,
+        948.55,
+        948.55,
+        948.55,
+        948.55,
+        3898.55,
+        948.55,
+        948.55,
+        948.55,
+        948.55,
+        948.55,
+        948.55,
+        948.55
+      ],
+      "cumulative_cash": [
+        -55438.0,
+        -48435.71,
+        -41804.51,
+        -35524.75,
+        -29577.84,
+        -23946.15,
+        -18612.99,
+        -13562.55,
+        -8779.87,
+        -6152.37,
+        -1863.42,
+        2198.09,
+        6044.22,
+        6593.54,
+        10042.51,
+        13308.55,
+        16401.33,
+        19330.04,
+        20877.59,
+        23503.77,
+        25990.61,
+        28345.48,
+        30575.38,
+        32686.93,
+        34686.4,
+        36579.74
+      ]
+    },
+    "REF": {
+      "option": "REF",
+      "connection": "legal",
+      "connection_parts": {
+        "net_meter_eur": 500.0,
+        "members": 34,
+        "manager_eur_per_year": 0.0
+      },
+      "reference": true,
+      "label": "CEP9 real terms",
+      "host_share": 0.3,
+      "shares": {
+        "host": 0.3,
+        "homes_30": 0.3,
+        "can_felipa": 0.13,
+        "bombers_llevant": 0.14,
+        "maria_espinalt": 0.13
+      },
+      "guest_price_share_of_grid": 0.0,
+      "members": [
+        {
+          "id": "homes_30",
+          "count": 30
+        },
+        {
+          "id": "can_felipa",
+          "count": 1
+        },
+        {
+          "id": "bombers_llevant",
+          "count": 1
+        },
+        {
+          "id": "maria_espinalt",
+          "count": 1
+        }
+      ],
+      "npv_eur": -29589.91,
+      "roi_lifetime": -0.2392,
+      "simple_payback_y": 26.33,
+      "discounted_payback_y": null,
+      "discounted_payback_years": null,
+      "lifetime_cash_in_eur": 68013.82,
+      "lifetime_cash_out_eur": 27702.0,
+      "capex_eur": 52988.0,
+      "capex_parts": {
+        "panels_eur": 52488.0,
+        "option_eur": 500.0
+      },
+      "year1": {
+        "own_use_eur": 2640.85,
+        "guest_sales_eur": 0.0,
+        "grid_income_eur": 246.48,
+        "upkeep_eur": 874.8
+      },
+      "grid": {
+        "rule": "simplified compensation, monthly cap",
+        "income_eur": 246.48,
+        "uncapped_eur": 246.48,
+        "lost_to_cap_eur": 0.0,
+        "by_month_eur": [
+          1.53,
+          3.62,
+          10.33,
+          29.77,
+          23.37,
+          23.54,
+          71.39,
+          63.96,
+          11.74,
+          4.36,
+          2.04,
+          0.82
+        ],
+        "lost_by_month_eur": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "exported_kwh": 4929.57
+      },
+      "money_breakdown": {
+        "own_use_eur": 62207.78,
+        "guest_sales_eur": 0.0,
+        "grid_income_eur": 5806.04,
+        "upkeep_eur": -21870.0,
+        "replacements_eur": -5832.0,
+        "capex_eur": -52988.0
+      },
+      "cash_in": [
+        2887.33,
+        2872.89,
+        2858.53,
+        2844.24,
+        2830.02,
+        2815.87,
+        2801.79,
+        2787.78,
+        2773.84,
+        2759.97,
+        2746.17,
+        2732.44,
+        2718.78,
+        2705.18,
+        2691.66,
+        2678.2,
+        2664.81,
+        2651.48,
+        2638.23,
+        2625.03,
+        2611.91,
+        2598.85,
+        2585.86,
+        2572.93,
+        2560.06
+      ],
+      "cash_out": [
+        874.8,
+        874.8,
+        874.8,
+        874.8,
+        874.8,
+        874.8,
+        874.8,
+        874.8,
+        874.8,
+        874.8,
+        874.8,
+        874.8,
+        6706.8,
+        874.8,
+        874.8,
+        874.8,
+        874.8,
+        874.8,
+        874.8,
+        874.8,
+        874.8,
+        874.8,
+        874.8,
+        874.8,
+        874.8
+      ],
+      "cumulative_cash": [
+        -52988.0,
+        -51071.3,
+        -49258.97,
+        -47545.35,
+        -45925.09,
+        -44393.13,
+        -42944.68,
+        -41575.21,
+        -40280.43,
+        -39056.29,
+        -37898.96,
+        -36804.81,
+        -35770.41,
+        -37885.34,
+        -36960.87,
+        -36086.93,
+        -35260.78,
+        -34479.8,
+        -33741.55,
+        -33043.71,
+        -32384.06,
+        -31760.54,
+        -31171.17,
+        -30614.1,
+        -30087.57,
+        -29589.91
+      ]
+    }
+  },
+  "recommended": "A",
+  "recommendation": "Recommended: sell the surplus to the grid. Discounted payback 9.3 years, NPV EUR 42,701, ROI 216% over 25 years. A battery pays only below EUR 83/kWh installed.",
+  "not_useful": {},
+  "break_even": {
+    "battery_eur_per_kwh": 82.54,
+    "battery_note": "installed price at which NPV(C) = NPV(A); None = never, even free",
+    "max_cable_m": null,
+    "cable_note": "(NPV(B, wired, 0 m of cable) - NPV(A)) / (cable + trench EUR per m); <= 0 = wires never beat selling to the grid"
+  },
+  "sensitivity": [
+    {
+      "key": "grid_compensation_eur_per_kwh",
+      "low": 0.03,
+      "high": 0.07,
+      "status": "sourced",
+      "npv_low": {
+        "A": 36776,
+        "B": 36807,
+        "C": 31869,
+        "REF": -30915
+      },
+      "recommended_low": "B",
+      "margin_low": -30,
+      "npv_high": {
+        "A": 46970,
+        "B": 39458,
+        "C": 40261,
+        "REF": -28264
+      },
+      "recommended_high": "A",
+      "margin_high": 6709,
+      "swing_eur": 6739,
+      "flips": true
+    },
+    {
+      "key": "discount_rate",
+      "low": 0.03,
+      "high": 0.08,
+      "status": "ASSUMPTION",
+      "npv_low": {
+        "A": 64321,
+        "B": 58818,
+        "C": 57317,
+        "REF": -24457
+      },
+      "recommended_low": "A",
+      "margin_low": 5503,
+      "npv_high": {
+        "A": 20348,
+        "B": 16747,
+        "C": 15156,
+        "REF": -34878
+      },
+      "recommended_high": "A",
+      "margin_high": 3602,
+      "swing_eur": 1901,
+      "flips": false
+    },
+    {
+      "key": "legal_manager_eur_per_member_yr",
+      "low": 0.0,
+      "high": 50.0,
+      "status": "ASSUMPTION",
+      "npv_low": {
+        "A": 42701,
+        "B": 38132,
+        "C": 36580,
+        "REF": -29590
+      },
+      "recommended_low": "A",
+      "margin_low": 4569,
+      "npv_high": {
+        "A": 42701,
+        "B": 14173,
+        "C": 36580,
+        "REF": -53550
+      },
+      "recommended_high": "A",
+      "margin_high": 6121,
+      "swing_eur": 1552,
+      "flips": false
+    },
+    {
+      "key": "price_escalation_per_yr",
+      "low": -0.02,
+      "high": 0.02,
+      "status": "ASSUMPTION",
+      "npv_low": {
+        "A": 24660,
+        "B": 20755,
+        "C": 18376,
+        "REF": -35922
+      },
+      "recommended_low": "A",
+      "margin_low": 3905,
+      "npv_high": {
+        "A": 66295,
+        "B": 60859,
+        "C": 60386,
+        "REF": -21309
+      },
+      "recommended_high": "A",
+      "margin_high": 5437,
+      "swing_eur": 1532,
+      "flips": false
+    },
+    {
+      "key": "panel_degradation_per_yr",
+      "low": 0.004,
+      "high": 0.007,
+      "status": "ASSUMPTION",
+      "npv_low": {
+        "A": 43740,
+        "B": 39133,
+        "C": 37628,
+        "REF": -29225
+      },
+      "recommended_low": "A",
+      "margin_low": 4607,
+      "npv_high": {
+        "A": 40665,
+        "B": 36171,
+        "C": 34525,
+        "REF": -30305
+      },
+      "recommended_high": "A",
+      "margin_high": 4494,
+      "swing_eur": 113,
+      "flips": false
+    },
+    {
+      "key": "panel_capex_eur_per_kwp",
+      "low": 700.0,
+      "high": 1100.0,
+      "status": "sourced",
+      "npv_low": {
+        "A": 54365,
+        "B": 49796,
+        "C": 48244,
+        "REF": -17926
+      },
+      "recommended_low": "A",
+      "margin_low": 4569,
+      "npv_high": {
+        "A": 31037,
+        "B": 26468,
+        "C": 24916,
+        "REF": -41254
+      },
+      "recommended_high": "A",
+      "margin_high": 4569,
+      "swing_eur": 0,
+      "flips": false
+    },
+    {
+      "key": "trench_and_repave_eur_per_m",
+      "low": 100.0,
+      "high": 200.0,
+      "status": "ASSUMPTION",
+      "npv_low": {
+        "A": 42701,
+        "B": 38132,
+        "C": 36580,
+        "REF": -29590
+      },
+      "recommended_low": "A",
+      "margin_low": 4569,
+      "npv_high": {
+        "A": 42701,
+        "B": 38132,
+        "C": 36580,
+        "REF": -29590
+      },
+      "recommended_high": "A",
+      "margin_high": 4569,
+      "swing_eur": 0,
+      "flips": false
+    },
+    {
+      "key": "battery_installed_eur_per_kwh",
+      "low": 500.0,
+      "high": 900.0,
+      "status": "sourced",
+      "npv_low": {
+        "A": 42701,
+        "B": 38132,
+        "C": 37665,
+        "REF": -29590
+      },
+      "recommended_low": "A",
+      "margin_low": 4569,
+      "npv_high": {
+        "A": 42701,
+        "B": 38132,
+        "C": 32840,
+        "REF": -29590
+      },
+      "recommended_high": "A",
+      "margin_high": 4569,
+      "swing_eur": 0,
+      "flips": false
+    }
+  ],
+  "most_sensitive": [
+    "grid_compensation_eur_per_kwh",
+    "discount_rate",
+    "legal_manager_eur_per_member_yr"
+  ],
+  "roi_note": "ROI over the life is NOT discounted; NPV and the discounted payback are.",
+  "costs_used": {
+    "panel_capex_eur_per_kwp": {
+      "value": 900.0,
+      "unit": "EUR/kWp",
+      "low": 700.0,
+      "high": 1100.0,
+      "source": "SFE Solar (SunFields) price page, updated 27 Apr 2026, https://www.sfe-solar.com/instalaciones-fotovoltaicas/precio/ : commercial/industrial 700-1,100 EUR/kWp (page cites APPA's Informe anual de autoconsumo 2025); base 900 = midpoint (ASSUMPTION); replaces 1,061 (Marblanc Solar, home quotes), 8 Dec 2026",
+      "status": "sourced"
+    },
+    "panel_om_eur_per_kwp_yr": {
+      "value": 15.0,
+      "unit": "EUR/kWp/yr",
+      "low": null,
+      "high": null,
+      "source": "close to NREL ATB 2024",
+      "status": "ASSUMPTION"
+    },
+    "panel_degradation_per_yr": {
+      "value": 0.005,
+      "unit": "fraction",
+      "low": 0.004,
+      "high": 0.007,
+      "source": "typical datasheet warranty",
+      "status": "ASSUMPTION"
+    },
+    "inverter_replacement_eur_per_kwp": {
+      "value": 100.0,
+      "unit": "EUR/kWp",
+      "low": null,
+      "high": null,
+      "source": "once, in year 13",
+      "status": "ASSUMPTION"
+    },
+    "inverter_replacement_year": {
+      "value": 13.0,
+      "unit": "year",
+      "low": null,
+      "high": null,
+      "source": "",
+      "status": "ASSUMPTION"
+    },
+    "grid_compensation_eur_per_kwh": {
+      "value": 0.05,
+      "unit": "EUR/kWh",
+      "low": 0.03,
+      "high": 0.07,
+      "source": "Retailer fixed surplus prices 2026 €0.04–0.07 (Naturgy/Endesa/Repsol 0.06, Nordy 0.05, Octopus/Imagina 0.04): Alianza Energética, prices of 3 Oct 2026, https://alianzaenergetica.com/blog/compensacion-excedentes/ ; Kowiik 28 May 2026, https://kowiik.com/autoconsumo/compensacion-excedentes/ . PVPC surplus avg €0.04–0.08 (Kowiik; Autoconsumoguía 7 Apr 2026, https://autoconsumoguia.es/compensacion-de-excedentes-solares-en-espana-cuanto-te-pagan-en-2026/). Low reflects solar capture factor 0.18–0.28 in early 2026 (Pexapark via Solarencasa, https://www.solarencasa.com/blog/compensacion-excedentes-autoconsumo-2026). ≈28–38% of buy price €0.13–0.18 (our calculation).",
+      "status": "sourced"
+    },
+    "simplified_compensation_max_kw": {
+      "value": 100.0,
+      "unit": "kW",
+      "low": null,
+      "high": null,
+      "source": "Over 100 kW you must register as a producer and sell at market (OMIE). Selectra, Endesa",
+      "status": "sourced"
+    },
+    "cable_buried_eur_per_m": {
+      "value": 24.46,
+      "unit": "EUR/m",
+      "low": null,
+      "high": null,
+      "source": "CYPE Generador de Precios IEL010: RZ1-K 5G10 mm2 in 75 mm tube, excavation and main backfill NOT included; read 26 Nov 2026",
+      "status": "sourced"
+    },
+    "trench_and_repave_eur_per_m": {
+      "value": 150.0,
+      "unit": "EUR/m",
+      "low": 100.0,
+      "high": 200.0,
+      "source": "city street excavation + repaving",
+      "status": "ASSUMPTION"
+    },
+    "guest_connection_kit_eur": {
+      "value": 1500.0,
+      "unit": "EUR/guest building",
+      "low": null,
+      "high": null,
+      "source": "protection, switchgear, meter; one per guest building (a block of homes = 1)",
+      "status": "ASSUMPTION"
+    },
+    "legal_net_meter_eur": {
+      "value": 500.0,
+      "unit": "EUR",
+      "low": null,
+      "high": null,
+      "source": "net generation meter required (IDAE Guía Autoconsumo Colectivo v2.1, Jul 2024, s3.1); price not published",
+      "status": "ASSUMPTION"
+    },
+    "legal_manager_eur_per_member_yr": {
+      "value": 0.0,
+      "unit": "EUR/member/yr",
+      "low": 0.0,
+      "high": 50.0,
+      "source": "--manager-fee-eur-per-member (this run)",
+      "status": "ASSUMPTION"
+    },
+    "battery_installed_eur_per_kwh": {
+      "value": 590.0,
+      "unit": "EUR/kWh",
+      "low": 500.0,
+      "high": 900.0,
+      "source": "base: pvb.com C&I BESS Europe, updated Jun 2026 (~241 kWh system 460-720 EUR/kWh installed, vendor blog; read 26 Nov 2026); low/high 500-900: SFE Solar price page, updated 27 Apr 2026 (a 5 kWh battery adds 2,500-4,500 EUR), https://www.sfe-solar.com/instalaciones-fotovoltaicas/precio/ ; 8 Dec 2026",
+      "status": "sourced"
+    },
+    "battery_om_share_of_capex_yr": {
+      "value": 0.025,
+      "unit": "fraction",
+      "low": null,
+      "high": null,
+      "source": "NREL ATB 2024 (already in battery_types.py)",
+      "status": "sourced"
+    },
+    "analysis_years": {
+      "value": 25.0,
+      "unit": "years",
+      "low": null,
+      "high": null,
+      "source": "typical panel warranty",
+      "status": "ASSUMPTION"
+    },
+    "discount_rate": {
+      "value": 0.05,
+      "unit": "fraction",
+      "low": 0.03,
+      "high": 0.08,
+      "source": "",
+      "status": "ASSUMPTION"
+    },
+    "price_escalation_per_yr": {
+      "value": 0.0,
+      "unit": "fraction",
+      "low": -0.02,
+      "high": 0.02,
+      "source": "",
+      "status": "ASSUMPTION"
+    }
+  },
+  "warnings": [
+    "58.32 kWp is at most 100 kW: exports earn compensation, capped each month at the host's grid energy bill.",
+    "Prices are PVPC for every building; supplies over 15 kW really pay the 3.0TD tariff (step 06)."
+  ],
+  "overrides": {
+    "legal_manager_eur_per_member_yr": 0.0
+  },
+  "roof_source": "lidar",
+  "inputs": {
+    "host_dir": "data/host/cep9",
+    "battery_dir": "data/battery/cep9",
+    "match_dir": "data/neighbours/cep9",
+    "agreed_dir": "data/agreed/cep9",
+    "sharing_dir": "data/sharing/cep9_fixed",
+    "prices_dir": "data/prices",
+    "costs": "C:\\Users\\breno\\rooftops_repowered_v2\\Pipeline\\step08_compare_investment\\costs.csv"
+  }
+}

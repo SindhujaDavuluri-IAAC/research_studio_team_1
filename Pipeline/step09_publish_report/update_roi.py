@@ -43,7 +43,8 @@ import json
 import shutil
 from pathlib import Path
 
-from step09_publish_report.export_site_data import ROI_RUNS, fact, roi_allocation_verified, roi_runs
+from step09_publish_report.export_site_data import ROI_RUNS, fact, roi_allocation_verified, roi_runs, roi_sharing_check
+CASE_ROI_RUNS = ("legal", "legal_fee0") + tuple(k for k in ROI_RUNS if k != "legal")
 from step02_pv_capacity.roof_source import NOTE as ROOF_NOTE, NOTE_CHECK
 from step05_forecast_demand.owner_schedule import DEFAULT_SCHEDULE, SCHEDULES
 
@@ -96,6 +97,7 @@ def update_roi(name, data_dir="data", site_data=SITE_DATA, roi_dirs=None, text=N
             data["agreed_hourly"]["csv"] = f"data/coefficients/{dest.name}"
     if text:
         data["text"] = text
+    data["roi_sharing_check"] = roi_sharing_check(data)    # 8 Dec 2026: ROI kWh against the sharing results
     _write(site_data, data)
     return sorted(roi), data["roi_allocation_verified"]
 
@@ -207,7 +209,9 @@ def scenario_block(case, s, data_dir, kwp):
                                            "modelled", "step 07")} if agent else {}),
              "host_use_kwh": fact(hs["host_demand_kwh"], "assumption", "step 05", "kWh/yr", hs["demand_source"]),
              "kwp": fact(kwp, "assumption", "step 03", "kWp", "hypothetical")}
-    roi = roi_runs([d / "roi" / f"{case}_{s}_{k}" for k in ROI_RUNS], f"{case}_{s}")
+    # 8 Dec 2026: an older case's legal_fee0 folder is kept when it exists, so its case file keeps the field
+    # (UI fields are never removed); legal_fee0 = legal since 4 Dec 2026 (no manager fee by default)
+    roi = roi_runs([d / "roi" / f"{case}_{s}_{k}" for k in CASE_ROI_RUNS], f"{case}_{s}")
     if not roi:
         raise SystemExit(f"no roi_summary.json in {d}/roi/{case}_{s}_<run> for runs {ROI_RUNS}")
     return {**({"agreed": agreed, "guests": guests_summary(case, s, data_dir, agreed, hs["surplus_kwh"])} if agreed else

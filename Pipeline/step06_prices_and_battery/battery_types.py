@@ -24,7 +24,7 @@ so a battery that cycles every day wears out sooner (step 08 adds the replacemen
 from step08_compare_investment.costs import value as _cost
 
 # Installed LFP price per nameplate kWh, read from step08_compare_investment/costs.csv
-# (battery_installed_eur_per_kwh, central 590, range 460-720): [pvb.com C&I BESS 2026], a vendor blog giving
+# (battery_installed_eur_per_kwh, central 590, range 500-900 since 8 Dec 2026 from SFE Solar): [pvb.com C&I BESS 2026], a vendor blog giving
 # 460-720 EUR/kWh installed for a ~241 kWh commercial system in Europe, updated June 2026.
 # Changed on 27 Nov 2026: the old 195 EUR/kWh was one shop's box price for a 5 kWh home unit
 # (Deye SE-G5.1 Pro-B on tienda-solar.es) with no installation or inverter, so it was not an installed price.

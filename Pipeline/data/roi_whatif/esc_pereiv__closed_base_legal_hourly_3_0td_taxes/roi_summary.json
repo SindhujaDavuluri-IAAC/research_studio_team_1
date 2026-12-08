@@ -1,0 +1,2236 @@
+{
+  "connection": "legal",
+  "kwp": 99.36,
+  "price_year": "typical",
+  "sharing_allocation_method": "hourly_coefficients",
+  "sharing_shares_source": "ASSUMPTION (team decision, 4 Dec 2026): host-first rule worked out for each day type (open / closed day of the host's schedule) and hour; coefficients frozen in advance, each hour adding up to 1.",
+  "sharing_kwh": {
+    "file": "fixed_share_summary.json",
+    "generated_kwh": 125565,
+    "used_by_buildings_kwh": 116821
+  },
+  "sharing_allocation_label": "Hourly coefficients set in advance (allowed by RD 244/2019 + Orden TED/1247/2021; our proposed table, not a signed agreement)",
+  "guest_discount": 0.1,
+  "guests": [
+    {
+      "id": "3341425DF3834A",
+      "use_type": "office",
+      "location_private": false,
+      "distance_m": 31.0,
+      "count": 1
+    }
+  ],
+  "cable_m": 40.3,
+  "cable_m_source": "sum of the guests' straight-line distances x 1.3 (ASSUMPTION)",
+  "tariff": {
+    "tariff": "3.0td",
+    "host_kind": "school",
+    "tax_factor": 1.2719,
+    "taxes": true,
+    "retail_margin_eur_per_kwh": 0.01,
+    "mean_price_eur_per_kwh": 0.134,
+    "bill_energy_without_solar_eur": 17262,
+    "bill_power_term_eur": 3691,
+    "contracted_kw_assumed": {
+      "P1": 67.0,
+      "P2": 67.0,
+      "P3": 67.0,
+      "P4": 67.0,
+      "P5": 67.0,
+      "P6": 67.0
+    },
+    "bill_without_solar_eur": 20954,
+    "own_use_ratio": 0.8015,
+    "grid_ratio": 0.9363,
+    "note": "Every hour priced: options A, B and C from the host table and the saved step 06/07 hours (step08 hourly_arrays.py). Guests over 10 kW pay 3.0TD, homes PVPC 2.0TD, both before taxes. Exports unchanged. Battery: the size option C chose under PVPC, its dispatch planned on PVPC (ASSUMPTION).",
+    "hourly": true,
+    "guest_tariffs": {
+      "3341425DF3834A": [
+        "3.0td",
+        1149.8
+      ]
+    }
+  },
+  "host": {
+    "generation_kwh": 125565,
+    "self_consumed_kwh": 54409,
+    "surplus_kwh": 71155
+  },
+  "options": {
+    "A": {
+      "option": "A",
+      "npv_eur": 2096.95,
+      "roi_lifetime": 0.7801,
+      "simple_payback_y": 12.3,
+      "discounted_payback_y": 24,
+      "discounted_payback_years": 23.9,
+      "lifetime_cash_in_eur": 206380.21,
+      "lifetime_cash_out_eur": 47196.0,
+      "capex_eur": 89424.0,
+      "capex_parts": {
+        "panels_eur": 89424.0,
+        "option_eur": 0.0
+      },
+      "year1": {
+        "own_use_eur": 5950.8,
+        "guest_sales_eur": 0.0,
+        "grid_income_eur": 2810.47,
+        "upkeep_eur": 1490.4
+      },
+      "grid": {
+        "rule": "simplified compensation, monthly cap",
+        "income_eur": 2810.47,
+        "uncapped_eur": 3557.77,
+        "lost_to_cap_eur": 747.29,
+        "by_month_eur": [
+          74.28,
+          91.63,
+          218.96,
+          369.27,
+          327.31,
+          477.54,
+          379.07,
+          408.85,
+          254.33,
+          76.53,
+          61.83,
+          70.87
+        ],
+        "lost_by_month_eur": [
+          0.0,
+          0.0,
+          0.0,
+          71.95,
+          146.27,
+          0.0,
+          311.13,
+          217.95,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "exported_kwh": 71155.36
+      },
+      "money_breakdown": {
+        "own_use_eur": 140176.83,
+        "guest_sales_eur": 0.0,
+        "grid_income_eur": 66203.38,
+        "upkeep_eur": -37260.0,
+        "replacements_eur": -9936.0,
+        "capex_eur": -89424.0
+      },
+      "cash_in": [
+        8761.28,
+        8717.47,
+        8673.88,
+        8630.51,
+        8587.36,
+        8544.42,
+        8501.7,
+        8459.19,
+        8416.9,
+        8374.81,
+        8332.94,
+        8291.27,
+        8249.82,
+        8208.57,
+        8167.53,
+        8126.69,
+        8086.06,
+        8045.62,
+        8005.4,
+        7965.37,
+        7925.54,
+        7885.92,
+        7846.49,
+        7807.25,
+        7768.22
+      ],
+      "cash_out": [
+        1490.4,
+        1490.4,
+        1490.4,
+        1490.4,
+        1490.4,
+        1490.4,
+        1490.4,
+        1490.4,
+        1490.4,
+        1490.4,
+        1490.4,
+        1490.4,
+        11426.4,
+        1490.4,
+        1490.4,
+        1490.4,
+        1490.4,
+        1490.4,
+        1490.4,
+        1490.4,
+        1490.4,
+        1490.4,
+        1490.4,
+        1490.4,
+        1490.4
+      ],
+      "cumulative_cash": [
+        -89424.0,
+        -82499.36,
+        -75944.19,
+        -69738.83,
+        -63864.64,
+        -58303.98,
+        -53040.16,
+        -48057.36,
+        -43340.61,
+        -38875.72,
+        -34649.29,
+        -30648.6,
+        -26861.62,
+        -28546.23,
+        -25153.1,
+        -21941.28,
+        -18901.12,
+        -16023.46,
+        -13299.63,
+        -10721.42,
+        -8281.08,
+        -5971.23,
+        -3784.92,
+        -1715.57,
+        243.09,
+        2096.95
+      ]
+    },
+    "B": {
+      "option": "B",
+      "connection": "legal",
+      "connection_parts": {
+        "net_meter_eur": 500.0,
+        "members": 2,
+        "manager_eur_per_year": 0.0
+      },
+      "guests": 1,
+      "npv_eur": 13173.51,
+      "roi_lifetime": 0.9958,
+      "simple_payback_y": 11.06,
+      "discounted_payback_y": 20,
+      "discounted_payback_years": 19.4,
+      "lifetime_cash_in_eur": 226662.54,
+      "lifetime_cash_out_eur": 47196.0,
+      "capex_eur": 89924.0,
+      "capex_parts": {
+        "panels_eur": 89424.0,
+        "option_eur": 500.0
+      },
+      "year1": {
+        "own_use_eur": 4874.86,
+        "guest_sales_eur": 4310.28,
+        "grid_income_eur": 437.17,
+        "upkeep_eur": 1490.4
+      },
+      "grid": {
+        "rule": "simplified compensation, monthly cap",
+        "income_eur": 437.17,
+        "uncapped_eur": 437.17,
+        "lost_to_cap_eur": 0.0,
+        "by_month_eur": [
+          4.5,
+          1.09,
+          10.19,
+          117.08,
+          123.95,
+          81.76,
+          41.47,
+          24.01,
+          26.37,
+          0.75,
+          0.0,
+          5.99
+        ],
+        "lost_by_month_eur": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "exported_kwh": 8743.38
+      },
+      "money_breakdown": {
+        "own_use_eur": 114831.95,
+        "guest_sales_eur": 101532.65,
+        "grid_income_eur": 10297.93,
+        "upkeep_eur": -37260.0,
+        "replacements_eur": -9936.0,
+        "capex_eur": -89924.0
+      },
+      "cash_in": [
+        9622.3,
+        9574.19,
+        9526.32,
+        9478.69,
+        9431.3,
+        9384.14,
+        9337.22,
+        9290.53,
+        9244.08,
+        9197.86,
+        9151.87,
+        9106.11,
+        9060.58,
+        9015.28,
+        8970.2,
+        8925.35,
+        8880.72,
+        8836.32,
+        8792.14,
+        8748.18,
+        8704.44,
+        8660.92,
+        8617.61,
+        8574.52,
+        8531.65
+      ],
+      "cash_out": [
+        1490.4,
+        1490.4,
+        1490.4,
+        1490.4,
+        1490.4,
+        1490.4,
+        1490.4,
+        1490.4,
+        1490.4,
+        1490.4,
+        1490.4,
+        1490.4,
+        11426.4,
+        1490.4,
+        1490.4,
+        1490.4,
+        1490.4,
+        1490.4,
+        1490.4,
+        1490.4,
+        1490.4,
+        1490.4,
+        1490.4,
+        1490.4,
+        1490.4
+      ],
+      "cumulative_cash": [
+        -89924.0,
+        -82179.33,
+        -74847.09,
+        -67905.36,
+        -61333.37,
+        -55111.47,
+        -49221.04,
+        -43644.45,
+        -38365.02,
+        -33366.92,
+        -28635.21,
+        -24155.71,
+        -19915.0,
+        -21169.64,
+        -17369.06,
+        -13771.15,
+        -10365.12,
+        -7140.74,
+        -4088.36,
+        -1198.81,
+        1536.57,
+        4125.99,
+        6577.23,
+        8897.65,
+        11094.2,
+        13173.51
+      ]
+    },
+    "C": {
+      "option": "C",
+      "battery_kwh": 5.0,
+      "battery_capex_eur": 2950.0,
+      "battery_life_years": 7.1685,
+      "battery_cycles_per_year": 334.8,
+      "npv_eur": -5466.31,
+      "roi_lifetime": 0.6278,
+      "simple_payback_y": 12.69,
+      "discounted_payback_y": null,
+      "discounted_payback_years": null,
+      "lifetime_cash_in_eur": 208257.53,
+      "lifetime_cash_out_eur": 57889.75,
+      "capex_eur": 92374.0,
+      "capex_parts": {
+        "panels_eur": 89424.0,
+        "option_eur": 2950.0
+      },
+      "year1": {
+        "own_use_eur": 6169.68,
+        "guest_sales_eur": 0.0,
+        "grid_income_eur": 2671.29,
+        "upkeep_eur": 1564.15
+      },
+      "grid": {
+        "rule": "simplified compensation, monthly cap",
+        "income_eur": 2671.29,
+        "uncapped_eur": 3337.93,
+        "lost_to_cap_eur": 666.64,
+        "by_month_eur": [
+          69.84,
+          86.58,
+          199.75,
+          355.11,
+          313.49,
+          462.28,
+          353.96,
+          386.97,
+          247.69,
+          71.1,
+          58.14,
+          66.38
+        ],
+        "lost_by_month_eur": [
+          0.0,
+          0.0,
+          0.0,
+          41.9,
+          86.29,
+          0.0,
+          324.34,
+          214.11,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "exported_kwh": 66758.56
+      },
+      "money_breakdown": {
+        "own_use_eur": 145332.71,
+        "guest_sales_eur": 0.0,
+        "grid_income_eur": 62924.81,
+        "upkeep_eur": -39103.75,
+        "replacements_eur": -18786.0,
+        "capex_eur": -92374.0
+      },
+      "cash_in": [
+        8840.97,
+        8796.77,
+        8752.78,
+        8709.02,
+        8665.48,
+        8622.15,
+        8579.04,
+        8536.14,
+        8493.46,
+        8450.99,
+        8408.74,
+        8366.7,
+        8324.86,
+        8283.24,
+        8241.82,
+        8200.61,
+        8159.61,
+        8118.81,
+        8078.22,
+        8037.83,
+        7997.64,
+        7957.65,
+        7917.86,
+        7878.27,
+        7838.88
+      ],
+      "cash_out": [
+        1564.15,
+        1564.15,
+        1564.15,
+        1564.15,
+        1564.15,
+        1564.15,
+        4514.15,
+        1564.15,
+        1564.15,
+        1564.15,
+        1564.15,
+        1564.15,
+        11500.15,
+        4514.15,
+        1564.15,
+        1564.15,
+        1564.15,
+        1564.15,
+        1564.15,
+        1564.15,
+        4514.15,
+        1564.15,
+        1564.15,
+        1564.15,
+        1564.15
+      ],
+      "cumulative_cash": [
+        -92374.0,
+        -85443.69,
+        -78883.49,
+        -72673.68,
+        -66795.58,
+        -61231.51,
+        -55964.72,
+        -53075.88,
+        -48356.96,
+        -43890.27,
+        -39662.34,
+        -35660.45,
+        -31872.54,
+        -33556.46,
+        -31652.82,
+        -28440.74,
+        -25400.5,
+        -22522.93,
+        -19799.33,
+        -17221.49,
+        -14781.63,
+        -13531.26,
+        -11345.65,
+        -9277.06,
+        -7319.25,
+        -5466.31
+      ]
+    }
+  },
+  "recommended": "B",
+  "recommendation": "Recommended: share with 1 neighbours through the legal route. Discounted payback 19.4 years, NPV EUR 13,174, ROI 100% over 25 years. A battery pays only below EUR 73/kWh installed.",
+  "not_useful": {},
+  "break_even": {
+    "battery_eur_per_kwh": 73.21,
+    "battery_note": "installed price at which NPV(C) = NPV(A); None = never, even free",
+    "max_cable_m": null,
+    "cable_note": "(NPV(B, wired, 0 m of cable) - NPV(A)) / (cable + trench EUR per m); <= 0 = wires never beat selling to the grid"
+  },
+  "sensitivity": [
+    {
+      "key": "grid_compensation_eur_per_kwh",
+      "low": 0.03,
+      "high": 0.07,
+      "status": "sourced",
+      "npv_low": {
+        "A": -7461,
+        "B": 10822,
+        "C": -15168
+      },
+      "recommended_low": "B",
+      "margin_low": 18283,
+      "npv_high": {
+        "A": 8013,
+        "B": 15525,
+        "C": 110
+      },
+      "recommended_high": "B",
+      "margin_high": 7511,
+      "swing_eur": 10772,
+      "flips": false
+    },
+    {
+      "key": "discount_rate",
+      "low": 0.03,
+      "high": 0.08,
+      "status": "ASSUMPTION",
+      "npv_low": {
+        "A": 22706,
+        "B": 36441,
+        "C": 13854
+      },
+      "recommended_low": "B",
+      "margin_low": 13735,
+      "npv_high": {
+        "A": -19191,
+        "B": -10866,
+        "C": -25423
+      },
+      "recommended_high": "B",
+      "margin_high": 8325,
+      "swing_eur": 5410,
+      "flips": false
+    },
+    {
+      "key": "price_escalation_per_yr",
+      "low": -0.02,
+      "high": 0.02,
+      "status": "ASSUMPTION",
+      "npv_low": {
+        "A": -17116,
+        "B": -7928,
+        "C": -24854
+      },
+      "recommended_low": "B",
+      "margin_low": 9188,
+      "npv_high": {
+        "A": 27224,
+        "B": 40770,
+        "C": 19889
+      },
+      "recommended_high": "B",
+      "margin_high": 13546,
+      "swing_eur": 4358,
+      "flips": false
+    },
+    {
+      "key": "legal_manager_eur_per_member_yr",
+      "low": 0.0,
+      "high": 50.0,
+      "status": "ASSUMPTION",
+      "npv_low": {
+        "A": 2097,
+        "B": 13174,
+        "C": -5466
+      },
+      "recommended_low": "B",
+      "margin_low": 11077,
+      "npv_high": {
+        "A": 2097,
+        "B": 11764,
+        "C": -5466
+      },
+      "recommended_high": "B",
+      "margin_high": 9667,
+      "swing_eur": 1410,
+      "flips": false
+    },
+    {
+      "key": "panel_degradation_per_yr",
+      "low": 0.004,
+      "high": 0.007,
+      "status": "ASSUMPTION",
+      "npv_low": {
+        "A": 3203,
+        "B": 14389,
+        "C": -4350
+      },
+      "recommended_low": "B",
+      "margin_low": 11185,
+      "npv_high": {
+        "A": -72,
+        "B": 10792,
+        "C": -7655
+      },
+      "recommended_high": "B",
+      "margin_high": 10863,
+      "swing_eur": 322,
+      "flips": false
+    },
+    {
+      "key": "panel_capex_eur_per_kwp",
+      "low": 700.0,
+      "high": 1100.0,
+      "status": "sourced",
+      "npv_low": {
+        "A": 21969,
+        "B": 33046,
+        "C": 14406
+      },
+      "recommended_low": "B",
+      "margin_low": 11077,
+      "npv_high": {
+        "A": -17775,
+        "B": -6698,
+        "C": -25338
+      },
+      "recommended_high": "B",
+      "margin_high": 11077,
+      "swing_eur": 0,
+      "flips": false
+    },
+    {
+      "key": "trench_and_repave_eur_per_m",
+      "low": 100.0,
+      "high": 200.0,
+      "status": "ASSUMPTION",
+      "npv_low": {
+        "A": 2097,
+        "B": 13174,
+        "C": -5466
+      },
+      "recommended_low": "B",
+      "margin_low": 11077,
+      "npv_high": {
+        "A": 2097,
+        "B": 13174,
+        "C": -5466
+      },
+      "recommended_high": "B",
+      "margin_high": 11077,
+      "swing_eur": 0,
+      "flips": false
+    },
+    {
+      "key": "battery_installed_eur_per_kwh",
+      "low": 500.0,
+      "high": 900.0,
+      "status": "sourced",
+      "npv_low": {
+        "A": 2097,
+        "B": 13174,
+        "C": -4149
+      },
+      "recommended_low": "B",
+      "margin_low": 11077,
+      "npv_high": {
+        "A": 2097,
+        "B": 13174,
+        "C": -10003
+      },
+      "recommended_high": "B",
+      "margin_high": 11077,
+      "swing_eur": 0,
+      "flips": false
+    }
+  ],
+  "most_sensitive": [
+    "grid_compensation_eur_per_kwh",
+    "discount_rate",
+    "price_escalation_per_yr"
+  ],
+  "roi_note": "ROI over the life is NOT discounted; NPV and the discounted payback are.",
+  "costs_used": {
+    "panel_capex_eur_per_kwp": {
+      "value": 900.0,
+      "unit": "EUR/kWp",
+      "low": 700.0,
+      "high": 1100.0,
+      "source": "SFE Solar (SunFields) price page, updated 27 Apr 2026, https://www.sfe-solar.com/instalaciones-fotovoltaicas/precio/ : commercial/industrial 700-1,100 EUR/kWp (page cites APPA's Informe anual de autoconsumo 2025); base 900 = midpoint (ASSUMPTION); replaces 1,061 (Marblanc Solar, home quotes), 8 Dec 2026",
+      "status": "sourced"
+    },
+    "panel_om_eur_per_kwp_yr": {
+      "value": 15.0,
+      "unit": "EUR/kWp/yr",
+      "low": null,
+      "high": null,
+      "source": "close to NREL ATB 2024",
+      "status": "ASSUMPTION"
+    },
+    "panel_degradation_per_yr": {
+      "value": 0.005,
+      "unit": "fraction",
+      "low": 0.004,
+      "high": 0.007,
+      "source": "typical datasheet warranty",
+      "status": "ASSUMPTION"
+    },
+    "inverter_replacement_eur_per_kwp": {
+      "value": 100.0,
+      "unit": "EUR/kWp",
+      "low": null,
+      "high": null,
+      "source": "once, in year 13",
+      "status": "ASSUMPTION"
+    },
+    "inverter_replacement_year": {
+      "value": 13.0,
+      "unit": "year",
+      "low": null,
+      "high": null,
+      "source": "",
+      "status": "ASSUMPTION"
+    },
+    "grid_compensation_eur_per_kwh": {
+      "value": 0.05,
+      "unit": "EUR/kWh",
+      "low": 0.03,
+      "high": 0.07,
+      "source": "Retailer fixed surplus prices 2026 €0.04–0.07 (Naturgy/Endesa/Repsol 0.06, Nordy 0.05, Octopus/Imagina 0.04): Alianza Energética, prices of 3 Oct 2026, https://alianzaenergetica.com/blog/compensacion-excedentes/ ; Kowiik 28 May 2026, https://kowiik.com/autoconsumo/compensacion-excedentes/ . PVPC surplus avg €0.04–0.08 (Kowiik; Autoconsumoguía 7 Apr 2026, https://autoconsumoguia.es/compensacion-de-excedentes-solares-en-espana-cuanto-te-pagan-en-2026/). Low reflects solar capture factor 0.18–0.28 in early 2026 (Pexapark via Solarencasa, https://www.solarencasa.com/blog/compensacion-excedentes-autoconsumo-2026). ≈28–38% of buy price €0.13–0.18 (our calculation).",
+      "status": "sourced"
+    },
+    "simplified_compensation_max_kw": {
+      "value": 100.0,
+      "unit": "kW",
+      "low": null,
+      "high": null,
+      "source": "Over 100 kW you must register as a producer and sell at market (OMIE). Selectra, Endesa",
+      "status": "sourced"
+    },
+    "cable_buried_eur_per_m": {
+      "value": 24.46,
+      "unit": "EUR/m",
+      "low": null,
+      "high": null,
+      "source": "CYPE Generador de Precios IEL010: RZ1-K 5G10 mm2 in 75 mm tube, excavation and main backfill NOT included; read 26 Nov 2026",
+      "status": "sourced"
+    },
+    "trench_and_repave_eur_per_m": {
+      "value": 150.0,
+      "unit": "EUR/m",
+      "low": 100.0,
+      "high": 200.0,
+      "source": "city street excavation + repaving",
+      "status": "ASSUMPTION"
+    },
+    "guest_connection_kit_eur": {
+      "value": 1500.0,
+      "unit": "EUR/guest building",
+      "low": null,
+      "high": null,
+      "source": "protection, switchgear, meter; one per guest building (a block of homes = 1)",
+      "status": "ASSUMPTION"
+    },
+    "legal_net_meter_eur": {
+      "value": 500.0,
+      "unit": "EUR",
+      "low": null,
+      "high": null,
+      "source": "net generation meter required (IDAE Guía Autoconsumo Colectivo v2.1, Jul 2024, s3.1); price not published",
+      "status": "ASSUMPTION"
+    },
+    "legal_manager_eur_per_member_yr": {
+      "value": 0.0,
+      "unit": "EUR/member/yr",
+      "low": 0.0,
+      "high": 50.0,
+      "source": "--manager-fee-eur-per-member (this run)",
+      "status": "ASSUMPTION"
+    },
+    "battery_installed_eur_per_kwh": {
+      "value": 590.0,
+      "unit": "EUR/kWh",
+      "low": 500.0,
+      "high": 900.0,
+      "source": "base: pvb.com C&I BESS Europe, updated Jun 2026 (~241 kWh system 460-720 EUR/kWh installed, vendor blog; read 26 Nov 2026); low/high 500-900: SFE Solar price page, updated 27 Apr 2026 (a 5 kWh battery adds 2,500-4,500 EUR), https://www.sfe-solar.com/instalaciones-fotovoltaicas/precio/ ; 8 Dec 2026",
+      "status": "sourced"
+    },
+    "battery_om_share_of_capex_yr": {
+      "value": 0.025,
+      "unit": "fraction",
+      "low": null,
+      "high": null,
+      "source": "NREL ATB 2024 (already in battery_types.py)",
+      "status": "sourced"
+    },
+    "analysis_years": {
+      "value": 25.0,
+      "unit": "years",
+      "low": null,
+      "high": null,
+      "source": "typical panel warranty",
+      "status": "ASSUMPTION"
+    },
+    "discount_rate": {
+      "value": 0.05,
+      "unit": "fraction",
+      "low": 0.03,
+      "high": 0.08,
+      "source": "",
+      "status": "ASSUMPTION"
+    },
+    "price_escalation_per_yr": {
+      "value": 0.0,
+      "unit": "fraction",
+      "low": -0.02,
+      "high": 0.02,
+      "source": "",
+      "status": "ASSUMPTION"
+    }
+  },
+  "warnings": [
+    "99.36 kWp is at most 100 kW: exports earn compensation, capped each month at the host's grid energy bill.",
+    "What-if: the host pays the 3.0TD tariff (spot + margin + 2026 period tolls); see 'tariff'."
+  ],
+  "subsets": {
+    "": {
+      "guests": 0,
+      "recommended": "A",
+      "recommendation": "Recommended: sell the surplus to the grid. Discounted payback 23.9 years, NPV EUR 2,097, ROI 78% over 25 years. A battery pays only below EUR 73/kWh installed.",
+      "options": {
+        "A": {
+          "capex_eur": 89424.0,
+          "npv_eur": 2096.95,
+          "roi_lifetime": 0.7801,
+          "simple_payback_y": 12.3,
+          "discounted_payback_y": 24,
+          "discounted_payback_years": 23.9,
+          "year1": {
+            "own_use_eur": 5950.8,
+            "guest_sales_eur": 0.0,
+            "grid_income_eur": 2810.47,
+            "upkeep_eur": 1490.4
+          }
+        },
+        "C": {
+          "capex_eur": 92374.0,
+          "npv_eur": -5466.31,
+          "roi_lifetime": 0.6278,
+          "simple_payback_y": 12.69,
+          "discounted_payback_y": null,
+          "discounted_payback_years": null,
+          "battery_kwh": 5.0,
+          "year1": {
+            "own_use_eur": 6169.68,
+            "guest_sales_eur": 0.0,
+            "grid_income_eur": 2671.29,
+            "upkeep_eur": 1564.15
+          }
+        }
+      }
+    },
+    "3341425DF3834A": {
+      "guests": 1,
+      "recommended": "B",
+      "recommendation": "Recommended: share with 1 neighbours through the legal route. Discounted payback 11.6 years, NPV EUR 47,640, ROI 167% over 25 years. A battery pays only below EUR 73/kWh installed.",
+      "options": {
+        "A": {
+          "capex_eur": 89424.0,
+          "npv_eur": 2096.95,
+          "roi_lifetime": 0.7801,
+          "simple_payback_y": 12.3,
+          "discounted_payback_y": 24,
+          "discounted_payback_years": 23.9,
+          "year1": {
+            "own_use_eur": 5950.8,
+            "guest_sales_eur": 0.0,
+            "grid_income_eur": 2810.47,
+            "upkeep_eur": 1490.4
+          }
+        },
+        "B": {
+          "capex_eur": 89924.0,
+          "npv_eur": 47639.53,
+          "roi_lifetime": 1.6673,
+          "simple_payback_y": 8.4077,
+          "discounted_payback_y": 12,
+          "discounted_payback_years": 11.6,
+          "year1": {
+            "own_use_eur": 4991.28,
+            "guest_sales_eur": 6757.33,
+            "grid_income_eur": 437.17,
+            "upkeep_eur": 1490.4
+          }
+        },
+        "C": {
+          "capex_eur": 92374.0,
+          "npv_eur": -5466.31,
+          "roi_lifetime": 0.6278,
+          "simple_payback_y": 12.69,
+          "discounted_payback_y": null,
+          "discounted_payback_years": null,
+          "battery_kwh": 5.0,
+          "year1": {
+            "own_use_eur": 6169.68,
+            "guest_sales_eur": 0.0,
+            "grid_income_eur": 2671.29,
+            "upkeep_eur": 1564.15
+          }
+        }
+      }
+    },
+    "3241702DF3834A": {
+      "guests": 0,
+      "recommended": "A",
+      "recommendation": "Recommended: sell the surplus to the grid. Discounted payback 23.9 years, NPV EUR 2,097, ROI 78% over 25 years. A battery pays only below EUR 73/kWh installed.",
+      "options": {
+        "A": {
+          "capex_eur": 89424.0,
+          "npv_eur": 2096.95,
+          "roi_lifetime": 0.7801,
+          "simple_payback_y": 12.3,
+          "discounted_payback_y": 24,
+          "discounted_payback_years": 23.9,
+          "year1": {
+            "own_use_eur": 5950.8,
+            "guest_sales_eur": 0.0,
+            "grid_income_eur": 2810.47,
+            "upkeep_eur": 1490.4
+          }
+        },
+        "C": {
+          "capex_eur": 92374.0,
+          "npv_eur": -5466.31,
+          "roi_lifetime": 0.6278,
+          "simple_payback_y": 12.69,
+          "discounted_payback_y": null,
+          "discounted_payback_years": null,
+          "battery_kwh": 5.0,
+          "year1": {
+            "own_use_eur": 6169.68,
+            "guest_sales_eur": 0.0,
+            "grid_income_eur": 2671.29,
+            "upkeep_eur": 1564.15
+          }
+        }
+      }
+    },
+    "3241428DF3834A": {
+      "guests": 0,
+      "recommended": "A",
+      "recommendation": "Recommended: sell the surplus to the grid. Discounted payback 23.9 years, NPV EUR 2,097, ROI 78% over 25 years. A battery pays only below EUR 73/kWh installed.",
+      "options": {
+        "A": {
+          "capex_eur": 89424.0,
+          "npv_eur": 2096.95,
+          "roi_lifetime": 0.7801,
+          "simple_payback_y": 12.3,
+          "discounted_payback_y": 24,
+          "discounted_payback_years": 23.9,
+          "year1": {
+            "own_use_eur": 5950.8,
+            "guest_sales_eur": 0.0,
+            "grid_income_eur": 2810.47,
+            "upkeep_eur": 1490.4
+          }
+        },
+        "C": {
+          "capex_eur": 92374.0,
+          "npv_eur": -5466.31,
+          "roi_lifetime": 0.6278,
+          "simple_payback_y": 12.69,
+          "discounted_payback_y": null,
+          "discounted_payback_years": null,
+          "battery_kwh": 5.0,
+          "year1": {
+            "own_use_eur": 6169.68,
+            "guest_sales_eur": 0.0,
+            "grid_income_eur": 2671.29,
+            "upkeep_eur": 1564.15
+          }
+        }
+      }
+    },
+    "3241701DF3834A": {
+      "guests": 0,
+      "recommended": "A",
+      "recommendation": "Recommended: sell the surplus to the grid. Discounted payback 23.9 years, NPV EUR 2,097, ROI 78% over 25 years. A battery pays only below EUR 73/kWh installed.",
+      "options": {
+        "A": {
+          "capex_eur": 89424.0,
+          "npv_eur": 2096.95,
+          "roi_lifetime": 0.7801,
+          "simple_payback_y": 12.3,
+          "discounted_payback_y": 24,
+          "discounted_payback_years": 23.9,
+          "year1": {
+            "own_use_eur": 5950.8,
+            "guest_sales_eur": 0.0,
+            "grid_income_eur": 2810.47,
+            "upkeep_eur": 1490.4
+          }
+        },
+        "C": {
+          "capex_eur": 92374.0,
+          "npv_eur": -5466.31,
+          "roi_lifetime": 0.6278,
+          "simple_payback_y": 12.69,
+          "discounted_payback_y": null,
+          "discounted_payback_years": null,
+          "battery_kwh": 5.0,
+          "year1": {
+            "own_use_eur": 6169.68,
+            "guest_sales_eur": 0.0,
+            "grid_income_eur": 2671.29,
+            "upkeep_eur": 1564.15
+          }
+        }
+      }
+    },
+    "3142412DF3834C": {
+      "guests": 0,
+      "recommended": "A",
+      "recommendation": "Recommended: sell the surplus to the grid. Discounted payback 23.9 years, NPV EUR 2,097, ROI 78% over 25 years. A battery pays only below EUR 73/kWh installed.",
+      "options": {
+        "A": {
+          "capex_eur": 89424.0,
+          "npv_eur": 2096.95,
+          "roi_lifetime": 0.7801,
+          "simple_payback_y": 12.3,
+          "discounted_payback_y": 24,
+          "discounted_payback_years": 23.9,
+          "year1": {
+            "own_use_eur": 5950.8,
+            "guest_sales_eur": 0.0,
+            "grid_income_eur": 2810.47,
+            "upkeep_eur": 1490.4
+          }
+        },
+        "C": {
+          "capex_eur": 92374.0,
+          "npv_eur": -5466.31,
+          "roi_lifetime": 0.6278,
+          "simple_payback_y": 12.69,
+          "discounted_payback_y": null,
+          "discounted_payback_years": null,
+          "battery_kwh": 5.0,
+          "year1": {
+            "own_use_eur": 6169.68,
+            "guest_sales_eur": 0.0,
+            "grid_income_eur": 2671.29,
+            "upkeep_eur": 1564.15
+          }
+        }
+      }
+    },
+    "3241702DF3834A|3341425DF3834A": {
+      "guests": 1,
+      "recommended": "B",
+      "recommendation": "Recommended: share with 1 neighbours through the legal route. Discounted payback 11.6 years, NPV EUR 47,640, ROI 167% over 25 years. A battery pays only below EUR 73/kWh installed.",
+      "options": {
+        "A": {
+          "capex_eur": 89424.0,
+          "npv_eur": 2096.95,
+          "roi_lifetime": 0.7801,
+          "simple_payback_y": 12.3,
+          "discounted_payback_y": 24,
+          "discounted_payback_years": 23.9,
+          "year1": {
+            "own_use_eur": 5950.8,
+            "guest_sales_eur": 0.0,
+            "grid_income_eur": 2810.47,
+            "upkeep_eur": 1490.4
+          }
+        },
+        "B": {
+          "capex_eur": 89924.0,
+          "npv_eur": 47639.53,
+          "roi_lifetime": 1.6673,
+          "simple_payback_y": 8.4077,
+          "discounted_payback_y": 12,
+          "discounted_payback_years": 11.6,
+          "year1": {
+            "own_use_eur": 4991.28,
+            "guest_sales_eur": 6757.33,
+            "grid_income_eur": 437.17,
+            "upkeep_eur": 1490.4
+          }
+        },
+        "C": {
+          "capex_eur": 92374.0,
+          "npv_eur": -5466.31,
+          "roi_lifetime": 0.6278,
+          "simple_payback_y": 12.69,
+          "discounted_payback_y": null,
+          "discounted_payback_years": null,
+          "battery_kwh": 5.0,
+          "year1": {
+            "own_use_eur": 6169.68,
+            "guest_sales_eur": 0.0,
+            "grid_income_eur": 2671.29,
+            "upkeep_eur": 1564.15
+          }
+        }
+      }
+    },
+    "3241428DF3834A|3341425DF3834A": {
+      "guests": 1,
+      "recommended": "B",
+      "recommendation": "Recommended: share with 1 neighbours through the legal route. Discounted payback 11.6 years, NPV EUR 47,585, ROI 167% over 25 years. A battery pays only below EUR 73/kWh installed.",
+      "options": {
+        "A": {
+          "capex_eur": 89424.0,
+          "npv_eur": 2096.95,
+          "roi_lifetime": 0.7801,
+          "simple_payback_y": 12.3,
+          "discounted_payback_y": 24,
+          "discounted_payback_years": 23.9,
+          "year1": {
+            "own_use_eur": 5950.8,
+            "guest_sales_eur": 0.0,
+            "grid_income_eur": 2810.47,
+            "upkeep_eur": 1490.4
+          }
+        },
+        "B": {
+          "capex_eur": 89924.0,
+          "npv_eur": 47584.95,
+          "roi_lifetime": 1.6662,
+          "simple_payback_y": 8.4109,
+          "discounted_payback_y": 12,
+          "discounted_payback_years": 11.6,
+          "year1": {
+            "own_use_eur": 4991.28,
+            "guest_sales_eur": 6753.27,
+            "grid_income_eur": 437.17,
+            "upkeep_eur": 1490.4
+          }
+        },
+        "C": {
+          "capex_eur": 92374.0,
+          "npv_eur": -5466.31,
+          "roi_lifetime": 0.6278,
+          "simple_payback_y": 12.69,
+          "discounted_payback_y": null,
+          "discounted_payback_years": null,
+          "battery_kwh": 5.0,
+          "year1": {
+            "own_use_eur": 6169.68,
+            "guest_sales_eur": 0.0,
+            "grid_income_eur": 2671.29,
+            "upkeep_eur": 1564.15
+          }
+        }
+      }
+    },
+    "3241701DF3834A|3341425DF3834A": {
+      "guests": 1,
+      "recommended": "B",
+      "recommendation": "Recommended: share with 1 neighbours through the legal route. Discounted payback 11.6 years, NPV EUR 47,562, ROI 167% over 25 years. A battery pays only below EUR 73/kWh installed.",
+      "options": {
+        "A": {
+          "capex_eur": 89424.0,
+          "npv_eur": 2096.95,
+          "roi_lifetime": 0.7801,
+          "simple_payback_y": 12.3,
+          "discounted_payback_y": 24,
+          "discounted_payback_years": 23.9,
+          "year1": {
+            "own_use_eur": 5950.8,
+            "guest_sales_eur": 0.0,
+            "grid_income_eur": 2810.47,
+            "upkeep_eur": 1490.4
+          }
+        },
+        "B": {
+          "capex_eur": 89924.0,
+          "npv_eur": 47562.36,
+          "roi_lifetime": 1.6658,
+          "simple_payback_y": 8.4123,
+          "discounted_payback_y": 12,
+          "discounted_payback_years": 11.6,
+          "year1": {
+            "own_use_eur": 4991.28,
+            "guest_sales_eur": 6751.59,
+            "grid_income_eur": 437.17,
+            "upkeep_eur": 1490.4
+          }
+        },
+        "C": {
+          "capex_eur": 92374.0,
+          "npv_eur": -5466.31,
+          "roi_lifetime": 0.6278,
+          "simple_payback_y": 12.69,
+          "discounted_payback_y": null,
+          "discounted_payback_years": null,
+          "battery_kwh": 5.0,
+          "year1": {
+            "own_use_eur": 6169.68,
+            "guest_sales_eur": 0.0,
+            "grid_income_eur": 2671.29,
+            "upkeep_eur": 1564.15
+          }
+        }
+      }
+    },
+    "3142412DF3834C|3341425DF3834A": {
+      "guests": 1,
+      "recommended": "B",
+      "recommendation": "Recommended: share with 1 neighbours through the legal route. Discounted payback 11.7 years, NPV EUR 46,710, ROI 165% over 25 years. A battery pays only below EUR 73/kWh installed.",
+      "options": {
+        "A": {
+          "capex_eur": 89424.0,
+          "npv_eur": 2096.95,
+          "roi_lifetime": 0.7801,
+          "simple_payback_y": 12.3,
+          "discounted_payback_y": 24,
+          "discounted_payback_years": 23.9,
+          "year1": {
+            "own_use_eur": 5950.8,
+            "guest_sales_eur": 0.0,
+            "grid_income_eur": 2810.47,
+            "upkeep_eur": 1490.4
+          }
+        },
+        "B": {
+          "capex_eur": 89924.0,
+          "npv_eur": 46710.48,
+          "roi_lifetime": 1.6492,
+          "simple_payback_y": 8.4624,
+          "discounted_payback_y": 12,
+          "discounted_payback_years": 11.7,
+          "year1": {
+            "own_use_eur": 4991.28,
+            "guest_sales_eur": 6688.23,
+            "grid_income_eur": 437.17,
+            "upkeep_eur": 1490.4
+          }
+        },
+        "C": {
+          "capex_eur": 92374.0,
+          "npv_eur": -5466.31,
+          "roi_lifetime": 0.6278,
+          "simple_payback_y": 12.69,
+          "discounted_payback_y": null,
+          "discounted_payback_years": null,
+          "battery_kwh": 5.0,
+          "year1": {
+            "own_use_eur": 6169.68,
+            "guest_sales_eur": 0.0,
+            "grid_income_eur": 2671.29,
+            "upkeep_eur": 1564.15
+          }
+        }
+      }
+    },
+    "3241428DF3834A|3241702DF3834A": {
+      "guests": 0,
+      "recommended": "A",
+      "recommendation": "Recommended: sell the surplus to the grid. Discounted payback 23.9 years, NPV EUR 2,097, ROI 78% over 25 years. A battery pays only below EUR 73/kWh installed.",
+      "options": {
+        "A": {
+          "capex_eur": 89424.0,
+          "npv_eur": 2096.95,
+          "roi_lifetime": 0.7801,
+          "simple_payback_y": 12.3,
+          "discounted_payback_y": 24,
+          "discounted_payback_years": 23.9,
+          "year1": {
+            "own_use_eur": 5950.8,
+            "guest_sales_eur": 0.0,
+            "grid_income_eur": 2810.47,
+            "upkeep_eur": 1490.4
+          }
+        },
+        "C": {
+          "capex_eur": 92374.0,
+          "npv_eur": -5466.31,
+          "roi_lifetime": 0.6278,
+          "simple_payback_y": 12.69,
+          "discounted_payback_y": null,
+          "discounted_payback_years": null,
+          "battery_kwh": 5.0,
+          "year1": {
+            "own_use_eur": 6169.68,
+            "guest_sales_eur": 0.0,
+            "grid_income_eur": 2671.29,
+            "upkeep_eur": 1564.15
+          }
+        }
+      }
+    },
+    "3241701DF3834A|3241702DF3834A": {
+      "guests": 0,
+      "recommended": "A",
+      "recommendation": "Recommended: sell the surplus to the grid. Discounted payback 23.9 years, NPV EUR 2,097, ROI 78% over 25 years. A battery pays only below EUR 73/kWh installed.",
+      "options": {
+        "A": {
+          "capex_eur": 89424.0,
+          "npv_eur": 2096.95,
+          "roi_lifetime": 0.7801,
+          "simple_payback_y": 12.3,
+          "discounted_payback_y": 24,
+          "discounted_payback_years": 23.9,
+          "year1": {
+            "own_use_eur": 5950.8,
+            "guest_sales_eur": 0.0,
+            "grid_income_eur": 2810.47,
+            "upkeep_eur": 1490.4
+          }
+        },
+        "C": {
+          "capex_eur": 92374.0,
+          "npv_eur": -5466.31,
+          "roi_lifetime": 0.6278,
+          "simple_payback_y": 12.69,
+          "discounted_payback_y": null,
+          "discounted_payback_years": null,
+          "battery_kwh": 5.0,
+          "year1": {
+            "own_use_eur": 6169.68,
+            "guest_sales_eur": 0.0,
+            "grid_income_eur": 2671.29,
+            "upkeep_eur": 1564.15
+          }
+        }
+      }
+    },
+    "3142412DF3834C|3241702DF3834A": {
+      "guests": 0,
+      "recommended": "A",
+      "recommendation": "Recommended: sell the surplus to the grid. Discounted payback 23.9 years, NPV EUR 2,097, ROI 78% over 25 years. A battery pays only below EUR 73/kWh installed.",
+      "options": {
+        "A": {
+          "capex_eur": 89424.0,
+          "npv_eur": 2096.95,
+          "roi_lifetime": 0.7801,
+          "simple_payback_y": 12.3,
+          "discounted_payback_y": 24,
+          "discounted_payback_years": 23.9,
+          "year1": {
+            "own_use_eur": 5950.8,
+            "guest_sales_eur": 0.0,
+            "grid_income_eur": 2810.47,
+            "upkeep_eur": 1490.4
+          }
+        },
+        "C": {
+          "capex_eur": 92374.0,
+          "npv_eur": -5466.31,
+          "roi_lifetime": 0.6278,
+          "simple_payback_y": 12.69,
+          "discounted_payback_y": null,
+          "discounted_payback_years": null,
+          "battery_kwh": 5.0,
+          "year1": {
+            "own_use_eur": 6169.68,
+            "guest_sales_eur": 0.0,
+            "grid_income_eur": 2671.29,
+            "upkeep_eur": 1564.15
+          }
+        }
+      }
+    },
+    "3241428DF3834A|3241701DF3834A": {
+      "guests": 0,
+      "recommended": "A",
+      "recommendation": "Recommended: sell the surplus to the grid. Discounted payback 23.9 years, NPV EUR 2,097, ROI 78% over 25 years. A battery pays only below EUR 73/kWh installed.",
+      "options": {
+        "A": {
+          "capex_eur": 89424.0,
+          "npv_eur": 2096.95,
+          "roi_lifetime": 0.7801,
+          "simple_payback_y": 12.3,
+          "discounted_payback_y": 24,
+          "discounted_payback_years": 23.9,
+          "year1": {
+            "own_use_eur": 5950.8,
+            "guest_sales_eur": 0.0,
+            "grid_income_eur": 2810.47,
+            "upkeep_eur": 1490.4
+          }
+        },
+        "C": {
+          "capex_eur": 92374.0,
+          "npv_eur": -5466.31,
+          "roi_lifetime": 0.6278,
+          "simple_payback_y": 12.69,
+          "discounted_payback_y": null,
+          "discounted_payback_years": null,
+          "battery_kwh": 5.0,
+          "year1": {
+            "own_use_eur": 6169.68,
+            "guest_sales_eur": 0.0,
+            "grid_income_eur": 2671.29,
+            "upkeep_eur": 1564.15
+          }
+        }
+      }
+    },
+    "3142412DF3834C|3241428DF3834A": {
+      "guests": 0,
+      "recommended": "A",
+      "recommendation": "Recommended: sell the surplus to the grid. Discounted payback 23.9 years, NPV EUR 2,097, ROI 78% over 25 years. A battery pays only below EUR 73/kWh installed.",
+      "options": {
+        "A": {
+          "capex_eur": 89424.0,
+          "npv_eur": 2096.95,
+          "roi_lifetime": 0.7801,
+          "simple_payback_y": 12.3,
+          "discounted_payback_y": 24,
+          "discounted_payback_years": 23.9,
+          "year1": {
+            "own_use_eur": 5950.8,
+            "guest_sales_eur": 0.0,
+            "grid_income_eur": 2810.47,
+            "upkeep_eur": 1490.4
+          }
+        },
+        "C": {
+          "capex_eur": 92374.0,
+          "npv_eur": -5466.31,
+          "roi_lifetime": 0.6278,
+          "simple_payback_y": 12.69,
+          "discounted_payback_y": null,
+          "discounted_payback_years": null,
+          "battery_kwh": 5.0,
+          "year1": {
+            "own_use_eur": 6169.68,
+            "guest_sales_eur": 0.0,
+            "grid_income_eur": 2671.29,
+            "upkeep_eur": 1564.15
+          }
+        }
+      }
+    },
+    "3142412DF3834C|3241701DF3834A": {
+      "guests": 0,
+      "recommended": "A",
+      "recommendation": "Recommended: sell the surplus to the grid. Discounted payback 23.9 years, NPV EUR 2,097, ROI 78% over 25 years. A battery pays only below EUR 73/kWh installed.",
+      "options": {
+        "A": {
+          "capex_eur": 89424.0,
+          "npv_eur": 2096.95,
+          "roi_lifetime": 0.7801,
+          "simple_payback_y": 12.3,
+          "discounted_payback_y": 24,
+          "discounted_payback_years": 23.9,
+          "year1": {
+            "own_use_eur": 5950.8,
+            "guest_sales_eur": 0.0,
+            "grid_income_eur": 2810.47,
+            "upkeep_eur": 1490.4
+          }
+        },
+        "C": {
+          "capex_eur": 92374.0,
+          "npv_eur": -5466.31,
+          "roi_lifetime": 0.6278,
+          "simple_payback_y": 12.69,
+          "discounted_payback_y": null,
+          "discounted_payback_years": null,
+          "battery_kwh": 5.0,
+          "year1": {
+            "own_use_eur": 6169.68,
+            "guest_sales_eur": 0.0,
+            "grid_income_eur": 2671.29,
+            "upkeep_eur": 1564.15
+          }
+        }
+      }
+    },
+    "3241428DF3834A|3241702DF3834A|3341425DF3834A": {
+      "guests": 1,
+      "recommended": "B",
+      "recommendation": "Recommended: share with 1 neighbours through the legal route. Discounted payback 11.6 years, NPV EUR 47,640, ROI 167% over 25 years. A battery pays only below EUR 73/kWh installed.",
+      "options": {
+        "A": {
+          "capex_eur": 89424.0,
+          "npv_eur": 2096.95,
+          "roi_lifetime": 0.7801,
+          "simple_payback_y": 12.3,
+          "discounted_payback_y": 24,
+          "discounted_payback_years": 23.9,
+          "year1": {
+            "own_use_eur": 5950.8,
+            "guest_sales_eur": 0.0,
+            "grid_income_eur": 2810.47,
+            "upkeep_eur": 1490.4
+          }
+        },
+        "B": {
+          "capex_eur": 89924.0,
+          "npv_eur": 47639.53,
+          "roi_lifetime": 1.6673,
+          "simple_payback_y": 8.4077,
+          "discounted_payback_y": 12,
+          "discounted_payback_years": 11.6,
+          "year1": {
+            "own_use_eur": 4991.28,
+            "guest_sales_eur": 6757.33,
+            "grid_income_eur": 437.17,
+            "upkeep_eur": 1490.4
+          }
+        },
+        "C": {
+          "capex_eur": 92374.0,
+          "npv_eur": -5466.31,
+          "roi_lifetime": 0.6278,
+          "simple_payback_y": 12.69,
+          "discounted_payback_y": null,
+          "discounted_payback_years": null,
+          "battery_kwh": 5.0,
+          "year1": {
+            "own_use_eur": 6169.68,
+            "guest_sales_eur": 0.0,
+            "grid_income_eur": 2671.29,
+            "upkeep_eur": 1564.15
+          }
+        }
+      }
+    },
+    "3241701DF3834A|3241702DF3834A|3341425DF3834A": {
+      "guests": 1,
+      "recommended": "B",
+      "recommendation": "Recommended: share with 1 neighbours through the legal route. Discounted payback 11.6 years, NPV EUR 47,619, ROI 167% over 25 years. A battery pays only below EUR 73/kWh installed.",
+      "options": {
+        "A": {
+          "capex_eur": 89424.0,
+          "npv_eur": 2096.95,
+          "roi_lifetime": 0.7801,
+          "simple_payback_y": 12.3,
+          "discounted_payback_y": 24,
+          "discounted_payback_years": 23.9,
+          "year1": {
+            "own_use_eur": 5950.8,
+            "guest_sales_eur": 0.0,
+            "grid_income_eur": 2810.47,
+            "upkeep_eur": 1490.4
+          }
+        },
+        "B": {
+          "capex_eur": 89924.0,
+          "npv_eur": 47618.83,
+          "roi_lifetime": 1.6669,
+          "simple_payback_y": 8.409,
+          "discounted_payback_y": 12,
+          "discounted_payback_years": 11.6,
+          "year1": {
+            "own_use_eur": 4991.28,
+            "guest_sales_eur": 6755.79,
+            "grid_income_eur": 437.17,
+            "upkeep_eur": 1490.4
+          }
+        },
+        "C": {
+          "capex_eur": 92374.0,
+          "npv_eur": -5466.31,
+          "roi_lifetime": 0.6278,
+          "simple_payback_y": 12.69,
+          "discounted_payback_y": null,
+          "discounted_payback_years": null,
+          "battery_kwh": 5.0,
+          "year1": {
+            "own_use_eur": 6169.68,
+            "guest_sales_eur": 0.0,
+            "grid_income_eur": 2671.29,
+            "upkeep_eur": 1564.15
+          }
+        }
+      }
+    },
+    "3142412DF3834C|3241702DF3834A|3341425DF3834A": {
+      "guests": 1,
+      "recommended": "B",
+      "recommendation": "Recommended: share with 1 neighbours through the legal route. Discounted payback 11.6 years, NPV EUR 47,339, ROI 166% over 25 years. A battery pays only below EUR 73/kWh installed.",
+      "options": {
+        "A": {
+          "capex_eur": 89424.0,
+          "npv_eur": 2096.95,
+          "roi_lifetime": 0.7801,
+          "simple_payback_y": 12.3,
+          "discounted_payback_y": 24,
+          "discounted_payback_years": 23.9,
+          "year1": {
+            "own_use_eur": 5950.8,
+            "guest_sales_eur": 0.0,
+            "grid_income_eur": 2810.47,
+            "upkeep_eur": 1490.4
+          }
+        },
+        "B": {
+          "capex_eur": 89924.0,
+          "npv_eur": 47339.31,
+          "roi_lifetime": 1.6614,
+          "simple_payback_y": 8.4253,
+          "discounted_payback_y": 12,
+          "discounted_payback_years": 11.6,
+          "year1": {
+            "own_use_eur": 4991.28,
+            "guest_sales_eur": 6735.0,
+            "grid_income_eur": 437.17,
+            "upkeep_eur": 1490.4
+          }
+        },
+        "C": {
+          "capex_eur": 92374.0,
+          "npv_eur": -5466.31,
+          "roi_lifetime": 0.6278,
+          "simple_payback_y": 12.69,
+          "discounted_payback_y": null,
+          "discounted_payback_years": null,
+          "battery_kwh": 5.0,
+          "year1": {
+            "own_use_eur": 6169.68,
+            "guest_sales_eur": 0.0,
+            "grid_income_eur": 2671.29,
+            "upkeep_eur": 1564.15
+          }
+        }
+      }
+    },
+    "3241428DF3834A|3241701DF3834A|3341425DF3834A": {
+      "guests": 1,
+      "recommended": "B",
+      "recommendation": "Recommended: share with 1 neighbours through the legal route. Discounted payback 11.6 years, NPV EUR 47,551, ROI 167% over 25 years. A battery pays only below EUR 73/kWh installed.",
+      "options": {
+        "A": {
+          "capex_eur": 89424.0,
+          "npv_eur": 2096.95,
+          "roi_lifetime": 0.7801,
+          "simple_payback_y": 12.3,
+          "discounted_payback_y": 24,
+          "discounted_payback_years": 23.9,
+          "year1": {
+            "own_use_eur": 5950.8,
+            "guest_sales_eur": 0.0,
+            "grid_income_eur": 2810.47,
+            "upkeep_eur": 1490.4
+          }
+        },
+        "B": {
+          "capex_eur": 89924.0,
+          "npv_eur": 47551.47,
+          "roi_lifetime": 1.6656,
+          "simple_payback_y": 8.4129,
+          "discounted_payback_y": 12,
+          "discounted_payback_years": 11.6,
+          "year1": {
+            "own_use_eur": 4991.28,
+            "guest_sales_eur": 6750.78,
+            "grid_income_eur": 437.17,
+            "upkeep_eur": 1490.4
+          }
+        },
+        "C": {
+          "capex_eur": 92374.0,
+          "npv_eur": -5466.31,
+          "roi_lifetime": 0.6278,
+          "simple_payback_y": 12.69,
+          "discounted_payback_y": null,
+          "discounted_payback_years": null,
+          "battery_kwh": 5.0,
+          "year1": {
+            "own_use_eur": 6169.68,
+            "guest_sales_eur": 0.0,
+            "grid_income_eur": 2671.29,
+            "upkeep_eur": 1564.15
+          }
+        }
+      }
+    },
+    "3142412DF3834C|3241428DF3834A|3341425DF3834A": {
+      "guests": 1,
+      "recommended": "B",
+      "recommendation": "Recommended: share with 1 neighbours through the legal route. Discounted payback 11.7 years, NPV EUR 47,146, ROI 166% over 25 years. A battery pays only below EUR 73/kWh installed.",
+      "options": {
+        "A": {
+          "capex_eur": 89424.0,
+          "npv_eur": 2096.95,
+          "roi_lifetime": 0.7801,
+          "simple_payback_y": 12.3,
+          "discounted_payback_y": 24,
+          "discounted_payback_years": 23.9,
+          "year1": {
+            "own_use_eur": 5950.8,
+            "guest_sales_eur": 0.0,
+            "grid_income_eur": 2810.47,
+            "upkeep_eur": 1490.4
+          }
+        },
+        "B": {
+          "capex_eur": 89924.0,
+          "npv_eur": 47146.37,
+          "roi_lifetime": 1.6577,
+          "simple_payback_y": 8.4367,
+          "discounted_payback_y": 12,
+          "discounted_payback_years": 11.7,
+          "year1": {
+            "own_use_eur": 4991.28,
+            "guest_sales_eur": 6720.65,
+            "grid_income_eur": 437.17,
+            "upkeep_eur": 1490.4
+          }
+        },
+        "C": {
+          "capex_eur": 92374.0,
+          "npv_eur": -5466.31,
+          "roi_lifetime": 0.6278,
+          "simple_payback_y": 12.69,
+          "discounted_payback_y": null,
+          "discounted_payback_years": null,
+          "battery_kwh": 5.0,
+          "year1": {
+            "own_use_eur": 6169.68,
+            "guest_sales_eur": 0.0,
+            "grid_income_eur": 2671.29,
+            "upkeep_eur": 1564.15
+          }
+        }
+      }
+    },
+    "3142412DF3834C|3241701DF3834A|3341425DF3834A": {
+      "guests": 1,
+      "recommended": "B",
+      "recommendation": "Recommended: share with 1 neighbours through the legal route. Discounted payback 11.7 years, NPV EUR 46,675, ROI 165% over 25 years. A battery pays only below EUR 73/kWh installed.",
+      "options": {
+        "A": {
+          "capex_eur": 89424.0,
+          "npv_eur": 2096.95,
+          "roi_lifetime": 0.7801,
+          "simple_payback_y": 12.3,
+          "discounted_payback_y": 24,
+          "discounted_payback_years": 23.9,
+          "year1": {
+            "own_use_eur": 5950.8,
+            "guest_sales_eur": 0.0,
+            "grid_income_eur": 2810.47,
+            "upkeep_eur": 1490.4
+          }
+        },
+        "B": {
+          "capex_eur": 89924.0,
+          "npv_eur": 46675.39,
+          "roi_lifetime": 1.6485,
+          "simple_payback_y": 8.4645,
+          "discounted_payback_y": 12,
+          "discounted_payback_years": 11.7,
+          "year1": {
+            "own_use_eur": 4991.28,
+            "guest_sales_eur": 6685.62,
+            "grid_income_eur": 437.17,
+            "upkeep_eur": 1490.4
+          }
+        },
+        "C": {
+          "capex_eur": 92374.0,
+          "npv_eur": -5466.31,
+          "roi_lifetime": 0.6278,
+          "simple_payback_y": 12.69,
+          "discounted_payback_y": null,
+          "discounted_payback_years": null,
+          "battery_kwh": 5.0,
+          "year1": {
+            "own_use_eur": 6169.68,
+            "guest_sales_eur": 0.0,
+            "grid_income_eur": 2671.29,
+            "upkeep_eur": 1564.15
+          }
+        }
+      }
+    },
+    "3241428DF3834A|3241701DF3834A|3241702DF3834A": {
+      "guests": 0,
+      "recommended": "A",
+      "recommendation": "Recommended: sell the surplus to the grid. Discounted payback 23.9 years, NPV EUR 2,097, ROI 78% over 25 years. A battery pays only below EUR 73/kWh installed.",
+      "options": {
+        "A": {
+          "capex_eur": 89424.0,
+          "npv_eur": 2096.95,
+          "roi_lifetime": 0.7801,
+          "simple_payback_y": 12.3,
+          "discounted_payback_y": 24,
+          "discounted_payback_years": 23.9,
+          "year1": {
+            "own_use_eur": 5950.8,
+            "guest_sales_eur": 0.0,
+            "grid_income_eur": 2810.47,
+            "upkeep_eur": 1490.4
+          }
+        },
+        "C": {
+          "capex_eur": 92374.0,
+          "npv_eur": -5466.31,
+          "roi_lifetime": 0.6278,
+          "simple_payback_y": 12.69,
+          "discounted_payback_y": null,
+          "discounted_payback_years": null,
+          "battery_kwh": 5.0,
+          "year1": {
+            "own_use_eur": 6169.68,
+            "guest_sales_eur": 0.0,
+            "grid_income_eur": 2671.29,
+            "upkeep_eur": 1564.15
+          }
+        }
+      }
+    },
+    "3142412DF3834C|3241428DF3834A|3241702DF3834A": {
+      "guests": 0,
+      "recommended": "A",
+      "recommendation": "Recommended: sell the surplus to the grid. Discounted payback 23.9 years, NPV EUR 2,097, ROI 78% over 25 years. A battery pays only below EUR 73/kWh installed.",
+      "options": {
+        "A": {
+          "capex_eur": 89424.0,
+          "npv_eur": 2096.95,
+          "roi_lifetime": 0.7801,
+          "simple_payback_y": 12.3,
+          "discounted_payback_y": 24,
+          "discounted_payback_years": 23.9,
+          "year1": {
+            "own_use_eur": 5950.8,
+            "guest_sales_eur": 0.0,
+            "grid_income_eur": 2810.47,
+            "upkeep_eur": 1490.4
+          }
+        },
+        "C": {
+          "capex_eur": 92374.0,
+          "npv_eur": -5466.31,
+          "roi_lifetime": 0.6278,
+          "simple_payback_y": 12.69,
+          "discounted_payback_y": null,
+          "discounted_payback_years": null,
+          "battery_kwh": 5.0,
+          "year1": {
+            "own_use_eur": 6169.68,
+            "guest_sales_eur": 0.0,
+            "grid_income_eur": 2671.29,
+            "upkeep_eur": 1564.15
+          }
+        }
+      }
+    },
+    "3142412DF3834C|3241701DF3834A|3241702DF3834A": {
+      "guests": 0,
+      "recommended": "A",
+      "recommendation": "Recommended: sell the surplus to the grid. Discounted payback 23.9 years, NPV EUR 2,097, ROI 78% over 25 years. A battery pays only below EUR 73/kWh installed.",
+      "options": {
+        "A": {
+          "capex_eur": 89424.0,
+          "npv_eur": 2096.95,
+          "roi_lifetime": 0.7801,
+          "simple_payback_y": 12.3,
+          "discounted_payback_y": 24,
+          "discounted_payback_years": 23.9,
+          "year1": {
+            "own_use_eur": 5950.8,
+            "guest_sales_eur": 0.0,
+            "grid_income_eur": 2810.47,
+            "upkeep_eur": 1490.4
+          }
+        },
+        "C": {
+          "capex_eur": 92374.0,
+          "npv_eur": -5466.31,
+          "roi_lifetime": 0.6278,
+          "simple_payback_y": 12.69,
+          "discounted_payback_y": null,
+          "discounted_payback_years": null,
+          "battery_kwh": 5.0,
+          "year1": {
+            "own_use_eur": 6169.68,
+            "guest_sales_eur": 0.0,
+            "grid_income_eur": 2671.29,
+            "upkeep_eur": 1564.15
+          }
+        }
+      }
+    },
+    "3142412DF3834C|3241428DF3834A|3241701DF3834A": {
+      "guests": 0,
+      "recommended": "A",
+      "recommendation": "Recommended: sell the surplus to the grid. Discounted payback 23.9 years, NPV EUR 2,097, ROI 78% over 25 years. A battery pays only below EUR 73/kWh installed.",
+      "options": {
+        "A": {
+          "capex_eur": 89424.0,
+          "npv_eur": 2096.95,
+          "roi_lifetime": 0.7801,
+          "simple_payback_y": 12.3,
+          "discounted_payback_y": 24,
+          "discounted_payback_years": 23.9,
+          "year1": {
+            "own_use_eur": 5950.8,
+            "guest_sales_eur": 0.0,
+            "grid_income_eur": 2810.47,
+            "upkeep_eur": 1490.4
+          }
+        },
+        "C": {
+          "capex_eur": 92374.0,
+          "npv_eur": -5466.31,
+          "roi_lifetime": 0.6278,
+          "simple_payback_y": 12.69,
+          "discounted_payback_y": null,
+          "discounted_payback_years": null,
+          "battery_kwh": 5.0,
+          "year1": {
+            "own_use_eur": 6169.68,
+            "guest_sales_eur": 0.0,
+            "grid_income_eur": 2671.29,
+            "upkeep_eur": 1564.15
+          }
+        }
+      }
+    },
+    "3241428DF3834A|3241701DF3834A|3241702DF3834A|3341425DF3834A": {
+      "guests": 1,
+      "recommended": "B",
+      "recommendation": "Recommended: share with 1 neighbours through the legal route. Discounted payback 11.6 years, NPV EUR 47,626, ROI 167% over 25 years. A battery pays only below EUR 73/kWh installed.",
+      "options": {
+        "A": {
+          "capex_eur": 89424.0,
+          "npv_eur": 2096.95,
+          "roi_lifetime": 0.7801,
+          "simple_payback_y": 12.3,
+          "discounted_payback_y": 24,
+          "discounted_payback_years": 23.9,
+          "year1": {
+            "own_use_eur": 5950.8,
+            "guest_sales_eur": 0.0,
+            "grid_income_eur": 2810.47,
+            "upkeep_eur": 1490.4
+          }
+        },
+        "B": {
+          "capex_eur": 89924.0,
+          "npv_eur": 47626.09,
+          "roi_lifetime": 1.667,
+          "simple_payback_y": 8.4085,
+          "discounted_payback_y": 12,
+          "discounted_payback_years": 11.6,
+          "year1": {
+            "own_use_eur": 4991.28,
+            "guest_sales_eur": 6756.33,
+            "grid_income_eur": 437.17,
+            "upkeep_eur": 1490.4
+          }
+        },
+        "C": {
+          "capex_eur": 92374.0,
+          "npv_eur": -5466.31,
+          "roi_lifetime": 0.6278,
+          "simple_payback_y": 12.69,
+          "discounted_payback_y": null,
+          "discounted_payback_years": null,
+          "battery_kwh": 5.0,
+          "year1": {
+            "own_use_eur": 6169.68,
+            "guest_sales_eur": 0.0,
+            "grid_income_eur": 2671.29,
+            "upkeep_eur": 1564.15
+          }
+        }
+      }
+    },
+    "3142412DF3834C|3241428DF3834A|3241702DF3834A|3341425DF3834A": {
+      "guests": 1,
+      "recommended": "B",
+      "recommendation": "Recommended: share with 1 neighbours through the legal route. Discounted payback 11.6 years, NPV EUR 47,414, ROI 166% over 25 years. A battery pays only below EUR 73/kWh installed.",
+      "options": {
+        "A": {
+          "capex_eur": 89424.0,
+          "npv_eur": 2096.95,
+          "roi_lifetime": 0.7801,
+          "simple_payback_y": 12.3,
+          "discounted_payback_y": 24,
+          "discounted_payback_years": 23.9,
+          "year1": {
+            "own_use_eur": 5950.8,
+            "guest_sales_eur": 0.0,
+            "grid_income_eur": 2810.47,
+            "upkeep_eur": 1490.4
+          }
+        },
+        "B": {
+          "capex_eur": 89924.0,
+          "npv_eur": 47414.46,
+          "roi_lifetime": 1.6629,
+          "simple_payback_y": 8.4209,
+          "discounted_payback_y": 12,
+          "discounted_payback_years": 11.6,
+          "year1": {
+            "own_use_eur": 4991.28,
+            "guest_sales_eur": 6740.59,
+            "grid_income_eur": 437.17,
+            "upkeep_eur": 1490.4
+          }
+        },
+        "C": {
+          "capex_eur": 92374.0,
+          "npv_eur": -5466.31,
+          "roi_lifetime": 0.6278,
+          "simple_payback_y": 12.69,
+          "discounted_payback_y": null,
+          "discounted_payback_years": null,
+          "battery_kwh": 5.0,
+          "year1": {
+            "own_use_eur": 6169.68,
+            "guest_sales_eur": 0.0,
+            "grid_income_eur": 2671.29,
+            "upkeep_eur": 1564.15
+          }
+        }
+      }
+    },
+    "3142412DF3834C|3241701DF3834A|3241702DF3834A|3341425DF3834A": {
+      "guests": 1,
+      "recommended": "B",
+      "recommendation": "Recommended: share with 1 neighbours through the legal route. Discounted payback 11.6 years, NPV EUR 47,325, ROI 166% over 25 years. A battery pays only below EUR 73/kWh installed.",
+      "options": {
+        "A": {
+          "capex_eur": 89424.0,
+          "npv_eur": 2096.95,
+          "roi_lifetime": 0.7801,
+          "simple_payback_y": 12.3,
+          "discounted_payback_y": 24,
+          "discounted_payback_years": 23.9,
+          "year1": {
+            "own_use_eur": 5950.8,
+            "guest_sales_eur": 0.0,
+            "grid_income_eur": 2810.47,
+            "upkeep_eur": 1490.4
+          }
+        },
+        "B": {
+          "capex_eur": 89924.0,
+          "npv_eur": 47324.79,
+          "roi_lifetime": 1.6611,
+          "simple_payback_y": 8.4262,
+          "discounted_payback_y": 12,
+          "discounted_payback_years": 11.6,
+          "year1": {
+            "own_use_eur": 4991.28,
+            "guest_sales_eur": 6733.92,
+            "grid_income_eur": 437.17,
+            "upkeep_eur": 1490.4
+          }
+        },
+        "C": {
+          "capex_eur": 92374.0,
+          "npv_eur": -5466.31,
+          "roi_lifetime": 0.6278,
+          "simple_payback_y": 12.69,
+          "discounted_payback_y": null,
+          "discounted_payback_years": null,
+          "battery_kwh": 5.0,
+          "year1": {
+            "own_use_eur": 6169.68,
+            "guest_sales_eur": 0.0,
+            "grid_income_eur": 2671.29,
+            "upkeep_eur": 1564.15
+          }
+        }
+      }
+    },
+    "3142412DF3834C|3241428DF3834A|3241701DF3834A|3341425DF3834A": {
+      "guests": 1,
+      "recommended": "B",
+      "recommendation": "Recommended: share with 1 neighbours through the legal route. Discounted payback 11.7 years, NPV EUR 47,128, ROI 166% over 25 years. A battery pays only below EUR 73/kWh installed.",
+      "options": {
+        "A": {
+          "capex_eur": 89424.0,
+          "npv_eur": 2096.95,
+          "roi_lifetime": 0.7801,
+          "simple_payback_y": 12.3,
+          "discounted_payback_y": 24,
+          "discounted_payback_years": 23.9,
+          "year1": {
+            "own_use_eur": 5950.8,
+            "guest_sales_eur": 0.0,
+            "grid_income_eur": 2810.47,
+            "upkeep_eur": 1490.4
+          }
+        },
+        "B": {
+          "capex_eur": 89924.0,
+          "npv_eur": 47128.49,
+          "roi_lifetime": 1.6573,
+          "simple_payback_y": 8.4377,
+          "discounted_payback_y": 12,
+          "discounted_payback_years": 11.7,
+          "year1": {
+            "own_use_eur": 4991.28,
+            "guest_sales_eur": 6719.32,
+            "grid_income_eur": 437.17,
+            "upkeep_eur": 1490.4
+          }
+        },
+        "C": {
+          "capex_eur": 92374.0,
+          "npv_eur": -5466.31,
+          "roi_lifetime": 0.6278,
+          "simple_payback_y": 12.69,
+          "discounted_payback_y": null,
+          "discounted_payback_years": null,
+          "battery_kwh": 5.0,
+          "year1": {
+            "own_use_eur": 6169.68,
+            "guest_sales_eur": 0.0,
+            "grid_income_eur": 2671.29,
+            "upkeep_eur": 1564.15
+          }
+        }
+      }
+    },
+    "3142412DF3834C|3241428DF3834A|3241701DF3834A|3241702DF3834A": {
+      "guests": 0,
+      "recommended": "A",
+      "recommendation": "Recommended: sell the surplus to the grid. Discounted payback 23.9 years, NPV EUR 2,097, ROI 78% over 25 years. A battery pays only below EUR 73/kWh installed.",
+      "options": {
+        "A": {
+          "capex_eur": 89424.0,
+          "npv_eur": 2096.95,
+          "roi_lifetime": 0.7801,
+          "simple_payback_y": 12.3,
+          "discounted_payback_y": 24,
+          "discounted_payback_years": 23.9,
+          "year1": {
+            "own_use_eur": 5950.8,
+            "guest_sales_eur": 0.0,
+            "grid_income_eur": 2810.47,
+            "upkeep_eur": 1490.4
+          }
+        },
+        "C": {
+          "capex_eur": 92374.0,
+          "npv_eur": -5466.31,
+          "roi_lifetime": 0.6278,
+          "simple_payback_y": 12.69,
+          "discounted_payback_y": null,
+          "discounted_payback_years": null,
+          "battery_kwh": 5.0,
+          "year1": {
+            "own_use_eur": 6169.68,
+            "guest_sales_eur": 0.0,
+            "grid_income_eur": 2671.29,
+            "upkeep_eur": 1564.15
+          }
+        }
+      }
+    },
+    "3142412DF3834C|3241428DF3834A|3241701DF3834A|3241702DF3834A|3341425DF3834A": {
+      "guests": 1,
+      "recommended": "B",
+      "recommendation": "Recommended: share with 1 neighbours through the legal route. Discounted payback 11.6 years, NPV EUR 47,403, ROI 166% over 25 years. A battery pays only below EUR 73/kWh installed.",
+      "options": {
+        "A": {
+          "capex_eur": 89424.0,
+          "npv_eur": 2096.95,
+          "roi_lifetime": 0.7801,
+          "simple_payback_y": 12.3,
+          "discounted_payback_y": 24,
+          "discounted_payback_years": 23.9,
+          "year1": {
+            "own_use_eur": 5950.8,
+            "guest_sales_eur": 0.0,
+            "grid_income_eur": 2810.47,
+            "upkeep_eur": 1490.4
+          }
+        },
+        "B": {
+          "capex_eur": 89924.0,
+          "npv_eur": 47402.63,
+          "roi_lifetime": 1.6627,
+          "simple_payback_y": 8.4216,
+          "discounted_payback_y": 12,
+          "discounted_payback_years": 11.6,
+          "year1": {
+            "own_use_eur": 4991.28,
+            "guest_sales_eur": 6739.71,
+            "grid_income_eur": 437.17,
+            "upkeep_eur": 1490.4
+          }
+        },
+        "C": {
+          "capex_eur": 92374.0,
+          "npv_eur": -5466.31,
+          "roi_lifetime": 0.6278,
+          "simple_payback_y": 12.69,
+          "discounted_payback_y": null,
+          "discounted_payback_years": null,
+          "battery_kwh": 5.0,
+          "year1": {
+            "own_use_eur": 6169.68,
+            "guest_sales_eur": 0.0,
+            "grid_income_eur": 2671.29,
+            "upkeep_eur": 1564.15
+          }
+        }
+      }
+    }
+  },
+  "overrides": {
+    "legal_manager_eur_per_member_yr": 0.0
+  },
+  "roof_source": "lidar",
+  "inputs": {
+    "host_dir": "data/host/esc_pereiv__closed_base",
+    "battery_dir": "data/battery/esc_pereiv__closed_base",
+    "match_dir": "data/neighbours/esc_pereiv__closed_base_legal",
+    "agreed_dir": null,
+    "sharing_dir": "data/sharing/esc_pereiv__closed_base_hourly",
+    "prices_dir": "data/prices/esc_pereiv__closed_2025",
+    "costs": "C:\\Users\\breno\\rooftops_repowered_v2\\Pipeline\\step08_compare_investment\\costs.csv"
+  }
+}

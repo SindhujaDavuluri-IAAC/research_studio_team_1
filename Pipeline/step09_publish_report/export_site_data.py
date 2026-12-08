@@ -136,6 +136,32 @@ def roi_allocation_verified(roi):
                              for r in roi.values())
 
 
+# 8 Dec 2026: which sharing result on the website each ROI route must match (kWh used by the buildings)
+ROI_SHARING_REFERENCE = {"legal": ("agreed", "used_kwh"), "legal_fee0": ("agreed", "used_kwh"),
+                         "legal_hourly": ("agreed_hourly", "used_kwh"),
+                         "wired": ("sharing.typical.without", "used_by_buildings_kwh")}
+ROI_SHARING_TOLERANCE = 0.01    # 1 % (brief of 8 Dec 2026)
+
+
+def roi_sharing_check(data):
+    """{route: {roi_kwh, sharing_kwh, sharing_field, diff_share, ok}}: the kWh used by the buildings in the
+    sharing run each ROI read, against the sharing result the website shows for that route. ok is False when
+    either number is missing (an ROI run older than 8 Dec 2026 does not record it)."""
+    out = {}
+    for route, r in (data.get("roi") or {}).items():
+        path, key = ROI_SHARING_REFERENCE.get(route, (None, None))
+        ref = data
+        for p in (path or "").split("."):
+            ref = ref.get(p) if isinstance(ref, dict) else None
+        want = ref.get(key) if isinstance(ref, dict) else None
+        got = (r.get("sharing_kwh") or {}).get("used_by_buildings_kwh")
+        diff = abs(got - want) / want if got is not None and want else None
+        out[route] = {"roi_kwh": got, "sharing_kwh": want, "sharing_field": f"{path}.{key}" if path else None,
+                      "diff_share": round(diff, 4) if diff is not None else None,
+                      "ok": diff is not None and diff <= ROI_SHARING_TOLERANCE}
+    return out
+
+
 def roi_runs(dirs, name):
     """{run name: roi block} for the step 08 folders in dirs (folders without roi_summary.json are skipped);
     the run name is the folder name without the case name: legal, legal_fee0, wired."""
@@ -158,6 +184,9 @@ def roi_block(summary):
             **({"sharing_allocation_label": summary["sharing_allocation_label"]}
                if summary.get("sharing_allocation_label") else {}),
             "cable_m": summary["cable_m"], "cable_m_source": summary["cable_m_source"],
+            **({"cable_notes": summary["cable_notes"]} if summary.get("cable_notes") else {}),   # 8 Dec 2026
+            # 8 Dec 2026: the kWh used by the buildings in the sharing run this ROI read (None: older run)
+            "sharing_kwh": summary.get("sharing_kwh"),
             "options": {k: {kk: o[kk] for kk in ROI_KEYS if kk in o} | {"grid_lost_to_cap_eur": o["grid"]["lost_to_cap_eur"],
                                                                      "grid_rule": o["grid"]["rule"]}
                         for k, o in summary["options"].items()},
@@ -404,7 +433,7 @@ def main():
                              "step 06", "€/kWh"),
         "forecast_worth_eur": fact(share["forecast_test_2025"]["most_a_better_forecast_could_add_eur"], "modelled",
                                    "step 07", "€/yr", "2025, perfect vs typical-year forecast"),
-        "pv_capex": fact(capex.get("direct_no_battery"), "assumption", "step 08", "€", "€1,061 per kWp (Marblanc Solar average of 10 quotes, homes under 20 kW)"),
+        "pv_capex": fact(capex.get("direct_no_battery"), "assumption", "step 08", "€", "€900 per kWp (commercial 700-1,100, APPA 2025 via SFE Solar; midpoint ASSUMPTION)"),
     }
 
     warnings = []
@@ -471,6 +500,7 @@ def main():
         "agreed": agreed,
         "compare_note": args.compare_note,
     }
+    data["roi_sharing_check"] = roi_sharing_check(data)    # 8 Dec 2026, new field
     out = Path(args.out)
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(data, separators=(",", ":"), ensure_ascii=False), encoding="utf-8")

@@ -41,7 +41,8 @@ import pandas as pd
 
 TZ = "Europe/Madrid"
 
-# metadata.csv / series column names we try, in order (ASSUMPTION: not verified on the real files)
+# metadata.csv / series column names we try, in order. Checked on the real files on 8 Dec 2026: metadata has
+# user, cnae, p1 (and p2-p6, province, zip_code, ...); a series file has timestamp, kWh, imputed
 COLUMN_ALIASES = {
     "id": ["user", "id", "cups", "customer", "supply_point"],
     "cnae": ["cnae", "cnae_code"],

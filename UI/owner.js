@@ -33,7 +33,7 @@
   let mapTab = null, savedCamera = null, radarTargets = null;
   // roof overlays per building section (7 Dec 2026): the sections of each building, the overlay's elevation mode,
   // and the building whose roof switched the visible 3D layer to Barcelona's
-  let geometryEngine = null, reactiveUtils = null, roofSectionCache = {}, ownerElevation = {mode:'relative-to-ground',offset:25}, autoSourceFor = null, autoSwitched = false;
+  let geometryEngine = null, reactiveUtils = null, MultipointClass = null, roofSectionCache = {}, ownerElevation = {mode:'relative-to-ground',offset:25}, autoSourceFor = null, autoSwitched = false;
   let homeDotLayer = null, homeDotNodes = [];
   let mapReady = false, buildings = [], current = null, siteData = null, neighbourGeoJSON = null;
   const cache = {};
@@ -133,6 +133,11 @@
   const HOURLY_DILUTION = "With hourly coefficients, a member that can't use all of its share can lower the total slightly; removing it can raise shared kWh a little.";
   const MORE_PARTNERS_NOTE = 'More than 5 partners available on request as a service';
   const NOT_RUN_SUBSET = 'Not run yet: rerun sharing for this building to see results without this partner.';
+  // 8 Dec 2026: savings on the Sharing tab are shown with taxes (saving_with_taxes_eur). The subsets carry the guests'
+  // saving without taxes only, so it is scaled with step 07's TAX_FACTOR (agreed_shares.py: electricity tax 5.11%,
+  // then VAT 21%; ASSUMPTION) until a rerun writes guests_saving_with_taxes_eur
+  const TAX_FACTOR = 1.0511 * 1.21;
+  const withTaxes = (y, key) => y[key + '_with_taxes_eur'] != null ? y[key + '_with_taxes_eur'] : y[key + '_eur'] != null ? Math.round(y[key + '_eur'] * TAX_FACTOR) : null;
   // the choice list (7 Dec 2026): the top 5 partners the owner can pick, from a scenario block or a view; [] without the
   // top-5 search. The default community is its first default_n (where the 250 kWh rule stops the search).
   const choiceCommunity = V => V && ((V.agreed_hourly && V.agreed_hourly.community) || (V.agreed && V.agreed.community));
@@ -251,8 +256,8 @@
       'aria-label': 'Number of neighbours in the community'}, lab);
     const sum = el('p', {class: 'scen-note'}, top);
     el('p', {class: 'smallprint', text: greedy
-      ? `${C.headline || `${fmt(C.candidates)} found within 100 m · top ${comms.length} listed · ${n0} in the default community`}. Partners are listed one at a time, each time the building that adds the most solar used (closer first on ties), up to the top ${C.top_n}; the default community stops where the next would add less than ${fmt(C.min_gain_kwh)} kWh a year (both ASSUMPTIONS). Default: ${!n0 ? 'nobody' : n0 === 1 ? 'the first partner' : 'the first ' + n0}${hourly ? '; move the slider to add the others' : ''}; the investment tab uses the partners shown here. Every combination of the listed partners was worked out. On hourly coefficients: a direct hourly calculation on synthetic demand, not a prediction model.`
-      : `Default: ${n0 ? 'the top ' + n0 : 'nobody'}, the point after which the next neighbour adds less than 5% more shared kWh (ASSUMPTION). The investment tab uses the default. Ranked by the kWh each building takes alone with the host (closer first on ties), on hourly coefficients; a direct hourly calculation on synthetic demand, not a prediction model.`}, box);
+      ? `${C.headline || `${fmt(C.candidates)} found within 100 m · top ${comms.length} listed · ${n0} in the default community`}. Partners are listed one at a time, each time the building that adds the most solar used (closer first on ties), up to the top ${C.top_n}; the default community stops where the next would add less than ${fmt(C.min_gain_kwh)} kWh a year (both ASSUMPTIONS). Default: ${!n0 ? 'nobody' : n0 === 1 ? 'the first partner' : 'the first ' + n0}${hourly ? '; move the slider to add the others' : ''}; the investment tab uses the partners shown here. Every combination of the listed partners was worked out. On hourly coefficients: a direct hourly calculation on synthetic demand, not a prediction model. Savings are euros a year, incl. taxes (electricity tax and VAT).`
+      : `Default: ${n0 ? 'the top ' + n0 : 'nobody'}, the point after which the next neighbour adds less than 5% more shared kWh (ASSUMPTION). The investment tab uses the default. Ranked by the kWh each building takes alone with the host (closer first on ties), on hourly coefficients; a direct hourly calculation on synthetic demand, not a prediction model. Savings are euros a year, incl. taxes (electricity tax and VAT).`}, box);
     const ol = el('ol', {class: 'community-list'}, box);
     const clickable = greedy && clickablePartners();
     const inPlay = partnersInPlay(RV0);
@@ -260,7 +265,18 @@
     for (const r of C.ranking) {
       const m = A.per_building[r.building_id];
       const d = m && m.used_kwh_by_day_type;
-      const extra = m ? ` · in ${changed ? 'this' : 'the default'} community: ${fmt(d ? d.open : 0)} kWh on open days, ${fmt(d ? d.closed : 0)} on closed days, ${pct(m.own_use_covered_share || 0)} of its own use, saves ${eur(m.saving_eur)} a year` : '';
+      const extra = m ? ` · in ${changed ? 'this' : 'the default'} community: ${fmt(d ? d.open : 0)} kWh on open days, ${fmt(d ? d.closed : 0)} on closed days, ${pct(m.own_use_covered_share || 0)} of its own use, saves ${eur(withTaxes(m, 'saving'))} a year` : '';
+      // 8 Dec 2026 (greedy rows): "uses" is the building's yearly electricity (ranking demand_kwh, left out if
+      // missing), not ranking used_kwh (solar used with all the listed partners in). The gain is never negative: 0 or
+      // less reads "adds no solar used". The "(lower: ...)" note only where 0 < added < the solar this partner uses in
+      // the community it joined (the top `rank`): joined_used_kwh when the run wrote it; for rank 1 that community's
+      // shared kWh (it is the only guest); else used_kwh with all listed partners in (a lower bound, ASSUMPTION).
+      const added = r.added_kwh;
+      const joined = r.joined_used_kwh != null ? r.joined_used_kwh : r.rank === 1 && comms[0] ? comms[0].shared_kwh : r.used_kwh;
+      const greedyText = () => `${typologyWord(r.use_type) || 'Building'} · ${fmt(r.distance_m)} m · ${below ? `adds under ${fmt(C.min_gain_kwh)} kWh a year · ` : ''}` +
+        `${r.demand_kwh != null ? `uses ${fmt(r.demand_kwh)}${S} kWh of electricity a year; ` : ''}` +
+        `${added > 0 ? `adding it raises solar used by ${fmt(added)}${S} kWh a year` : 'adds no solar used'}` +
+        `${added > 0 && joined != null && added < joined ? ' (lower: with shares fixed for each hour, the host sometimes gets less than it needs)' : ''}${extra}`;
       const li = el('li', {'data-partner': r.building_id}, ol);
       // hourly route only: past the slider's default community, "adds under 250 kWh a year" in grey
       const below = hourly && greedy && r.rank > n0;
@@ -268,9 +284,9 @@
       // fixed route (7 Dec 2026): the listed partners are members of its own community, one line like any member
       const fixedRow = !hourly && m;
       el('span', {class: 'partner-text', text: fixedRow
-        ? `${typologyWord(r.use_type) || 'Building'} · ${fmt(r.distance_m)} m · ${fmt(m.used_kwh)}${S} kWh used a year · saves ${eur(m.saving_eur)} a year`
+        ? `${typologyWord(r.use_type) || 'Building'} · ${fmt(r.distance_m)} m · ${fmt(m.used_kwh)}${S} kWh used a year · saves ${eur(withTaxes(m, 'saving'))} a year`
         : greedy && r.added_kwh != null
-        ? `${typologyWord(r.use_type) || 'Building'} · ${fmt(r.distance_m)} m · ${below ? `adds under ${fmt(C.min_gain_kwh)} kWh a year · ` : ''}uses ${fmt(r.used_kwh)}${S} kWh a year; solar used overall rises by ${fmt(r.added_kwh)}${S} kWh (lower: with shares fixed for each hour, the host sometimes gets less than it needs)${extra}`
+        ? greedyText()
         : `${typologyWord(r.use_type) || 'Building'} · ${fmt(r.distance_m)} m · takes ${fmt(r.absorbed_alone_kwh)}${S} kWh a year alone${extra}`}, li);
       if (clickable && inPlay.includes(r.building_id)) {     // clicks work on the partners in the slider's range
         const gone = state.removedPartners.has(r.building_id);
@@ -301,7 +317,7 @@
       out.textContent = `${N} of top ${comms.length}${N === n0 ? ' (default)' : ''}${P.removed.length ? ` · ${P.removed.length} removed by you` : ''} `;
       const x = sub || (P.removed.length ? null : c);
       const line = y => `Shared: ${fmt(y.shared_kwh)}${S} kWh a year · the building uses ${fmt(y.host_used_kwh)}${S} kWh · to the grid ${fmt(y.to_grid_kwh)}${S} kWh` +
-        (y.guests_saving_eur != null ? ` · guests save ${eur(y.guests_saving_eur)} a year` : '') + ' (modelled).';
+        (withTaxes(y, 'guests_saving') != null ? ` · guests save ${eur(withTaxes(y, 'guests_saving'))} a year` : '') + ' (modelled).';
       sum.textContent = !P.kept.length && sub
         ? `No partners: the host uses its own solar and the rest goes to the grid. The building uses ${fmt(sub.host_used_kwh)}${S} kWh · to the grid ${fmt(sub.to_grid_kwh)}${S} kWh a year (modelled).`
         : x ? line(x) : c ? `${line(c)} ${NOT_RUN_SUBSET}` : NOT_RUN_SUBSET;
@@ -622,6 +638,10 @@
       neighbourGeoJSON = neighbours;
       state.scenario = details && details.scenarios ? (details.default_scenario || Object.keys(details.scenarios)[0]) : null;
       state.conn = (details && details.default_conn) || 'legal';   // CEP9 pays no manager fee: legal_fee0
+      // 8 Dec 2026: a case file with both legal and legal_fee0 (equal since the fee is 0) shows one "Legal, fixed"
+      // button, the legal_fee0 one, so it opens on that one
+      const roi0 = details && details.scenarios && state.scenario && details.scenarios[state.scenario] ? details.scenarios[state.scenario].roi : null;
+      if (state.conn === 'legal' && roi0 && roi0.legal_fee0) state.conn = 'legal_fee0';
       state.schedule = details && details.schedules ? (details.default_schedule || Object.keys(details.schedules)[0]) : null;
       state.communityN = null;
       state.removedPartners = new Set();   // the owner's removed partners are per building
@@ -939,7 +959,24 @@
       ? `${fmt(G.found_100m)} buildings found within 100 m; none is added on the legal route: without them less than 5%` +
         ` of the solar goes to the grid (ASSUMPTION), or they could not use the spare solar. ${fmt(G.left_kwh)}${S} kWh goes to the grid.`
       : `${fmt(G.found_100m)} buildings found within 100 m; ${fmt(G.sharing)} share the solar. Of the ${fmt(G.surplus_kwh)}${S} kWh` +
-        ` of spare solar, ${pct(G.kept_share)} is now used nearby; ${fmt(G.left_kwh)}${S} kWh is left over and goes to the grid.`;
+        ` of spare solar, ${pct(G.kept_share)} is now used nearby; ${fmt(G.left_kwh)}${S} kWh is left over and goes to the grid.` +
+        hostShortfall(A, G, PS, S);
+  }
+  // 8 Dec 2026, hourly route: when the host uses less of its own solar than alone (the hourly table is fixed in advance,
+  // so in some hours the guests' shares take solar the host would have used), one sentence after the headline:
+  // partners' solar used, the host's shortfall (its stand-alone self-use = output - spare solar, minus what it uses in
+  // the community) and the rise in solar used (spare solar - what still goes to the grid, as the headline's share).
+  // With the slider or removed partners, the precomputed subset's numbers. Pere IV base: 71,155 / 8,744 / 62,411.
+  function hostShortfall(A, G, PS, S) {
+    if (!onHourlyRoute(routeView()) || !A.per_building || !A.per_building.host || A.generated_kwh == null) return '';
+    const guestsUsed = PS ? PS.shared_kwh : (A.used_kwh != null ? A.used_kwh - A.per_building.host.used_kwh : null);
+    const hostUsed = PS ? PS.host_used_kwh : A.per_building.host.used_kwh;
+    const toGrid = PS ? Math.max(0, PS.to_grid_kwh || 0) : G.left_kwh;
+    if (guestsUsed == null || hostUsed == null || toGrid == null) return '';
+    const alone = A.generated_kwh - G.surplus_kwh, shortfall = Math.round(alone - hostUsed), rise = Math.max(0, G.surplus_kwh - toGrid);
+    if (shortfall < 1) return '';
+    return ` Partners use ${fmt(guestsUsed)}${S} kWh; the host uses ${fmt(shortfall)}${S} kWh less of its own solar than alone,` +
+      ` because the hourly table is fixed in advance, so solar used rises by ${fmt(rise)}${S} kWh.`;
   }
   function renderSharing() {
     // hourly charts of the worked examples (hourly-charts.js, 6 Dec 2026), drawn once this tab's sections are set
@@ -1011,14 +1048,14 @@
       const c = el('div', {}, row);
       el('strong', {text: info.label}, c);
       const dist = id === 'host' ? 'host' : (info.distance_label || 'location private');
-      el('small', {text: `${sharePct(m.share)} share · ${fmt(m.used_kwh)} kWh used a year · ${dist}`}, c);
+      el('small', {text: `${sharePct(m.share)} of the solar on average · ${fmt(m.used_kwh)} kWh of solar used a year · ${dist}`}, c);
       const bar = el('div', {class: 'share-bar'}, c);
       bar.setAttribute('role', 'img');
-      bar.setAttribute('aria-label', `${info.label}: ${sharePct(m.share)} of solar, ${fmt(m.used_kwh)} kilowatt hours used a year; estimated saving ${eur(m.saving_with_taxes_eur)} a year`);
-      bar.title = `Solar share · ${sharePct(m.share)} · ${fmt(m.used_kwh)} kWh/year · ${eur(m.saving_with_taxes_eur)}/year`;
+      bar.setAttribute('aria-label', `${info.label}: ${sharePct(m.share)} of the solar on average, ${fmt(m.used_kwh)} kilowatt hours of solar used a year; estimated saving ${eur(withTaxes(m, 'saving'))} a year incl. taxes`);
+      bar.title = `Solar share on average · ${sharePct(m.share)} · ${fmt(m.used_kwh)} kWh of solar/year · ${eur(withTaxes(m, 'saving'))}/year incl. taxes`;
       el('i', {}, bar).style.width = `${(m.share / maxShare) * 100}%`;   // relative to the largest share
       const r = el('div', {class: 'n-right'}, row);
-      el('strong', {text: eur(m.saving_with_taxes_eur) + S}, r);
+      el('strong', {text: eur(withTaxes(m, 'saving')) + S}, r);
       el('small', {text: m.dwellings ? `a year · ${eur(m.per_dwelling_saving_with_taxes_eur)} per home` : 'a year'}, r);
     }
     if (listedIds.length && others > 0)
@@ -1753,6 +1790,7 @@
     sharingFootprints?.removeAll();
     sharingLabels?.removeAll();
     investmentArcs?.removeAll();
+    arcToken++;          // an arc draw still waiting for roof heights is dropped
     clearSharingHighlights();
     $('legend-sharing').hidden = true;
   }
@@ -1785,18 +1823,92 @@
     return hit ? hit[1] : null;
   }
   const ARC_COLORS = ['#1f5fd6', '#18a6c9', '#3fcf74', '#5b1a8f', '#e08a1e'];   // blue, cyan, green, purple, orange; by rank
-  // one coloured 3D arc from the host to a partner, with its arrow head (Investment and, from 8 Dec 2026, Sharing maps):
-  // the arc (4 px) and, on a second layer of the same colour 25% thinner, the arrow head: a line marker has no size of
-  // its own and scales with its layer's width, so the head is 25% smaller (8 Dec 2026)
-  function partnerArc(host, lon, lat, color, attributes) {
+  // one coloured 3D arc from the host to a partner, with its arrow head (Investment and, from 8 Dec 2026, Sharing maps).
+  // 8 Dec 2026 (UI/UX round): the arc starts on the host's roof and ends ARC_END_LIFT_M above the partner's roof, so the
+  // arrow head is visible from above instead of ending inside the partner building; the arch stays on top:
+  // z(t) = zStart + (zEnd - zStart) * t + h * sin(pi * t), metres above the ground (the layer is relative-to-ground).
+  // Heights: {start, end} roof heights from arcRoofHeight (the callers pass them in). Thinner: the arc is 2 px and the
+  // arrow-head layer 2.5 px (a line marker has no size of its own and scales with its layer's width, so the head's
+  // layer stays a little wider than the arc to keep the head readable).
+  const ARC_END_LIFT_M = 3, ARC_FALLBACK_ROOF_M = 15;
+  function partnerArc(host, lon, lat, color, attributes, heights = {}) {
     const kx = 111320 * Math.cos(host[1] * Math.PI / 180), ky = 110574;
     const dist = Math.hypot((lon - host[0]) * kx, (lat - host[1]) * ky), h = Math.max(25, 0.35 * dist);
+    const zStart = Number.isFinite(heights.start) ? heights.start : ARC_FALLBACK_ROOF_M;
+    const zEnd = (Number.isFinite(heights.end) ? heights.end : ARC_FALLBACK_ROOF_M) + ARC_END_LIFT_M;
     const path = Array.from({length: 32}, (_, j) => { const t = j / 31;
-      return [host[0] + (lon - host[0]) * t, host[1] + (lat - host[1]) * t, h * Math.sin(Math.PI * t)]; });
+      return [host[0] + (lon - host[0]) * t, host[1] + (lat - host[1]) * t, zStart + (zEnd - zStart) * t + h * Math.sin(Math.PI * t)]; });
     return new Graphic({geometry:new Polyline({paths:[path],hasZ:true,spatialReference:{wkid:4326}}),
-      symbol:{type:'line-3d',symbolLayers:[{type:'line',size:4,material:{color},cap:'round'},
-        {type:'line',size:3,material:{color},cap:'round',marker:{type:'style',style:'arrow',placement:'end',color}}]},
-      attributes});
+      symbol:{type:'line-3d',symbolLayers:[{type:'line',size:2,material:{color},cap:'round'},
+        {type:'line',size:2.5,material:{color},cap:'round',marker:{type:'style',style:'arrow',placement:'end',color}}]},
+      attributes:{...attributes, zStart, zEnd}});
+  }
+  // Roof height in metres above the ground of the building at a partner (or the host), as the Sharing and Investment
+  // maps draw it: those tabs always show Barcelona's municipal 3D layer, whose meshes are extruded by bldgheight. The
+  // parts are found as the sharing highlight finds them (the cadastral footprint, else within 18 m of the point); a
+  // footprint keeps the parts that really overlap it (slivers under ROOF_SLIVER_M2 left out, as for roof sections),
+  // a point takes the part under it, else the nearest one. The tallest of those parts is the roof the head must clear.
+  // The host without a Barcelona building (A160) uses the OpenStreetMap height its Roof tab is drawn with, if loaded.
+  // Unknown: null (partnerArc then uses ARC_FALLBACK_ROOF_M and drawArcs logs the building). Cached per position.
+  const arcRoofCache = new Map();
+  function arcRoofHeight(point, footprint, hostId) {
+    const key = `${point[0].toFixed(6)},${point[1].toFixed(6)}`;
+    if (!arcRoofCache.has(key)) arcRoofCache.set(key, queryArcRoofHeight(point, footprint, hostId).then(height => {
+      if (height == null) arcRoofCache.delete(key);       // tried again on the next draw
+      return height;
+    }));
+    return arcRoofCache.get(key);
+  }
+  async function queryArcRoofHeight(point, footprint, hostId) {
+    let height = null;
+    if (bcnBuildings && geometryEngine) {
+      try {
+        const query = bcnBuildings.createQuery();
+        const at = new Point({longitude:point[0], latitude:point[1], spatialReference:{wkid:4326}});
+        query.geometry = footprint || at;
+        if (!footprint) { query.distance = 18; query.units = 'meters'; }
+        query.spatialRelationship = 'intersects';
+        query.outFields = ['bldgheight'];
+        query.returnGeometry = true;
+        query.outSpatialReference = {wkid:4326};
+        const result = await withTimeout(bcnBuildings.queryFeatures(query), 3500, 'arc roof height query');
+        const parts = result.features.filter(f => Number.isFinite(Number(f.attributes.bldgheight)) && f.geometry);
+        let use = [];
+        if (footprint) use = parts.filter(f => { const c = geometryEngine.intersect(f.geometry, footprint);
+          return c && geometryEngine.geodesicArea(c, 'square-meters') >= ROOF_SLIVER_M2; });
+        else {
+          use = parts.filter(f => geometryEngine.contains(f.geometry, at));
+          if (!use.length && parts.length) use = [parts.reduce((a, f) => geometryEngine.distance(f.geometry, at) < geometryEngine.distance(a.geometry, at) ? f : a)];
+        }
+        if (use.length) height = Math.max(...use.map(f => Number(f.attributes.bldgheight)));
+      } catch (error) {
+        console.warn('Arc roof height: the Barcelona 3D query failed', error);
+      }
+    }
+    if (height == null && hostId && roofSectionCache[hostId]) {
+      const roof = await roofSectionCache[hostId].catch(() => null);
+      if (roof && roof.source === 'osm' && roof.sections.length) height = Math.max(...roof.sections.map(s => s.height ?? s.roofZ));
+    }
+    return height;
+  }
+  // Draws the arcs once the roof heights are known (cached after the first time). arcs: [{lon, lat, color, attributes,
+  // footprint, name}]. A newer draw or a cleared map (arcToken) drops an older one. #map data-arc-fallback lists the
+  // buildings that used ARC_FALLBACK_ROOF_M (also logged to the console); data-arc-z the start and end heights per arc.
+  let arcToken = 0;
+  async function drawArcs(host, hostFootprint, arcs) {
+    const token = ++arcToken;
+    const hostId = current && current.b.id;
+    const hostHeight = await arcRoofHeight(host, hostFootprint, hostId);
+    const ends = await Promise.all(arcs.map(a => arcRoofHeight([a.lon, a.lat], a.footprint, null)));
+    if (token !== arcToken || !investmentArcs) return;
+    investmentArcs.removeAll();
+    const fallback = [];
+    if (hostHeight == null) fallback.push(`host ${current ? current.b.name : ''}`.trim());
+    arcs.forEach((a, i) => { if (ends[i] == null) fallback.push(a.name); });
+    investmentArcs.addMany(arcs.map((a, i) => partnerArc(host, a.lon, a.lat, a.color, a.attributes, {start: hostHeight, end: ends[i]})));
+    if (fallback.length) console.warn(`Arc roof height unknown, ${ARC_FALLBACK_ROOF_M} m used for: ${fallback.join('; ')}`);
+    $('map').dataset.arcFallback = fallback.join('|');
+    $('map').dataset.arcZ = investmentArcs.graphics.toArray().map(g => `${g.attributes.arc}:${g.attributes.zStart.toFixed(1)}>${g.attributes.zEnd.toFixed(1)}`).join('|');
   }
   function typologyLabel(feature) {
     const p = (feature && feature.properties) || {};
@@ -1858,7 +1970,7 @@
     const shownFeatures = listed.length ? neighbourFeatures.filter(f => listed.includes(f.properties.building_id)) : neighbourFeatures;
     const members = RV && RV.agreed && RV.agreed.per_building ? Object.keys(RV.agreed.per_building).filter(k => k !== 'host') : null;
     const cep9 = current.b.id === 'cep9';
-    const labelTexts = [], arcIds = [];
+    const labelTexts = [], arcIds = [], arcs = [];    // arcs: drawn by drawArcs once the roof heights are known
     // one colour per partner on both maps: its rank in the top partners, else its place in the case's neighbour list
     const arcColor = (ranked, id, feature) => { const r = ranked.indexOf(id); return ARC_COLORS[(r >= 0 ? r : Math.max(0, neighbourFeatures.indexOf(feature))) % ARC_COLORS.length]; };
     for (const feature of shownFeatures) {
@@ -1884,7 +1996,7 @@
       const color = arcColor(listed, id, feature);
       if (linked) {
         const arcId = id ?? feature.properties.id ?? `n${neighbourFeatures.indexOf(feature)}`;   // CEP9's GeoJSON uses `id`
-        investmentArcs.add(partnerArc(host, lon, lat, color, {arc:arcId,link:arcId,...partner}));
+        arcs.push({lon, lat, color, attributes:{arc:arcId,link:arcId,...partner}, footprint:cadastralPolygon, name:`${typology} (${arcId})`});
         arcIds.push(arcId);
       }
       sharingGraphics.add(new Graphic({geometry:new Point({longitude:lon,latitude:lat}),
@@ -1912,7 +2024,7 @@
         const id = featId(feature) ?? `n${i}`;
         const [lon, lat] = sharingFeaturePoint(feature);
         const color = arcColor(ranked, id, feature);
-        investmentArcs.add(partnerArc(host, lon, lat, color, {arc:id}));
+        arcs.push({lon, lat, color, attributes:{arc:id}, footprint:sharingFeaturePolygon(feature), name:`${typologyLabel(feature)} (${id})`});
         const word = typologyLabel(feature);
         labelTexts.push(word);
         sharingLabels.add(new Graphic({geometry:new Point({longitude:lon,latitude:lat}),
@@ -1921,6 +2033,7 @@
         arcIds.push(id);
       });
     }
+    drawArcs(host, hostPolygon, arcs);
     $('map').dataset.arcs = arcIds.join('|');
     // for the browser tests and screen readers: which partners can be clicked and which are removed
     $('map').dataset.partners = top.join('|');
@@ -2011,9 +2124,28 @@
       return null;
     }
     const osmHeight = await osmRoofHeight(area).catch(() => null);
-    if (Number.isFinite(osmHeight)) return {source:'osm', sections:[{polygon:area, roofZ:osmHeight}], elevation:{mode:'relative-to-ground'}};
+    if (Number.isFinite(osmHeight)) {
+      // 8 Dec 2026 (UI/UX round, task 4): OpenStreetMap's roof is flat, at one height above sea level (19.43 m at A160),
+      // but drawn relative to the ground the panels followed the terrain under them (4.2-4.7 m at A160): with the
+      // 0.30 m lift the panels over the lowest ground cleared the roof by about 9 cm, and while finer terrain was still
+      // loading some dipped under it (2-7 panels hidden on 4 of A160's 8 layouts, seen from straight above). So the
+      // section is drawn in absolute height, flat like the roof: the lowest ground under the outline + the OSM height
+      // (19.40 m at A160, against the 19.43 m measured on the mesh). `height` keeps the height above the ground.
+      const base = await outlineGround(area).catch(() => null);
+      if (Number.isFinite(base)) return {source:'osm', sections:[{polygon:area, roofZ:base + osmHeight, height:osmHeight}], elevation:{mode:'absolute-height'}};
+      return {source:'osm', sections:[{polygon:area, roofZ:osmHeight, height:osmHeight}], elevation:{mode:'relative-to-ground'}};
+    }
     console.warn('Roof sections: no building geometry under this outline; showing the single-height overlay');
     return null;
+  }
+  // the lowest ground (m above sea level) under an outline's corners, from the map's elevation service at full detail
+  // (a Multipoint: the 4.33 elevation query fails on polygons); null if it cannot be read
+  async function outlineGround(area) {
+    if (!map || !map.ground || !MultipointClass) return null;
+    const points = area.rings.flat().map(([x, y]) => [x, y]);
+    const result = await withTimeout(map.ground.queryElevation(new MultipointClass({points, spatialReference:area.spatialReference})), 5000, 'ground query');
+    const zs = result.geometry.points.map(p => p[2]).filter(Number.isFinite);
+    return zs.length ? Math.min(...zs) : null;
   }
   async function osmRoofHeight(area) {
     if (!osmBuildings || !osmBuildings.visible || !reactiveUtils) return null;
@@ -2245,9 +2377,9 @@
     if (!window.require) { showMapFallback('The map service could not start. You can still explore the studied buildings on the right.'); return; }
     try {
       window.require(['esri/Map','esri/Basemap','esri/views/SceneView','esri/layers/SceneLayer','esri/layers/GraphicsLayer','esri/layers/TileLayer','esri/layers/WMSLayer','esri/Graphic',
-        'esri/geometry/Point','esri/geometry/Polyline','esri/geometry/Polygon','esri/geometry/geometryEngine','esri/core/reactiveUtils'],
-        (EsriMap,Basemap,SceneView,SceneLayer,GraphicsLayer,TileLayer,WMSLayer,Graphic,Point,Polyline,Polygon,GeometryEngine,ReactiveUtils) => {
-          geometryEngine = GeometryEngine; reactiveUtils = ReactiveUtils;
+        'esri/geometry/Point','esri/geometry/Polyline','esri/geometry/Polygon','esri/geometry/geometryEngine','esri/core/reactiveUtils','esri/geometry/Multipoint'],
+        (EsriMap,Basemap,SceneView,SceneLayer,GraphicsLayer,TileLayer,WMSLayer,Graphic,Point,Polyline,Polygon,GeometryEngine,ReactiveUtils,Multipoint) => {
+          geometryEngine = GeometryEngine; reactiveUtils = ReactiveUtils; MultipointClass = Multipoint;
           window.Graphic = Graphic; window.Point = Point; window.Polyline = Polyline; window.Polygon = Polygon;
           const lightBase = new TileLayer({
             url:'https://services.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer',

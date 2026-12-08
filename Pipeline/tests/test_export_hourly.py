@@ -43,10 +43,17 @@ def test_a_missing_run_is_not_run_yet_not_invented(tmp_path):
     assert data is None and "no step 04 host table" in reason
 
 
-def test_representative_days_are_in_their_month_and_weekday():
-    assert export_hourly.day_of(2025, 5, 2).isoformat() == "2025-05-21"      # Wednesday, 3rd full week of May
-    assert export_hourly.day_of(2025, 5, 6).isoformat() == "2025-05-25"      # its Sunday
-    assert export_hourly.day_of(2025, 8, 2).isoformat() == "2025-08-20"
+def test_representative_days_are_every_matching_date_of_their_month():
+    from datetime import date
+    wk = export_hourly.days_of(2025, 5, "open_weekday")
+    assert len(wk) == 21 and date(2025, 5, 1) not in wk and all(d.weekday() < 5 and d.month == 5 for d in wk)
+    we = export_hourly.days_of(2025, 5, "closed_weekend")
+    assert len(we) == 9 and all(d.weekday() >= 5 for d in we)
+    au = export_hourly.days_of(2025, 8, "august")
+    assert len(au) == 20 and date(2025, 8, 15) not in au
+    assert export_hourly.dst_change(date(2025, 3, 30)) and not export_hourly.dst_change(date(2025, 5, 21))
+    _, f = export_hourly.day_fields(2025, 5, "open_weekday", "Open weekday")
+    assert f["day"] == "Average of 21 open weekdays, May 2025" and f["n_days"] == 21 and f["date"] == "2025-05-02"
 
 
 def test_cep9_is_labelled_the_actual_case_study():
@@ -128,7 +135,7 @@ def test_each_plotted_day_gives_step05s_demand_for_that_day(path):
         folder = export_hourly.HERE / Path(src).parent
         s = "base" if folder.name == d["id"] else folder.name.rsplit("_", 1)[1]
         for day in d["days"].values():
-            want = export_hourly.step05_day_kwh(folder, date.fromisoformat(day["date"]))
+            want = export_hourly.step05_day_kwh(folder, [date.fromisoformat(x) for x in day["dates"]])   # mean (8 Dec 2026)
             assert abs(sum(day["demand_kwh"][s]) - want) <= 24 * 0.05 + 1e-6
 
 # ---- partners' hourly demand, the Sharing tab's purple line (7 Dec 2026) ----
@@ -179,9 +186,10 @@ def test_cep9_layouts_are_step03_runs_with_the_as_installed_demand():
     if not path.exists():
         pytest.skip("no CEP9 export")
     d = json.loads(path.read_text(encoding="utf-8"))
-    assert d["layout"] == "as_installed" and d["production_kwh_year"] == 77405           # As installed unchanged
-    assert d["totals"]["base"]["spare_kwh"] == 34154
     site = json.loads((WEB / "site_data.json").read_text(encoding="utf-8"))
+    # As installed = the step 04 run the money uses (8 Dec 2026: East-West on blocks B, C, D, 72,398 kWh; was 77,405)
+    assert d["layout"] == "as_installed" and abs(d["production_kwh_year"] - site["facts"]["solar_kwh"]["v"]) <= 1
+    assert d["totals"]["base"]["spare_kwh"] == site["facts"]["surplus_kwh"]["v"]
     yearly = {f"{v['panel_wp']}_{v['option']}": v["yearly_kwh"] for v in site["roof"]["variants"]}
     demand = np.array(d["demand_kwh"]["base"])
     for k, L in d["layouts"].items():

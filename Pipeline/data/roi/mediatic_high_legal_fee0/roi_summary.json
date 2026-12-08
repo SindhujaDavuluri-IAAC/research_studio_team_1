@@ -4,6 +4,11 @@
   "price_year": "typical",
   "sharing_allocation_method": "assumed_fixed_coefficients",
   "sharing_shares_source": "ASSUMPTION (team decision, 2 Dec 2026): host-first rule. Host share = the part of the solar the host can use itself; the rest split among the guests in proportion to their use in sunny hours.",
+  "sharing_kwh": {
+    "file": "fixed_share_summary.json",
+    "generated_kwh": 135376,
+    "used_by_buildings_kwh": 135376
+  },
   "guest_discount": 0.1,
   "guests": [],
   "cable_m": 0.0,
@@ -16,15 +21,16 @@
   "options": {
     "A": {
       "option": "A",
-      "npv_eur": 82089.17,
-      "roi_lifetime": 2.0906,
-      "simple_payback_y": 7.3492,
-      "discounted_payback_y": 10,
+      "npv_eur": 98260.01,
+      "roi_lifetime": 2.6435,
+      "simple_payback_y": 6.234,
+      "discounted_payback_y": 8,
+      "discounted_payback_years": 7.8,
       "lifetime_cash_in_eur": 377062.79,
       "lifetime_cash_out_eur": 47709.0,
-      "capex_eur": 106566.84,
+      "capex_eur": 90396.0,
       "capex_parts": {
-        "panels_eur": 106566.84,
+        "panels_eur": 90396.0,
         "option_eur": 0.0
       },
       "year1": {
@@ -60,7 +66,7 @@
         "grid_income_eur": 0.0554,
         "upkeep_eur": -37665.0,
         "replacements_eur": -10044.0,
-        "capex_eur": -106566.84
+        "capex_eur": -90396.0
       },
       "cash_in": [
         16007.11,
@@ -117,37 +123,37 @@
         1506.6
       ],
       "cumulative_cash": [
-        -106566.84,
-        -92756.83,
-        -79677.03,
-        -67288.87,
-        -55555.81,
-        -44443.24,
-        -33918.39,
-        -23950.18,
-        -14509.22,
-        -5567.64,
-        2900.94,
-        10921.53,
-        18517.8,
-        20385.62,
-        27199.34,
-        33652.53,
-        39764.24,
-        45552.53,
-        51034.49,
-        56226.33,
-        61143.36,
-        65800.14,
-        70210.41,
-        74387.22,
-        78342.91,
-        82089.17
+        -90396.0,
+        -76585.99,
+        -63506.19,
+        -51118.03,
+        -39384.97,
+        -28272.4,
+        -17747.55,
+        -7779.34,
+        1661.62,
+        10603.2,
+        19071.78,
+        27092.37,
+        34688.64,
+        36556.46,
+        43370.18,
+        49823.37,
+        55935.08,
+        61723.37,
+        67205.33,
+        72397.17,
+        77314.2,
+        81970.98,
+        86381.25,
+        90558.06,
+        94513.75,
+        98260.01
       ]
     }
   },
   "recommended": "A",
-  "recommendation": "Recommended: sell the surplus to the grid. Payback 7.3 years, NPV EUR 82,089, ROI 209% over 25 years. A battery is not useful: there is no surplus to store.",
+  "recommendation": "Recommended: sell the surplus to the grid. Discounted payback 7.8 years, NPV EUR 98,260, ROI 264% over 25 years. A battery is not useful: there is no surplus to store.",
   "not_useful": {
     "C": "not useful: no surplus to store"
   },
@@ -160,16 +166,16 @@
   "sensitivity": [
     {
       "key": "panel_capex_eur_per_kwp",
-      "low": 730.0,
-      "high": 1400.0,
+      "low": 700.0,
+      "high": 1100.0,
       "status": "sourced",
       "npv_low": {
-        "A": 115335
+        "A": 118348
       },
       "recommended_low": "A",
       "margin_low": null,
       "npv_high": {
-        "A": 48040
+        "A": 78172
       },
       "recommended_high": "A",
       "margin_high": null,
@@ -182,12 +188,12 @@
       "high": 0.007,
       "status": "ASSUMPTION",
       "npv_low": {
-        "A": 84111
+        "A": 100282
       },
       "recommended_low": "A",
       "margin_low": null,
       "npv_high": {
-        "A": 78127
+        "A": 94298
       },
       "recommended_high": "A",
       "margin_high": null,
@@ -196,16 +202,16 @@
     },
     {
       "key": "grid_compensation_eur_per_kwh",
-      "low": 0.04,
-      "high": 0.1,
+      "low": 0.03,
+      "high": 0.07,
       "status": "sourced",
       "npv_low": {
-        "A": 82089
+        "A": 98260
       },
       "recommended_low": "A",
       "margin_low": null,
       "npv_high": {
-        "A": 82089
+        "A": 98260
       },
       "recommended_high": "A",
       "margin_high": null,
@@ -218,12 +224,12 @@
       "high": 200.0,
       "status": "ASSUMPTION",
       "npv_low": {
-        "A": 82089
+        "A": 98260
       },
       "recommended_low": "A",
       "margin_low": null,
       "npv_high": {
-        "A": 82089
+        "A": 98260
       },
       "recommended_high": "A",
       "margin_high": null,
@@ -236,12 +242,12 @@
       "high": 50.0,
       "status": "ASSUMPTION",
       "npv_low": {
-        "A": 82089
+        "A": 98260
       },
       "recommended_low": "A",
       "margin_low": null,
       "npv_high": {
-        "A": 82089
+        "A": 98260
       },
       "recommended_high": "A",
       "margin_high": null,
@@ -250,16 +256,16 @@
     },
     {
       "key": "battery_installed_eur_per_kwh",
-      "low": 460.0,
-      "high": 720.0,
+      "low": 500.0,
+      "high": 900.0,
       "status": "sourced",
       "npv_low": {
-        "A": 82089
+        "A": 98260
       },
       "recommended_low": "A",
       "margin_low": null,
       "npv_high": {
-        "A": 82089
+        "A": 98260
       },
       "recommended_high": "A",
       "margin_high": null,
@@ -272,12 +278,12 @@
       "high": 0.08,
       "status": "ASSUMPTION",
       "npv_low": {
-        "A": 125001
+        "A": 141172
       },
       "recommended_low": "A",
       "margin_low": null,
       "npv_high": {
-        "A": 37717
+        "A": 53888
       },
       "recommended_high": "A",
       "margin_high": null,
@@ -290,12 +296,12 @@
       "high": 0.02,
       "status": "ASSUMPTION",
       "npv_low": {
-        "A": 46987
+        "A": 63158
       },
       "recommended_low": "A",
       "margin_low": null,
       "npv_high": {
-        "A": 127997
+        "A": 144167
       },
       "recommended_high": "A",
       "margin_high": null,
@@ -311,11 +317,11 @@
   "roi_note": "ROI over the life is NOT discounted; NPV and the discounted payback are.",
   "costs_used": {
     "panel_capex_eur_per_kwp": {
-      "value": 1061.0,
+      "value": 900.0,
       "unit": "EUR/kWp",
-      "low": 730.0,
-      "high": 1400.0,
-      "source": "Marblanc Solar 2025 (central); APPA 2024 p.13 (low); high = ASSUMPTION",
+      "low": 700.0,
+      "high": 1100.0,
+      "source": "SFE Solar (SunFields) price page, updated 27 Apr 2026, https://www.sfe-solar.com/instalaciones-fotovoltaicas/precio/ : commercial/industrial 700-1,100 EUR/kWp (page cites APPA's Informe anual de autoconsumo 2025); base 900 = midpoint (ASSUMPTION); replaces 1,061 (Marblanc Solar, home quotes), 8 Dec 2026",
       "status": "sourced"
     },
     "panel_om_eur_per_kwp_yr": {
@@ -351,11 +357,11 @@
       "status": "ASSUMPTION"
     },
     "grid_compensation_eur_per_kwh": {
-      "value": 0.06,
+      "value": 0.05,
       "unit": "EUR/kWh",
-      "low": 0.04,
-      "high": 0.1,
-      "source": "Selectra 'Compensación de excedentes' updated 9 Feb 2026; Endesa Solar Plus 0.06; read 26 Nov 2026",
+      "low": 0.03,
+      "high": 0.07,
+      "source": "Retailer fixed surplus prices 2026 €0.04–0.07 (Naturgy/Endesa/Repsol 0.06, Nordy 0.05, Octopus/Imagina 0.04): Alianza Energética, prices of 3 Oct 2026, https://alianzaenergetica.com/blog/compensacion-excedentes/ ; Kowiik 28 May 2026, https://kowiik.com/autoconsumo/compensacion-excedentes/ . PVPC surplus avg €0.04–0.08 (Kowiik; Autoconsumoguía 7 Apr 2026, https://autoconsumoguia.es/compensacion-de-excedentes-solares-en-espana-cuanto-te-pagan-en-2026/). Low reflects solar capture factor 0.18–0.28 in early 2026 (Pexapark via Solarencasa, https://www.solarencasa.com/blog/compensacion-excedentes-autoconsumo-2026). ≈28–38% of buy price €0.13–0.18 (our calculation).",
       "status": "sourced"
     },
     "simplified_compensation_max_kw": {
@@ -409,9 +415,9 @@
     "battery_installed_eur_per_kwh": {
       "value": 590.0,
       "unit": "EUR/kWh",
-      "low": 460.0,
-      "high": 720.0,
-      "source": "pvb.com C&I BESS Europe, updated Jun 2026: ~241 kWh system 460-720 EUR/kWh installed (vendor blog); read 26 Nov 2026",
+      "low": 500.0,
+      "high": 900.0,
+      "source": "base: pvb.com C&I BESS Europe, updated Jun 2026 (~241 kWh system 460-720 EUR/kWh installed, vendor blog; read 26 Nov 2026); low/high 500-900: SFE Solar price page, updated 27 Apr 2026 (a 5 kWh battery adds 2,500-4,500 EUR), https://www.sfe-solar.com/instalaciones-fotovoltaicas/precio/ ; 8 Dec 2026",
       "status": "sourced"
     },
     "battery_om_share_of_capex_yr": {

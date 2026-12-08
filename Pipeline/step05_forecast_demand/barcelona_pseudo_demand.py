@@ -216,9 +216,24 @@ def download_bcn(year):
 
 
 # ---------------------------------------------------------------- 2-3. GoiEner members
+# The columns this loader reads, checked on the real files on 8 Dec 2026 (Zenodo record 7362094, version 1:
+# metadata.csv and the first imp-post files; a series file has timestamp,kWh,imputed).
+GOIENER_SERIES_COLUMNS = ("timestamp", "kWh")
+GOIENER_METADATA_COLUMNS = ("user", "cnae", "self_consumption_type", "p1", "province")   # the ones read below
+
+
+def check_columns(columns, expected, where):
+    """Stop with the real column names when a GoiEner file does not have the columns this loader reads."""
+    missing = [c for c in expected if c not in columns]
+    if missing:
+        raise SystemExit(f"{where}: GoiEner columns {missing} not found. The file has {list(columns)}; "
+                         f"expected {list(expected)} (step05_forecast_demand/barcelona_pseudo_demand.py)")
+
+
 def read_local_series(path):
     """GoiEner imp-* csv -> hourly kWh Series indexed by naive LOCAL clock time."""
-    df = pd.read_csv(path, usecols=["timestamp", "kWh"])
+    check_columns(pd.read_csv(path, nrows=0).columns, GOIENER_SERIES_COLUMNS, path)
+    df = pd.read_csv(path, usecols=list(GOIENER_SERIES_COLUMNS))
     s = pd.Series(pd.to_numeric(df.kWh, errors="coerce").values, index=pd.to_datetime(df.timestamp))
     return s[~s.index.duplicated()].dropna()
 
@@ -300,6 +315,7 @@ def map_calendar(target_days, target_types, source_days):
 
 def pick_members(metadata, series_dir, per_type, seed=0, per_type_overrides=None):
     meta = pd.read_csv(metadata)
+    check_columns(meta.columns, GOIENER_METADATA_COLUMNS, metadata)
     meta["btype"] = meta.cnae.map(lambda c: cnae_group(int(c)) if pd.notna(c) else "other")
     # ASSUMPTION: supply points with any self-consumption code have their own solar, so their
     # imports are net of it; they are left out.

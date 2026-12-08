@@ -232,3 +232,16 @@ def test_sell_to_grid_price_is_0_05_with_0_03_to_0_07_and_the_caps_unchanged():
     assert (r["value"], r["low"], r["high"], r["status"]) == (0.05, 0.03, 0.07, "sourced")
     assert "alianzaenergetica.com" in r["source"] and "Pexapark" in r["source"]
     assert values(load_costs())["simplified_compensation_max_kw"] == 100
+
+
+@pytest.mark.parametrize("guests, legal, text", [
+    ([{"id": "office_1", "count": 1}], "legal", "share with 1 neighbour through the legal route"),
+    ([{"id": "office_1", "count": 1}, {"id": "office_2", "count": 1}], "legal", "share with 2 neighbours through the legal route"),
+    ([{"id": "homes_12", "count": 12}], "wired", "share with 1 neighbouring building (12 guests) with a cable to each"),
+    ([{"id": "office_1", "count": 1}, {"id": "homes_3", "count": 3}], "legal",
+     "share with 2 neighbouring buildings (4 guests) through the legal route"),
+])
+def test_describe_says_neighbour_for_one_and_neighbours_for_two(guests, legal, text):
+    """8 Dec 2026: "1 neighbour" / "2 neighbours" and "1 neighbouring building (N guests)", not "1 neighbours"."""
+    assert roi.describe("B", {"connection": legal}, {"guests": guests}) == text
+    assert roi.describe("B+C", {"connection": legal, "battery_kwh": 10}, {"guests": guests}).startswith(text)

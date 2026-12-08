@@ -473,7 +473,7 @@
     el('span', {class: 'tag', text: 'HOURLY MATCH'}, ht);
     el('h3', {id: 'spare-day-title', text: 'Production vs consumption'}, ht);
     el('span', {class: 'profile-unit', text: 'kWh each hour'}, hd);
-    el('p', {class: 'profile-note', text: 'Modelled example day: compare rooftop solar with building use and the solar left over.'}, card);
+    el('p', {class: 'profile-note', text: 'Modelled average day: compare rooftop solar with building use and the solar left over.'}, card);
     el('div', {id: 'spare-day-options', class: 'profile-day-options', role: 'group', 'aria-label': 'Choose a representative day'}, card);
     el('div', {id: 'spare-day-chart', class: 'profile-chart'}, card);
     el('div', {id: 'spare-day-legend', class: 'profile-legend'}, card);

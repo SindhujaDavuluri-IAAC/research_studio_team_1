@@ -1,5 +1,5 @@
 key,value,unit,low,high,source,status
-panel_capex_eur_per_kwp,1061,EUR/kWp,730,1400,"Marblanc Solar 2025 (central); APPA 2024 p.13 (low); high = ASSUMPTION",sourced
+panel_capex_eur_per_kwp,900,EUR/kWp,700,1100,"SFE Solar (SunFields) price page, updated 27 Apr 2026, https://www.sfe-solar.com/instalaciones-fotovoltaicas/precio/ : commercial/industrial 700-1,100 EUR/kWp (page cites APPA's Informe anual de autoconsumo 2025); base 900 = midpoint (ASSUMPTION); replaces 1,061 (Marblanc Solar, home quotes), 8 Dec 2026",sourced
 panel_om_eur_per_kwp_yr,15,EUR/kWp/yr,,,"close to NREL ATB 2024",ASSUMPTION
 panel_degradation_per_yr,0.005,fraction,0.004,0.007,"typical datasheet warranty",ASSUMPTION
 inverter_replacement_eur_per_kwp,100,EUR/kWp,,,"once, in year 13",ASSUMPTION
@@ -11,7 +11,7 @@ trench_and_repave_eur_per_m,150,EUR/m,100,200,"city street excavation + repaving
 guest_connection_kit_eur,1500,EUR/guest building,,,"protection, switchgear, meter; one per guest building (a block of homes = 1)",ASSUMPTION
 legal_net_meter_eur,500,EUR,,,"net generation meter required (IDAE Guía Autoconsumo Colectivo v2.1, Jul 2024, s3.1); price not published",ASSUMPTION
 legal_manager_eur_per_member_yr,0,EUR/member/yr,0,50,"No fee by default (team decision, Breno, 4 Dec 2026): an owner may charge members a fee; the tool does not assume one. CEP9 pays 0 (Barcelona Energy Agency prepares the coefficient file; CEP9, email from César Ochoa, 27 Nov 2026). High 50 = a possible gestor de autoconsumo fee, no figure found (ASSUMPTION); --manager-fee-eur-per-member sets one",ASSUMPTION
-battery_installed_eur_per_kwh,590,EUR/kWh,460,720,"pvb.com C&I BESS Europe, updated Jun 2026: ~241 kWh system 460-720 EUR/kWh installed (vendor blog); read 26 Nov 2026",sourced
+battery_installed_eur_per_kwh,590,EUR/kWh,500,900,"base: pvb.com C&I BESS Europe, updated Jun 2026 (~241 kWh system 460-720 EUR/kWh installed, vendor blog; read 26 Nov 2026); low/high 500-900: SFE Solar price page, updated 27 Apr 2026 (a 5 kWh battery adds 2,500-4,500 EUR), https://www.sfe-solar.com/instalaciones-fotovoltaicas/precio/ ; 8 Dec 2026",sourced
 battery_om_share_of_capex_yr,0.025,fraction,,,"NREL ATB 2024 (already in battery_types.py)",sourced
 analysis_years,25,years,,,"typical panel warranty",ASSUMPTION
 discount_rate,0.05,fraction,0.03,0.08,"",ASSUMPTION
