@@ -302,6 +302,35 @@
     });
     show();
   }
+  // the same slider on the Investment tab (8 Dec 2026), above the gain / loss chart: one state (state.communityN) with
+  // the Sharing tab's. Dragging it redraws the numbers, the chart and the map from the precomputed partner subsets
+  // (roi[route].subsets); a count without money results says "Not run yet". Hourly route only, as on Sharing.
+  function investSlider() {
+    const box = $('i-community');
+    if (!box) return;
+    let RV = null; try { RV = siteData && siteData.scenarios ? routeView() : null; } catch (e) { RV = null; }
+    const C = choiceCommunity(RV), comms = C && C.communities;
+    box.hidden = !(clickablePartners() && onHourlyRoute(RV) && C.min_gain_kwh != null && comms && comms.length);
+    if (box.hidden) { box.replaceChildren(); return; }
+    const n0 = C.default_n || 0;
+    if (state.communityN == null || state.communityN > comms.length) state.communityN = n0;
+    if (!box.firstChild) {
+      el('div', {class: 'sharing-flow-title', text: 'PARTNERS PICKED BY THE SOLAR THEY ADD'}, box);
+      const lab = el('label', {class: 'community-n'}, box);
+      el('span', {id: 'i-community-n'}, lab);
+      const s = el('input', {type: 'range', id: 'i-community-slider', min: '0', step: '1', 'aria-label': 'Number of partners in the community'}, lab);
+      el('p', {class: 'scen-note', id: 'i-community-note'}, box);
+      s.addEventListener('input', () => { state.communityN = Number(s.value); partnersChanged(); });
+    }
+    const s = $('i-community-slider');
+    s.max = String(comms.length);
+    if (document.activeElement !== s || s.value !== String(state.communityN)) s.value = String(state.communityN);
+    const V = view(), P = partnerChoice(RV), N = state.communityN;
+    $('i-community-n').textContent = `${N} of top ${comms.length}${N === n0 ? ' (default)' : ''}${P.removed.length ? ` · ${P.removed.length} removed by you` : ''} `;
+    const missing = !!(V && V.partnerMissing && V.partnerMissing.includes('investment'));
+    $('i-community-note').textContent = missing ? NOT_RUN_SUBSET : 'The same partners as the Sharing tab: moving this slider moves that one too. Results for each number of partners are precomputed (step 08).';
+    $('i-community-note').dataset.subset = missing ? 'missing' : P.key;
+  }
   // a click on the map or the list: drop the partner, or add it back; every tab redraws from the precomputed subsets
   function togglePartner(id) {
     if (!clickablePartners() || !partnersInPlay(routeView()).includes(id)) return;
@@ -1040,6 +1069,7 @@
     }
     routeLocks();
     renderCosts();
+    investSlider();
     if (!$('invest-orient')) orientPicker(seg.closest('.controls'), {id: 'invest-orient', on: 'ew', southNote: COMING_SOON, plain: true});
     const R = V.roi[state.conn] || V.roi[Object.keys(V.roi)[0]];
     const rec = R.options[R.recommended];
@@ -1765,9 +1795,10 @@
       const byId = new Map(neighbourFeatures.map(f => [featId(f), f]));
       const ranked = topPartners(RV);
       let ids = clickablePartners() ? partnersInPlay(RV).filter(i => !state.removedPartners.has(i)) : [];
-      if (!ids.length && members) ids = members;                          // CEP9: its real members (those with a position)
+      // CEP9 (not clickable): its real members (those with a position); a worked example with no partners left: no arcs
+      if (!clickablePartners() && members) ids = members;
       let chosen = ids.filter(i => byId.has(i)).map(i => byId.get(i));
-      if (!chosen.length) chosen = neighbourFeatures;
+      if (!chosen.length && !clickablePartners()) chosen = neighbourFeatures;
       chosen.slice(0, 5).forEach((feature, i) => {
         const id = featId(feature) ?? `n${i}`;
         const [lon, lat] = sharingFeaturePoint(feature);
