@@ -213,7 +213,26 @@ def orientation_checks(p, port, example='esc_pereiv', screening='sa65'):
     print('Panel orientation: South on a worked example, locked on a screening building passed')
 
 
+def hourly_days_checks():
+    """8 Dec 2026: the day charts are averages of every matching date, not one date of the typical year, so the
+    open weekday's solar has no single-cloud dip (an hour 08-16 below half the mean of its two neighbours)."""
+    showcase = [x for x in json.loads((WEB / 'data' / 'buildings.json').read_text(encoding='utf-8'))['buildings'] if x.get('showcase')]
+    for x in showcase:
+        if not x.get('hourly'):
+            continue
+        hd = json.loads((WEB / 'data' / x['hourly']).read_text(encoding='utf-8'))
+        blocks = [hd] + [L for L in (hd.get('layouts') or {}).values() if L.get('days')]
+        for b in blocks:
+            for k, d in b['days'].items():
+                assert d.get('n_days', 0) >= 8 and len(d.get('dates', [])) == d['n_days'], (x['id'], k, d.get('n_days'))
+            prod = b['days']['open_weekday']['production_kwh']
+            for h in range(8, 17):
+                assert prod[h] >= 0.5 * (prod[h - 1] + prod[h + 1]) / 2, (x['id'], 'dip at', h, prod[h - 1:h + 2])
+    print('Day charts: averages of 8+ days, no single-cloud dip')
+
+
 def main():
+    hourly_days_checks()
     handler = functools.partial(http.server.SimpleHTTPRequestHandler, directory=str(WEB))
     # the research card loads 10 files at once: Python's default queue of 5 refuses some on Windows
     server = type('Server', (http.server.ThreadingHTTPServer,), {'request_queue_size': 64})(('127.0.0.1', 0), handler)
@@ -380,7 +399,7 @@ def main():
                 page.get_by_role('button', name='Open weekday').click()
                 expect(page.locator('#sharing-profile-chart svg')).not_to_have_attribute('data-y-max-right', re.compile('.*'))
                 assert 124 <= float(page.locator('#sharing-profile-chart svg').get_attribute('data-y-max')) <= 200
-                expect(page.locator('#sharing-profile-gap')).to_contain_text('Wed 17 May 2023 · Open weekday.')
+                expect(page.locator('#sharing-profile-gap')).to_contain_text('Average of 22 open weekdays, May 2023 · Open weekday.')
                 expect(page.locator('#sharing-profile-gap')).to_contain_text('the 4 real community members')
                 expect(page.locator('#sharing-profile-gap')).not_to_contain_text('right-hand scale')
                 page.get_by_role('tab', name='Investment').click()
@@ -438,7 +457,7 @@ def main():
                                 assert abs(h['host'] + h['shared'] + h['to_grid'] - h['production']) < 1e-6, (x['id'], h)
                     if x['id'] == 'esc_pereiv':   # the brief's check: Base, 21 May 2025, the purple line drawn
                         page.locator('#profile-day-options button', has_text='Open weekday').click()
-                        expect(page.locator('#sharing-profile-gap')).to_contain_text('Wed 21 May 2025')
+                        expect(page.locator('#sharing-profile-gap')).to_contain_text('Average of 21 open weekdays, May 2025')
                         expect(page.locator('#sharing-profile-chart polyline[data-series="partners"]')).to_have_count(1)
                         # 28 partners dwarf the building: the purple line on its own right-hand axis, the solar on the left
                         # axis as in the Energy to spare tab
@@ -519,7 +538,7 @@ def main():
                     expect(page.locator('#spare-day-note')).not_to_contain_text('Sharing not rerun yet')
                     expect(page.locator('#spare-day-note')).to_contain_text("Host consumption = the building's hourly demand")
                     expect(page.locator('#spare-day-options button')).to_have_text(DAY_BUTTONS)
-                    expect(page.locator('#spare-day').get_by_text('Modelled example day')).to_have_count(1)
+                    expect(page.locator('#spare-day').get_by_text('Modelled average day')).to_have_count(1)
                     for btn in page.locator('#spare-day-options button').all():
                         btn.click()
                         fits(page, '#spare-day-chart', x['id'])
