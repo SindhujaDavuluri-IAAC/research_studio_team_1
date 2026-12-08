@@ -574,9 +574,9 @@ def main():
                         # the day chart follows the scenario switch
                         expect(page.locator('#spare-day-note')).to_contain_text(f'{scen} demand scenario')
                     if x['id'] == 'cep9':   # As installed / Base keeps CEP9's figures
-                        expect(page.locator('#spare-totals [data-fact="produced"] strong')).to_have_text('77,405 kWh')
-                        expect(page.locator('#spare-totals [data-fact="used"] strong')).to_contain_text('43,251 kWh')
-                        expect(page.locator('#spare-totals [data-fact="spare"] strong')).to_have_text('34,154 kWh')
+                        expect(page.locator('#spare-totals [data-fact="produced"] strong')).to_have_text('72,398 kWh')   # 8 Dec 2026: East-West on blocks B, C, D (was 77,405 south x 108/85)
+                        expect(page.locator('#spare-totals [data-fact="used"] strong')).to_contain_text('40,965 kWh')
+                        expect(page.locator('#spare-totals [data-fact="spare"] strong')).to_have_text('31,433 kWh')
                     # each layout x scenario: used + spare = produced, from its own block; the title, the plan, the day
                     # chart and the Roof tab's switches follow; the loop ends on the default layout, base demand
                     labels = {'540_neat': 'Commercial Standard, neat blocks', '540_max': 'Commercial Standard, fill the roof',
