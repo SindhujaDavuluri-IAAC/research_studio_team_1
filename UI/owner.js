@@ -33,7 +33,7 @@
   let mapTab = null, savedCamera = null, radarTargets = null;
   // roof overlays per building section (7 Dec 2026): the sections of each building, the overlay's elevation mode,
   // and the building whose roof switched the visible 3D layer to Barcelona's
-  let geometryEngine = null, reactiveUtils = null, roofSectionCache = {}, ownerElevation = {mode:'relative-to-ground',offset:25}, autoSourceFor = null, autoSwitched = false;
+  let geometryEngine = null, reactiveUtils = null, MultipointClass = null, roofSectionCache = {}, ownerElevation = {mode:'relative-to-ground',offset:25}, autoSourceFor = null, autoSwitched = false;
   let homeDotLayer = null, homeDotNodes = [];
   let mapReady = false, buildings = [], current = null, siteData = null, neighbourGeoJSON = null;
   const cache = {};
@@ -1850,7 +1850,7 @@
     }
     if (height == null && hostId && roofSectionCache[hostId]) {
       const roof = await roofSectionCache[hostId].catch(() => null);
-      if (roof && roof.source === 'osm' && roof.sections.length) height = Math.max(...roof.sections.map(s => s.roofZ));
+      if (roof && roof.source === 'osm' && roof.sections.length) height = Math.max(...roof.sections.map(s => s.height ?? s.roofZ));
     }
     return height;
   }
@@ -2087,9 +2087,28 @@
       return null;
     }
     const osmHeight = await osmRoofHeight(area).catch(() => null);
-    if (Number.isFinite(osmHeight)) return {source:'osm', sections:[{polygon:area, roofZ:osmHeight}], elevation:{mode:'relative-to-ground'}};
+    if (Number.isFinite(osmHeight)) {
+      // 8 Dec 2026 (UI/UX round, task 4): OpenStreetMap's roof is flat, at one height above sea level (19.43 m at A160),
+      // but drawn relative to the ground the panels followed the terrain under them (4.2-4.7 m at A160): with the
+      // 0.30 m lift the panels over the lowest ground cleared the roof by about 9 cm, and while finer terrain was still
+      // loading some dipped under it (2-7 panels hidden on 4 of A160's 8 layouts, seen from straight above). So the
+      // section is drawn in absolute height, flat like the roof: the lowest ground under the outline + the OSM height
+      // (19.40 m at A160, against the 19.43 m measured on the mesh). `height` keeps the height above the ground.
+      const base = await outlineGround(area).catch(() => null);
+      if (Number.isFinite(base)) return {source:'osm', sections:[{polygon:area, roofZ:base + osmHeight, height:osmHeight}], elevation:{mode:'absolute-height'}};
+      return {source:'osm', sections:[{polygon:area, roofZ:osmHeight, height:osmHeight}], elevation:{mode:'relative-to-ground'}};
+    }
     console.warn('Roof sections: no building geometry under this outline; showing the single-height overlay');
     return null;
+  }
+  // the lowest ground (m above sea level) under an outline's corners, from the map's elevation service at full detail
+  // (a Multipoint: the 4.33 elevation query fails on polygons); null if it cannot be read
+  async function outlineGround(area) {
+    if (!map || !map.ground || !MultipointClass) return null;
+    const points = area.rings.flat().map(([x, y]) => [x, y]);
+    const result = await withTimeout(map.ground.queryElevation(new MultipointClass({points, spatialReference:area.spatialReference})), 5000, 'ground query');
+    const zs = result.geometry.points.map(p => p[2]).filter(Number.isFinite);
+    return zs.length ? Math.min(...zs) : null;
   }
   async function osmRoofHeight(area) {
     if (!osmBuildings || !osmBuildings.visible || !reactiveUtils) return null;
@@ -2321,9 +2340,9 @@
     if (!window.require) { showMapFallback('The map service could not start. You can still explore the studied buildings on the right.'); return; }
     try {
       window.require(['esri/Map','esri/Basemap','esri/views/SceneView','esri/layers/SceneLayer','esri/layers/GraphicsLayer','esri/layers/TileLayer','esri/layers/WMSLayer','esri/Graphic',
-        'esri/geometry/Point','esri/geometry/Polyline','esri/geometry/Polygon','esri/geometry/geometryEngine','esri/core/reactiveUtils'],
-        (EsriMap,Basemap,SceneView,SceneLayer,GraphicsLayer,TileLayer,WMSLayer,Graphic,Point,Polyline,Polygon,GeometryEngine,ReactiveUtils) => {
-          geometryEngine = GeometryEngine; reactiveUtils = ReactiveUtils;
+        'esri/geometry/Point','esri/geometry/Polyline','esri/geometry/Polygon','esri/geometry/geometryEngine','esri/core/reactiveUtils','esri/geometry/Multipoint'],
+        (EsriMap,Basemap,SceneView,SceneLayer,GraphicsLayer,TileLayer,WMSLayer,Graphic,Point,Polyline,Polygon,GeometryEngine,ReactiveUtils,Multipoint) => {
+          geometryEngine = GeometryEngine; reactiveUtils = ReactiveUtils; MultipointClass = Multipoint;
           window.Graphic = Graphic; window.Point = Point; window.Polyline = Polyline; window.Polygon = Polygon;
           const lightBase = new TileLayer({
             url:'https://services.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer',
