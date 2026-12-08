@@ -141,3 +141,44 @@ No task failed, so none was reverted.
   - the money-so-far card on all 5 worked examples (scenario and slider changes);
   - start page dots.
 - Seen only in longer headless runs, as before: ArcGIS `Scheduler ... "overlay"` messages while the 3D map is hidden, and the `favicon.ico` 404.
+
+# Task List B follow-up (8 Dec 2026)
+
+| Fix | Status | Commit |
+|---|---|---|
+| 1. Sharing and Investment always use East-West | DONE | f918741 |
+| 2. Layouts with no money results: locked "Not run yet", no fallback | DONE | 66b5d15 |
+| 3. Money made so far: say which prices it uses | DONE | 69d4eac |
+
+No fix failed, so none was reverted.
+
+- **Fix 1.**
+  - Sharing and Investment read the East-West layout (`moneyKey()`, panel type and layout without `_south`), whatever orientation is picked. South no longer forces the hourly route or the closed-at-weekends schedule.
+  - The shared orientation state is unchanged: Roof potential and Energy to spare still show South when it is picked, and the Roof tab's cost figures follow South.
+  - A layout picked on Sharing or Investment keeps the roof tabs' orientation.
+  - South there is locked with the tooltip "East-West only: South is a what-if on Roof potential and Energy to spare". When South is the shared pick, the note "Sharing and money use East-West, the preferred layout. South is a what-if on the roof tabs only." shows above the switch.
+  - The smoke test's orientation check was updated to this rule.
+- **Fix 2.**
+  - Rule: a case with a `layouts` block that does not list the East-West layout, or lists it as `not_run`, has no sharing or money results for it.
+  - Investment and Sharing show "Not run yet: no sharing or money results for this layout. Pick another layout above." instead of the main layout's money and sharing. The maps draw no partners for it.
+  - Investment now has the Panel type + Layout switches, as Sharing does. Layouts without money are greyed with a lock and the tooltip "Not run yet".
+  - In "Compare the layouts" such a layout reads "Not run yet" (it used to say "does not fit on this roof").
+  - Applies to every building. Today it affects only A160: Commercial Standard fill the roof, Residential Standard neat blocks, Residential Standard fill the roof.
+- **Fix 3.** Added under the chart: "Uses the tool's current price set for every year since 2021, not actual past prices." The "Cash, not discounted" note stays.
+- **Checks.**
+  - Smoke test passes after each fix.
+  - No console errors on Investment and Sharing for A160, CEP9 and Escola Pere IV; only the known `favicon.ico` 404.
+
+## Commit, merge and push
+
+- The true-south experiment was committed on its own: ae50d34, "true-south experiment, not used in UI".
+- `origin` = https://github.com/brenosouzasader-arch/rooftops_repowered_v2.
+- **Merge:** `origin/main` (027e1d1) was merged into `dec8-ux-fixes` as 4b0877b, with no conflicts.
+  - It brought in no file changes: `origin/main` only held the merge of PR #5 (our older `dec4-showcase-hourly`), already in this branch.
+  - Sindhuja's fork (`upstream/main`) is at the same commit, so none of her work is waiting.
+  - UI/ was unchanged by the merge, so the smoke test result from 69d4eac stands.
+- **Pushed:** `dec8-ux-fixes`, with upstream tracking set.
+  - `dec8-showcase-hourly` had no unpushed commits, so it was not pushed again.
+  - Nothing was force-pushed, and nothing went to `main`.
+- **Conflicting files left for a person:** none.
+- Last commit: this log commit, on top of 4b0877b.
