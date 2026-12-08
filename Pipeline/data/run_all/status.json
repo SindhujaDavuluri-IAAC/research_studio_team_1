@@ -140,7 +140,7 @@
   "steps": [
    "01-03 roof",
    "05 demand",
-   "04-08 layouts 540_neat, 540_max, 420_neat, 420_max",
+   "04-08 layouts 540_neat, 540_max, 420_neat, 420_max, 540_neat_south, 540_max_south, 420_neat_south, 420_max_south",
    "09 website"
   ],
   "roofs": [
@@ -154,6 +154,10 @@
   "yearly_kwh": 131290,
   "kwh_per_kwp": 1351,
   "roof_source": "lidar",
+  "south_tilt_by_wp": {
+   "420": 10,
+   "540": 10
+  },
   "kind": "office",
   "floor_m2": 9351,
   "catastro_uses_m2": {
@@ -1180,6 +1184,162 @@
       }
      }
     }
+   },
+   "540_neat_south": {
+    "fits": true,
+    "tag": "p180__540_neat_south",
+    "panels": 153,
+    "kwp": 82.62,
+    "yearly_kwh": 117017,
+    "tilt_deg": 10.0,
+    "routes": [
+     "legal_hourly"
+    ],
+    "schedules": {
+     "closed_weekends": {
+      "self_share_base": 0.971,
+      "surplus_base_kwh": 3351,
+      "roi_base": {
+       "legal_hourly": {
+        "recommended": "A",
+        "options": {
+         "A": {
+          "npv_eur": 77557,
+          "payback_y": 6.9165,
+          "discounted_payback_years": 8.9
+         },
+         "B": {
+          "npv_eur": 77020,
+          "payback_y": 6.9575,
+          "discounted_payback_years": 9.0
+         },
+         "C": {
+          "npv_eur": 72200,
+          "payback_y": 7.1889,
+          "discounted_payback_years": 9.4
+         }
+        }
+       }
+      }
+     }
+    }
+   },
+   "540_max_south": {
+    "fits": true,
+    "tag": "p180__540_max_south",
+    "panels": 197,
+    "kwp": 106.38,
+    "yearly_kwh": 150194,
+    "tilt_deg": 10.0,
+    "routes": [
+     "legal_hourly"
+    ],
+    "schedules": {
+     "closed_weekends": {
+      "self_share_base": 0.939,
+      "surplus_base_kwh": 9102,
+      "roi_base": {
+       "legal_hourly": {
+        "recommended": "B",
+        "options": {
+         "A": {
+          "npv_eur": 94157,
+          "payback_y": 7.1011,
+          "discounted_payback_years": 9.2
+         },
+         "B": {
+          "npv_eur": 96405,
+          "payback_y": 7.042,
+          "discounted_payback_years": 9.1
+         },
+         "C": {
+          "npv_eur": 89479,
+          "payback_y": 7.2956,
+          "discounted_payback_years": 9.6
+         }
+        }
+       }
+      }
+     }
+    }
+   },
+   "420_neat_south": {
+    "fits": true,
+    "tag": "p180__420_neat_south",
+    "panels": 207,
+    "kwp": 86.94,
+    "yearly_kwh": 123216,
+    "tilt_deg": 10.0,
+    "routes": [
+     "legal_hourly"
+    ],
+    "schedules": {
+     "closed_weekends": {
+      "self_share_base": 0.965,
+      "surplus_base_kwh": 4298,
+      "roi_base": {
+       "legal_hourly": {
+        "recommended": "A",
+        "options": {
+         "A": {
+          "npv_eur": 81626,
+          "payback_y": 6.916,
+          "discounted_payback_years": 8.9
+         },
+         "B": {
+          "npv_eur": 81107,
+          "payback_y": 6.9542,
+          "discounted_payback_years": 9.0
+         },
+         "C": {
+          "npv_eur": 76206,
+          "payback_y": 7.1773,
+          "discounted_payback_years": 9.4
+         }
+        }
+       }
+      }
+     }
+    }
+   },
+   "420_max_south": {
+    "fits": true,
+    "tag": "p180__420_max_south",
+    "panels": 238,
+    "kwp": 99.96,
+    "yearly_kwh": 141198,
+    "tilt_deg": 10.0,
+    "routes": [
+     "legal_hourly"
+    ],
+    "schedules": {
+     "closed_weekends": {
+      "self_share_base": 0.947,
+      "surplus_base_kwh": 7425,
+      "roi_base": {
+       "legal_hourly": {
+        "recommended": "A",
+        "options": {
+         "A": {
+          "npv_eur": 92555,
+          "payback_y": 6.9597,
+          "discounted_payback_years": 9.0
+         },
+         "B": {
+          "npv_eur": 92090,
+          "payback_y": 6.9913,
+          "discounted_payback_years": 9.0
+         },
+         "C": {
+          "npv_eur": 86903,
+          "payback_y": 7.1967,
+          "discounted_payback_years": 9.4
+         }
+        }
+       }
+      }
+     }
+    }
    }
   },
   "status": "done",
@@ -1261,7 +1421,7 @@
     }
    }
   },
-  "minutes": 4.3
+  "minutes": 4.8
  },
  "atrium_22": {
   "id": "atrium_22",
@@ -2728,8 +2888,9 @@
   ],
   "steps": [
    "01-03 roof",
+   "03 South",
    "05 demand",
-   "04-08 layouts 540_neat, 540_max, 420_neat, 420_max",
+   "04-08 layouts 540_neat, 540_max, 420_neat, 420_max, 540_neat_south, 540_max_south, 420_neat_south, 420_max_south",
    "09 website"
   ],
   "roofs": [
@@ -2743,6 +2904,10 @@
   "yearly_kwh": 216691,
   "kwh_per_kwp": 1270,
   "roof_source": "lidar",
+  "south_tilt_by_wp": {
+   "420": 10,
+   "540": 10
+  },
   "kind": "school",
   "floor_m2": 3424,
   "catastro_uses_m2": {
@@ -3856,6 +4021,162 @@
       }
      }
     }
+   },
+   "540_neat_south": {
+    "fits": true,
+    "tag": "esc_bogatell__540_neat_south",
+    "panels": 282,
+    "kwp": 152.28,
+    "yearly_kwh": 203673,
+    "tilt_deg": 10.0,
+    "routes": [
+     "legal_hourly"
+    ],
+    "schedules": {
+     "closed_weekends": {
+      "self_share_base": 0.328,
+      "surplus_base_kwh": 136864,
+      "roi_base": {
+       "legal_hourly": {
+        "recommended": "B",
+        "options": {
+         "A": {
+          "npv_eur": -3756,
+          "payback_y": 12.98,
+          "discounted_payback_years": null
+         },
+         "B": {
+          "npv_eur": 81437,
+          "payback_y": 8.6106,
+          "discounted_payback_years": 12.0
+         },
+         "C": {
+          "npv_eur": -10708,
+          "payback_y": 13.06,
+          "discounted_payback_years": null
+         }
+        }
+       }
+      }
+     }
+    }
+   },
+   "540_max_south": {
+    "fits": true,
+    "tag": "esc_bogatell__540_max_south",
+    "panels": 406,
+    "kwp": 219.24,
+    "yearly_kwh": 289085,
+    "tilt_deg": 10.0,
+    "routes": [
+     "legal_hourly"
+    ],
+    "schedules": {
+     "closed_weekends": {
+      "self_share_base": 0.246,
+      "surplus_base_kwh": 218050,
+      "roi_base": {
+       "legal_hourly": {
+        "recommended": "B",
+        "options": {
+         "A": {
+          "npv_eur": -36111,
+          "payback_y": 14.87,
+          "discounted_payback_years": null
+         },
+         "B": {
+          "npv_eur": 108366,
+          "payback_y": 8.8228,
+          "discounted_payback_years": 13.3
+         },
+         "C": {
+          "npv_eur": -42955,
+          "payback_y": 14.91,
+          "discounted_payback_years": null
+         }
+        }
+       }
+      }
+     }
+    }
+   },
+   "420_neat_south": {
+    "fits": true,
+    "tag": "esc_bogatell__420_neat_south",
+    "panels": 376,
+    "kwp": 157.92,
+    "yearly_kwh": 212276,
+    "tilt_deg": 10.0,
+    "routes": [
+     "legal_hourly"
+    ],
+    "schedules": {
+     "closed_weekends": {
+      "self_share_base": 0.318,
+      "surplus_base_kwh": 144824,
+      "roi_base": {
+       "legal_hourly": {
+        "recommended": "B",
+        "options": {
+         "A": {
+          "npv_eur": -5126,
+          "payback_y": 13.07,
+          "discounted_payback_years": null
+         },
+         "B": {
+          "npv_eur": 85731,
+          "payback_y": 8.5685,
+          "discounted_payback_years": 11.9
+         },
+         "C": {
+          "npv_eur": -12052,
+          "payback_y": 13.14,
+          "discounted_payback_years": null
+         }
+        }
+       }
+      }
+     }
+    }
+   },
+   "420_max_south": {
+    "fits": true,
+    "tag": "esc_bogatell__420_max_south",
+    "panels": 542,
+    "kwp": 227.64,
+    "yearly_kwh": 300872,
+    "tilt_deg": 10.0,
+    "routes": [
+     "legal_hourly"
+    ],
+    "schedules": {
+     "closed_weekends": {
+      "self_share_base": 0.237,
+      "surplus_base_kwh": 229444,
+      "roi_base": {
+       "legal_hourly": {
+        "recommended": "B",
+        "options": {
+         "A": {
+          "npv_eur": -39683,
+          "payback_y": 15.02,
+          "discounted_payback_years": null
+         },
+         "B": {
+          "npv_eur": 113059,
+          "payback_y": 8.8097,
+          "discounted_payback_years": 13.3
+         },
+         "C": {
+          "npv_eur": -46514,
+          "payback_y": 15.06,
+          "discounted_payback_years": null
+         }
+        }
+       }
+      }
+     }
+    }
    }
   },
   "status": "done",
@@ -3947,7 +4268,7 @@
     }
    }
   },
-  "minutes": 2.9
+  "minutes": 7.5
  },
  "esc_pereiv": {
   "id": "esc_pereiv",
@@ -3957,8 +4278,9 @@
   ],
   "steps": [
    "01-03 roof",
+   "03 South",
    "05 demand",
-   "04-08 layouts 540_neat, 540_max, 420_neat, 420_max",
+   "04-08 layouts 540_neat, 540_max, 420_neat, 420_max, 540_neat_south, 540_max_south, 420_neat_south, 420_max_south",
    "09 website"
   ],
   "roofs": [
@@ -3972,6 +4294,10 @@
   "yearly_kwh": 125565,
   "kwh_per_kwp": 1264,
   "roof_source": "lidar",
+  "south_tilt_by_wp": {
+   "420": 10,
+   "540": 10
+  },
   "kind": "school",
   "floor_m2": 3167,
   "catastro_uses_m2": {
@@ -3998,7 +4324,7 @@
      "3342325DF3834C",
      "3241701DF3834A"
     ],
-    "left_after_100m_kwh": 18829,
+    "left_after_100m_kwh": 2286,
     "guests": {
      "legal": 28,
      "wired": 5,
@@ -4050,24 +4376,24 @@
       "recommended": "B",
       "options": {
        "A": {
-        "npv_eur": 19312,
-        "payback_y": 10.82,
-        "discounted_payback_years": null
+        "npv_eur": 14826,
+        "payback_y": 11.21,
+        "discounted_payback_years": 19.6
        },
        "B": {
-        "npv_eur": 21190,
-        "payback_y": 11.16,
-        "discounted_payback_years": null
+        "npv_eur": 27240,
+        "payback_y": 10.75,
+        "discounted_payback_years": 17.9
        },
        "C": {
-        "npv_eur": 10390,
-        "payback_y": 11.12,
-        "discounted_payback_years": null
+        "npv_eur": 5503,
+        "payback_y": 11.55,
+        "discounted_payback_years": 22.5
        },
        "B+C": {
-        "npv_eur": 10583,
-        "payback_y": 11.59,
-        "discounted_payback_years": null
+        "npv_eur": 17177,
+        "payback_y": 11.31,
+        "discounted_payback_years": 20.2
        }
       }
      }
@@ -4088,7 +4414,7 @@
        "3342325DF3834C",
        "3241701DF3834A"
       ],
-      "left_after_100m_kwh": 18829,
+      "left_after_100m_kwh": 2286,
       "guests": {
        "legal": 28,
        "wired": 5,
@@ -4140,24 +4466,24 @@
         "recommended": "B",
         "options": {
          "A": {
-          "npv_eur": 19312,
-          "payback_y": 10.82,
-          "discounted_payback_years": null
+          "npv_eur": 14826,
+          "payback_y": 11.21,
+          "discounted_payback_years": 19.6
          },
          "B": {
-          "npv_eur": 21190,
-          "payback_y": 11.16,
-          "discounted_payback_years": null
+          "npv_eur": 27240,
+          "payback_y": 10.75,
+          "discounted_payback_years": 17.9
          },
          "C": {
-          "npv_eur": 10390,
-          "payback_y": 11.12,
-          "discounted_payback_years": null
+          "npv_eur": 5503,
+          "payback_y": 11.55,
+          "discounted_payback_years": 22.5
          },
          "B+C": {
-          "npv_eur": 10583,
-          "payback_y": 11.59,
-          "discounted_payback_years": null
+          "npv_eur": 17177,
+          "payback_y": 11.31,
+          "discounted_payback_years": 20.2
          }
         }
        }
@@ -4178,7 +4504,7 @@
        "3342325DF3834C",
        "3241701DF3834A"
       ],
-      "left_after_100m_kwh": 21467,
+      "left_after_100m_kwh": 2774,
       "guests": {
        "legal": 28,
        "wired": 5,
@@ -4230,24 +4556,24 @@
         "recommended": "B",
         "options": {
          "A": {
-          "npv_eur": 13554,
-          "payback_y": 11.32,
-          "discounted_payback_years": null
+          "npv_eur": 8641,
+          "payback_y": 11.78,
+          "discounted_payback_years": 21.5
          },
          "B": {
-          "npv_eur": 19056,
-          "payback_y": 11.31,
-          "discounted_payback_years": null
+          "npv_eur": 26524,
+          "payback_y": 10.8,
+          "discounted_payback_years": 18.0
          },
          "C": {
-          "npv_eur": 5616,
-          "payback_y": 11.66,
-          "discounted_payback_years": null
+          "npv_eur": 291,
+          "payback_y": 12.18,
+          "discounted_payback_years": 24.9
          },
          "B+C": {
-          "npv_eur": 7953,
-          "payback_y": 11.78,
-          "discounted_payback_years": null
+          "npv_eur": 16495,
+          "payback_y": 11.36,
+          "discounted_payback_years": 20.3
          }
         }
        }
@@ -4275,7 +4601,7 @@
      "3342325DF3834C",
      "3241701DF3834A"
     ],
-    "left_after_100m_kwh": 72376,
+    "left_after_100m_kwh": 19324,
     "guests": {
      "legal": 28,
      "wired": 5,
@@ -4332,9 +4658,9 @@
         "discounted_payback_years": null
        },
        "B": {
-        "npv_eur": -7769,
-        "payback_y": 13.26,
-        "discounted_payback_years": null
+        "npv_eur": 33877,
+        "payback_y": 11.08,
+        "discounted_payback_years": 18.9
        },
        "C": {
         "npv_eur": -40423,
@@ -4342,9 +4668,9 @@
         "discounted_payback_years": null
        },
        "B+C": {
-        "npv_eur": -20001,
-        "payback_y": 13.44,
-        "discounted_payback_years": null
+        "npv_eur": 25758,
+        "payback_y": 11.35,
+        "discounted_payback_years": 20.2
        }
       }
      }
@@ -4365,7 +4691,7 @@
        "3342325DF3834C",
        "3241701DF3834A"
       ],
-      "left_after_100m_kwh": 72376,
+      "left_after_100m_kwh": 19324,
       "guests": {
        "legal": 28,
        "wired": 5,
@@ -4422,9 +4748,9 @@
           "discounted_payback_years": null
          },
          "B": {
-          "npv_eur": -7769,
-          "payback_y": 13.26,
-          "discounted_payback_years": null
+          "npv_eur": 33877,
+          "payback_y": 11.08,
+          "discounted_payback_years": 18.9
          },
          "C": {
           "npv_eur": -40423,
@@ -4432,9 +4758,9 @@
           "discounted_payback_years": null
          },
          "B+C": {
-          "npv_eur": -20001,
-          "payback_y": 13.44,
-          "discounted_payback_years": null
+          "npv_eur": 25758,
+          "payback_y": 11.35,
+          "discounted_payback_years": 20.2
          }
         }
        }
@@ -4455,7 +4781,7 @@
        "3342325DF3834C",
        "3241701DF3834A"
       ],
-      "left_after_100m_kwh": 74936,
+      "left_after_100m_kwh": 21187,
       "guests": {
        "legal": 28,
        "wired": 5,
@@ -4512,9 +4838,9 @@
           "discounted_payback_years": null
          },
          "B": {
-          "npv_eur": -9419,
-          "payback_y": 13.37,
-          "discounted_payback_years": null
+          "npv_eur": 32258,
+          "payback_y": 11.15,
+          "discounted_payback_years": 19.1
          },
          "C": {
           "npv_eur": -41491,
@@ -4522,9 +4848,9 @@
           "discounted_payback_years": null
          },
          "B+C": {
-          "npv_eur": -21700,
-          "payback_y": 13.55,
-          "discounted_payback_years": null
+          "npv_eur": 22202,
+          "payback_y": 11.42,
+          "discounted_payback_years": 20.5
          }
         }
        }
@@ -4552,7 +4878,7 @@
      "3342325DF3834C",
      "3241701DF3834A"
     ],
-    "left_after_100m_kwh": 16998,
+    "left_after_100m_kwh": 1913,
     "guests": {
      "legal": 28,
      "wired": 5,
@@ -4601,27 +4927,27 @@
       }
      },
      "wired": {
-      "recommended": "A",
+      "recommended": "B",
       "options": {
        "A": {
-        "npv_eur": 21639,
-        "payback_y": 10.57,
-        "discounted_payback_years": null
+        "npv_eur": 16999,
+        "payback_y": 10.96,
+        "discounted_payback_years": 18.8
        },
        "B": {
-        "npv_eur": 21008,
-        "payback_y": 11.13,
-        "discounted_payback_years": null
+        "npv_eur": 26484,
+        "payback_y": 10.76,
+        "discounted_payback_years": 17.9
        },
        "C": {
-        "npv_eur": 12455,
-        "payback_y": 10.89,
-        "discounted_payback_years": null
+        "npv_eur": 7467,
+        "payback_y": 11.33,
+        "discounted_payback_years": 21.7
        },
        "B+C": {
-        "npv_eur": 10322,
-        "payback_y": 11.58,
-        "discounted_payback_years": null
+        "npv_eur": 16382,
+        "payback_y": 11.33,
+        "discounted_payback_years": 20.2
        }
       }
      }
@@ -4642,7 +4968,7 @@
        "3342325DF3834C",
        "3241701DF3834A"
       ],
-      "left_after_100m_kwh": 16998,
+      "left_after_100m_kwh": 1913,
       "guests": {
        "legal": 28,
        "wired": 5,
@@ -4691,27 +5017,27 @@
         }
        },
        "wired": {
-        "recommended": "A",
+        "recommended": "B",
         "options": {
          "A": {
-          "npv_eur": 21639,
-          "payback_y": 10.57,
-          "discounted_payback_years": null
+          "npv_eur": 16999,
+          "payback_y": 10.96,
+          "discounted_payback_years": 18.8
          },
          "B": {
-          "npv_eur": 21008,
-          "payback_y": 11.13,
-          "discounted_payback_years": null
+          "npv_eur": 26484,
+          "payback_y": 10.76,
+          "discounted_payback_years": 17.9
          },
          "C": {
-          "npv_eur": 12455,
-          "payback_y": 10.89,
-          "discounted_payback_years": null
+          "npv_eur": 7467,
+          "payback_y": 11.33,
+          "discounted_payback_years": 21.7
          },
          "B+C": {
-          "npv_eur": 10322,
-          "payback_y": 11.58,
-          "discounted_payback_years": null
+          "npv_eur": 16382,
+          "payback_y": 11.33,
+          "discounted_payback_years": 20.2
          }
         }
        }
@@ -4732,7 +5058,7 @@
        "3342325DF3834C",
        "3241701DF3834A"
       ],
-      "left_after_100m_kwh": 19602,
+      "left_after_100m_kwh": 2373,
       "guests": {
        "legal": 28,
        "wired": 5,
@@ -4784,24 +5110,24 @@
         "recommended": "B",
         "options": {
          "A": {
-          "npv_eur": 15546,
-          "payback_y": 11.09,
-          "discounted_payback_years": null
+          "npv_eur": 10496,
+          "payback_y": 11.57,
+          "discounted_payback_years": 20.8
          },
          "B": {
-          "npv_eur": 19000,
-          "payback_y": 11.28,
-          "discounted_payback_years": null
+          "npv_eur": 25778,
+          "payback_y": 10.8,
+          "discounted_payback_years": 18.0
          },
          "C": {
-          "npv_eur": 7419,
-          "payback_y": 11.46,
-          "discounted_payback_years": null
+          "npv_eur": 2173,
+          "payback_y": 11.97,
+          "discounted_payback_years": 24.0
          },
          "B+C": {
-          "npv_eur": 8020,
-          "payback_y": 11.75,
-          "discounted_payback_years": null
+          "npv_eur": 15707,
+          "payback_y": 11.38,
+          "discounted_payback_years": 20.4
          }
         }
        }
@@ -4829,7 +5155,7 @@
      "3342325DF3834C",
      "3241701DF3834A"
     ],
-    "left_after_100m_kwh": 84902,
+    "left_after_100m_kwh": 26170,
     "guests": {
      "legal": 28,
      "wired": 5,
@@ -4886,9 +5212,9 @@
         "discounted_payback_years": null
        },
        "B": {
-        "npv_eur": -15633,
-        "payback_y": 13.69,
-        "discounted_payback_years": null
+        "npv_eur": 30878,
+        "payback_y": 11.31,
+        "discounted_payback_years": 19.7
        },
        "C": {
         "npv_eur": -50327,
@@ -4896,9 +5222,9 @@
         "discounted_payback_years": null
        },
        "B+C": {
-        "npv_eur": -27732,
-        "payback_y": 13.85,
-        "discounted_payback_years": null
+        "npv_eur": 20676,
+        "payback_y": 11.55,
+        "discounted_payback_years": 20.9
        }
       }
      }
@@ -4919,7 +5245,7 @@
        "3342325DF3834C",
        "3241701DF3834A"
       ],
-      "left_after_100m_kwh": 84902,
+      "left_after_100m_kwh": 26170,
       "guests": {
        "legal": 28,
        "wired": 5,
@@ -4976,9 +5302,9 @@
           "discounted_payback_years": null
          },
          "B": {
-          "npv_eur": -15633,
-          "payback_y": 13.69,
-          "discounted_payback_years": null
+          "npv_eur": 30878,
+          "payback_y": 11.31,
+          "discounted_payback_years": 19.7
          },
          "C": {
           "npv_eur": -50327,
@@ -4986,9 +5312,9 @@
           "discounted_payback_years": null
          },
          "B+C": {
-          "npv_eur": -27732,
-          "payback_y": 13.85,
-          "discounted_payback_years": null
+          "npv_eur": 20676,
+          "payback_y": 11.55,
+          "discounted_payback_years": 20.9
          }
         }
        }
@@ -5009,7 +5335,7 @@
        "3342325DF3834C",
        "3241701DF3834A"
       ],
-      "left_after_100m_kwh": 87381,
+      "left_after_100m_kwh": 28179,
       "guests": {
        "legal": 28,
        "wired": 5,
@@ -5066,9 +5392,9 @@
           "discounted_payback_years": null
          },
          "B": {
-          "npv_eur": -17100,
-          "payback_y": 13.78,
-          "discounted_payback_years": null
+          "npv_eur": 29216,
+          "payback_y": 11.38,
+          "discounted_payback_years": 19.9
          },
          "C": {
           "npv_eur": -51281,
@@ -5076,8 +5402,164 @@
           "discounted_payback_years": null
          },
          "B+C": {
-          "npv_eur": -29256,
-          "payback_y": 13.95,
+          "npv_eur": 19039,
+          "payback_y": 11.62,
+          "discounted_payback_years": 21.3
+         }
+        }
+       }
+      }
+     }
+    }
+   },
+   "540_neat_south": {
+    "fits": true,
+    "tag": "esc_pereiv__540_neat_south",
+    "panels": 150,
+    "kwp": 81.0,
+    "yearly_kwh": 105980,
+    "tilt_deg": 10.0,
+    "routes": [
+     "legal_hourly"
+    ],
+    "schedules": {
+     "closed_weekends": {
+      "self_share_base": 0.486,
+      "surplus_base_kwh": 54506,
+      "roi_base": {
+       "legal_hourly": {
+        "recommended": "B",
+        "options": {
+         "A": {
+          "npv_eur": 19602,
+          "payback_y": 10.44,
+          "discounted_payback_years": 17.3
+         },
+         "B": {
+          "npv_eur": 46591,
+          "payback_y": 8.4147,
+          "discounted_payback_years": 11.6
+         },
+         "C": {
+          "npv_eur": 11491,
+          "payback_y": 10.85,
+          "discounted_payback_years": 19.7
+         }
+        }
+       }
+      }
+     }
+    }
+   },
+   "540_max_south": {
+    "fits": true,
+    "tag": "esc_pereiv__540_max_south",
+    "panels": 271,
+    "kwp": 146.34,
+    "yearly_kwh": 181199,
+    "tilt_deg": 10.0,
+    "routes": [
+     "legal_hourly"
+    ],
+    "schedules": {
+     "closed_weekends": {
+      "self_share_base": 0.332,
+      "surplus_base_kwh": 120979,
+      "roi_base": {
+       "legal_hourly": {
+        "recommended": "B",
+        "options": {
+         "A": {
+          "npv_eur": -17890,
+          "payback_y": 14.24,
+          "discounted_payback_years": null
+         },
+         "B": {
+          "npv_eur": 61709,
+          "payback_y": 9.2398,
+          "discounted_payback_years": 14.3
+         },
+         "C": {
+          "npv_eur": -24872,
+          "payback_y": 14.32,
+          "discounted_payback_years": null
+         }
+        }
+       }
+      }
+     }
+    }
+   },
+   "420_neat_south": {
+    "fits": true,
+    "tag": "esc_pereiv__420_neat_south",
+    "panels": 154,
+    "kwp": 64.68,
+    "yearly_kwh": 85955,
+    "tilt_deg": 10.0,
+    "routes": [
+     "legal_hourly"
+    ],
+    "schedules": {
+     "closed_weekends": {
+      "self_share_base": 0.55,
+      "surplus_base_kwh": 38702,
+      "roi_base": {
+       "legal_hourly": {
+        "recommended": "B",
+        "options": {
+         "A": {
+          "npv_eur": 24585,
+          "payback_y": 9.4856,
+          "discounted_payback_years": 14.8
+         },
+         "B": {
+          "npv_eur": 40476,
+          "payback_y": 8.1769,
+          "discounted_payback_years": 11.1
+         },
+         "C": {
+          "npv_eur": 16668,
+          "payback_y": 9.9213,
+          "discounted_payback_years": 17.1
+         }
+        }
+       }
+      }
+     }
+    }
+   },
+   "420_max_south": {
+    "fits": true,
+    "tag": "esc_pereiv__420_max_south",
+    "panels": 377,
+    "kwp": 158.34,
+    "yearly_kwh": 197868,
+    "tilt_deg": 10.0,
+    "routes": [
+     "legal_hourly"
+    ],
+    "schedules": {
+     "closed_weekends": {
+      "self_share_base": 0.31,
+      "surplus_base_kwh": 136493,
+      "roi_base": {
+       "legal_hourly": {
+        "recommended": "B",
+        "options": {
+         "A": {
+          "npv_eur": -22528,
+          "payback_y": 14.53,
+          "discounted_payback_years": null
+         },
+         "B": {
+          "npv_eur": 68982,
+          "payback_y": 9.1564,
+          "discounted_payback_years": 14.1
+         },
+         "C": {
+          "npv_eur": -29475,
+          "payback_y": 14.6,
           "discounted_payback_years": null
          }
         }
@@ -5102,7 +5584,7 @@
    "3342325DF3834C",
    "3241701DF3834A"
   ],
-  "left_after_100m_kwh": 18829,
+  "left_after_100m_kwh": 2286,
   "guests": {
    "legal": 28,
    "wired": 5,
@@ -5154,29 +5636,29 @@
     "recommended": "B",
     "options": {
      "A": {
-      "npv_eur": 19312,
-      "payback_y": 10.82,
-      "discounted_payback_years": null
+      "npv_eur": 14826,
+      "payback_y": 11.21,
+      "discounted_payback_years": 19.6
      },
      "B": {
-      "npv_eur": 21190,
-      "payback_y": 11.16,
-      "discounted_payback_years": null
+      "npv_eur": 27240,
+      "payback_y": 10.75,
+      "discounted_payback_years": 17.9
      },
      "C": {
-      "npv_eur": 10390,
-      "payback_y": 11.12,
-      "discounted_payback_years": null
+      "npv_eur": 5503,
+      "payback_y": 11.55,
+      "discounted_payback_years": 22.5
      },
      "B+C": {
-      "npv_eur": 10583,
-      "payback_y": 11.59,
-      "discounted_payback_years": null
+      "npv_eur": 17177,
+      "payback_y": 11.31,
+      "discounted_payback_years": 20.2
      }
     }
    }
   },
-  "minutes": 3.0
+  "minutes": 6.0
  },
  "esc_marbella": {
   "id": "esc_marbella",
@@ -5458,8 +5940,9 @@
   ],
   "steps": [
    "01-03 roof",
+   "03 South",
    "05 demand",
-   "04-08 layouts 540_neat",
+   "04-08 layouts 540_neat, 540_neat_south, 540_max_south, 420_neat_south, 420_max_south",
    "09 website"
   ],
   "roofs": [
@@ -5473,6 +5956,10 @@
   "yearly_kwh": 233865,
   "kwh_per_kwp": 1164,
   "roof_source": "lidar",
+  "south_tilt_by_wp": {
+   "420": 10,
+   "540": 10
+  },
   "kind": "office",
   "floor_m2": 8168,
   "catastro_uses_m2": {
@@ -5758,6 +6245,162 @@
       }
      }
     }
+   },
+   "540_neat_south": {
+    "fits": true,
+    "tag": "a160__540_neat_south",
+    "panels": 295,
+    "kwp": 159.3,
+    "yearly_kwh": 192190,
+    "tilt_deg": 10.0,
+    "routes": [
+     "legal_hourly"
+    ],
+    "schedules": {
+     "closed_weekends": {
+      "self_share_base": 0.875,
+      "surplus_base_kwh": 23965,
+      "roi_base": {
+       "legal_hourly": {
+        "recommended": "B",
+        "options": {
+         "A": {
+          "npv_eur": 80368,
+          "payback_y": 8.7609,
+          "discounted_payback_years": 13.2
+         },
+         "B": {
+          "npv_eur": 88781,
+          "payback_y": 8.495,
+          "discounted_payback_years": 11.8
+         },
+         "C": {
+          "npv_eur": 76067,
+          "payback_y": 8.9099,
+          "discounted_payback_years": 13.5
+         }
+        }
+       }
+      }
+     }
+    }
+   },
+   "540_max_south": {
+    "fits": true,
+    "tag": "a160__540_max_south",
+    "panels": 339,
+    "kwp": 183.06,
+    "yearly_kwh": 216424,
+    "tilt_deg": 10.0,
+    "routes": [
+     "legal_hourly"
+    ],
+    "schedules": {
+     "closed_weekends": {
+      "self_share_base": 0.857,
+      "surplus_base_kwh": 30960,
+      "roi_base": {
+       "legal_hourly": {
+        "recommended": "B",
+        "options": {
+         "A": {
+          "npv_eur": 82950,
+          "payback_y": 9.0464,
+          "discounted_payback_years": 13.8
+         },
+         "B": {
+          "npv_eur": 94187,
+          "payback_y": 8.7153,
+          "discounted_payback_years": 13.1
+         },
+         "C": {
+          "npv_eur": 78766,
+          "payback_y": 9.1741,
+          "discounted_payback_years": 14.2
+         }
+        }
+       }
+      }
+     }
+    }
+   },
+   "420_neat_south": {
+    "fits": true,
+    "tag": "a160__420_neat_south",
+    "panels": 395,
+    "kwp": 165.9,
+    "yearly_kwh": 199048,
+    "tilt_deg": 10.0,
+    "routes": [
+     "legal_hourly"
+    ],
+    "schedules": {
+     "closed_weekends": {
+      "self_share_base": 0.87,
+      "surplus_base_kwh": 25866,
+      "roi_base": {
+       "legal_hourly": {
+        "recommended": "B",
+        "options": {
+         "A": {
+          "npv_eur": 81472,
+          "payback_y": 8.8337,
+          "discounted_payback_years": 13.3
+         },
+         "B": {
+          "npv_eur": 90692,
+          "payback_y": 8.5487,
+          "discounted_payback_years": 11.9
+         },
+         "C": {
+          "npv_eur": 77205,
+          "payback_y": 8.9767,
+          "discounted_payback_years": 13.6
+         }
+        }
+       }
+      }
+     }
+    }
+   },
+   "420_max_south": {
+    "fits": true,
+    "tag": "a160__420_max_south",
+    "panels": 452,
+    "kwp": 189.84,
+    "yearly_kwh": 225779,
+    "tilt_deg": 10.0,
+    "routes": [
+     "legal_hourly"
+    ],
+    "schedules": {
+     "closed_weekends": {
+      "self_share_base": 0.85,
+      "surplus_base_kwh": 33973,
+      "roi_base": {
+       "legal_hourly": {
+        "recommended": "B",
+        "options": {
+         "A": {
+          "npv_eur": 86974,
+          "payback_y": 9.0177,
+          "discounted_payback_years": 13.8
+         },
+         "B": {
+          "npv_eur": 99384,
+          "payback_y": 8.6675,
+          "discounted_payback_years": 12.7
+         },
+         "C": {
+          "npv_eur": 82804,
+          "payback_y": 9.1378,
+          "discounted_payback_years": 14.2
+         }
+        }
+       }
+      }
+     }
+    }
    }
   },
   "status": "done",
@@ -5849,6 +6492,6 @@
     }
    }
   },
-  "minutes": 0.9
+  "minutes": 5.6
  }
 }

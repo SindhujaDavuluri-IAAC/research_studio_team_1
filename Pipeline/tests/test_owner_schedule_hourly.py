@@ -204,6 +204,21 @@ def test_partner_search_stops_at_5_or_under_250_kwh():
     assert fs.greedy_partners(gen, none, slots, [10])[0] == []     # absorbs nothing: not chosen
 
 
+def test_choice_list_fills_to_5_past_the_250_kwh_stop_and_default_is_where_it_stops():
+    """7 Dec 2026: the website lists the top 5 even when the later ones add under 250 kWh (0 kWh too, closer first);
+    the default community is where the min_gain rule would stop."""
+    gen, demands, slots = _members()
+    many = np.vstack([demands] + [demands[1] * (0.3 + 0.1 * k) for k in range(6)])    # 8 guests
+    stop = fs.greedy_partners(gen, many, slots, list(range(8)), min_gain=1e12)
+    full, added, _ = fs.greedy_partners(gen, many, slots, list(range(8)), min_gain=1e12, fill=True)
+    assert stop[0] == [] and len(full) == fs.TOP_N and fs.default_size(added, 1e12) == 0
+    assert full[:1] == fs.greedy_partners(gen, many, slots, list(range(8)), min_gain=0)[0][:1]   # same greedy order
+    assert fs.default_size([900, 300, 249, 400, 0]) == 2 and fs.default_size([300, 260]) == 2 and fs.default_size([]) == 0
+    none = np.vstack([demands[0], np.zeros_like(demands[0]), np.zeros_like(demands[0])])
+    chosen, added, _ = fs.greedy_partners(gen, none, slots, [30, 10], fill=True)
+    assert chosen == [1, 0] and added == pytest.approx([0.0, 0.0], abs=1e-6)                # nothing added: still listed, closer first
+
+
 def test_all_31_subsets_of_5_partners_are_worked_out():
     gen, demands, slots = _members()
     many = np.vstack([demands] + [demands[1] * (0.3 + 0.1 * k) for k in range(6)])
@@ -281,6 +296,6 @@ def test_partner_subsets_fixed_route_keep_the_other_members_and_freeze_shares():
 
 def test_top_partners_only_from_the_top_5_search():
     assert fs.top_partners({"community": {"min_gain_kwh": 250, "default_n": 2,
-                                          "ranking": [{"building_id": "a"}, {"building_id": "b"}, {"building_id": "c"}]}}) == ["a", "b"]
+                                          "ranking": [{"building_id": "a"}, {"building_id": "b"}, {"building_id": "c"}]}}) == ["a", "b", "c"]   # the whole choice list
     assert fs.top_partners({"community": {"ranking": [{"building_id": "a"}], "default_n": 1}}) == []   # the older rule
     assert fs.top_partners({}) == []

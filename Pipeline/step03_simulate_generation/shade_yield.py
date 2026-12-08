@@ -38,8 +38,8 @@ from step01_select_host.find_building import find_building, load_footprint
 from step02_pv_capacity.lidar_roof import read_roof_from_tiles
 from step02_pv_capacity import roof_source as rs
 from step02_pv_capacity.read_roof import lidar_only, roof_reading
-from step02_pv_capacity.layout import (CATALOGUE, DEFAULT_MODULE, EDGE_TOLERANCE_M, MODULES, Layout, Module, get_module,
-                                       lay_out_oriented)
+from step02_pv_capacity.layout import (CATALOGUE, DEFAULT_MODULE, EDGE_TOLERANCE_M, MODULES, SOUTH_TILTS_DEG, Layout,
+                                       Module, best_south_tilt, get_module, lay_out_oriented)
 
 from .energy import yield_for_layout
 from .horizon import FixedHorizon, horizons, surface_model
@@ -135,16 +135,18 @@ def tall_cells(lroof):
 
 
 def block_variants(lroof, fp, usable, weather, lat, lon, module, surface, orient, block_options, fields,
-                   ew=None, edge_tolerance=EDGE_TOLERANCE_M, target_kwp=None):
+                   ew=None, edge_tolerance=EDGE_TOLERANCE_M, target_kwp=None, tilt_deg=None):
     """Block-first placement (step02_pv_capacity/blocks.py) for every client option, for one panel model.
     orient 'eastwest' -> whole back-to-back pairs; anything else -> whole south rows (building axis, or due south
     with 'south'). fields: a dict cache of sunlight fields (yield_field), shared across panel models.
+    tilt_deg: the South rows' tilt (default layout.TILT_DEG; the South option's search, 7 Dec 2026); East-West keeps
+    EW_TILT_DEG whatever is given.
     Returns [(option, layout, yearly kWh per panel, shade loss per panel, hourly kWh, funnel)]."""
     from step02_pv_capacity import blocks as bk
     from step02_pv_capacity.layout import EW_TILT_DEG, TILT_DEG, facing_azimuth
     from . import yield_field
     kind = "ew" if orient == "eastwest" else "south"
-    tilt = EW_TILT_DEG if kind == "ew" else TILT_DEG
+    tilt = EW_TILT_DEG if kind == "ew" else (TILT_DEG if tilt_deg is None else float(tilt_deg))
     az = 180.0 if orient == "south" else facing_azimuth(fp)
     key = (kind, tilt, round(az, 2))
     if key not in fields:
@@ -282,7 +284,7 @@ def shade_yield(laz_dir, address=None, lat=None, lon=None, usable_path=None,
                 panel_wp=420, layout_option="max", compare_wp=None, orient="building", panel_size=None, portrait=False,
                 one_deep_min=None, neat_min_share=None, neat_min_area_m2=None, ew=None,
                 edge_setback=None, obstacle_clearance=None, edge_tolerance=EDGE_TOLERANCE_M, existing_panels=None,
-                placement="blocks", block_options=None, target_kwp=None, name=None, footprint=None):
+                placement="blocks", block_options=None, target_kwp=None, name=None, footprint=None, south_tilts=None):
     """Steps 3 + 4. panel_wp and layout_option pick the layout the main outputs use;
     compare_wp lists the panel wattages to work the three options out for (default: panel_wp only).
     panel_size = (length_m, width_m) replaces the catalogue size of the panel_wp module for this run
@@ -291,9 +293,18 @@ def shade_yield(laz_dir, address=None, lat=None, lon=None, usable_path=None,
     edge_setback / obstacle_clearance apply when the roof is read here (no usable_path).
     placement 'blocks' (default since 30 Nov 2026): block-first placement for every option (options.make_block_options,
     block_options overrides them); 'legacy': fill the zone, then keep the good panels (the earlier method).
-    target_kwp: keep the sunniest blocks first and stop at this peak power (block placement; legacy uses max_panels)."""
+    target_kwp: keep the sunniest blocks first and stop at this peak power (block placement; legacy uses max_panels).
+    south_tilts (7 Dec 2026; 10-35 deg from 8 Dec 2026, layout.SOUTH_TILTS_DEG): the South option. Rows face facing_azimuth (the building side closest to south; never
+    true 180, never the --orient search), block placement at every tilt given; for each panel type the tilt whose
+    "fill the roof" layout gives the most yearly kWh of its kept panels is kept (layout.best_south_tilt: ties within
+    0.5% -> the lower tilt) and both options use it. Every variant gets orientation "south", tilt_deg and the
+    tilt_table of every tilt tried."""
     options = make_options(neat_min_share, neat_min_area_m2)
     Path(out).parent.mkdir(parents=True, exist_ok=True)   # data\\pv does not exist on a fresh clone
+    if south_tilts:
+        if placement != "blocks":
+            raise SystemExit("--south-tilts works with block placement only (--placement blocks)")
+        orient = "building"     # South: rows facing the building side closest to south
     if layout_option not in {o["id"] for o in OPTIONS}:
         raise SystemExit(f"unknown layout {layout_option}; choose from {[o['id'] for o in OPTIONS]}")
     modules = dict(MODULES)
@@ -345,7 +356,7 @@ def shade_yield(laz_dir, address=None, lat=None, lon=None, usable_path=None,
         usable_file = f"{out}_usable.geojson"
         Path(usable_file).write_text(json.dumps(usable_fc), encoding="utf-8")
 
-    variants, main, orient_table = [], None, None
+    variants, main, orient_table, tilt_by_wp = [], None, None, {}
     if placement == "blocks":
         import dataclasses
         from .options import block_rule_text
@@ -360,17 +371,33 @@ def shade_yield(laz_dir, address=None, lat=None, lon=None, usable_path=None,
         for wp in wps:
             mod = modules[wp]
             pics = []
-            for o, lay, kwh, loss, hourly, funnel in block_variants(
-                    lroof, fp, usable, weather, record.lat, record.lon, mod,
-                    surface if surface[0] is not None else surface_model(fp, laz_dir), orient, bopts, fields, ew,
-                    edge_tolerance, target_kwp):
+            run = lambda t=None: block_variants(
+                lroof, fp, usable, weather, record.lat, record.lon, mod,
+                surface if surface[0] is not None else surface_model(fp, laz_dir), orient, bopts, fields, ew,
+                edge_tolerance, target_kwp, t)
+            south = {}
+            if south_tilts:
+                runs, table = {}, []
+                for t in south_tilts:
+                    runs[t] = run(t)
+                    full = next((r for r in runs[t] if r[0]["id"] == "max"), runs[t][-1])   # fill the roof
+                    table.append({"tilt_deg": t, "panels": full[1].count, "kwp": round(full[1].kwp, 2),
+                                  "yearly_kwh": round(float(full[2].sum())) if full[1].count else 0})
+                    print(f"  South {wp} W tilt {t:>2}: {table[-1]['panels']} panels, {table[-1]['yearly_kwh']:,} kWh/yr")
+                best = best_south_tilt(table)
+                results = runs[best]
+                south = {"orientation": "south", "tilt_table": table}
+                tilt_by_wp[wp] = best
+            else:
+                results = run()
+            for o, lay, kwh, loss, hourly, funnel in results:
                 summary = summarise(lay, kwh, loss, hourly, weather)
                 hourly_file = f"{out}_hourly_{wp}_{o['id']}.csv"
                 write_hourly(hourly_file, weather.times, hourly)
                 variants.append({
                     "panel_wp": wp, "panel": mod.label, "option": o["id"], "name": o["name"], "rule": o["rule"],
                     "blocks": lay.n_blocks, **summary, "hourly_file": hourly_file, "funnel": funnel, "left_out": [],
-                    "block_rules": o["rules"].__dict__, "target_kwp": target_kwp,
+                    "block_rules": o["rules"].__dict__, "target_kwp": target_kwp, **south,
                     "panel_list": [{"x": round(p.centroid.x, 2), "y": round(p.centroid.y, 2),
                                     "kwh_year": round(float(k), 1), "corners": corners(p), "block": int(b)}
                                    for p, k, b in zip(lay.panels, kwh, lay.block_of)]})
@@ -433,7 +460,8 @@ def shade_yield(laz_dir, address=None, lat=None, lon=None, usable_path=None,
         "orientation": {"mode": orient, "azimuth_deg": round(layout.azimuth_deg, 1), "tried": orient_table,
                         "layout_kind": layout.kind, "one_deep_rows": one_deep_min, "ew": ew or {},
                         "edge_tolerance_m": edge_tolerance, "existing_panel_rectangles_seeded": len(seeds),
-                        "placement": placement},
+                        "placement": placement,
+                        **({"south": True, "tilts_tried": list(south_tilts), "tilt_by_wp": tilt_by_wp} if south_tilts else {})},
         "rules": ({o["id"]: o["rules"].__dict__ for o in (block_options or make_block_options())}
                   if placement == "blocks" else
                   {"neat": next(o for o in options if o["id"] == "neat"), "max_shade_loss": max_shade_loss}),
@@ -527,6 +555,9 @@ def main():
                     help="East-West: gap after every back-to-back pair, metres (default 0.40)")
     ap.add_argument("--ew-side-gap", type=float,
                     help="East-West: gap between panels side by side in a row, metres (default 0.02, clamp gap)")
+    ap.add_argument("--south-tilts", type=int, nargs="*",
+                    help="the South option (7 Dec 2026): rows facing the building side closest to south, every tilt "
+                         f"given is tried and the one with the most yearly kWh kept (no value = {list(SOUTH_TILTS_DEG)})")
     ap.add_argument("--edge-tolerance", type=float, default=EDGE_TOLERANCE_M,
                     help=f"metres a panel edge may cross the usable boundary (default {EDGE_TOLERANCE_M}: half a "
                          "0.5 m LiDAR cell, ASSUMPTION)")
@@ -581,7 +612,8 @@ def main():
                          args.one_deep_rows, args.neat_min_share, args.neat_min_area, ew_settings(args),
                          args.edge_setback, args.obstacle_clearance, args.edge_tolerance,
                          None if args.ignore_existing_panels else args.existing_panels, args.placement,
-                         block_options_from_args(args), args.target_kwp, args.name, args.footprint)
+                         block_options_from_args(args), args.target_kwp, args.name, args.footprint,
+                         None if args.south_tilts is None else (args.south_tilts or list(SOUTH_TILTS_DEG)))
     print(json.dumps({k: result.get(k) for k in ("building", "roof_source", "yield", "usable_area_m2")}, indent=2))
     print("\nLayout options (choose with --panel-wp and --layout):")
     for v in result["variants"]:

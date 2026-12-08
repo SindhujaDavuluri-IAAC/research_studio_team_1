@@ -306,6 +306,39 @@ def lay_out_ew(usable, footprint, tilt_deg=EW_TILT_DEG, azimuth_deg=None, module
     return Layout(panels, az, tilt_deg, module, cells, azimuths=azimuths, kind="ew")
 
 
+# tilts tried for the South option; ASSUMPTION, the range of common ballasted flat-roof racks (7 Dec 2026).
+# From 10 deg: below 10 deg rain no longer self-cleans the panels and the model has no soiling loss, so 5 deg would win
+# only by packing more rows (ASSUMPTION, 8 Dec 2026)
+SOUTH_TILTS_DEG = (10, 15, 20, 25, 30, 35)
+SOUTH_TILT_TIE = 0.005     # tilts within 0.5% of the best yearly kWh count as a tie: the lowest of them is kept (7 Dec 2026)
+
+
+def best_south_tilt(table, tie=SOUTH_TILT_TIE):
+    """The South option's tilt from a tilt table [{tilt_deg, yearly_kwh, ...}]: the highest yearly kWh of the kept
+    panels (even with fewer panels); tilts within `tie` (0.5%) of the best count as a tie and the lowest is kept."""
+    rows = [r for r in table if r.get("yearly_kwh")]
+    if not rows:
+        return min(r["tilt_deg"] for r in table) if table else None
+    best = max(r["yearly_kwh"] for r in rows)
+    return min(r["tilt_deg"] for r in rows if r["yearly_kwh"] >= best * (1 - tie))
+
+
+def south_tilt_table(usable, footprint, kwh_of, module=DEFAULT_MODULE, tilts=SOUTH_TILTS_DEG,
+                     edge_tolerance=EDGE_TOLERANCE_M):
+    """The South option on one roof: rows facing facing_azimuth(footprint) (the building side closest to south, never
+    true 180 and never the --orient search), laid out with lay_out at every tilt in `tilts` (the row pitch grows with
+    the tilt by itself). kwh_of(layout) -> yearly kWh of its kept panels (the caller's shade and max_shade_loss rules).
+    Returns (chosen tilt, {tilt: layout}, table [{tilt_deg, panels, kwp, yearly_kwh}])."""
+    az = facing_azimuth(footprint)
+    lays, table = {}, []
+    for t in tilts:
+        lay = lay_out(usable, footprint, t, az, module, edge_tolerance)
+        lays[t] = lay
+        table.append({"tilt_deg": t, "panels": lay.count, "kwp": round(lay.kwp, 2),
+                      "yearly_kwh": round(float(kwh_of(lay))) if lay.count else 0})
+    return best_south_tilt(table), lays, table
+
+
 ORIENT_SPAN_DEG = 45       # --orient search tries the building's axis +/- this much, in steps of ORIENT_STEP_DEG
 ORIENT_STEP_DEG = 5
 

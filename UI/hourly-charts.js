@@ -34,7 +34,16 @@
     if (parent) parent.append(e);
     return e;
   };
-  const LAYOUT_LABEL = {as_installed: 'As installed', '540_neat': '540 W neat', '540_max': '540 W max', '420_neat': '420 W neat', '420_max': '420 W max'};
+  // the layouts by the Roof tab's names (8 Dec 2026: "Commercial Standard, neat blocks" for 540_neat; data keys unchanged)
+  const PANEL_NAME = {540: 'Commercial Standard', 420: 'Residential Standard'};
+  const OPTION_NAME = {neat: 'Neat blocks', max: 'Fill the roof'};
+  const LAYOUT_KEY = /^(540|420)_(neat|max)(_south)?$/;
+  const LAYOUT_LABEL = {as_installed: 'As installed'};
+  for (const w of ['540', '420']) for (const o of ['neat', 'max']) {
+    LAYOUT_LABEL[`${w}_${o}`] = `${PANEL_NAME[w]}, ${OPTION_NAME[o].toLowerCase()}`;
+    // Panel orientation South (7 Dec 2026): the worked examples' South layouts, listed when the map shows South
+    LAYOUT_LABEL[`${w}_${o}_south`] = `${PANEL_NAME[w]}, ${OPTION_NAME[o].toLowerCase()} · South`;
+  }
   const SCEN_LABEL = {low: 'Low', base: 'Base', high: 'High'};
   const SCHEDULE_LABEL = {closed_weekends: 'Closed at weekends', typical: 'Typical'};
   const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -46,8 +55,10 @@
   // research page heatmap colours (styles.css --seq-0, --seq-2 ... --seq-5)
   const STEPS = ['#f1eee6', '#a3b89e', '#6d8b74', '#3f6656', '#1f3a33'];
   const NOT_RUN_SCEN = 'Not run yet: no hourly results for this option.';
+  // CEP9's modelled layouts next to its real plant (8 Dec 2026): marked as the South option's what-if is
+  const WHAT_IF = 'what-if';
   const cache = {};
-  const st = {b: null, opts: {}, open: false, day: {}, scen: {}, layout: {}};
+  const st = {b: null, opts: {}, open: false, day: {}, scen: {}, layout: {}, last: {}};
   let token = 0, stageToken = 0;
 
   function load(path) {
@@ -67,6 +78,57 @@
       }
     }
     return g;
+  }
+
+  // Panel type + Layout toggles (8 Dec 2026), the Roof tab's two switches for the Energy to spare and Sharing tabs.
+  // o: {id, key: the layout shown ("540_neat", "420_max_south" ... or "as_installed"), last: the 540 / 420 W layout to
+  // show the switches on while "As installed" is picked, sfx: "_south" or "", asInstalled: offer "As installed" first
+  // in Layout (CEP9: the panel type is then greyed, the real plant is 540 W), ready(key): the layout has results,
+  // onPick(key), lockNote: why a layout without results is locked}. A panel type is open when either of its layouts
+  // has results (it keeps the layout option if it can); a layout option when this panel type's one has results.
+  function layoutPicker(parent, o) {
+    const inst = o.key === 'as_installed';
+    const m = LAYOUT_KEY.exec(o.key) || LAYOUT_KEY.exec(o.last || '') || [null, '540', 'neat'];
+    const wp = m[1], opt = m[2], sfx = o.sfx || '';
+    const key = (w, p) => `${w}_${p}${sfx}`;
+    const wrap = el('div', {class: 'layout-picker', id: o.id}, parent);
+    const lock = (b, note, icon) => {
+      b.classList.add('locked'); b.disabled = true;
+      b.setAttribute('aria-disabled', 'true'); b.title = note;
+      b.setAttribute('aria-label', `${b.textContent} (locked): ${note}`);
+      if (icon) b.prepend('\u{1F512} ');
+    };
+    const pt = el('div', {class: 'control hourly-control', 'data-picker': 'wp'}, wrap);
+    el('span', {text: 'PANEL TYPE'}, pt);
+    const g1 = el('div', {class: 'seg hourly-seg panel-type-seg', role: 'group', 'aria-label': 'Panel type'}, pt);
+    for (const w of ['540', '420']) {
+      const to = [opt, opt === 'neat' ? 'max' : 'neat'].map(p => key(w, p)).find(o.ready);
+      const b = el('button', {type: 'button', 'data-wp': w, 'aria-pressed': String(w === wp && !inst)}, g1);
+      el('span', {class: 'seg-main', text: PANEL_NAME[w]}, b);
+      el('span', {class: 'seg-sub', text: `${w} W`}, b);
+      // 8 Dec 2026 (B2): with As installed picked, a panel type opens its what-if layout (the real plant is 540 W)
+      if (!to) lock(b, o.lockNote, true);
+      else b.addEventListener('click', () => { if (inst || w !== wp) o.onPick(to); });
+      if (inst && to) b.title = 'The real plant is 540 W: pick a panel type to see a what-if layout';
+      if (o.asInstalled && w !== '540') b.querySelector('.seg-sub').textContent = `${w} W · ${WHAT_IF}`;
+    }
+    const lc = el('div', {class: 'control hourly-control', 'data-picker': 'option'}, wrap);
+    el('span', {text: 'LAYOUT'}, lc);
+    const g2 = el('div', {class: 'seg hourly-seg', role: 'group', 'aria-label': 'Layout'}, lc);
+    if (o.asInstalled) {
+      const b = el('button', {type: 'button', 'data-key': 'as_installed', 'aria-pressed': String(inst), text: 'As installed'}, g2);
+      if (o.ready('as_installed')) b.addEventListener('click', () => { if (!inst) o.onPick('as_installed'); });
+      else lock(b, o.lockNote, true);
+    }
+    for (const p of ['neat', 'max']) {
+      const k = key(wp, p);
+      const b = el('button', {type: 'button', 'data-key': k, 'data-option': p, 'aria-pressed': String(!inst && p === opt)}, g2);
+      if (o.asInstalled) { el('span', {class: 'seg-main', text: OPTION_NAME[p]}, b); el('span', {class: 'seg-sub', text: WHAT_IF}, b); }
+      else b.textContent = OPTION_NAME[p];
+      if (!o.ready(k)) lock(b, o.lockNote, true);
+      else b.addEventListener('click', () => { if (k !== o.key) o.onPick(k); });
+    }
+    return wrap;
   }
 
   // ---------- 1. production vs consumption, one day, solid lines ----------
@@ -227,7 +289,14 @@
   }
   const SHARING_DAY = {section: 'sharing-profile', options: 'profile-day-options', chart: 'sharing-profile-chart', legend: 'sharing-profile-legend', note: 'sharing-profile-gap'};
   const SPARE_DAY = {section: 'spare-day', options: 'spare-day-options', chart: 'spare-day-chart', legend: 'spare-day-legend', note: 'spare-day-note'};
-  function renderDay(b, opts, D) { drawDay(SHARING_DAY, `sharing:${b.id}`, sharingDaySource(b, opts, D)); }
+  // the Sharing tab's layout (8 Dec 2026, its Panel type + Layout switches): that layout's production and the host's
+  // demand from the file's layouts block (the same data as Energy to spare); the partners' demand is the main block's
+  function renderDay(b, opts, D) {
+    const L = D && opts.layout && opts.layout !== D.layout ? layoutData(D, opts.layout) : null;
+    const D2 = L && L.days ? {...D, layout: opts.layout, scenarios: L.scenarios,
+      days: Object.fromEntries(Object.entries(L.days).map(([k, d]) => [k, {...(D.days[k] || {}), ...d}]))} : D;
+    drawDay(SHARING_DAY, `sharing:${b.id}`, sharingDaySource(b, opts, D2));
+  }
 
   // ---------- 2. spare solar, 365 days x 24 Barcelona clock hours ----------
   function localGrid(D, values) {
@@ -341,7 +410,9 @@
   }
 
   function drawSpare(ctl, s, title, b, D, opts) {
-    const keys = [...(D.layout === 'as_installed' ? ['as_installed'] : []), ...D.layout_order];
+    // the map's orientation picks the list: South layouts (layout_order_south) when it shows South, East-West otherwise
+    const south = /_south$/.test(String(opts.layout || '')) && (D.layout_order_south || []).length;
+    const keys = [...(D.layout === 'as_installed' ? ['as_installed'] : []), ...(south ? D.layout_order_south : D.layout_order)];
     const ready = keys.filter(k => layoutData(D, k));
     // the map's layout if it has results; otherwise the file's main layout, and the map follows (opts.onLayout).
     // The real case (CEP9, 7 Dec 2026) opens on "As installed", which the Roof tab has no button for: the tab keeps its
@@ -358,18 +429,23 @@
     const L = layoutData(D, key);
     const scen = L.scenarios.includes(st.scen[b.id]) ? st.scen[b.id] : (L.scenarios.includes('base') ? 'base' : L.scenarios[0]);
     st.scen[b.id] = scen;
-    title.textContent = `Spare solar, every hour of the year · ${LAYOUT_LABEL[key] || key} layout · ${SCEN_LABEL[scen]} demand`;
+    const whatIf = D.layout === 'as_installed' && key !== 'as_installed' ? ` (${WHAT_IF})` : '';
+    title.textContent = `Spare solar, every hour of the year · ${LAYOUT_LABEL[key] || key} layout${whatIf} · ${SCEN_LABEL[scen]} demand`;
     el('p', {class: 'hourly-badge', id: 'spare-label', text: `${D.case_label} · ${D.label}`}, ctl);
-    const lay = el('div', {class: 'control hourly-control', id: 'spare-layouts'}, ctl);
-    el('span', {text: 'LAYOUT'}, lay);
     const names = ready.map(k => LAYOUT_LABEL[k] || k);
     const lockNote = `Not run yet: hourly results only exist for the ${names.join(' and ')} layout${names.length > 1 ? 's' : ''}.`;
-    seg(lay, 'Layout for the spare-solar numbers and chart', keys.map(k => ({key: k, label: LAYOUT_LABEL[k] || k, locked: !ready.includes(k)})),
-      key, k => { st.layout[b.id] = k; if (opts.onLayout) opts.onLayout(k); renderSpare(b, {...opts, layout: k}); }, lockNote);
+    // the Roof tab's Panel type and Layout switches (8 Dec 2026), on the map's choice (state shared through onLayout)
+    if (LAYOUT_KEY.test(key)) st.last[b.id] = key;
+    else if (LAYOUT_KEY.test(opts.layout || '') && !st.last[b.id]) st.last[b.id] = opts.layout;
+    const lay = layoutPicker(ctl, {id: 'spare-layouts', key, last: st.last[b.id], sfx: south ? '_south' : '', asInstalled: keys.includes('as_installed'),
+      ready: k => ready.includes(k), lockNote,
+      onPick: k => { st.layout[b.id] = k; if (opts.onLayout) opts.onLayout(k); renderSpare(b, {...opts, layout: k}); }});
+    // the Roof tab's Panel orientation switch (8 Dec 2026, owner.js): South is open where this file has South results
+    if (opts.orient) opts.orient(lay, {south: !!south, southReady: (D.layout_order_south || []).some(k => layoutData(D, k))});
     if (ready.length < keys.length) el('small', {class: 'range-note', id: 'spare-layout-note', text: lockNote}, lay);
     const sc = el('div', {class: 'control hourly-control', id: 'spare-scenario'}, ctl);
     el('span', {text: 'DEMAND SCENARIO'}, sc);
-    seg(sc, 'Demand scenario for the spare-solar numbers and chart', ['low', 'base', 'high'].map(k => ({key: k, label: SCEN_LABEL[k], locked: !L.scenarios.includes(k), note: NOT_RUN_SCEN})),
+    seg(sc, 'Demand scenario for the spare-solar numbers and chart', ['low', 'base', 'high'].map(k => ({key: k, label: SCEN_LABEL[k], locked: !L.scenarios.includes(k), note: 'Not run yet'})),
       scen, k => { st.scen[b.id] = k; renderSpare(b, {...opts, layout: key}); });
     if (['low', 'base', 'high'].some(k => !L.scenarios.includes(k))) {
       el('small', {class: 'range-note', id: 'spare-scenario-note', text: `${NOT_RUN_SCEN}${D.scenarios_missing_note ? ' ' + D.scenarios_missing_note : ''}`}, sc);
@@ -414,5 +490,5 @@
       .catch(() => { if (mine === token) renderDay(b, opts, null); });
   }
 
-  window.HourlyCharts = {render, renderSpare, show: setOpen, localGrid, close: () => setOpen(false)};
+  window.HourlyCharts = {render, renderSpare, show: setOpen, localGrid, close: () => setOpen(false), layoutPicker, LAYOUT_LABEL};
 })();

@@ -372,7 +372,7 @@
     const tabHost = $("layoutpick");
     tabHost.replaceChildren();
     for (const v of tabs) {
-      const b = el("button", { type: "button", "aria-pressed": String(keyOf(v) === state.key), text: v.actual ? "Actual" : `${v.panel_wp} W · ${v.name}` }, tabHost);
+      const b = el("button", { type: "button", "aria-pressed": String(keyOf(v) === state.key), text: v.actual ? "Actual" : `${({ 540: "Commercial Standard", 420: "Residential Standard" })[v.panel_wp] || v.panel_wp + " W"}, ${v.name.toLowerCase()}` }, tabHost);
       b.addEventListener("click", () => {
         state.key = keyOf(v);
         for (const x of tabHost.children) x.setAttribute("aria-pressed", String(x === b));
@@ -602,7 +602,7 @@
         for (const v of lay) el("td", { class: "n" + (near(act[k], v[k]) ? " close" : ""), text: fmt(v[k], d) }, tr);
       }
       const n540 = lay.find((v) => v.panel_wp === act.panel_wp && v.option === "neat");
-      $("validation-note").textContent = `${scope} is treated as empty for the modelled layout, then compared with the CEP9 installation recorded for that roof. The target is the 540 W neat-blocks layout (the real panels are 540 W).` +
+      $("validation-note").textContent = `${scope} is treated as empty for the modelled layout, then compared with the CEP9 installation recorded for that roof. The target is the Commercial Standard, neat blocks layout (540 W panels, like the real ones).` +
         (n540 ? ` Today it gives ${fmt(n540.panels)} panels against ${fmt(act.panels)} real ones (${n540.panels >= act.panels ? "+" : ""}${pct(n540.panels / act.panels - 1)}) and ${fmt(n540.yearly_kwh)} kWh against ${fmt(act.yearly_kwh)} reported (${n540.yearly_kwh >= act.yearly_kwh ? "+" : ""}${pct(n540.yearly_kwh / act.yearly_kwh - 1)}).` : "") +
         " Bold green: within 10% of the real value.";
       const det = act.detected;

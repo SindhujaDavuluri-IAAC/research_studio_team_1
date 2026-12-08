@@ -13,6 +13,17 @@
 <link rel="stylesheet" href="styles.css">
 <link rel="stylesheet" href="research-theme.css">
 <link rel="stylesheet" href="latest-host-runs.css">
+<script>
+  // 8 Dec 2026: shown inside the owner view's Research tab (index.html, iframe research.html?embed=1): no own top bar,
+  // and links that leave this page open in the whole window, not inside the tab. Without ?embed nothing changes.
+  if (new URLSearchParams(location.search).has('embed')) {
+    document.documentElement.classList.add('embed');
+    document.addEventListener('click', e => {
+      const a = e.target.closest && e.target.closest('a[href]');
+      if (a && !a.getAttribute('href').startsWith('#') && !a.target) a.target = '_top';
+    });
+  }
+</script>
 </head>
 <body>
 <a class="research-skip" href="#overview">Skip to research</a>

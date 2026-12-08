@@ -26,7 +26,6 @@
       <div id="map" class="map" aria-label="Interactive map of Barcelona"></div>
       <div id="map-fallback" class="map-fallback" hidden><span>The map is unavailable. You can still explore the studied buildings on the right.</span></div>
       <div id="map-source-control" class="map-source-control" role="group" aria-label="3D building map source">
-        <span>3D BUILDINGS</span>
         <button type="button" data-city-source="osm" aria-pressed="true">OpenStreetMap</button>
         <button type="button" data-city-source="bcn" aria-pressed="false">Barcelona</button>
       </div>
@@ -35,11 +34,12 @@
       <div id="map-legend" class="map-legend" hidden>
         <span><i style="background:#f08a24"></i>Panel half facing the sunnier side</span>
         <span><i style="background:#f6c344"></i>Panel half facing the other way</span>
-        <span id="legend-real"><i class="line"></i>Real panel blocks (photo count)</span>
+        <span id="legend-real"><i class="real-plant"></i>Real plant (CEP9)</span>
         <span id="legend-existing" hidden><i class="existing"></i>Panels already on the roof (not ours)</span>
-        <span id="legend-sharing" class="sharing-legend" hidden><span><i class="sharing-host"></i>Host footprint</span><span><i class="sharing-guest"></i>Named participants</span><span class="footprint-key"><i class="catastro-key"></i>Catastro outline</span><span class="footprint-key"><i class="lidar-key"></i>LiDAR-traced outline</span><span><i class="sharing-line"></i>Proposed link</span><span><i class="radius-100"></i>100 m</span><span><i class="radius-500"></i>500 m</span></span>
+        <span id="legend-sharing" class="sharing-legend" hidden><span><i class="sharing-host"></i>Host footprint</span><span><i class="sharing-guest"></i>Named participants</span><span class="footprint-key"><i class="catastro-key"></i>Catastro outline</span><span class="footprint-key"><i class="lidar-key"></i>LiDAR-traced outline</span><span data-legend="link"><i class="sharing-arc"></i>Solar link, one colour per partner</span><span><i class="radius-100"></i>100 m</span><span data-legend="r500"><i class="radius-500"></i>500 m</span></span>
         <span><i class="outline"></i>Building outline</span>
       </div>
+      <div id="home-legend" class="home-legend" aria-label="Map key"><span><i class="full"></i>Full study</span><span><i class="screen"></i>Screening only</span></div>
       <div class="map-bottom"><span>DRAG TO EXPLORE · SCROLL TO ZOOM</span><span id="map-source-attribution">3D buildings: OpenStreetMap · Esri hosted scene · © OpenStreetMap contributors</span></div>
       <button id="recenter" class="map-control" type="button" title="Return to the selection" aria-label="Return to the selection">⌖</button>
       <aside class="map-investment" id="map-investment" aria-label="Investment options on the selected case map" hidden>
@@ -49,6 +49,7 @@
       </aside>
       <!-- Energy to spare tab (7 Dec 2026): in place of the 3D map (hidden, not destroyed), a scrolling panel with the
            panel-layout plan, the 8,760-hour chart and the day chart (hourly-charts.js; on a phone it moves into the tab) -->
+      <section id="research-left" class="research-left" aria-label="Project research" hidden><iframe id="research-frame" title="Project research: the whole pipeline, steps 00 to 07"></iframe></section>
       <section id="spare-left" class="spare-left" aria-label="Energy to spare: panel placement and spare solar" hidden>
         <section id="spare-plan" class="spare-plan" aria-labelledby="spare-plan-title"></section>
         <div id="spare-charts" class="spare-charts"></div>
@@ -93,24 +94,22 @@
             <div class="controls">
               <div class="control"><span>LAYOUT</span><div class="seg" role="group" aria-label="Layout" id="seg-option">
                 <button type="button" data-option="neat" aria-pressed="true">Neat blocks</button><button type="button" data-option="max" aria-pressed="false">Fill the roof</button></div></div>
-              <div class="control"><span>PANEL</span><div class="seg" role="group" aria-label="Panel" id="seg-wp">
-                <button type="button" data-wp="540" aria-pressed="true">540 W</button><button type="button" data-wp="420" aria-pressed="false">420 W</button></div></div>
+              <div class="control"><span>Panel type</span><div class="seg" role="group" aria-label="Panel type" id="seg-wp">
+                <button type="button" data-wp="540" aria-pressed="true"><span class="seg-main">Commercial Standard</span><span class="seg-sub">540 W</span></button><button type="button" data-wp="420" aria-pressed="false"><span class="seg-main">Residential Standard</span><span class="seg-sub">420 W</span></button></div></div>
+              <div class="control"><span>Panel orientation</span><div class="seg" role="group" aria-label="Panel orientation" id="seg-orient">
+                <button type="button" data-orient="ew" aria-pressed="true"><span class="seg-main">East-West</span><span class="seg-sub">10°</span></button><button type="button" data-orient="south" aria-pressed="false"><span class="seg-main">South</span><span class="seg-sub">best tilt: —</span></button></div></div>
+              <div class="control" id="roof-imagery-control" hidden><span>Map view</span><div class="seg" role="group" aria-label="Roof map view" id="seg-mapview">
+                <button type="button" id="roof-view-3d" aria-pressed="true">3D city</button><button type="button" id="roof-view-photo" aria-pressed="false">Aerial photo</button></div></div>
               <div class="control" id="roof-state-box" hidden><span>ROOF</span><div class="seg" role="group" aria-label="Roof" id="seg-roof">
                 <button type="button" data-roof="free" aria-pressed="true">Free roof only</button><button type="button" data-roof="empty" aria-pressed="false">Treated as empty</button></div></div>
-            </div>
-            <div class="roof-imagery-control" id="roof-imagery-control" hidden>
-              <span class="tag">ROOF PHOTO CHECK</span>
-              <div class="seg" role="group" aria-label="Roof map view">
-                <button type="button" id="roof-view-3d" aria-pressed="true">3D city</button>
-                <button type="button" id="roof-view-photo" aria-pressed="false">Aerial photo</button>
-              </div>
-              <small>ICGC current orthophoto · 2025 where available. Photo view is a flat reference; panel locations are the same model layout.</small>
             </div>
             <p class="hypo-note" id="roof-empty-note" hidden>HYPOTHETICAL: the roof treated as empty, as if the panels already on it were removed. Not what the owner could add today.</p>
             <div class="metric-card"><div><span class="metric-label" id="metric-label">PEAK POWER</span><div class="metric"><strong id="kwp">—</strong><span>kWp</span></div><span class="metric-foot" id="kwp-foot">Loading the rooftop study</span></div><div class="metric-symbol" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
             <div class="facts"><div><span>Solar a year</span><strong id="f-kwh">—</strong></div><div><span>Per kWp</span><strong id="f-kwhkwp">—</strong></div><div><span>Blocks</span><strong id="f-blocks">—</strong></div></div>
             <div class="months" id="months" aria-label="Solar by month"></div>
             <div class="months-axis" aria-hidden="true"><span>J</span><span>F</span><span>M</span><span>A</span><span>M</span><span>J</span><span>J</span><span>A</span><span>S</span><span>O</span><span>N</span><span>D</span></div>
+            <div class="months-legend" id="months-legend" hidden><span><i class="bar-key ours"></i>Our layout</span><span><i class="bar-key real"></i>Real plant (CEP9)</span></div>
+            <div class="facts cost-facts" id="rc-costs"><div><span>Estimated upfront cost</span><strong id="rc-capex">—</strong></div><div><span>Estimated yearly maintenance</span><strong id="rc-upkeep">—</strong></div></div><p class="smallprint cost-note" id="rc-cost-note">*Battery and sharing cables not included in this estimate.</p>
             <p class="evidence-link"><span>Estimate method</span><a href="research.html#roof">LiDAR roof geometry + PVGIS solar simulation ↗</a></p>
             <div id="real-box" hidden>
               <label class="real-toggle"><input type="checkbox" id="show-real" checked> Show the real plant on the map</label>
@@ -132,6 +131,7 @@
 
           <section id="view-sharing" role="tabpanel" aria-labelledby="tab-sharing" class="topic" hidden>
             <div class="topic-header"><div><span class="tag">SHARING POSSIBILITIES</span><h2>Good energy<br>can go further.</h2></div><div class="sun-mark" aria-hidden="true">◎</div></div>
+            <div id="sharing-layouts-slot"></div>
             <div id="sharing-full" hidden>
               <p class="topic-copy" id="sharing-copy"></p>
               <div class="controls" id="scen-box-s" hidden><div class="control"><span>DEMAND SCENARIO</span><div class="seg" role="group" aria-label="Demand scenario" data-scen-seg></div></div></div>
@@ -141,6 +141,7 @@
               <div id="sharing-flow" class="sharing-flow" role="img" aria-label="Solar use split between the host, neighbours, and grid export"></div>
               <p class="evidence-link"><span>Scenario evidence</span><a href="research.html#synthetic-replay">Compare host-only and sharing cases ↗</a></p>
               <div class="facts"><div><span>Used by the host alone</span><strong id="s-host">—</strong></div><div><span>Spare solar a year</span><strong id="s-spare">—</strong></div><div><span>Spare at weekends</span><strong id="s-weekend">—</strong></div></div>
+              <div id="community-slot"></div>
               <section id="sharing-profile" class="profile-comparison" hidden aria-labelledby="sharing-profile-title">
                 <div class="profile-heading"><div><span class="tag">HOURLY MATCH</span><h3 id="sharing-profile-title">Production vs consumption</h3></div><span class="profile-unit">kWh each hour</span></div>
                 <p class="profile-note">Modelled example day: compare rooftop solar with building use and the energy matched locally.</p>
@@ -174,6 +175,7 @@
 
           <section id="view-investment" role="tabpanel" aria-labelledby="tab-investment" class="topic" hidden>
             <div class="topic-header"><div><span class="tag">YOUR DECISION</span><h2>Make the next<br>move with clarity.</h2></div><div class="sun-mark" aria-hidden="true">◌</div></div>
+            <div id="invest-layouts-slot"></div>
             <div id="invest-full" hidden>
               <p class="topic-copy">The owner's money over 25 years for each way of using the solar, discounted at <span id="i-rate">5%</span> a year.</p>
               <div class="controls"><div class="control"><span>HOW THE NEIGHBOURS ARE LINKED</span><div class="seg" role="group" aria-label="Connection" id="seg-conn"></div></div><div class="control" id="scen-box-i" hidden><span>DEMAND SCENARIO</span><div class="seg" role="group" aria-label="Demand scenario" data-scen-seg></div></div></div>
@@ -181,7 +183,15 @@
               <p class="hypo-note pvgis-note" id="i-pvgis" hidden></p>
               <div class="metric-card"><div><span class="metric-label" id="i-label">RECOMMENDED</span><div class="metric"><strong id="i-npv">—</strong><span>€ over 25 years</span></div><span class="metric-foot" id="i-foot"></span></div><div class="metric-symbol" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
               <div class="investment-chart" aria-label="Net present value comparison across investment options"><div class="investment-chart-title">COMPARE THE OPTIONS <span>Net present value · €</span></div><div class="investment-chart-axis"><span>Lower return</span><i></i><span>Higher return</span></div></div>
+              <div class="community community-top" id="i-community" hidden></div>
+              <div class="facts cost-facts" id="ic-costs"><div><span>Estimated upfront cost</span><strong id="ic-capex">—</strong></div><div><span>Estimated yearly maintenance</span><strong id="ic-upkeep">—</strong></div></div><p class="smallprint cost-note" id="ic-cost-note">*Battery and sharing cables not included in this estimate.</p>
               <div class="comparison" id="options"></div>
+              <section class="money-so-far" id="money-so-far" aria-labelledby="money-so-far-title" hidden>
+                <div class="profile-heading"><div><span class="tag" id="money-so-far-tag">ACTUAL CASE STUDY</span><h3 id="money-so-far-title">Money the owner has made so far</h3></div><span class="profile-unit">€, cumulative</span></div>
+                <p class="profile-note" id="money-so-far-lede"></p>
+                <div class="money-so-far-chart" id="money-so-far-chart"></div>
+                <p class="smallprint" id="money-so-far-note"></p>
+              </section>
               <div class="layout-compare" id="layout-compare" hidden>
                 <div class="investment-chart-title">COMPARE THE LAYOUTS <span id="lc-note">base scenario · this route</span></div>
                 <div class="lc-chart" id="lc-chart"></div>
@@ -225,6 +235,7 @@
             </div>
             <details class="details research-limits"><summary>Sources, assumptions and limits</summary><ul id="research-limit-list"></ul></details>
             <p class="evidence-link"><span>More detail</span><a href="research.html">Open project research, tests and sources ↗</a></p>
+            <div id="research-stage-slot"></div>
           </section>
         </div>
       </div>
