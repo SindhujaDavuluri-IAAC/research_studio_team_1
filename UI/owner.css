@@ -264,3 +264,8 @@ body.research-view .map-stage>:not(.research-left){display:none}
 body.research-view .map-stage>#map{display:block;visibility:hidden}
 .research-left{position:absolute;inset:0;z-index:7;background:#fbfcf9}.research-left iframe{display:block;width:100%;height:100%;border:0}
 @media(max-width:900px){body.research-view .map-stage{display:none}#research-stage-slot .research-left{position:static;margin-top:18px;height:85vh;border:1px solid #e1e9e2;border-radius:9px;overflow:hidden}}
+/* Research tab, desktop (UI/UX round, 8 Dec 2026): the research page gets most of the width and the right column is
+   300-340 px. The other tabs and the phone layout (900 px and below) keep their proportions. In that column the five
+   tab names wrap onto two lines (else Investment and Research scroll out of sight), and long words in the limits
+   list break. The evidence cards fit in 2 columns (about 149 px each, checked for every worked example) */
+@media(min-width:901px){body.research-view .workspace{grid-template-columns:minmax(0,1fr) minmax(300px,340px)}body.research-view .tabs{flex-wrap:wrap;column-gap:18px;row-gap:0}body.research-view .research-limits li{overflow-wrap:anywhere}}
