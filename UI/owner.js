@@ -1250,7 +1250,7 @@
       `By ${SO_FAR_TODAY}: ${eur(nowV)}${S}${nowV < 0 ? ' (not paid back yet)' : ''}. ${even >= 0 ? `Breaks even in year ${even} (${SO_FAR_START + even}).` : `Does not break even in ${n} years.`}`;
     $('money-so-far-note').textContent = `${actual ? `Actual case study: the real plant (${fmt(current.owner && current.owner.real ? current.owner.real.panels : null)} panels, from ${SO_FAR_START}); its money is modelled from the published figures, not its bills.` : 'What-if, modelled: the same start year as CEP9 and the same price assumptions, with this roof\'s modelled production and money.'} ` +
       `Cash, not discounted (the gain / loss figures above are discounted). ${straight ? 'Straight line: this choice of partners has year-1 money only, so each year adds the same net gain (step 08 subsets).' : 'Yearly cash in and out from step 08 (roi.py): panels slowly lose output; the dip in year 13 is the inverter.'} ` +
-      `Every year uses the pipeline's one set of prices: past prices are not exported (ASSUMPTION). Follows the route, demand scenario, layout and partners picked above.`;
+      `Uses the tool's current price set for every year since ${SO_FAR_START}, not actual past prices. Follows the route, demand scenario, layout and partners picked above.`;
   }
   function renderInvestmentMap() {
     const box = $('map-investment-rows');
