@@ -504,6 +504,7 @@
     list.scrollTop = 0;
   }
   function updateHomeDots() {
+    $('home-legend').hidden = !!current;      // the key to the start page's dots
     if (!homeDotLayer || !sceneView) return;
     const show = !current;
     homeDotLayer.hidden = !show;
@@ -2032,6 +2033,7 @@
     const cut = paths.length ? geometryEngine.intersect(new Polyline({paths, spatialReference:{wkid:4326}}), poly) : null;
     return cut && cut.paths ? cut.paths : [];
   }
+  const siteColour = name => getComputedStyle(document.documentElement).getPropertyValue(name).trim() || (name === '--site-green' ? '#173e34' : '#d6ad5c');
   async function drawMap() {
     if (!mapReady || !current || !current.owner) return;
     const selected = current, o = selected.owner, v = layout();
@@ -2257,8 +2259,9 @@
             for (const b of buildings) {
               if (!Number.isFinite(b.lat) || !Number.isFinite(b.lon)) continue;
               buildingMarkers.add(new Graphic({geometry:new Point({longitude:b.lon,latitude:b.lat}),
-                symbol:{type:'simple-marker',style:'circle',color:b.map?'#d59c37':'#4a8d75',size:b.map?13:10,outline:{color:'#fff',width:2}},
-                attributes:{buildingId:b.id,name:b.name},popupTemplate:{title:'{name}',content:b.map?'Studied rooftop':'Screening candidate; roof analysis not yet available.'}}));
+                // 8 Dec 2026: the worked examples (showcase) in the site's dark green, the rest in its gold (owner.css)
+                symbol:{type:'simple-marker',style:'circle',color:siteColour(b.showcase ? '--site-green' : '--site-gold'),size:b.map?13:10,outline:{color:'#fff',width:2}},
+                attributes:{buildingId:b.id,name:b.name},popupTemplate:{title:'{name}',content:b.showcase?'Full study (worked example)':b.map?'Screening only: rooftop estimate':'Screening candidate; roof analysis not yet available.'}}));
             }
             makeHomeDots();
             sceneView.watch('camera', updateHomeDots);

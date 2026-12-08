@@ -21,7 +21,7 @@
    (styles.css), the same pink hatch on its bars */
 /* the real CEP9 plant, one style everywhere (8 Dec 2026): monthly bars, table key, map legend, panel plan; owner.js reads
    --real-plant for the 3D / aerial map, whose NE hatch lines follow the same -45deg stripes */
-:root{--real-plant:#d81b60;--real-plant-tint:#d81b6026;--real-hatch:repeating-linear-gradient(-45deg,var(--real-plant-tint) 0 3px,var(--real-plant) 3px 4.5px)}
+:root{--site-green:#173e34;--site-gold:#d6ad5c;--real-plant:#d81b60;--real-plant-tint:#d81b6026;--real-hatch:repeating-linear-gradient(-45deg,var(--real-plant-tint) 0 3px,var(--real-plant) 3px 4.5px)}
 #view-roof{--bar-ours:#d6ad5c;--bar-real:var(--real-plant)}
 .months.grouped{gap:5px}.months .month-group{display:flex;align-items:flex-end;gap:1px;height:100%}.months .month-group i{flex:1}
 .months i.real{background:var(--real-hatch);box-shadow:inset 0 0 0 1px var(--real-plant)}
@@ -108,8 +108,9 @@
 .map-legend i.lidar-key{border-color:#a85243;border-style:dashed;background:#e8876f3d}
 .map-stage{position:sticky;top:74px;height:calc(100vh - 74px);min-height:600px;align-self:start}
 .home-dot-layer{position:absolute;inset:0;z-index:4;pointer-events:none;overflow:hidden}
-.home-dot{position:absolute;width:14px;height:14px;transform:translate(-50%,-50%);border:2px solid #fff;border-radius:50%;background:#e8a92f;box-shadow:0 0 0 4px #d79b2f6b,0 2px 6px #18342d88}
-.home-dot.studied{width:16px;height:16px;background:#f0b63c;box-shadow:0 0 0 4px #d79b2f88,0 2px 7px #18342daa}
+/* start page (8 Dec 2026): the 5 worked examples (showcase, from properties.json via step 09) in the site's dark green, every other building in its gold */
+.home-dot{position:absolute;width:14px;height:14px;transform:translate(-50%,-50%);border:2px solid #fff;border-radius:50%;background:var(--site-gold);box-shadow:0 0 0 4px #d6ad5c6b,0 2px 6px #18342d88}
+.home-dot.studied{width:16px;height:16px;box-shadow:0 0 0 4px #d6ad5c88,0 2px 7px #18342daa}
 .map-investment{position:absolute;z-index:3;top:82px;right:22px;width:min(290px,calc(100% - 44px));padding:15px 16px 13px;border:1px solid #e1e9e2;border-radius:10px;background:#ffffffed;box-shadow:0 12px 32px #17372b28;backdrop-filter:blur(8px);color:#254b3b}
 .map-investment-head{display:grid;gap:5px;margin-bottom:12px}.map-investment-head span{font-size:9px;font-weight:700;letter-spacing:.13em;color:#83988a}.map-investment-head strong{font:400 18px/1.1 'DM Serif Display',Georgia,serif}
 .map-investment-row{display:grid;grid-template-columns:76px minmax(50px,1fr) auto;gap:8px;align-items:center;margin:9px 0;font-size:10px;color:#637c6d}
@@ -134,7 +135,8 @@ body[data-map-view="sharing"] .map-tint,body[data-map-view="investment"] .map-ti
 /* worked example vs screening only (4 Dec 2026) */
 .example-label{display:inline-block;font-size:10px;letter-spacing:.04em;color:#7d8a82;background:#eef1ee;border-radius:4px;padding:2px 6px;margin-top:3px}
 .example-label.showcase{color:#1f5b40;background:#dcefe2;font-weight:700}
-.home-dot.showcase{box-shadow:0 0 0 3px rgba(31,91,64,.35)}
+.home-dot.showcase{width:16px;height:16px;background:var(--site-green);box-shadow:0 0 0 4px #173e3455,0 2px 7px #18342daa}
+.home-legend{position:absolute;left:38px;bottom:56px;z-index:5;display:grid;gap:6px;padding:10px 13px;border-radius:8px;background:#ffffffee;box-shadow:0 5px 20px #17372b22;font-size:11px;color:#2f5546}.home-legend span{display:flex;align-items:center;gap:8px}.home-legend i{width:11px;height:11px;border:2px solid #fff;border-radius:50%;box-shadow:0 0 0 1px #17372b33}.home-legend .full{background:var(--site-green)}.home-legend .screen{background:var(--site-gold)}@media(max-width:900px){.home-legend{left:23px;bottom:44px}}
 
 /* ranked neighbours and the N slider (hourly route, 4 Dec 2026) */
 .community-n { display: flex; gap: .6rem; align-items: center; flex-wrap: wrap; }
