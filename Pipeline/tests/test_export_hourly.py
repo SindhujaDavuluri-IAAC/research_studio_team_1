@@ -179,9 +179,10 @@ def test_cep9_layouts_are_step03_runs_with_the_as_installed_demand():
     if not path.exists():
         pytest.skip("no CEP9 export")
     d = json.loads(path.read_text(encoding="utf-8"))
-    assert d["layout"] == "as_installed" and d["production_kwh_year"] == 77405           # As installed unchanged
-    assert d["totals"]["base"]["spare_kwh"] == 34154
     site = json.loads((WEB / "site_data.json").read_text(encoding="utf-8"))
+    # As installed = the step 04 run the money uses (8 Dec 2026: East-West on blocks B, C, D, 72,398 kWh; was 77,405)
+    assert d["layout"] == "as_installed" and abs(d["production_kwh_year"] - site["facts"]["solar_kwh"]["v"]) <= 1
+    assert d["totals"]["base"]["spare_kwh"] == site["facts"]["surplus_kwh"]["v"]
     yearly = {f"{v['panel_wp']}_{v['option']}": v["yearly_kwh"] for v in site["roof"]["variants"]}
     demand = np.array(d["demand_kwh"]["base"])
     for k, L in d["layouts"].items():

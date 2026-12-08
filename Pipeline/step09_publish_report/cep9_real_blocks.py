@@ -44,7 +44,8 @@ TEXT = {
         "now: 128 panels in 4 blocks, IoU 0.54 with the photo blocks (scored on 30 Nov with block A included); 28 of "
         "them sit where the photo shows no panels (a 6th pair row on the big block and a block by the north-east "
         "plant room). A160 is the independent test.",
-    ("sources", 8, "rows", 10, 0): "Real CEP9 panel blocks (answer key, scoring only): D 7 × 5 pairs = 70, C 7 × 2 "
+    # a sources row is found by its first words (8 Dec 2026: fixed indices broke when SOURCES.md grew)
+    ("sources_row", "Real CEP9 panel blocks"): "Real CEP9 panel blocks (answer key, scoring only): D 7 × 5 pairs = 70, C 7 × 2 "
         "= 28, B 5 × 1 = 10; total 108, the reported count. Block A (2 × 5 + 1 extra pair = 22) is visible on the "
         "photo but not in use and not counted (ASSUMPTION, 4 Dec 2026)",
     ("text", "small_print"): None,      # from examples/cep9_site_text.json (edited there)
@@ -66,6 +67,12 @@ def refresh_site(site, actual):
         variants[i][k] = new[k]
     text = json.loads((HERE / "examples" / "cep9_site_text.json").read_text(encoding="utf-8"))
     for path, value in TEXT.items():
+        if path[0] == "sources_row":
+            for sec in site.get("sources", []):
+                for row in sec.get("rows", []):
+                    if row and str(row[0]).startswith(path[1]):
+                        row[0] = value
+            continue
         _set(site, path, text[path[-1]] if value is None else value)
     return site
 

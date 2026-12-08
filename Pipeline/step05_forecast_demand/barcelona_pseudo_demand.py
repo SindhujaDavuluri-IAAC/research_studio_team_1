@@ -219,7 +219,7 @@ def download_bcn(year):
 # The columns this loader reads, checked on the real files on 8 Dec 2026 (Zenodo record 7362094, version 1:
 # metadata.csv and the first imp-post files; a series file has timestamp,kWh,imputed).
 GOIENER_SERIES_COLUMNS = ("timestamp", "kWh")
-GOIENER_METADATA_COLUMNS = ("user", "cnae", "self_consumption_type", "p1", "province", "zip_code")
+GOIENER_METADATA_COLUMNS = ("user", "cnae", "self_consumption_type", "p1", "province")   # the ones read below
 
 
 def check_columns(columns, expected, where):
