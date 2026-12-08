@@ -184,6 +184,7 @@ def roi_block(summary):
             **({"sharing_allocation_label": summary["sharing_allocation_label"]}
                if summary.get("sharing_allocation_label") else {}),
             "cable_m": summary["cable_m"], "cable_m_source": summary["cable_m_source"],
+            **({"cable_notes": summary["cable_notes"]} if summary.get("cable_notes") else {}),   # 8 Dec 2026
             # 8 Dec 2026: the kWh used by the buildings in the sharing run this ROI read (None: older run)
             "sharing_kwh": summary.get("sharing_kwh"),
             "options": {k: {kk: o[kk] for kk in ROI_KEYS if kk in o} | {"grid_lost_to_cap_eur": o["grid"]["lost_to_cap_eur"],

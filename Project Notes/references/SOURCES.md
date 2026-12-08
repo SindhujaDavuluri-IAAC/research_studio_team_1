@@ -117,6 +117,7 @@ Every row of `costs.csv` has a `source` and a `status` (`sourced` or `ASSUMPTION
 
 | Assumption | Value | Where in the code |
 |---|---|---|
+| Wired route: guests whose location is private (CEP9's 30 homes) share ONE cable, counted once, as long as the longest cable to another partner (CEP9: Maria Espinalt, 258 m x 1.3 = 335.4 m) | ASSUMPTION (8 Dec 2026): the homes are neighbours of each other; their location is private. Replaces counting them as 0 m | `step08_compare_investment/roi.py` run() |
 | Storey height 3.0-3.5 m, used to check Catastro's floor count against the LiDAR height (flag when more than 1.5 floors outside) | ASSUMPTION (8 Dec 2026); the 1.5-floor tolerance and the 10-degree median-slope check are from the team's brief of 8 Dec 2026 | `step01_select_host/check_floors.py` |
 | Heritage "entorn de protecció" (surroundings of an A or B building) does not protect the building itself: `heritage_protected` = False, the level is kept | ASSUMPTION (8 Dec 2026); a heritage review may still apply to works there | `step01_select_host/heritage.py` LEVELS |
 | A heritage polygon must cover at least 20% of the outline to flag the building | ASSUMPTION (kept from the first version of `heritage.py`) | `step01_select_host/heritage.py` MIN_OVERLAP |

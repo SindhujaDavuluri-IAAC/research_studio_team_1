@@ -492,11 +492,22 @@ def run(inputs, costs, connection="legal", cable_m=None):
     c = values(costs)
     warnings = []
     dist = [g["distance_m"] for g in inputs["guests"]]
+    cable_notes = []
     if cable_m is None:
         cable_m = ROUTE_FACTOR * sum(d or 0.0 for d in dist)
         cable_source = f"sum of the guests' straight-line distances x {ROUTE_FACTOR} (ASSUMPTION)"
-        at_host = [g["id"] + (" (location private)" if g.get("location_private") else "")
-                   for g in inputs["guests"] if not g["distance_m"]]
+        # 8 Dec 2026: guests whose location is private (CEP9's 30 homes) get ONE shared cable, counted once, as long
+        # as the longest cable to another guest (ASSUMPTION: the homes are neighbours of each other; location private)
+        longest = max((d for d in dist if d), default=0.0)
+        for g in inputs["guests"]:
+            if g.get("location_private") and not g["distance_m"] and longest:
+                cable_m += ROUTE_FACTOR * longest
+                who = f"{g['count']} homes" if g.get("count", 1) > 1 else g["id"]
+                cable_notes.append(f"{who}: one cable, length = longest other partner (ASSUMPTION)")
+        if cable_notes:
+            cable_source += "; " + "; ".join(cable_notes)
+        at_host = [g["id"] for g in inputs["guests"]
+                   if not g["distance_m"] and not (g.get("location_private") and longest)]
         if at_host and connection == "wired":
             warnings.append(f"{len(at_host)} of {len(inputs['guests'])} guests ({', '.join(at_host)}) have no known "
                             f"distance and count as 0 m, so their cable costs nothing here. Give --cable-m with a real "
@@ -521,6 +532,7 @@ def run(inputs, costs, connection="legal", cable_m=None):
         **({"sharing_allocation_label": inputs["sharing_allocation_label"]} if inputs.get("sharing_allocation_label") else {}),
         "guest_discount": inputs["guest_discount"], "guests": inputs["guests"],
         "cable_m": cable_m, "cable_m_source": cable_source,
+        **({"cable_notes": cable_notes} if cable_notes else {}),
         "host": {"generation_kwh": inputs["host_generation_kwh"], "self_consumed_kwh": inputs["host_self_consumed_kwh"],
                  "surplus_kwh": inputs["host_surplus_kwh"]},
         "options": {k: {kk: vv for kk, vv in v.items() if kk != "rows"} for k, v in options.items()},
