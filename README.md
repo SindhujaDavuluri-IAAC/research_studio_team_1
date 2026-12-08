@@ -1,59 +1,54 @@
-# Rooftops RePowered
+﻿# Rooftops RePowered
 
-IAAC MaAI · Research Studio "Operable Futures" · team 1: Breno, Sindhuja, Daria
+Decision support for rooftop solar investments and potential energy sharing in Barcelona. The current case study is A160 in Poblenou; the pipeline is being prepared to screen other office buildings and later transfer to other Barcelona sites.
 
-Solar co-investment communities in the Eixample: our pipeline reads every roof (LiDAR, shade, energy), panels go on the 10 roofs with the most energy per panel, and neighbours within 500 m co-invest and buy a fixed share of the output (RD 244/2019).
+The tool combines rooftop geometry and PV production, hourly demand scenarios, sharing options, and investment comparisons. It labels measured inputs, modelled outputs, and assumptions separately. Synthetic or modelled demand is for research only: it is not measured building consumption, proof of site eligibility, or permission to share energy.
 
-## Two parts
+## Project layout
 
-```
-research_studio_team_1/
-├── pipeline/   Python: from an address to panels and kWh (steps 1–5)
-│   ├── step1/  find the building (Catastro, LiDAR)
-│   ├── step2/  read the roof (LiDAR rules + AI model on the photo)
-│   ├── step3/  lay out the panels
-│   ├── step4/  shade and yield, hour by hour (PVGIS + LiDAR); the 9 blocks' roof list
-│   ├── step5/  each building's use; sharing groups; co-investment communities (5c)
-│   ├── web/    send results to the map; download the study area
-│   ├── tests/
-│   └── examples/
-├── website/    the 3D map: the communities, with arrows from each host roof to its guests
-│   └── data/   our study area + one file per roof the pipeline ran + the communities
-└── website_matchsol/   the hourly version of the idea (MATCHSOL), kept for later
-```
-
-**The rule that keeps the map fast:** the heavy work happens once, in the pipeline. The website only shows the results. Each roof is one small file, opened only when someone clicks that roof, so adding roofs doesn't slow the map down.
+| Folder | Contents |
+| --- | --- |
+| [`Datasets`](Datasets/README.md) | Raw public inputs, processed reference profiles, and synthetic research datasets. |
+| [`Pipeline`](Pipeline/README.md) | Executable project steps, supporting scripts, tests, examples, and generated working data. |
+| [`Models`](Models/README.md) | Model references, model-specific tests, and retained evaluation results. |
+| [`UI`](UI/README.md) | Owner-facing website, research views, and UI design reference. |
+| [`Project Notes`](Project%20Notes/README.md) | Sources, methods, handovers, project decisions, and exported research graphics. |
+| [`Sites`](Sites/README.md) | Site configurations used by pipeline commands. |
+| [`Old Preview`](Old%20Preview/README.md) | The first version (V1, Eixample co-investment communities, Oct–Nov 2026), kept for reference. Not used by the pipeline or the website. |
 
 ## Quick start
 
-**See the map:** open `website/index.html` with VS Code's Live Server (details in [website/README.md](website/README.md)).
+Use Python 3.11 or newer. From the project root:
 
-**Run the pipeline** (details in [pipeline/README.md](pipeline/README.md)):
-
-```
-cd pipeline
+```powershell
 python -m venv .venv
-.venv\Scripts\activate
-pip install -r requirements.txt
-python -m step4.weather
-python -m step4.roof_test_set --out data\roof_test_set
-python -m web.buildings
-python -m step4.batch data\roof_test_set\roof_test_set.csv --laz-dir data\lidar --out data\yield_all --web
-python -m step5.communities --yield-dir data\yield_all
-python -m web.communities
+.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+Set-Location Pipeline
+python -m pytest tests
+Set-Location ..
+python -m pytest Models/tests
 ```
 
-## Where the project stands
+With Google Chrome installed, run the desktop/mobile website smoke checks with `.venv\Scripts\python.exe UI/tests/research_smoke.py` and `.venv\Scripts\python.exe UI/tests/candidates_smoke.py`.
 
-| | Status |
-|---|---|
-| Step 1: find the building | done |
-| Step 2: read the roof, LiDAR | done; tested on Roger de Llúria 56, Aragó 284 and 308 |
-| Step 2: read the roof, AI model | code ready; needs labelled roofs to train |
-| Step 3: panel layout | done |
-| Step 4: shade and yield | done; tested on Bruc 59 and Diputació 311 |
-| Roof list of the 9 blocks | done (`step4.roof_test_set`) |
-| Step 5: use, sharing groups, co-investment communities (5c) | done (use predicted from Catastro) |
-| 3D map | Communities on the 9 blocks, coloured like step 5c's map (the rest of the city stays the city's red model), arrows from host roofs to guests, the table; click a building to see its community. Read from step 5c's map until `website/data/communities.json` is in |
-| Next | send step 5c's communities (`python -m web.communities`) and every roof (`python -m web.export --all`) to the map; label roofs and train the AI model |
-| Later | step 6: checks against PVGIS / Google Solar / an installer quote |
+Run the static website from the project root with:
+
+```powershell
+python -m http.server 8000 --directory UI
+```
+
+Open `http://localhost:8000`. See the pipeline README for individual model steps and data requirements.
+
+## Data and model status
+
+- Daria's aggregate GoiEner hourly shape tables and Barcelona comparison materials are retained under `Models/model_02_demand/daria_reference/`. Her raw per-meter readings are intentionally not included.
+- The historical gradient-boosted daily-demand experiment is saved in `Models/model_02_demand/daily_demand_gradient_boosted/`; it is not the active A160 estimator. The price forecaster is experimental, while sharing and investment remain transparent calculations.
+- The A160 Daria-shape output under `Datasets/synthetic/` redistributes existing hypothetical daily demand across hours. Its annual totals remain assumptions; the result is not independent validation.
+- Roof PV, sharing, and finance calculations are model outputs with stated assumptions. They do not establish installed PV specifications, legal eligibility, participant consent, or a recommendation.
+- Some raw source files exceed GitHub's 100 MB file limit and are ignored by Git. See [`Datasets/metadata/README.md`](Datasets/metadata/README.md) for what is present locally and how to obtain restricted or omitted sources.
+
+## Project references
+
+Start with [`Project Notes/references/SOURCES.md`](Project%20Notes/references/SOURCES.md), [`Project Notes/references/DARIA_INTEGRATION.md`](Project%20Notes/references/DARIA_INTEGRATION.md), and the latest handover in [`Project Notes/handovers`](Project%20Notes/handovers/).
+

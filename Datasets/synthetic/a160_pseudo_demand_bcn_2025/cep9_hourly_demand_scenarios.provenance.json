@@ -1,0 +1,148 @@
+{
+  "description": "Barcelona-fitted GoiEner hourly profiles (step05 barcelona_pseudo_demand.py) x sourced yearly kWh; synthetic, not site measurements",
+  "profiles": "examples/pseudo_demand_bcn_2025/profiles_per_1kwh_year.csv",
+  "data_origin": "SYNTHETIC_GOIENER_BCN2025_FIT",
+  "method": "profiles_per_1kwh_year.csv: 463 GoiEner meters (imp-post, Jun 2021-Jun 2022) moved onto the 2025 calendar and fitted per day and 6-hour band to Open Data BCN 2025 (homes / non-homes). Hourly kWh = profile x yearly kWh. Nominal local clock converted to UTC: the missing spring 02:00 is added to 03:00, the doubled autumn 02:00 is split in half.",
+  "calendar": "2025, timestamp_utc = hour start in UTC; December 2025 filled from December 2024 (Open Data BCN ends 30 Nov)",
+  "energy_sharing_eligible": true,
+  "hypothetical": true,
+  "training_eligible": false,
+  "annual_assumptions": [
+    {
+      "building_id": "quatre_cantons",
+      "scenario": "low",
+      "annual_electricity_target_kwh": 81525.0,
+      "kwh_in_file": 81525.0,
+      "profile_type": "education",
+      "benchmark_source_urls": "https://bcnroc.ajuntament.barcelona.cat/jspui/bitstream/11703/129947/3/Consums%20Energ%c3%a8tics%20Edificis%202008-2018.pdf.txt",
+      "derivation_note": "Host Institut Quatre Cantons; 2018 average of Barcelona municipal institutes [Consums Energètics Edificis 2008-2018]; ASSUMPTION: not this school's meter; low = 0.75 x base (size sensitivity, ASSUMPTION)"
+    },
+    {
+      "building_id": "maria_espinalt",
+      "scenario": "low",
+      "annual_electricity_target_kwh": 81525.0,
+      "kwh_in_file": 81525.0,
+      "profile_type": "education",
+      "benchmark_source_urls": "https://bcnroc.ajuntament.barcelona.cat/jspui/bitstream/11703/129947/3/Consums%20Energ%c3%a8tics%20Edificis%202008-2018.pdf.txt",
+      "derivation_note": "Same institut average [Consums Energètics Edificis 2008-2018]; low = 0.75 x base (size sensitivity, ASSUMPTION)"
+    },
+    {
+      "building_id": "can_felipa",
+      "scenario": "low",
+      "annual_electricity_target_kwh": 63825.0,
+      "kwh_in_file": 63825.0,
+      "profile_type": "health_social",
+      "benchmark_source_urls": "https://bcnroc.ajuntament.barcelona.cat/jspui/bitstream/11703/129947/3/Consums%20Energ%c3%a8tics%20Edificis%202008-2018.pdf.txt",
+      "derivation_note": "2018 average of Barcelona civic centres [Consums Energètics Edificis 2008-2018]; ASSUMPTION: social services shaped like GoiEner health/social (CNAE 86-88); low = 0.75 x base (size sensitivity, ASSUMPTION)"
+    },
+    {
+      "building_id": "bombers_llevant",
+      "scenario": "low",
+      "annual_electricity_target_kwh": 129600.0,
+      "kwh_in_file": 129600.0,
+      "profile_type": "public_admin",
+      "benchmark_source_urls": "https://bcnroc.ajuntament.barcelona.cat/jspui/bitstream/11703/129947/3/Consums%20Energ%c3%a8tics%20Edificis%202008-2018.pdf.txt",
+      "derivation_note": "2018 average of Barcelona fire stations [Consums Energètics Edificis 2008-2018]; ASSUMPTION: shaped like GoiEner public administration (CNAE 84, which includes fire services 84.25); low = 0.75 x base (size sensitivity, ASSUMPTION)"
+    },
+    {
+      "building_id": "homes_30",
+      "scenario": "low",
+      "annual_electricity_target_kwh": 62212.5,
+      "kwh_in_file": 62212.5,
+      "profile_type": "household",
+      "benchmark_source_urls": "https://www.idae.es/sites/default/files/estudios_informes_y_estadisticas/20250911_Estudio_CONSUMO_y_GASTO_ENERGETICO_HOGARES_espanoles.pdf",
+      "derivation_note": "30 homes x 2,765 kWh non-thermal electricity, IDAE 2025 household study (2-3 person homes), as used in Sindhuja's cep9_goiener package; ASSUMPTION: excludes electric heating and hot water; low = 0.75 x base (size sensitivity, ASSUMPTION)"
+    },
+    {
+      "building_id": "quatre_cantons",
+      "scenario": "base",
+      "annual_electricity_target_kwh": 108700.0,
+      "kwh_in_file": 108700.0,
+      "profile_type": "education",
+      "benchmark_source_urls": "https://bcnroc.ajuntament.barcelona.cat/jspui/bitstream/11703/129947/3/Consums%20Energ%c3%a8tics%20Edificis%202008-2018.pdf.txt",
+      "derivation_note": "Host Institut Quatre Cantons; 2018 average of Barcelona municipal institutes [Consums Energètics Edificis 2008-2018]; ASSUMPTION: not this school's meter; base = 1.0 x base (size sensitivity, ASSUMPTION)"
+    },
+    {
+      "building_id": "maria_espinalt",
+      "scenario": "base",
+      "annual_electricity_target_kwh": 108700.0,
+      "kwh_in_file": 108700.0,
+      "profile_type": "education",
+      "benchmark_source_urls": "https://bcnroc.ajuntament.barcelona.cat/jspui/bitstream/11703/129947/3/Consums%20Energ%c3%a8tics%20Edificis%202008-2018.pdf.txt",
+      "derivation_note": "Same institut average [Consums Energètics Edificis 2008-2018]; base = 1.0 x base (size sensitivity, ASSUMPTION)"
+    },
+    {
+      "building_id": "can_felipa",
+      "scenario": "base",
+      "annual_electricity_target_kwh": 85100.0,
+      "kwh_in_file": 85100.0,
+      "profile_type": "health_social",
+      "benchmark_source_urls": "https://bcnroc.ajuntament.barcelona.cat/jspui/bitstream/11703/129947/3/Consums%20Energ%c3%a8tics%20Edificis%202008-2018.pdf.txt",
+      "derivation_note": "2018 average of Barcelona civic centres [Consums Energètics Edificis 2008-2018]; ASSUMPTION: social services shaped like GoiEner health/social (CNAE 86-88); base = 1.0 x base (size sensitivity, ASSUMPTION)"
+    },
+    {
+      "building_id": "bombers_llevant",
+      "scenario": "base",
+      "annual_electricity_target_kwh": 172800.0,
+      "kwh_in_file": 172800.0,
+      "profile_type": "public_admin",
+      "benchmark_source_urls": "https://bcnroc.ajuntament.barcelona.cat/jspui/bitstream/11703/129947/3/Consums%20Energ%c3%a8tics%20Edificis%202008-2018.pdf.txt",
+      "derivation_note": "2018 average of Barcelona fire stations [Consums Energètics Edificis 2008-2018]; ASSUMPTION: shaped like GoiEner public administration (CNAE 84, which includes fire services 84.25); base = 1.0 x base (size sensitivity, ASSUMPTION)"
+    },
+    {
+      "building_id": "homes_30",
+      "scenario": "base",
+      "annual_electricity_target_kwh": 82950.0,
+      "kwh_in_file": 82950.0,
+      "profile_type": "household",
+      "benchmark_source_urls": "https://www.idae.es/sites/default/files/estudios_informes_y_estadisticas/20250911_Estudio_CONSUMO_y_GASTO_ENERGETICO_HOGARES_espanoles.pdf",
+      "derivation_note": "30 homes x 2,765 kWh non-thermal electricity, IDAE 2025 household study (2-3 person homes), as used in Sindhuja's cep9_goiener package; ASSUMPTION: excludes electric heating and hot water; base = 1.0 x base (size sensitivity, ASSUMPTION)"
+    },
+    {
+      "building_id": "quatre_cantons",
+      "scenario": "high",
+      "annual_electricity_target_kwh": 135875.0,
+      "kwh_in_file": 135875.0,
+      "profile_type": "education",
+      "benchmark_source_urls": "https://bcnroc.ajuntament.barcelona.cat/jspui/bitstream/11703/129947/3/Consums%20Energ%c3%a8tics%20Edificis%202008-2018.pdf.txt",
+      "derivation_note": "Host Institut Quatre Cantons; 2018 average of Barcelona municipal institutes [Consums Energètics Edificis 2008-2018]; ASSUMPTION: not this school's meter; high = 1.25 x base (size sensitivity, ASSUMPTION)"
+    },
+    {
+      "building_id": "maria_espinalt",
+      "scenario": "high",
+      "annual_electricity_target_kwh": 135875.0,
+      "kwh_in_file": 135875.0,
+      "profile_type": "education",
+      "benchmark_source_urls": "https://bcnroc.ajuntament.barcelona.cat/jspui/bitstream/11703/129947/3/Consums%20Energ%c3%a8tics%20Edificis%202008-2018.pdf.txt",
+      "derivation_note": "Same institut average [Consums Energètics Edificis 2008-2018]; high = 1.25 x base (size sensitivity, ASSUMPTION)"
+    },
+    {
+      "building_id": "can_felipa",
+      "scenario": "high",
+      "annual_electricity_target_kwh": 106375.0,
+      "kwh_in_file": 106375.0,
+      "profile_type": "health_social",
+      "benchmark_source_urls": "https://bcnroc.ajuntament.barcelona.cat/jspui/bitstream/11703/129947/3/Consums%20Energ%c3%a8tics%20Edificis%202008-2018.pdf.txt",
+      "derivation_note": "2018 average of Barcelona civic centres [Consums Energètics Edificis 2008-2018]; ASSUMPTION: social services shaped like GoiEner health/social (CNAE 86-88); high = 1.25 x base (size sensitivity, ASSUMPTION)"
+    },
+    {
+      "building_id": "bombers_llevant",
+      "scenario": "high",
+      "annual_electricity_target_kwh": 216000.0,
+      "kwh_in_file": 216000.0,
+      "profile_type": "public_admin",
+      "benchmark_source_urls": "https://bcnroc.ajuntament.barcelona.cat/jspui/bitstream/11703/129947/3/Consums%20Energ%c3%a8tics%20Edificis%202008-2018.pdf.txt",
+      "derivation_note": "2018 average of Barcelona fire stations [Consums Energètics Edificis 2008-2018]; ASSUMPTION: shaped like GoiEner public administration (CNAE 84, which includes fire services 84.25); high = 1.25 x base (size sensitivity, ASSUMPTION)"
+    },
+    {
+      "building_id": "homes_30",
+      "scenario": "high",
+      "annual_electricity_target_kwh": 103687.5,
+      "kwh_in_file": 103687.5,
+      "profile_type": "household",
+      "benchmark_source_urls": "https://www.idae.es/sites/default/files/estudios_informes_y_estadisticas/20250911_Estudio_CONSUMO_y_GASTO_ENERGETICO_HOGARES_espanoles.pdf",
+      "derivation_note": "30 homes x 2,765 kWh non-thermal electricity, IDAE 2025 household study (2-3 person homes), as used in Sindhuja's cep9_goiener package; ASSUMPTION: excludes electric heating and hot water; high = 1.25 x base (size sensitivity, ASSUMPTION)"
+    }
+  ],
+  "rows": 131400
+}

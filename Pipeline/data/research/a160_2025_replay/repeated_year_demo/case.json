@@ -1,0 +1,48 @@
+{
+  "case_id": "a160_repeated_year_integration_demo",
+  "research_only": true,
+  "participants": [
+    "A160",
+    "NH_POBLENOU",
+    "ITAEB",
+    "CDG95_97"
+  ],
+  "scenarios": [
+    "low",
+    "base",
+    "high"
+  ],
+  "planning": {
+    "solar_csv": "data\\research\\a160_2025_replay\\hypothetical_solar_2025_replay.csv",
+    "solar_source": "Hypothetical A160 2023 modelled weather replayed to 2025.",
+    "solar_time_convention": "sample_in_containing_utc_hour",
+    "solar_naive_timestamps_are_utc": true,
+    "demand_csv": "examples\\pseudo_demand_bcn_2025\\a160_hourly_demand_scenarios.csv",
+    "demand_source": "Synthetic GoiEner / Barcelona-fitted 2025 profiles."
+  },
+  "evaluation": {
+    "solar_csv": "data\\research\\a160_2025_replay\\repeated_year_demo\\repeated_solar.csv",
+    "solar_source": "Exact 365-day shift of planning solar; not later-year weather.",
+    "solar_time_convention": "sample_in_containing_utc_hour",
+    "demand_csv": "data\\research\\a160_2025_replay\\repeated_year_demo\\repeated_demand.csv",
+    "demand_source": "Exact 365-day shift of planning profiles; not later-year consumption."
+  },
+  "evaluation_relationship": "Exact 365-day replay of planning solar and synthetic demand. Integration test only; evaluation is not independent.",
+  "price_csv": "data\\research\\a160_2025_replay\\repeated_year_demo\\repeated_prices.csv",
+  "price_source": "2025 saved price profile replayed onto the shifted evaluation hours; not later-year prices.",
+  "cost_csv": "step08_compare_investment\\costs.csv",
+  "capacity_kwp": 200.88,
+  "guest_discount": 0.1,
+  "cost_sensitivity_keys": [
+    "panel_capex_eur_per_kwp",
+    "panel_degradation_per_yr",
+    "legal_manager_eur_per_member_yr",
+    "discount_rate",
+    "price_escalation_per_yr"
+  ],
+  "guest_member_counts": {
+    "NH_POBLENOU": 1,
+    "ITAEB": 1,
+    "CDG95_97": 18
+  }
+}

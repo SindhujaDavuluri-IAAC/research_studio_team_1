@@ -1,0 +1,41 @@
+﻿{
+  "title": "Barcelona 3D building comparison and roof imagery",
+  "default_3d_source": "OpenStreetMap 3D Buildings (Esri hosted SceneLayer)",
+  "3d_sources": [
+    {
+      "name": "OpenStreetMap 3D Buildings",
+      "publisher": "OpenStreetMap contributors / Esri",
+      "service_type": "ArcGIS SceneServer SceneLayer",
+      "service_url": "https://basemaps3d.arcgis.com/arcgis/rest/services/OpenStreetMap3D_Buildings_v1/SceneServer/layers/0",
+      "role": "Visual comparison layer; building query support is unavailable in the tested service."
+    },
+    {
+      "name": "Barcelona municipal 3D buildings",
+      "publisher": "Ajuntament de Barcelona",
+      "service_type": "ArcGIS SceneServer 3DObject layer",
+      "service_url": "https://geo.bcn.cat/agisserver/rest/services/Hosted/BCN_3DtoFeat/SceneServer/layers/0",
+      "role": "Fallback visual layer and query source for roof heights and sharing highlights.",
+      "licence": "CC BY 4.0",
+      "viewer_url": "https://geo.bcn.cat/agisportal/apps/experiencebuilder/experience/?id=611fe63459e340e2bab037a23ba4f916&draft=true"
+    }
+  ],
+  "roof_reference": {
+    "name": "ICGC current territorial orthophoto",
+    "service_type": "OGC WMS",
+    "service_url": "https://geoserveis.icgc.cat/servei/catalunya/orto-territorial/wms",
+    "layer": "ortofoto_color_vigent",
+    "role": "Optional top-down photo reference with the same model-generated roof and panel polygons; this is not a roof image draped onto 3D surfaces.",
+    "catalogue_url": "https://www.icgc.cat/en/Geoinformation-and-Maps/Online-services-Geoservices/WMS-Orthoimages/WMS-Territorial-Orthophoto"
+  },
+  "basemap": {
+    "name": "Esri World Light Gray Canvas",
+    "service_url": "https://services.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer",
+    "role": "Neutral ground base beneath the 3D buildings."
+  },
+  "notes": [
+    "Google satellite tiles are not implemented. Google Maps Tile API availability for 2D satellite and Photorealistic 3D varies by billing-account region; review current EEA availability, API credentials, and attribution/policy requirements before considering integration.",
+    "The tested OpenStreetMap 3D SceneLayer loads for viewing but does not support SceneLayer feature queries in this app. Existing building-height queries, sharing selection and highlights continue to use Barcelona municipal data.",
+    "OSM is an alternative visual dataset and is not guaranteed to include every newer building or to be more current for every location.",
+    "The ICGC aerial reference is top-down and flat. The roof outline and modelled panel polygons are displayed at geographic coordinates for visual comparison; no model inputs or outputs are changed."
+  ]
+}

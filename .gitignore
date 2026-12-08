@@ -1,31 +1,32 @@
-# Python
+﻿# Python environments, bytecode, and test scratch
 .venv/
+venv/
 __pycache__/
 .pytest_cache/
-*.pyc
+*.py[cod]
 
-# Big downloads and training files (each person keeps their own copy)
-pipeline/data/*
-pipeline/models/
-# ...except the hand-checked list of roofs already in use, which everyone should share
-!pipeline/data/roof_exclusions.csv
+# Raw files larger than GitHub's 100 MB per-file limit (keep/download locally)
+Datasets/raw/catalonia_energy_certificates/*.csv
+Datasets/raw/building_data_genome_2/electricity_cleaned.csv
+Datasets/raw/roof_capacity/A160/lidar/*.laz
+Datasets/raw/roof_capacity/A160/lidar/*.las
+
+# Individual GoiEner meter readings are not included in this repository
+Datasets/raw/goiener_individual/
+imp-in.tzst
+
+# Downloaded LiDAR tiles and temporary files
+Pipeline/data/lidar/
 *.laz
 *.las
+*.tmp
+.upstream_*/
+.upstream_*.tar
+.pytest-tmp*/
 
-# Outputs written while running the pipeline from pipeline/
-# (keep the ones worth sharing in pipeline/examples/)
-pipeline/*.json
-pipeline/*.geojson
-pipeline/*.png
-pipeline/*.csv
-!pipeline/roofs.csv
-
-# Editors and systems
+# Editors and operating systems
 .vscode/
+.idea/
 .DS_Store
 Thumbs.db
-
-# A data folder at the top of the repo, and outputs left in pipeline/.
-# Never just "data/": that would also hide website/data, the files the map reads.
-/data/
-/pipeline/lluria56_*
+Pipeline/data/neighbours/*_legal/demand_hourly.csv

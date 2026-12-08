@@ -1,0 +1,543 @@
+{
+  "case_id": "a160_daria_shapes_daily_totals_research",
+  "research_only": true,
+  "hypothetical": true,
+  "energy_sharing_eligible": false,
+  "not_a_recommendation": true,
+  "solar_source": "Hypothetical A160 200.88 kWp solar; modelled 2023 weather replayed on 2025 UTC calendar, not observed generation.",
+  "solar_time_convention": "sample_in_containing_utc_hour",
+  "solar_naive_timestamps_are_utc": true,
+  "time_approximation": "Solar samples are paired with containing demand hours, not exact interval overlap.",
+  "input_paths": {
+    "case": "data\\research\\daria_shapes\\a160_case.json",
+    "solar": "data\\research\\a160_2025_replay\\hypothetical_solar_2025_replay.csv",
+    "demand": "data\\research\\daria_shapes\\a160_hourly_demand_scenarios.csv"
+  },
+  "input_sha256": {
+    "case": "2432415b72685d751d6d7a90598fa77e7e9ab8d48a92c5f3aab868ffb1a5ab1d",
+    "solar": "fd68f937350a6b00da855be56a302943ca3e277e322ac5fb70d762e3718eedc6",
+    "demand": "7a7043bd503bb328db0de2f917189e527a9f99a39e141089d011e101fbcc0aa7",
+    "demand_provenance": "56fbd79da3f5e0104506dbf7f715a634b2111ba11907e6c8baa8427649dce087"
+  },
+  "evaluation_start_utc": "2025-10-01T00:00:00+00:00",
+  "limitations": [
+    "Synthetic research scenarios, not local validation.",
+    "Participant eligibility, consent, finance and site suitability are not checked.",
+    "Groups and coefficients are selected separately by scenario using planning data only."
+  ],
+  "results": [
+    {
+      "scenario": "low",
+      "demand_sources": {
+        "A160": {
+          "origin": "SYNTHETIC_DARIA_SHAPES_EXISTING_DAILY_TOTALS",
+          "typology": "office",
+          "hypothetical": true,
+          "source_label": "dataset:SYNTHETIC_DARIA_SHAPES_EXISTING_DAILY_TOTALS:low",
+          "warnings": []
+        },
+        "NH_POBLENOU": {
+          "origin": "SYNTHETIC_DARIA_SHAPES_EXISTING_DAILY_TOTALS",
+          "typology": "hotel",
+          "hypothetical": true,
+          "source_label": "dataset:SYNTHETIC_DARIA_SHAPES_EXISTING_DAILY_TOTALS:low",
+          "warnings": []
+        },
+        "ITAEB": {
+          "origin": "SYNTHETIC_DARIA_SHAPES_EXISTING_DAILY_TOTALS",
+          "typology": "school",
+          "hypothetical": true,
+          "source_label": "dataset:SYNTHETIC_DARIA_SHAPES_EXISTING_DAILY_TOTALS:low",
+          "warnings": []
+        },
+        "CDG95_97": {
+          "origin": "SYNTHETIC_DARIA_SHAPES_EXISTING_DAILY_TOTALS",
+          "typology": "home",
+          "hypothetical": true,
+          "source_label": "dataset:SYNTHETIC_DARIA_SHAPES_EXISTING_DAILY_TOTALS:low",
+          "warnings": []
+        }
+      },
+      "all_participants": {
+        "research_only": true,
+        "not_a_recommendation": true,
+        "plan_period_utc": [
+          "2024-12-31T23:00:00+00:00",
+          "2025-09-30T23:00:00+00:00"
+        ],
+        "evaluation_period_utc": [
+          "2025-10-01T00:00:00+00:00",
+          "2025-12-31T22:00:00+00:00"
+        ],
+        "frozen_coefficients": {
+          "A160": 0.4281884936209766,
+          "NH_POBLENOU": 0.4941893662826305,
+          "ITAEB": 0.03765391194668005,
+          "CDG95_97": 0.03996822814971297
+        },
+        "host_only": {
+          "generated_kwh": 30777.866299999998,
+          "used_kwh": 29872.6185,
+          "excess_kwh": 905.2478000000001,
+          "participants": {
+            "A160": {
+              "coefficient": 1.0,
+              "used_kwh": 29872.6185,
+              "excess_kwh": 905.2478000000001
+            },
+            "NH_POBLENOU": {
+              "coefficient": 0.0,
+              "used_kwh": 0.0,
+              "excess_kwh": 0.0
+            },
+            "ITAEB": {
+              "coefficient": 0.0,
+              "used_kwh": 0.0,
+              "excess_kwh": 0.0
+            },
+            "CDG95_97": {
+              "coefficient": 0.0,
+              "used_kwh": 0.0,
+              "excess_kwh": 0.0
+            }
+          }
+        },
+        "fixed_share": {
+          "generated_kwh": 30777.866299999998,
+          "used_kwh": 30761.47123834976,
+          "excess_kwh": 16.39506165024443,
+          "participants": {
+            "A160": {
+              "coefficient": 0.4281884936209766,
+              "used_kwh": 13178.72820786482,
+              "excess_kwh": 0.0
+            },
+            "NH_POBLENOU": {
+              "coefficient": 0.4941893662826305,
+              "used_kwh": 15210.094242328529,
+              "excess_kwh": 0.0
+            },
+            "ITAEB": {
+              "coefficient": 0.03765391194668005,
+              "used_kwh": 1144.8827350648658,
+              "excess_kwh": 14.02433250202562
+            },
+            "CDG95_97": {
+              "coefficient": 0.03996822814971297,
+              "used_kwh": 1227.7660530915437,
+              "excess_kwh": 2.3707291482188118
+            }
+          }
+        },
+        "change_in_used_kwh": 888.8527383497603,
+        "note": "Frozen fixed shares are a hypothetical allocation; independent local validation and eligibility checks are required."
+      },
+      "planning_selection": {
+        "participants": [
+          "A160",
+          "NH_POBLENOU",
+          "CDG95_97"
+        ],
+        "groups_compared": 8,
+        "objective": "Maximum planning-period group solar use; fewer participants break ties.",
+        "held_out_replay": {
+          "research_only": true,
+          "not_a_recommendation": true,
+          "plan_period_utc": [
+            "2024-12-31T23:00:00+00:00",
+            "2025-09-30T23:00:00+00:00"
+          ],
+          "evaluation_period_utc": [
+            "2025-10-01T00:00:00+00:00",
+            "2025-12-31T22:00:00+00:00"
+          ],
+          "frozen_coefficients": {
+            "A160": 0.44494231226848635,
+            "NH_POBLENOU": 0.5135256145554667,
+            "CDG95_97": 0.041532073176046916
+          },
+          "host_only": {
+            "generated_kwh": 30777.866299999998,
+            "used_kwh": 29872.6185,
+            "excess_kwh": 905.2478,
+            "participants": {
+              "A160": {
+                "coefficient": 1.0,
+                "used_kwh": 29872.6185,
+                "excess_kwh": 905.2478000000001
+              },
+              "NH_POBLENOU": {
+                "coefficient": 0.0,
+                "used_kwh": 0.0,
+                "excess_kwh": 0.0
+              },
+              "CDG95_97": {
+                "coefficient": 0.0,
+                "used_kwh": 0.0,
+                "excess_kwh": 0.0
+              }
+            }
+          },
+          "fixed_share": {
+            "generated_kwh": 30777.866299999998,
+            "used_kwh": 30773.99088261417,
+            "excess_kwh": 3.8754173858299756,
+            "participants": {
+              "A160": {
+                "coefficient": 0.44494231226848635,
+                "used_kwh": 13694.374998212323,
+                "excess_kwh": 0.0
+              },
+              "NH_POBLENOU": {
+                "coefficient": 0.5135256145554667,
+                "used_kwh": 15805.22270641349,
+                "excess_kwh": 0.0
+              },
+              "CDG95_97": {
+                "coefficient": 0.041532073176046916,
+                "used_kwh": 1274.3931779883583,
+                "excess_kwh": 3.8754173858299756
+              }
+            }
+          },
+          "change_in_used_kwh": 901.3723826141686,
+          "note": "Frozen fixed shares are a hypothetical allocation; independent local validation and eligibility checks are required."
+        }
+      }
+    },
+    {
+      "scenario": "base",
+      "demand_sources": {
+        "A160": {
+          "origin": "SYNTHETIC_DARIA_SHAPES_EXISTING_DAILY_TOTALS",
+          "typology": "office",
+          "hypothetical": true,
+          "source_label": "dataset:SYNTHETIC_DARIA_SHAPES_EXISTING_DAILY_TOTALS:base",
+          "warnings": []
+        },
+        "NH_POBLENOU": {
+          "origin": "SYNTHETIC_DARIA_SHAPES_EXISTING_DAILY_TOTALS",
+          "typology": "hotel",
+          "hypothetical": true,
+          "source_label": "dataset:SYNTHETIC_DARIA_SHAPES_EXISTING_DAILY_TOTALS:base",
+          "warnings": []
+        },
+        "ITAEB": {
+          "origin": "SYNTHETIC_DARIA_SHAPES_EXISTING_DAILY_TOTALS",
+          "typology": "school",
+          "hypothetical": true,
+          "source_label": "dataset:SYNTHETIC_DARIA_SHAPES_EXISTING_DAILY_TOTALS:base",
+          "warnings": []
+        },
+        "CDG95_97": {
+          "origin": "SYNTHETIC_DARIA_SHAPES_EXISTING_DAILY_TOTALS",
+          "typology": "home",
+          "hypothetical": true,
+          "source_label": "dataset:SYNTHETIC_DARIA_SHAPES_EXISTING_DAILY_TOTALS:base",
+          "warnings": []
+        }
+      },
+      "all_participants": {
+        "research_only": true,
+        "not_a_recommendation": true,
+        "plan_period_utc": [
+          "2024-12-31T23:00:00+00:00",
+          "2025-09-30T23:00:00+00:00"
+        ],
+        "evaluation_period_utc": [
+          "2025-10-01T00:00:00+00:00",
+          "2025-12-31T22:00:00+00:00"
+        ],
+        "frozen_coefficients": {
+          "A160": 0.4295437317302968,
+          "NH_POBLENOU": 0.4325632665546053,
+          "ITAEB": 0.09943241788745193,
+          "CDG95_97": 0.03846058382764593
+        },
+        "host_only": {
+          "generated_kwh": 30777.866299999998,
+          "used_kwh": 30752.0769,
+          "excess_kwh": 25.7894,
+          "participants": {
+            "A160": {
+              "coefficient": 1.0,
+              "used_kwh": 30752.0769,
+              "excess_kwh": 25.7894
+            },
+            "NH_POBLENOU": {
+              "coefficient": 0.0,
+              "used_kwh": 0.0,
+              "excess_kwh": 0.0
+            },
+            "ITAEB": {
+              "coefficient": 0.0,
+              "used_kwh": 0.0,
+              "excess_kwh": 0.0
+            },
+            "CDG95_97": {
+              "coefficient": 0.0,
+              "used_kwh": 0.0,
+              "excess_kwh": 0.0
+            }
+          }
+        },
+        "fixed_share": {
+          "generated_kwh": 30777.866299999998,
+          "used_kwh": 30770.504031346325,
+          "excess_kwh": 7.362268653671833,
+          "participants": {
+            "A160": {
+              "coefficient": 0.4295437317302968,
+              "used_kwh": 13220.439545198144,
+              "excess_kwh": 0.0
+            },
+            "NH_POBLENOU": {
+              "coefficient": 0.4325632665546053,
+              "used_kwh": 13313.374384308903,
+              "excess_kwh": 0.0
+            },
+            "ITAEB": {
+              "coefficient": 0.09943241788745193,
+              "used_kwh": 3053.11205622073,
+              "excess_kwh": 7.2056074049938745
+            },
+            "CDG95_97": {
+              "coefficient": 0.03846058382764593,
+              "used_kwh": 1183.5780456185507,
+              "excess_kwh": 0.15666124867795927
+            }
+          }
+        },
+        "change_in_used_kwh": 18.42713134632504,
+        "note": "Frozen fixed shares are a hypothetical allocation; independent local validation and eligibility checks are required."
+      },
+      "planning_selection": {
+        "participants": [
+          "A160",
+          "NH_POBLENOU"
+        ],
+        "groups_compared": 8,
+        "objective": "Maximum planning-period group solar use; fewer participants break ties.",
+        "held_out_replay": {
+          "research_only": true,
+          "not_a_recommendation": true,
+          "plan_period_utc": [
+            "2024-12-31T23:00:00+00:00",
+            "2025-09-30T23:00:00+00:00"
+          ],
+          "evaluation_period_utc": [
+            "2025-10-01T00:00:00+00:00",
+            "2025-12-31T22:00:00+00:00"
+          ],
+          "frozen_coefficients": {
+            "A160": 0.49824874706369654,
+            "NH_POBLENOU": 0.5017512529363035
+          },
+          "host_only": {
+            "generated_kwh": 30777.866299999998,
+            "used_kwh": 30752.0769,
+            "excess_kwh": 25.7894,
+            "participants": {
+              "A160": {
+                "coefficient": 1.0,
+                "used_kwh": 30752.0769,
+                "excess_kwh": 25.7894
+              },
+              "NH_POBLENOU": {
+                "coefficient": 0.0,
+                "used_kwh": 0.0,
+                "excess_kwh": 0.0
+              }
+            }
+          },
+          "fixed_share": {
+            "generated_kwh": 30777.866299999998,
+            "used_kwh": 30777.8663,
+            "excess_kwh": 0.0,
+            "participants": {
+              "A160": {
+                "coefficient": 0.49824874706369654,
+                "used_kwh": 15335.03332126897,
+                "excess_kwh": 0.0
+              },
+              "NH_POBLENOU": {
+                "coefficient": 0.5017512529363035,
+                "used_kwh": 15442.832978731032,
+                "excess_kwh": 0.0
+              }
+            }
+          },
+          "change_in_used_kwh": 25.78940000000148,
+          "note": "Frozen fixed shares are a hypothetical allocation; independent local validation and eligibility checks are required."
+        }
+      }
+    },
+    {
+      "scenario": "high",
+      "demand_sources": {
+        "A160": {
+          "origin": "SYNTHETIC_DARIA_SHAPES_EXISTING_DAILY_TOTALS",
+          "typology": "office",
+          "hypothetical": true,
+          "source_label": "dataset:SYNTHETIC_DARIA_SHAPES_EXISTING_DAILY_TOTALS:high",
+          "warnings": []
+        },
+        "NH_POBLENOU": {
+          "origin": "SYNTHETIC_DARIA_SHAPES_EXISTING_DAILY_TOTALS",
+          "typology": "hotel",
+          "hypothetical": true,
+          "source_label": "dataset:SYNTHETIC_DARIA_SHAPES_EXISTING_DAILY_TOTALS:high",
+          "warnings": []
+        },
+        "ITAEB": {
+          "origin": "SYNTHETIC_DARIA_SHAPES_EXISTING_DAILY_TOTALS",
+          "typology": "school",
+          "hypothetical": true,
+          "source_label": "dataset:SYNTHETIC_DARIA_SHAPES_EXISTING_DAILY_TOTALS:high",
+          "warnings": []
+        },
+        "CDG95_97": {
+          "origin": "SYNTHETIC_DARIA_SHAPES_EXISTING_DAILY_TOTALS",
+          "typology": "home",
+          "hypothetical": true,
+          "source_label": "dataset:SYNTHETIC_DARIA_SHAPES_EXISTING_DAILY_TOTALS:high",
+          "warnings": []
+        }
+      },
+      "all_participants": {
+        "research_only": true,
+        "not_a_recommendation": true,
+        "plan_period_utc": [
+          "2024-12-31T23:00:00+00:00",
+          "2025-09-30T23:00:00+00:00"
+        ],
+        "evaluation_period_utc": [
+          "2025-10-01T00:00:00+00:00",
+          "2025-12-31T22:00:00+00:00"
+        ],
+        "frozen_coefficients": {
+          "A160": 0.4070452725565733,
+          "NH_POBLENOU": 0.40555850842221225,
+          "ITAEB": 0.14339144795602718,
+          "CDG95_97": 0.044004771065187374
+        },
+        "host_only": {
+          "generated_kwh": 30777.866299999998,
+          "used_kwh": 30777.866299999998,
+          "excess_kwh": 0.0,
+          "participants": {
+            "A160": {
+              "coefficient": 1.0,
+              "used_kwh": 30777.866299999998,
+              "excess_kwh": 0.0
+            },
+            "NH_POBLENOU": {
+              "coefficient": 0.0,
+              "used_kwh": 0.0,
+              "excess_kwh": 0.0
+            },
+            "ITAEB": {
+              "coefficient": 0.0,
+              "used_kwh": 0.0,
+              "excess_kwh": 0.0
+            },
+            "CDG95_97": {
+              "coefficient": 0.0,
+              "used_kwh": 0.0,
+              "excess_kwh": 0.0
+            }
+          }
+        },
+        "fixed_share": {
+          "generated_kwh": 30777.866299999998,
+          "used_kwh": 30777.347975887387,
+          "excess_kwh": 0.5183241126171723,
+          "participants": {
+            "A160": {
+              "coefficient": 0.4070452725565733,
+              "used_kwh": 12527.984976793272,
+              "excess_kwh": 0.0
+            },
+            "NH_POBLENOU": {
+              "coefficient": 0.40555850842221225,
+              "used_kwh": 12482.225549046272,
+              "excess_kwh": 0.0
+            },
+            "ITAEB": {
+              "coefficient": 0.14339144795602718,
+              "used_kwh": 4412.764489641395,
+              "excess_kwh": 0.5183241126171723
+            },
+            "CDG95_97": {
+              "coefficient": 0.044004771065187374,
+              "used_kwh": 1354.3729604064456,
+              "excess_kwh": 0.0
+            }
+          }
+        },
+        "change_in_used_kwh": -0.5183241126105713,
+        "note": "Frozen fixed shares are a hypothetical allocation; independent local validation and eligibility checks are required."
+      },
+      "planning_selection": {
+        "participants": [
+          "A160",
+          "NH_POBLENOU"
+        ],
+        "groups_compared": 8,
+        "objective": "Maximum planning-period group solar use; fewer participants break ties.",
+        "held_out_replay": {
+          "research_only": true,
+          "not_a_recommendation": true,
+          "plan_period_utc": [
+            "2024-12-31T23:00:00+00:00",
+            "2025-09-30T23:00:00+00:00"
+          ],
+          "evaluation_period_utc": [
+            "2025-10-01T00:00:00+00:00",
+            "2025-12-31T22:00:00+00:00"
+          ],
+          "frozen_coefficients": {
+            "A160": 0.5009148149252827,
+            "NH_POBLENOU": 0.4990851850747174
+          },
+          "host_only": {
+            "generated_kwh": 30777.866299999998,
+            "used_kwh": 30777.866299999998,
+            "excess_kwh": 0.0,
+            "participants": {
+              "A160": {
+                "coefficient": 1.0,
+                "used_kwh": 30777.866299999998,
+                "excess_kwh": 0.0
+              },
+              "NH_POBLENOU": {
+                "coefficient": 0.0,
+                "used_kwh": 0.0,
+                "excess_kwh": 0.0
+              }
+            }
+          },
+          "fixed_share": {
+            "generated_kwh": 30777.866299999998,
+            "used_kwh": 30777.8663,
+            "excess_kwh": 0.0,
+            "participants": {
+              "A160": {
+                "coefficient": 0.5009148149252827,
+                "used_kwh": 15417.089201459592,
+                "excess_kwh": 0.0
+              },
+              "NH_POBLENOU": {
+                "coefficient": 0.4990851850747174,
+                "used_kwh": 15360.777098540406,
+                "excess_kwh": 0.0
+              }
+            }
+          },
+          "change_in_used_kwh": 3.637978807091713e-12,
+          "note": "Frozen fixed shares are a hypothetical allocation; independent local validation and eligibility checks are required."
+        }
+      }
+    }
+  ]
+}

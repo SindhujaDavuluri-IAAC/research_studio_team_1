@@ -1,0 +1,182 @@
+{
+  "research_only": true,
+  "hypothetical": true,
+  "training_eligible": false,
+  "energy_sharing_eligible": false,
+  "year_local": 2025,
+  "method": "Daria hourly shares within each local day, scaled to the existing synthetic profile local-day totals. Rounded shares normalised; Sunday fallback for missing holiday month/type.",
+  "clock": "Local 2025 year expressed as UTC: spring missing 02:00 moves to 03:00; autumn 02:00 is split between both UTC hours. Each local-day energy total is conserved.",
+  "limitations": [
+    "Synthetic source totals are assumed, not metered A160 values.",
+    "Preserving the existing profile daily totals does not implement Daria’s full annual or seasonal demand engine.",
+    "GoiEner shapes and Barcelona aggregate correction are not building-level validation.",
+    "No energy-sharing agreement or training eligibility is implied."
+  ],
+  "sources_sha256": {
+    "profiles": "4b6e0298024f265d213220d4a5e2f06da0423f4fc60880de270857469d467ca7",
+    "shapes": "1533cd510e14c76f93d25328cacd76b6e7763a3ab453588fa48dea6ac6fde09a",
+    "holidays": "0e30d331ec752c72bf92efb888164ff764861f45aa32d07ee2cab15a8306807b"
+  },
+  "source_branch_commit": "8ed9e312c6a8c2a4d6337a91c663b3783e7d2176",
+  "annual_assumptions": [
+    {
+      "building_id": "A160",
+      "scenario": "base",
+      "annual_electricity_target_kwh": 865279.2859,
+      "upstream_typology": "office",
+      "daria_type": "office",
+      "holiday_sunday_fallback_days": 5
+    },
+    {
+      "building_id": "A160",
+      "scenario": "high",
+      "annual_electricity_target_kwh": 1395900.4932,
+      "upstream_typology": "office",
+      "daria_type": "office",
+      "holiday_sunday_fallback_days": 5
+    },
+    {
+      "building_id": "A160",
+      "scenario": "low",
+      "annual_electricity_target_kwh": 521650.2862,
+      "upstream_typology": "office",
+      "daria_type": "office",
+      "holiday_sunday_fallback_days": 5
+    },
+    {
+      "building_id": "CDG95_97",
+      "scenario": "base",
+      "annual_electricity_target_kwh": 41550.000499999995,
+      "upstream_typology": "household",
+      "daria_type": "home",
+      "holiday_sunday_fallback_days": 5
+    },
+    {
+      "building_id": "CDG95_97",
+      "scenario": "high",
+      "annual_electricity_target_kwh": 53674.0023,
+      "upstream_typology": "household",
+      "daria_type": "home",
+      "holiday_sunday_fallback_days": 5
+    },
+    {
+      "building_id": "CDG95_97",
+      "scenario": "low",
+      "annual_electricity_target_kwh": 34974.0058,
+      "upstream_typology": "household",
+      "daria_type": "home",
+      "holiday_sunday_fallback_days": 5
+    },
+    {
+      "building_id": "ITAEB",
+      "scenario": "base",
+      "annual_electricity_target_kwh": 101724.981,
+      "upstream_typology": "education",
+      "daria_type": "school",
+      "holiday_sunday_fallback_days": 5
+    },
+    {
+      "building_id": "ITAEB",
+      "scenario": "high",
+      "annual_electricity_target_kwh": 177939.96509999997,
+      "upstream_typology": "education",
+      "daria_type": "school",
+      "holiday_sunday_fallback_days": 5
+    },
+    {
+      "building_id": "ITAEB",
+      "scenario": "low",
+      "annual_electricity_target_kwh": 29309.9922,
+      "upstream_typology": "education",
+      "daria_type": "school",
+      "holiday_sunday_fallback_days": 5
+    },
+    {
+      "building_id": "NH_POBLENOU",
+      "scenario": "base",
+      "annual_electricity_target_kwh": 803016.1623,
+      "upstream_typology": "hospitality",
+      "daria_type": "hotel",
+      "holiday_sunday_fallback_days": 5
+    },
+    {
+      "building_id": "NH_POBLENOU",
+      "scenario": "high",
+      "annual_electricity_target_kwh": 1123422.8251,
+      "upstream_typology": "hospitality",
+      "daria_type": "hotel",
+      "holiday_sunday_fallback_days": 5
+    },
+    {
+      "building_id": "NH_POBLENOU",
+      "scenario": "low",
+      "annual_electricity_target_kwh": 642412.9297,
+      "upstream_typology": "hospitality",
+      "daria_type": "hotel",
+      "holiday_sunday_fallback_days": 5
+    }
+  ],
+  "hourly_shape_comparison": [
+    {
+      "building_id": "A160",
+      "scenario": "base",
+      "fraction_of_annual_kwh_redistributed_between_hours": 0.06804245013828543
+    },
+    {
+      "building_id": "A160",
+      "scenario": "high",
+      "fraction_of_annual_kwh_redistributed_between_hours": 0.06804244744493965
+    },
+    {
+      "building_id": "A160",
+      "scenario": "low",
+      "fraction_of_annual_kwh_redistributed_between_hours": 0.06804244531950208
+    },
+    {
+      "building_id": "CDG95_97",
+      "scenario": "base",
+      "fraction_of_annual_kwh_redistributed_between_hours": 0.04836807365761398
+    },
+    {
+      "building_id": "CDG95_97",
+      "scenario": "high",
+      "fraction_of_annual_kwh_redistributed_between_hours": 0.048368109307582105
+    },
+    {
+      "building_id": "CDG95_97",
+      "scenario": "low",
+      "fraction_of_annual_kwh_redistributed_between_hours": 0.04836811328332976
+    },
+    {
+      "building_id": "ITAEB",
+      "scenario": "base",
+      "fraction_of_annual_kwh_redistributed_between_hours": 0.077272920815449
+    },
+    {
+      "building_id": "ITAEB",
+      "scenario": "high",
+      "fraction_of_annual_kwh_redistributed_between_hours": 0.07727290532544374
+    },
+    {
+      "building_id": "ITAEB",
+      "scenario": "low",
+      "fraction_of_annual_kwh_redistributed_between_hours": 0.07727289497008728
+    },
+    {
+      "building_id": "NH_POBLENOU",
+      "scenario": "base",
+      "fraction_of_annual_kwh_redistributed_between_hours": 0.08889424059936515
+    },
+    {
+      "building_id": "NH_POBLENOU",
+      "scenario": "high",
+      "fraction_of_annual_kwh_redistributed_between_hours": 0.08889424179712943
+    },
+    {
+      "building_id": "NH_POBLENOU",
+      "scenario": "low",
+      "fraction_of_annual_kwh_redistributed_between_hours": 0.08889423894526025
+    }
+  ],
+  "comparison_note": "Half the absolute hourly difference divided by annual demand; compares two synthetic profiles, not prediction error or validation."
+}

@@ -1,0 +1,17 @@
+{
+  "case": "MediaTIC screening office; synthetic demand, hypothetical panels",
+  "building_id": "MEDIATIC",
+  "research_only": true,
+  "hypothetical": true,
+  "energy_sharing_eligible": false,
+  "source_solar": "data\\pv\\mediatic_blocks_hourly_540_neat.csv",
+  "source_sha256": "47c04a9edefcd2abddd803087103ca0a81259531422861f19ade46c23db6240e",
+  "demand_dataset": "..\\Datasets\\synthetic\\offices_pseudo_demand_bcn_2025\\offices_hourly_demand_scenarios.csv",
+  "demand_sha256": "2ec2f3742da61363f5ea3c69489b018e2e9ed887525c154264d929922756da4e",
+  "output_sha256": "1c7ca166e1ba0ed76bf23d4e77919ddec7df48ec1ed8c08a89e5490793807319",
+  "rows": 8760,
+  "generation_kwh": 135376.3528,
+  "roof_source": "lidar",
+  "method": "Replay 2023 solar on the 2025 local-demand UTC clock by matching UTC month, day, hour and minute. First target hour uses the source December 31 hour (cyclic boundary). No averaging, weather prediction or lost energy.",
+  "limitations": "Hypothetical model yield, not measured existing A160 generation. 2023 weather replayed onto 2025: no same-weather demand. The 30-minute PVGIS sample is paired with the containing demand clock hour, not exact interval overlap. Scenario-only, no agreement or billing eligibility."
+}
