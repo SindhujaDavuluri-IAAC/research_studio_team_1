@@ -6,6 +6,9 @@ inputs that run recorded, twice, both with each building's taxes (step06 prices.
   3.0TD    hourly spot + retailer margin 0.010 EUR/kWh (ASSUMPTION; 0.005-0.020 shown as a range) + 2026 period toll
            and charges, x the building's tax factor
 so the difference is the tariff only. The website keeps PVPC before tax (the default; nothing here is exported).
+Since 8 Dec 2026 (follow-up) the 3.0TD runs price options B and C hour by hour (roi.py --hourly-arrays, from the
+hours saved by step08 hourly_arrays.py); the old price-ratio estimate is still run, only to show "ratio estimate ->
+hourly" for B, C and B+C and to apply the switch rule: every hourly NPV within SWITCH_TOLERANCE of its estimate.
 Outputs go to data/roi_whatif/<run>_<tariff>; the table is printed and written to --md.
 
     python -m step08_compare_investment.tariff_whatif --md ../UI/dec8-tariff-whatif.md
@@ -20,6 +23,7 @@ from pathlib import Path
 from step06_prices_and_battery.prices import RETAIL_MARGIN_3_0TD, tax_factor
 
 HERE = Path(__file__).resolve().parents[1]
+SWITCH_TOLERANCE = 0.10       # brief of 8 Dec 2026: switch the website to 3.0TD only if every hourly NPV is this close
 # the website default run of each showcase building, and its kind for VAT (offices deduct it, ASSUMPTION)
 SHOWCASE = [("CEP9 (Institut Quatre Cantons)", "cep9_legal_fee0", "school"),
             ("A160", "a160__closed_base_legal_hourly", "office"),
@@ -67,24 +71,43 @@ def main(argv=None):
     rows = []
     for name, run, kind in SHOWCASE:
         base = ["--taxes", "--host-kind", kind]
-        pv, website = run_one(run, "pvpc_taxes", base + ["--tariff", "pvpc"])
-        td, _ = run_one(run, "3_0td_taxes", base + ["--tariff", "3.0td"])
-        lo, _ = run_one(run, "3_0td_taxes_margin_low", base + ["--tariff", "3.0td", "--retail-margin", str(RETAIL_MARGIN_3_0TD["low"])])
-        hi, _ = run_one(run, "3_0td_taxes_margin_high", base + ["--tariff", "3.0td", "--retail-margin", str(RETAIL_MARGIN_3_0TD["high"])])
+        hourly = ["--hourly-arrays"]
+        pv, website = run_one(run, "pvpc_taxes", base + ["--tariff", "pvpc"] + hourly)
+        td, _ = run_one(run, "3_0td_taxes", base + ["--tariff", "3.0td"] + hourly)
+        est, _ = run_one(run, "3_0td_taxes_ratio_estimate", base + ["--tariff", "3.0td"])
+        lo, _ = run_one(run, "3_0td_taxes_margin_low", base + ["--tariff", "3.0td", "--retail-margin", str(RETAIL_MARGIN_3_0TD["low"])] + hourly)
+        hi, _ = run_one(run, "3_0td_taxes_margin_high", base + ["--tariff", "3.0td", "--retail-margin", str(RETAIL_MARGIN_3_0TD["high"])] + hourly)
         opt = args.option if args.option in pv["options"] else "A"
         f_pv, f_td = figures(pv, opt), figures(td, opt)
         rows.append({"name": name, "run": run, "kind": kind, "factor": tax_factor(kind), "opt": opt,
                      "website_npv": round(website["options"][opt]["npv_eur"]), "pv": f_pv, "td": f_td,
                      "td_npv_range": (round(hi["options"][opt]["npv_eur"]), round(lo["options"][opt]["npv_eur"])),
+                     "ratio_vs_hourly": {o: (round(est["options"][o]["npv_eur"]), round(td["options"][o]["npv_eur"]))
+                                         for o in ("B", "C", "B+C") if o in td["options"] and o in est["options"]},
+                     "guest_tariffs": td["tariff"].get("guest_tariffs") or {},
                      "kw": td["tariff"]["contracted_kw_assumed"], "mean": (pv["tariff"]["mean_price_eur_per_kwh"],
                                                                            td["tariff"]["mean_price_eur_per_kwh"])})
         print(f"  {name}: done ({time.time() - t0:.0f} s)", flush=True)
     md = table(rows)
     print(md)
+    off = switch_check(rows)
+    print("Switch rule (every hourly NPV within 10% of its ratio estimate): " +
+          ("PASSED" if not off else "FAILED for " + "; ".join(f"{n} {o}: {a:,} -> {b:,} ({d:+.0%})" for n, o, a, b, d in off)))
     print(f"elapsed {time.time() - t0:.0f} s")
     if args.md:
         Path(args.md).write_text(md + "\n", encoding="utf-8")
     return rows
+
+
+def switch_check(rows):
+    """-> [(building, option, ratio estimate, hourly, relative difference)] outside SWITCH_TOLERANCE."""
+    off = []
+    for r in rows:
+        for o, (a, b) in r["ratio_vs_hourly"].items():
+            d = (b - a) / abs(a) if a else (0.0 if b == a else float("inf"))
+            if abs(d) > SWITCH_TOLERANCE:
+                off.append((r["name"], o, a, b, d))
+    return off
 
 
 def pct(new, old):
@@ -95,16 +118,17 @@ def table(rows):
     f = lambda v: "-" if v is None else f"{v:,}"
     yrs = lambda v: "never" if v is None else f"{v} y"
     out = ["| Building (default run) | VAT | Tariff | Mean price EUR/kWh | Energy bill without solar EUR/yr | Power term EUR/yr | "
-           "Own-use savings EUR/yr | NPV EUR (option) | Discounted payback | NPV vs PVPC |",
-           "|---|---|---|---|---|---|---|---|---|---|"]
+           "Own-use savings EUR/yr | NPV EUR (option) | Discounted payback | NPV vs PVPC | NPV ratio estimate -> hourly (B, C, B+C) |",
+           "|---|---|---|---|---|---|---|---|---|---|---|"]
     for r in rows:
         vat = "deducts" if r["kind"] == "office" else "pays 21%"
         out.append(f"| {r['name']} (`{r['run']}`) | {vat} | PVPC 2.0TD price | {r['mean'][0]:.3f} | {f(r['pv']['bill_energy'])} | "
-                   f"not modelled | {f(r['pv']['own_use'])} | {f(r['pv']['npv'])} ({r['opt']}) | {yrs(r['pv']['payback'])} | - |")
+                   f"not modelled | {f(r['pv']['own_use'])} | {f(r['pv']['npv'])} ({r['opt']}) | {yrs(r['pv']['payback'])} | - | - |")
         lo, hi = r["td_npv_range"]
         out.append(f"| | | 3.0TD | {r['mean'][1]:.3f} | {f(r['td']['bill_energy'])} | {f(r['td']['power'])} | "
                    f"{f(r['td']['own_use'])} ({pct(r['td']['own_use'], r['pv']['own_use'])}) | {f(r['td']['npv'])} ({r['opt']}; "
-                   f"margin 0.020-0.005: {f(lo)} to {f(hi)}) | {yrs(r['td']['payback'])} | {pct(r['td']['npv'], r['pv']['npv'])} |")
+                   f"margin 0.020-0.005: {f(lo)} to {f(hi)}) | {yrs(r['td']['payback'])} | {pct(r['td']['npv'], r['pv']['npv'])} | "
+                   + "; ".join(f"{o}: {a:,} -> {b:,} ({pct(b, a)})" for o, (a, b) in r["ratio_vs_hourly"].items()) + " |")
     notes = [
         "",
         "All money in this table includes each building's taxes: electricity tax 5.11269632% (Ley 38/1992; the temporary "
@@ -117,9 +141,16 @@ def table(rows):
         "BOE-A-2025-26705; via vedraerp.es). Periods: CNMC Circular 3/2020 art. 7.2. Self-consumption avoids the energy "
         "price and the toll (RD 244/2019 art. 17.1; Ley 24/2013 art. 9.5); the power term does not change with solar and "
         "is shown only for the bill (ASSUMPTION: contracted power = the highest hourly demand in each period).",
-        "Own-use savings: year 1, option shown. Options B, C and B+C come from step 06/07 runs priced with PVPC; their host "
-        "savings are scaled by the 3.0TD / PVPC price ratio of option A's self-used hours (ASSUMPTION). Guest sales, "
-        "exports (0.05 EUR/kWh, range 0.03-0.07) and the homes' PVPC 2.0TD are unchanged.",
+        "Own-use savings: year 1, option shown. Every hour is priced (roi.py --hourly-arrays): options B and C from the "
+        "hours of steps 06/07, worked out again with their own code and checked against their yearly files within 0.5% "
+        "(step08 hourly_arrays.py). Guests over 10 kW (peak hourly kWh per dwelling, ASSUMPTION) pay 3.0TD, homes PVPC "
+        "2.0TD, both before taxes (as step 07's PVPC money); guest sales = 0.9 x that price. Exports unchanged (market "
+        "price). Battery: the size option C chose under PVPC (5 kWh), its dispatch planned on PVPC (ASSUMPTION). "
+        "The last column compares each 3.0TD NPV with the old estimate that scaled the PVPC money of B and C by a price "
+        "ratio; the website switches to 3.0TD only if every one is within 10%.",
+        "Guest tariffs (3.0TD / PVPC 2.0TD, peak kW per dwelling): " + "; ".join(
+            f"{r['name'].split(' (')[0]}: " + ", ".join(f"{g} {t[0]} {t[1]}" for g, t in r["guest_tariffs"].items())
+            for r in rows if r["guest_tariffs"]) + ".",
         "Modelled, not measured: synthetic demand profiles and the tool's typical price year.",
     ]
     return "\n".join(out + notes)

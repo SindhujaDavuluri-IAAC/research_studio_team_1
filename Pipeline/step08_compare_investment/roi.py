@@ -198,8 +198,55 @@ def _reprice(row, info):
     return {**row, "host_saving_eur": row["host_saving_eur"] * info["own_use_ratio"], "monthly": m}
 
 
+# Hour-by-hour what-if prices for options B and C (8 Dec 2026, --hourly-arrays): instead of scaling the PVPC money of
+# steps 06/07 by own_use_ratio / grid_ratio, every hour of their saved flows (step08 hourly_arrays.py) is priced:
+# host self-use, battery discharge and the host's grid kWh at the host's what-if price (tariff x taxes), each guest's
+# received kWh at its own grid price x the guest price share. Guests over GUEST_3_0TD_MIN_KW (peak hourly kWh per
+# dwelling, the same proxy as the host's contracted power, ASSUMPTION) pay 3.0TD (spot + margin + period toll), the
+# others (homes) PVPC 2.0TD; guests before taxes, as the PVPC money of step 07 (brief of 8 Dec 2026).
+GUEST_3_0TD_MIN_KW = 10.0
+
+
+def _read_hourly(path, times):
+    from step08_compare_investment.hourly_arrays import read_csv
+    if not Path(path).exists():
+        raise SystemExit(f"--hourly-arrays: {path} is missing; run python -m step08_compare_investment.hourly_arrays")
+    cols = read_csv(path)
+    if len(cols["timestamp_utc"]) != len(times) or (cols["timestamp_utc"] != np.asarray(times, "datetime64[m]")).any():
+        raise SystemExit(f"--hourly-arrays: {path} is not on the host table's hours")
+    return cols
+
+
+def hourly_sharing_row(path, host, host_price, pvpc, spot, months, guest_price, counts, tariff, margin):
+    """Option B's money row from step 07's saved hours -> (row, {guest: [tariff, peak kW per dwelling]})."""
+    cols = _read_hourly(path, host["times"])
+    t3 = price_3_0td(host["times"], spot, margin) if tariff == "3.0td" else None
+    sales, tariffs = 0.0, {}
+    for col in [c for c in cols if c.startswith("received_")]:
+        gid = col[len("received_"):-len("_kwh")]
+        kw = float(cols[f"demand_{gid}_kwh"].max()) / max(int(counts.get(gid) or 1), 1)
+        big = t3 is not None and kw > GUEST_3_0TD_MIN_KW
+        sales += guest_price * float((cols[col] * (t3 if big else pvpc)).sum())
+        tariffs[gid] = ["3.0td" if big else "pvpc_2.0td", round(kw, 1)]
+    self_use = cols["host_self_use_kwh"]
+    grid = cols["host_demand_kwh"] - self_use
+    return {"battery_kwh": 0.0, "cycles_per_year": 0.0, "host_saving_eur": float((self_use * host_price).sum()),
+            "guest_sales_eur": sales,
+            "monthly": _monthly_from_hours(months, cols["export_kwh"], spot, grid, host_price)}, tariffs
+
+
+def hourly_battery_row(path, row, host, host_price, spot, months):
+    """Option C's money row (one battery size) from step 06's replayed hours."""
+    cols = _read_hourly(path, host["times"])
+    got = cols["pv_to_host_kwh"] + cols["discharge_kwh"]
+    grid = cols["host_demand_kwh"] - got
+    return {**row, "host_saving_eur": float((got * host_price).sum()), "guest_sales_eur": 0.0,
+            "monthly": _monthly_from_hours(months, cols["export_kwh"], spot, grid, host_price)}
+
+
 def read_inputs(host_dir, battery_dir, sharing_dir, match_dir, prices_dir, kwp, price_year="typical",
-                battery_type=bt.DEFAULT, agreed_dir=None, tariff="pvpc", host_kind=None, taxes=False, margin=None):
+                battery_type=bt.DEFAULT, agreed_dir=None, tariff="pvpc", host_kind=None, taxes=False, margin=None,
+                hourly=False):
     """Everything roi needs, from the output folders of steps 04, 06 and 07."""
     host = read_host_table(host_dir)
     sy = read_solar_year_prices(Path(prices_dir) / "prices_hourly_solar_year.csv")
@@ -262,7 +309,32 @@ def read_inputs(host_dir, battery_dir, sharing_dir, match_dir, prices_dir, kwp, 
                                "guest_price_share_of_grid": ag.get("guest_price_share_of_grid", 0.0),
                                "members": [{"id": k, "count": int(v.get("dwellings") or 1)} for k, v in per.items()
                                            if k != "host"]}
-    if tariff_info:     # what-if host tariff / taxes (8 Dec 2026)
+    if tariff_info and hourly:     # what-if, hour by hour from the saved step 06/07 hours (8 Dec 2026)
+        inputs["tariff"] = tariff_info
+        m = RETAIL_MARGIN_3_0TD["value"] if margin is None else margin
+        tariff_info["hourly"] = True
+        tariff_info["note"] = ("Every hour priced: options A, B and C from the host table and the saved step 06/07 "
+                               "hours (step08 hourly_arrays.py). Guests over 10 kW pay 3.0TD, homes PVPC 2.0TD, both "
+                               "before taxes. Exports unchanged. Battery: the size option C chose under PVPC, its "
+                               "dispatch planned on PVPC (ASSUMPTION).")
+        if inputs["B"] is not None:
+            counts = {g["id"]: g.get("count") for g in inputs["guests"]}
+            inputs["B"], tariff_info["guest_tariffs"] = hourly_sharing_row(
+                Path(sharing_dir) / "hourly_flows.csv", host, host_price, pvpc, spot, months,
+                float(sh["guest_price_share_of_grid"]), counts, tariff, m)
+        if inputs["C_rows"]:
+            from step08_compare_investment.hourly_arrays import battery_path
+            have = [r for r in inputs["C_rows"] if r["battery_kwh"] > 0
+                    and battery_path(battery_dir, battery_type, r["battery_kwh"]).exists()]
+            if not have:
+                raise SystemExit(f"--hourly-arrays: no replayed battery hours in {battery_dir}")
+            inputs["C_rows"] = [hourly_battery_row(battery_path(battery_dir, battery_type, r["battery_kwh"]), r, host,
+                                                   host_price, spot, months) for r in have]
+        if inputs["BC_rows"]:
+            raise SystemExit("--hourly-arrays: no saved hours for B+C")
+        for v in (inputs.get("partner_subsets") or {}).values():     # the website's "remove a partner" rows
+            v["B"] = _reprice(v["B"], tariff_info)
+    elif tariff_info:     # what-if host tariff / taxes (8 Dec 2026)
         inputs["tariff"] = tariff_info
         inputs["C_rows"] = [_reprice(r, tariff_info) for r in inputs["C_rows"]]
         inputs["BC_rows"] = [_reprice(r, tariff_info) for r in inputs["BC_rows"]]
@@ -772,11 +844,15 @@ def main():
     ap.add_argument("--taxes", action="store_true",
                     help="price the host's kWh with electricity tax (and VAT unless it deducts it); default: before taxes")
     ap.add_argument("--retail-margin", type=float, help="3.0TD retailer margin EUR/kWh over spot (default 0.010, ASSUMPTION)")
+    ap.add_argument("--hourly-arrays", action="store_true",
+                    help="with --tariff/--taxes: price options B and C hour by hour from the saved step 06/07 hours "
+                         "(step08 hourly_arrays.py) instead of scaling their PVPC money (8 Dec 2026)")
     ap.add_argument("--out", default="data/roi")
     args = ap.parse_args()
     inputs = read_inputs(args.host_dir, args.battery_dir, args.sharing_dir, args.match_dir, args.prices_dir, args.kwp,
                          args.price_year, args.battery_type, args.agreed_dir, tariff=args.tariff,
-                         host_kind=args.host_kind, taxes=args.taxes, margin=args.retail_margin)
+                         host_kind=args.host_kind, taxes=args.taxes, margin=args.retail_margin,
+                         hourly=args.hourly_arrays)
     validate_allocation_compatibility(args.connection, inputs)
     costs = load_costs(args.costs)
     overrides = {}
