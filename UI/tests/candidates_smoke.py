@@ -160,6 +160,47 @@ def partner_list_checks(p, port):
     print('Partner list: hourly and fixed routes passed')
 
 
+def legal_fee0_checks():
+    """8 Dec 2026: case files keep legal_fee0 next to legal (no manager fee since 4 Dec 2026, so they are the same
+    run): every option's NPV must agree within EUR 1, in every scenario, schedule and layout of every case file."""
+    def walk(o, path, out):
+        if isinstance(o, dict):
+            if isinstance(o.get('legal'), dict) and isinstance(o.get('legal_fee0'), dict) and 'options' in o['legal']:
+                out.append((path, o['legal'], o['legal_fee0']))
+            for k, v in o.items():
+                walk(v, f'{path}.{k}', out)
+        elif isinstance(o, list):
+            for i, v in enumerate(o):
+                walk(v, f'{path}[{i}]', out)
+        return out
+    n = 0
+    for f in sorted((WEB / 'data').glob('*_case.json')):
+        for path, a, b in walk(json.loads(f.read_text(encoding='utf-8')), f.name, []):
+            assert set(a['options']) == set(b['options']), (path, sorted(a['options']), sorted(b['options']))
+            for o in a['options']:
+                d = abs(a['options'][o]['npv_eur'] - b['options'][o]['npv_eur'])
+                assert d <= 1, (path, o, a['options'][o]['npv_eur'], b['options'][o]['npv_eur'])
+                n += 1
+    print(f'legal_fee0 = legal: {n} option NPVs within EUR 1')
+
+
+def legal_fee0_button_checks(p, port, screening='sa65'):
+    """8 Dec 2026: a case file with legal and legal_fee0 shows ONE "Legal, fixed" route button, pressed by default."""
+    browser = p.chromium.launch(channel='chrome', headless=True)
+    page = browser.new_page(viewport={'width': 1440, 'height': 900})
+    page.route('https://**/*', lambda route: route.abort())
+    errors = []
+    page.on('pageerror', lambda error: errors.append(str(error)))
+    page.goto(f'http://127.0.0.1:{port}/?building={screening}', wait_until='domcontentloaded')
+    legal = page.locator('#seg-conn button', has_text='Legal, fixed')
+    expect(legal).to_have_count(1, timeout=20000)
+    expect(legal).to_have_attribute('aria-pressed', 'true')
+    expect(page.locator('#seg-conn button[aria-pressed=true]')).to_have_count(1)
+    assert not errors, errors
+    browser.close()
+    print(f'Route buttons: one "Legal, fixed" on {screening}, pressed')
+
+
 def orientation_checks(p, port, example='esc_pereiv', screening='sa65'):
     """7 Dec 2026: the Panel orientation buttons. On a worked example, South changes the panel count shown and East-West
     brings its numbers back; on a screening-only building South is locked ("worked examples only") and East-West shows."""
@@ -214,6 +255,7 @@ def orientation_checks(p, port, example='esc_pereiv', screening='sa65'):
 
 
 def main():
+    legal_fee0_checks()
     handler = functools.partial(http.server.SimpleHTTPRequestHandler, directory=str(WEB))
     # the research card loads 10 files at once: Python's default queue of 5 refuses some on Windows
     server = type('Server', (http.server.ThreadingHTTPServer,), {'request_queue_size': 64})(('127.0.0.1', 0), handler)
@@ -654,6 +696,7 @@ def main():
             browser.close()
             partner_list_checks(p, server.server_port)
             orientation_checks(p, server.server_port)
+            legal_fee0_button_checks(p, server.server_port)
             radar_checks(p, server.server_port)
     finally:
         server.shutdown()

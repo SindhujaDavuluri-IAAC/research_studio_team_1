@@ -622,6 +622,10 @@
       neighbourGeoJSON = neighbours;
       state.scenario = details && details.scenarios ? (details.default_scenario || Object.keys(details.scenarios)[0]) : null;
       state.conn = (details && details.default_conn) || 'legal';   // CEP9 pays no manager fee: legal_fee0
+      // 8 Dec 2026: a case file with both legal and legal_fee0 (equal since the fee is 0) shows one "Legal, fixed"
+      // button, the legal_fee0 one, so it opens on that one
+      const roi0 = details && details.scenarios && state.scenario && details.scenarios[state.scenario] ? details.scenarios[state.scenario].roi : null;
+      if (state.conn === 'legal' && roi0 && roi0.legal_fee0) state.conn = 'legal_fee0';
       state.schedule = details && details.schedules ? (details.default_schedule || Object.keys(details.schedules)[0]) : null;
       state.communityN = null;
       state.removedPartners = new Set();   // the owner's removed partners are per building

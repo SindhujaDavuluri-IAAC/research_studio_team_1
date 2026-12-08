@@ -1165,7 +1165,8 @@
   function roi(D) {
     const R = D.roi || {};
     roiCaution(D);
-    const keys = ["legal", "legal_fee0", "wired"].filter((k) => R[k]).concat(Object.keys(R).filter((k) => !["legal", "legal_fee0", "wired"].includes(k)));
+    // legal_fee0 = legal since 4 Dec 2026 (no manager fee): one row, never both (8 Dec 2026)
+    const keys = ["legal", "legal_fee0", "wired"].filter((k) => R[k] && !(k === "legal" && R.legal_fee0)).concat(Object.keys(R).filter((k) => !["legal", "legal_fee0", "wired"].includes(k)));
     if (!keys.length) {
       $("roi-card").replaceChildren(el("p", { class: "note", text: "No step 08 results in site_data.json yet. Run step08_compare_investment.roi, then step 09." }));
       $("roi-sens-card").hidden = true;
