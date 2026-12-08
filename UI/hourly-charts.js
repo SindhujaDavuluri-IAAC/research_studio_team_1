@@ -55,6 +55,8 @@
   // research page heatmap colours (styles.css --seq-0, --seq-2 ... --seq-5)
   const STEPS = ['#f1eee6', '#a3b89e', '#6d8b74', '#3f6656', '#1f3a33'];
   const NOT_RUN_SCEN = 'Not run yet: no hourly results for this option.';
+  // CEP9's modelled layouts next to its real plant (8 Dec 2026): marked as the South option's what-if is
+  const WHAT_IF = 'what-if';
   const cache = {};
   const st = {b: null, opts: {}, open: false, day: {}, scen: {}, layout: {}, last: {}};
   let token = 0, stageToken = 0;
@@ -104,9 +106,11 @@
       const b = el('button', {type: 'button', 'data-wp': w, 'aria-pressed': String(w === wp && !inst)}, g1);
       el('span', {class: 'seg-main', text: PANEL_NAME[w]}, b);
       el('span', {class: 'seg-sub', text: `${w} W`}, b);
-      if (inst) lock(b, 'As installed: the real plant is fixed at 540 W', false);
-      else if (!to) lock(b, o.lockNote, true);
-      else b.addEventListener('click', () => { if (w !== wp) o.onPick(to); });
+      // 8 Dec 2026 (B2): with As installed picked, a panel type opens its what-if layout (the real plant is 540 W)
+      if (!to) lock(b, o.lockNote, true);
+      else b.addEventListener('click', () => { if (inst || w !== wp) o.onPick(to); });
+      if (inst && to) b.title = 'The real plant is 540 W: pick a panel type to see a what-if layout';
+      if (o.asInstalled && w !== '540') b.querySelector('.seg-sub').textContent = `${w} W · ${WHAT_IF}`;
     }
     const lc = el('div', {class: 'control hourly-control', 'data-picker': 'option'}, wrap);
     el('span', {text: 'LAYOUT'}, lc);
@@ -118,7 +122,9 @@
     }
     for (const p of ['neat', 'max']) {
       const k = key(wp, p);
-      const b = el('button', {type: 'button', 'data-key': k, 'data-option': p, 'aria-pressed': String(!inst && p === opt), text: OPTION_NAME[p]}, g2);
+      const b = el('button', {type: 'button', 'data-key': k, 'data-option': p, 'aria-pressed': String(!inst && p === opt)}, g2);
+      if (o.asInstalled) { el('span', {class: 'seg-main', text: OPTION_NAME[p]}, b); el('span', {class: 'seg-sub', text: WHAT_IF}, b); }
+      else b.textContent = OPTION_NAME[p];
       if (!o.ready(k)) lock(b, o.lockNote, true);
       else b.addEventListener('click', () => { if (k !== o.key) o.onPick(k); });
     }
@@ -423,7 +429,8 @@
     const L = layoutData(D, key);
     const scen = L.scenarios.includes(st.scen[b.id]) ? st.scen[b.id] : (L.scenarios.includes('base') ? 'base' : L.scenarios[0]);
     st.scen[b.id] = scen;
-    title.textContent = `Spare solar, every hour of the year · ${LAYOUT_LABEL[key] || key} layout · ${SCEN_LABEL[scen]} demand`;
+    const whatIf = D.layout === 'as_installed' && key !== 'as_installed' ? ` (${WHAT_IF})` : '';
+    title.textContent = `Spare solar, every hour of the year · ${LAYOUT_LABEL[key] || key} layout${whatIf} · ${SCEN_LABEL[scen]} demand`;
     el('p', {class: 'hourly-badge', id: 'spare-label', text: `${D.case_label} · ${D.label}`}, ctl);
     const names = ready.map(k => LAYOUT_LABEL[k] || k);
     const lockNote = `Not run yet: hourly results only exist for the ${names.join(' and ')} layout${names.length > 1 ? 's' : ''}.`;
@@ -436,7 +443,7 @@
     if (ready.length < keys.length) el('small', {class: 'range-note', id: 'spare-layout-note', text: lockNote}, lay);
     const sc = el('div', {class: 'control hourly-control', id: 'spare-scenario'}, ctl);
     el('span', {text: 'DEMAND SCENARIO'}, sc);
-    seg(sc, 'Demand scenario for the spare-solar numbers and chart', ['low', 'base', 'high'].map(k => ({key: k, label: SCEN_LABEL[k], locked: !L.scenarios.includes(k), note: NOT_RUN_SCEN})),
+    seg(sc, 'Demand scenario for the spare-solar numbers and chart', ['low', 'base', 'high'].map(k => ({key: k, label: SCEN_LABEL[k], locked: !L.scenarios.includes(k), note: 'Not run yet'})),
       scen, k => { st.scen[b.id] = k; renderSpare(b, {...opts, layout: key}); });
     if (['low', 'base', 'high'].some(k => !L.scenarios.includes(k))) {
       el('small', {class: 'range-note', id: 'spare-scenario-note', text: `${NOT_RUN_SCEN}${D.scenarios_missing_note ? ' ' + D.scenarios_missing_note : ''}`}, sc);

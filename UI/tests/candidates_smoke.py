@@ -549,8 +549,9 @@ def main():
                     expect(page.locator('#spare-title')).to_have_text(f'Spare solar, every hour of the year · {main_layout} layout · Base demand')
                     # 8 Dec 2026: the Roof tab's Panel type and Layout switches (CEP9: As installed greys the panel type)
                     expect(page.locator('#spare-layouts [data-picker="option"] button[aria-pressed="true"]')).to_have_text('As installed' if x['id'] == 'cep9' else 'Neat blocks')
-                    if x['id'] == 'cep9':
-                        expect(page.locator('#spare-layouts [data-picker="wp"] button.locked:disabled')).to_have_count(2)
+                    if x['id'] == 'cep9':   # 8 Dec 2026 (B2): both panel types open their what-if layouts
+                        expect(page.locator('#spare-layouts [data-picker="wp"] button.locked')).to_have_count(0)
+                        expect(page.locator('#spare-layouts [data-option] .seg-sub')).to_have_text(['what-if', 'what-if'])
                     else:
                         expect(page.locator('#spare-layouts [data-picker="wp"] button[aria-pressed="true"]')).to_have_attribute('data-wp', '540')
                     # 7 Dec 2026: every layout has hourly results (step 03) for the 5 worked examples: nothing locked
@@ -604,14 +605,18 @@ def main():
                             page.locator('#spare-scenario button', has_text=scen.title()).click()
                             P, S = L['production_kwh_year'], L['totals'][scen]['spare_kwh']
                             share = round(S / P * 1000) / 10
-                            expect(page.locator('#spare-title')).to_have_text(f'Spare solar, every hour of the year · {lab} layout · {scen.title()} demand')
+                            wi = ' (what-if)' if x['id'] == 'cep9' and k != 'as_installed' else ''
+                            expect(page.locator('#spare-title')).to_have_text(f'Spare solar, every hour of the year · {lab} layout{wi} · {scen.title()} demand')
                             expect(page.locator('#spare-totals [data-fact="produced"] strong')).to_have_text(f'{P:,} kWh')
                             expect(page.locator('#spare-totals [data-fact="used"] strong')).to_have_text(f'{P - S:,} kWh · {100 - share:.1f}%')
                             expect(page.locator('#spare-totals [data-fact="spare"] strong')).to_have_text(f'{S:,} kWh')
                             if k != 'as_installed':   # the Roof table's kWh for this layout
                                 assert abs(P - owner['layouts'][k]['yearly_kwh']) <= 0.01 * owner['layouts'][k]['yearly_kwh']
                         days.append(page.locator('#spare-day-chart polyline').first.get_attribute('points'))
-                        expect(page.locator('#spare-plan-title')).to_have_text(f'Panel placement · {lab}')   # the plan follows
+                        wi = ' (what-if)' if x['id'] == 'cep9' and k != 'as_installed' else ''
+                        expect(page.locator('#spare-plan-title')).to_have_text(f'Panel placement · {lab}{wi}')   # the plan follows
+                        if x['id'] == 'cep9':   # the real plant stays on the plan with every layout (B2)
+                            expect(page.locator('#spare-plan-svg')).to_have_attribute('data-real-blocks', str(len(owner['real']['outline']['features'])))
                         if k != 'as_installed':   # the plan and the map follow the layout picked here
                             expect(page.locator('#spare-plan-svg')).to_have_attribute('data-panel-shapes', str(len(owner['layouts'][k]['geojson']['features'])))
                             expect(page.locator('#seg-wp button[aria-pressed="true"]')).to_have_attribute('data-wp', k[:3])

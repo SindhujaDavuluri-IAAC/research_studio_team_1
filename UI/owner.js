@@ -1957,16 +1957,17 @@
     host.dataset.layout = key || '';
     const head = el('div', {class: 'profile-heading'}, host), ht = el('div', {}, head);
     el('span', {class: 'tag', text: 'PANEL PLAN · NORTH UP'}, ht);
-    el('h3', {id: 'spare-plan-title', text: `Panel placement · ${PLAN_LABEL[key] || (window.HourlyCharts && window.HourlyCharts.LAYOUT_LABEL[key]) || key || 'no layout'}`}, ht);
+    el('h3', {id: 'spare-plan-title', text: `Panel placement · ${PLAN_LABEL[key] || (window.HourlyCharts && window.HourlyCharts.LAYOUT_LABEL[key]) || key || 'no layout'}${o && o.real && key !== 'as_installed' ? ' (what-if)' : ''}`}, ht);
     if (sel) el('span', {class: 'profile-unit', text: sel.b.name}, head);
     if (!o || !o.outline) {
       el('p', {class: 'hypo-note', id: 'spare-plan-none', text: 'No roof layout for this building yet: the rooftop study has not been run.'}, host);
       return;
     }
-    // what is drawn: as installed = the real blocks only; a modelled layout = our panels (+ the real blocks, as the map)
+    // what is drawn: as installed = the real blocks only; a modelled layout = our panels, and the real plant always
+    // stays on the plan (pink hatch, 8 Dec 2026) to compare with
     const L = state.roof === 'empty' && o.layouts_empty ? o.layouts_empty : o.layouts;
     const v = key === 'as_installed' ? null : L && L[key];
-    const real = o.real, showReal = real && (key === 'as_installed' || state.showReal);
+    const real = o.real, showReal = !!real;
     const facts = el('p', {class: 'spare-plan-facts', id: 'spare-plan-facts'}, host);
     if (key === 'as_installed' && real) facts.textContent = `${fmt(real.panels)} panels · ${fmt(real.kwp, 2)} kWp · ${real.blocks} blocks in use · real plant (${real.source})`;
     else if (v && v.panels) facts.textContent = `${fmt(v.panels)} panels · ${fmt(v.kwp, 1)} kWp · ${v.blocks} ${v.blocks === 1 ? 'block' : 'blocks'} · modelled, step 03`;
