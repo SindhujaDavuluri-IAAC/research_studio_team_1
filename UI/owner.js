@@ -1686,8 +1686,10 @@
         const path = Array.from({length: 32}, (_, j) => { const t = j / 31;
           return [host[0] + (lon - host[0]) * t, host[1] + (lat - host[1]) * t, h * Math.sin(Math.PI * t)]; });
         investmentArcs.add(new Graphic({geometry:new Polyline({paths:[path],hasZ:true,spatialReference:{wkid:4326}}),
-          symbol:{type:'line-3d',symbolLayers:[{type:'line',size:4,material:{color},cap:'round',
-            marker:{type:'style',style:'arrow',placement:'end',color}}]},
+          // the arc (4 px) and, on a second layer of the same colour 25% thinner, the arrow head: a line marker has no
+          // size of its own and scales with its layer's width, so the head is 25% smaller (8 Dec 2026)
+          symbol:{type:'line-3d',symbolLayers:[{type:'line',size:4,material:{color},cap:'round'},
+            {type:'line',size:3,material:{color},cap:'round',marker:{type:'style',style:'arrow',placement:'end',color}}]},
           attributes:{arc:id}}));
         const word = typologyLabel(feature);
         labelTexts.push(word);
