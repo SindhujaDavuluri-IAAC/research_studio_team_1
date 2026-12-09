@@ -158,7 +158,9 @@
     const own = Math.max(...series.filter(s => s !== partners).flatMap(s => s.vals));
     const qPeak = partners ? Math.max(...partners.vals) : 0, dual = !!partners && qPeak > 3 * Math.max(own, 1e-9);
     const left = niceAxis(dual ? own : Math.max(own, qPeak)), right = dual ? niceAxis(qPeak, left.n) : null;
-    const W = 520, H = 210, L = 42, R = dual ? 58 : 12, T = 12, B = 30, plotW = W - L - R, plotH = H - T - B;
+    // 9 Dec 2026 (Daria): the left axis has its own title (L 42 -> 54 makes room), in place of "kWh each hour" at the
+    // card's top right
+    const W = 520, H = 210, L = 54, R = dual ? 58 : 12, T = 12, B = 30, plotW = W - L - R, plotH = H - T - B;
     const x = i => L + (i / (n - 1)) * plotW;
     const y = v => T + plotH - (v / left.max) * plotH, yR = right ? v => T + plotH - (v / right.max) * plotH : y;
     const svg = svgEl('svg', {viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': aria, 'data-y-max': left.max, 'data-y-top': T, 'data-y-base': T + plotH});
@@ -167,6 +169,11 @@
       svgEl('line', {x1: L, x2: W - R, y1: y(left.step * i), y2: y(left.step * i), class: 'profile-gridline'}, svg);
       svgEl('text', {x: L - 7, y: y(left.step * i) + 3, 'text-anchor': 'end', class: 'profile-axis-label'}, svg).textContent = tick(left.step * i);
       if (right) svgEl('text', {x: W - R + 7, y: y(left.step * i) + 3, 'text-anchor': 'start', class: 'profile-axis-label profile-axis-right', style: `fill:${partners.color}`}, svg).textContent = tick(right.step * i);
+    }
+    {
+      const cy = T + plotH / 2, cx = 9;
+      svgEl('text', {x: cx, y: cy, transform: `rotate(-90 ${cx} ${cy})`, 'text-anchor': 'middle', class: 'profile-axis-label profile-axis-title', 'data-axis': 'left'}, svg)
+        .textContent = 'kWh each hour';     // with a right-hand axis it reads 'Partners, kWh each hour' (purple)
     }
     if (right) {
       const cy = T + plotH / 2, cx = W - 6;
@@ -472,7 +479,6 @@
     const hd = el('div', {class: 'profile-heading'}, card), ht = el('div', {}, hd);
     el('span', {class: 'tag', text: 'HOURLY MATCH'}, ht);
     el('h3', {id: 'spare-day-title', text: 'Production vs consumption'}, ht);
-    el('span', {class: 'profile-unit', text: 'kWh each hour'}, hd);
     el('p', {class: 'profile-note', text: 'Modelled average day: compare rooftop solar with building use and the solar left over.'}, card);
     el('div', {id: 'spare-day-options', class: 'profile-day-options', role: 'group', 'aria-label': 'Choose a representative day'}, card);
     el('div', {id: 'spare-day-chart', class: 'profile-chart'}, card);

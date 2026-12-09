@@ -27,3 +27,10 @@ Not changed: on a direct link to A160's Investment tab no partner arc is drawn; 
 
 Not changed: the arcs stay 2 px (Breno's 8 Dec choice); the picture's arcs are thicker.
 Checked in the browser: Escola Bogatell Investment (close and default view) and Sharing.
+
+## Round 3: a title on the day chart's left axis
+
+"Production vs consumption" (Energy to spare and Sharing tabs, hourly-charts.js dayChart): the left axis has its own
+vertical title, "kWh each hour" (room made: L 42 -> 54 px), in place of the small "kWh each hour" at the card's top
+right. With partners on their own right-hand axis, that one keeps its purple "Partners, kWh each hour".
+Checked in the browser: A160, Energy to spare.
