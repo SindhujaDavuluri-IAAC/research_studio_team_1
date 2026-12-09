@@ -51,3 +51,30 @@ the map key. Graphics only (Daria, 9 Dec 2026): the neighbours are still searche
 | "Fix this chart" (Production vs consumption, Sharing tab) | When the partners use far more than the building (peak above 3x), the purple line no longer has its own right-hand axis (it looked as if it were on the solar's scale). One scale, the building's; the purple line runs along the top edge with a small up-arrow on each hour above the scale, and its real range is written above the chart ("Sharing partners' consumption above the chart: 173 to 1,150 kWh each hour"). The note says in how many hours. UI/tests/candidates_smoke.py updated. |
 
 Checked in the browser: Escola Pere IV, Roof, Energy to spare, Sharing and Investment tabs.
+
+## Round 6: a log scale for the sharing day chart (Daria)
+
+When the partners use far more than the building (peak above 3x), "Production vs consumption" on the Sharing tab now
+has a logarithmic y-axis: gridlines at 1, 10, 100, 1,000 kWh (each 10 times the one below), up to a clean top. All
+lines show their real shape on one scale; the data is not changed, only the way it is drawn. Under 1 kWh (night-time
+solar) is drawn on the bottom line, and the note says the shaded areas are not to scale. This replaces round 5's
+purple line cut at the top. The Energy to spare chart (no partners) stays linear. Checked: Escola Bogatell, Sharing.
+
+## Round 7: the page's range words say 150 m (Daria)
+
+The "Neighbour range" button and the Sharing tab's sentences ("found within ... m", "Neighbours were searched within
+... m", the radar's "eligible neighbours within ... m", the owner note on the Roof and Research tabs) now say 150 m, as
+the dashed ring on the map. Words only (owner.js SHOWN_RANGE_M and shownRange, sharing-radar.js): the data and the
+search are unchanged. Note for the team: the search is still 100 m measured edge to edge (step07 candidates.py), so
+the partners' centres are up to 142 m (Pere IV), 150 m (A160), 155 m (Bogatell cemetery) and 228 m (Escola Bogatell)
+from the host's centre. The research page's method tables still say 100 m edge to edge.
+
+## Round 8: pie charts under the sharing day chart (Daria)
+
+Under "Production vs consumption" (Sharing tab, the 5 test buildings: CEP9, Escola Pere IV, P180, A160, Escola
+Bogatell), "Where each building's energy comes from": two pies for the day the chart shows (open weekday, closed
+weekend day or August weekday; Daria: August pies only when August is shown), the partners' use and the host's use,
+split into "from the panels" and "from the grid", with the % and the kWh. Day totals of the same modelled hours as the chart: the host's from the panels = the sum of
+min(production, host use); the partners' = the sum of "shared nearby" (the most they could take; step 7's fixed hourly
+shares can give less). The pies follow the day buttons and the partners chosen (slider and map clicks). hourly-charts.js drawPies, owner.css .share-*, UI/tests/candidates_smoke.py checks the pies against the
+chart's hours. Checked in a browser on all 5 buildings.

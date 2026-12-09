@@ -218,6 +218,11 @@
   }
   // ranked neighbours and the N slider (hourly route, 4 Dec 2026): direct hourly absorption, not a prediction model
   // Neighbour range (team decision, 4 Dec 2026): only 100 m is searched; wider ranges are locked, a service on request
+  // 9 Dec 2026 (Daria's choice): the page's words say 150 m, as the dashed ring on the map. Words only: the neighbours
+  // are still searched within 100 m measured edge to edge (step07), and the data files still say 100 m; shownRange
+  // rewrites "within / beyond 100 m" in the data's sentences when they are shown.
+  const SHOWN_RANGE_M = 150;
+  const shownRange = s => s == null ? s : String(s).replace(/\b(within|beyond) 100 m\b/g, `$1 ${SHOWN_RANGE_M} m`);
   const WIDER_RANGE_NOTE = 'Wider ranges available on request as a service (Spanish rules allow up to 5 km for solar up to 5 MW, RDL 7/2026)';
   function rangeControl() {
     if ($('s-range')) return;
@@ -226,7 +231,7 @@
     const box = el('div', {id: 's-range', class: 'control range-control'});
     el('span', {text: 'NEIGHBOUR RANGE'}, box);
     const seg = el('div', {class: 'seg', role: 'group', 'aria-label': 'Neighbour range'}, box);
-    el('button', {type: 'button', 'aria-pressed': 'true', text: '100 m'}, seg);
+    el('button', {type: 'button', 'aria-pressed': 'true', text: `${SHOWN_RANGE_M} m`}, seg);
     for (const r of ['500 m', '1 km', '2 km']) {
       el('button', {type: 'button', class: 'locked', disabled: '', 'aria-disabled': 'true', 'aria-pressed': 'false',
         title: WIDER_RANGE_NOTE, 'aria-label': `${r} (locked): ${WIDER_RANGE_NOTE}`, text: '\u{1F512} ' + r}, seg);
@@ -257,7 +262,7 @@
       'aria-label': 'Number of neighbours in the community'}, lab);
     const sum = el('p', {class: 'scen-note'}, top);
     el('p', {class: 'smallprint', text: greedy
-      ? `${C.headline || `${fmt(C.candidates)} found within 100 m · top ${comms.length} listed · ${n0} in the default community`}. Partners are listed one at a time, each time the building that adds the most solar used (closer first on ties), up to the top ${C.top_n}; the default community stops where the next would add less than ${fmt(C.min_gain_kwh)} kWh a year (both ASSUMPTIONS). Default: ${!n0 ? 'nobody' : n0 === 1 ? 'the first partner' : 'the first ' + n0}${hourly ? '; move the slider to add the others' : ''}; the investment tab uses the partners shown here. Every combination of the listed partners was worked out. On hourly coefficients: a direct hourly calculation on synthetic demand, not a prediction model. Savings are euros a year, incl. taxes (electricity tax and VAT).`
+      ? `${shownRange(C.headline) || `${fmt(C.candidates)} found within ${SHOWN_RANGE_M} m · top ${comms.length} listed · ${n0} in the default community`}. Partners are listed one at a time, each time the building that adds the most solar used (closer first on ties), up to the top ${C.top_n}; the default community stops where the next would add less than ${fmt(C.min_gain_kwh)} kWh a year (both ASSUMPTIONS). Default: ${!n0 ? 'nobody' : n0 === 1 ? 'the first partner' : 'the first ' + n0}${hourly ? '; move the slider to add the others' : ''}; the investment tab uses the partners shown here. Every combination of the listed partners was worked out. On hourly coefficients: a direct hourly calculation on synthetic demand, not a prediction model. Savings are euros a year, incl. taxes (electricity tax and VAT).`
       : `Default: ${n0 ? 'the top ' + n0 : 'nobody'}, the point after which the next neighbour adds less than 5% more shared kWh (ASSUMPTION). The investment tab uses the default. Ranked by the kWh each building takes alone with the host (closer first on ties), on hourly coefficients; a direct hourly calculation on synthetic demand, not a prediction model. Savings are euros a year, incl. taxes (electricity tax and VAT).`}, box);
     const ol = el('ol', {class: 'community-list'}, box);
     const clickable = greedy && clickablePartners();
@@ -899,7 +904,7 @@
     const exText = ex ? (ex.checked ? ` Panels already on the roof: about ${fmt(ex.panels)} (${fmt(ex.m2)} m², found on the aerial photo${pvgisOnly() ? ', not checked with LiDAR' : ''}); they are not ours and their output is never added.` : ' Existing panels not checked.') : '';
     const terr = o.terraces_m2 ? ` Terraces (not used): ${fmt(o.terraces_m2)} m², lower roofs more than ${fmt(o.terrace_drop_m || 7)} m below the main roof.` : '';
     const empty = (o.roof_assumption ? ` ${o.roof_assumption}` : '') + (south && southData().what_if ? ` ${southData().note || 'What-if: the real plant is East-West.'}` : '');
-    $('roof-note').textContent = `${o.note || ''} Usable roof ${fmt(usable)}${star()} m², ${where}.${terr}${exText}${empty}`.trim();
+    $('roof-note').textContent = `${shownRange(o.note) || ''} Usable roof ${fmt(usable)}${star()} m², ${where}.${terr}${exText}${empty}`.trim();
     const real = o.real;
     $('real-box').hidden = !real;
     $('legend-real').hidden = !real;
@@ -949,7 +954,7 @@
       layout: current && current.owner && !(current.owner.real && current.b.id === 'cep9') ? moneyKey() : null});
   }
   const NOFIT = 'Does not fit: no block of this layout fits on this roof, so there is nothing to share or invest in. Pick another layout on the Roof tab.';
-  // "28 buildings found within 100 m; N share the solar ...": also redrawn while the partner slider moves (8 Dec 2026)
+  // "28 buildings found within 150 m; N share the solar ...": also redrawn while the partner slider moves (8 Dec 2026)
   function guestsLine(V = view()) {
     const A = V && V.agreed, S = star();
     if (!A) return;
@@ -967,15 +972,15 @@
     if (G) $('s-guests').textContent = PS && !PS.n && G.found_100m
       ? 'No partners: the host uses its own solar and the rest goes to the grid.'
       : !G.found_100m
-      ? `No buildings within 100 m to share with: all ${fmt(G.surplus_kwh)}${S} kWh of spare solar goes to the grid.`
+      ? `No buildings within ${SHOWN_RANGE_M} m to share with: all ${fmt(G.surplus_kwh)}${S} kWh of spare solar goes to the grid.`
       : !G.sharing && A.community
       ? (A.community.min_gain_kwh != null
-        ? `${fmt(G.found_100m)} buildings found within 100 m; on the hourly route none of them would add ${fmt(A.community.min_gain_kwh)} kWh a year or more of solar used (ASSUMPTION), so none is added. ${fmt(G.left_kwh)}${S} kWh goes to the grid.`
-        : `${fmt(G.found_100m)} buildings found within 100 m; on the hourly route none of them can take spare solar. ${fmt(G.left_kwh)}${S} kWh goes to the grid.`)
+        ? `${fmt(G.found_100m)} buildings found within ${SHOWN_RANGE_M} m; on the hourly route none of them would add ${fmt(A.community.min_gain_kwh)} kWh a year or more of solar used (ASSUMPTION), so none is added. ${fmt(G.left_kwh)}${S} kWh goes to the grid.`
+        : `${fmt(G.found_100m)} buildings found within ${SHOWN_RANGE_M} m; on the hourly route none of them can take spare solar. ${fmt(G.left_kwh)}${S} kWh goes to the grid.`)
       : !G.sharing
-      ? `${fmt(G.found_100m)} buildings found within 100 m; none is added on the legal route: without them less than 5%` +
+      ? `${fmt(G.found_100m)} buildings found within ${SHOWN_RANGE_M} m; none is added on the legal route: without them less than 5%` +
         ` of the solar goes to the grid (ASSUMPTION), or they could not use the spare solar. ${fmt(G.left_kwh)}${S} kWh goes to the grid.`
-      : `${fmt(G.found_100m)} buildings found within 100 m; ${fmt(G.sharing)} share the solar. Of the ${fmt(G.surplus_kwh)}${S} kWh` +
+      : `${fmt(G.found_100m)} buildings found within ${SHOWN_RANGE_M} m; ${fmt(G.sharing)} share the solar. Of the ${fmt(G.surplus_kwh)}${S} kWh` +
         ` of spare solar, ${pct(G.kept_share)} is now used nearby; ${fmt(G.left_kwh)}${S} kWh is left over and goes to the grid.` +
         hostShortfall(A, G, PS, S);
   }
@@ -1028,7 +1033,7 @@
     $('s-spare').textContent = `${fmt(F.surplus_kwh.v)}${S} kWh`;
     $('s-weekend').textContent = `${fmt(F.surplus_weekend_kwh.v)}${S} kWh`;
     $('s-case').textContent = T.case_heading || `THE ${current.b.name.toUpperCase()} COMMUNITY`;
-    $('s-members-note').textContent = fill(T.members_note, vars);
+    $('s-members-note').textContent = shownRange(fill(T.members_note, vars));
     guestsLine(V);
     rangeControl();
     renderCommunity(A, S);
@@ -1335,7 +1340,7 @@
     const roof = layout();
     $('research-case-name').textContent = current.b.name;
     $('research-case-status').textContent = current.b.full ? 'STUDIED CASE' : 'SCREENING CANDIDATE';
-    $('research-case-note').textContent = owner.note || (current.b.pending ? `Roof result pending: ${current.b.pending}.` : 'This location is listed for screening; detailed case data is not available yet.');
+    $('research-case-note').textContent = shownRange(owner.note) || (current.b.pending ? `Roof result pending: ${current.b.pending}.` : 'This location is listed for screening; detailed case data is not available yet.');
 
     const layoutResult = roof && roof.panels ? `${fmt(roof.kwp, 1)} kWp · ${fmt(roof.yearly_kwh)} kWh/year` : 'Not available';
     $('research-roof-value').textContent = layoutResult;
@@ -1367,7 +1372,7 @@
 
     const limits = $('research-limit-list');
     limits.replaceChildren();
-    const notes = [owner.note, owner.roof_assumption, demand && demand.note,
+    const notes = [shownRange(owner.note), owner.roof_assumption, demand && demand.note,
       V && V.text && V.text.invest_note, R && R.roi_note,
       current.b.full ? null : current.b.pending ? `Screening only: ${current.b.pending}.` : 'Screening candidate; detailed demand and investment evidence may be incomplete.',
       V && V.agreed && V.shares_same_in_every_scenario ? 'Participant shares are reported inputs; participation and legal terms still require confirmation.' : null,
@@ -1694,9 +1699,9 @@
       out.others = near.filter(x => !joined.includes(x) && drawable(x)).map(x => ({lon: x.lon, lat: x.lat, name: x.name}));
       out.eligible = near.length;
       out.unpositioned = near.filter(x => !drawable(x)).length;
-      out.endText = `${fmt(out.eligible)} eligible neighbour${out.eligible === 1 ? '' : 's'} within 100 m · ${joined.length} members in the real community`;
+      out.endText = `${fmt(out.eligible)} eligible neighbour${out.eligible === 1 ? '' : 's'} within ${SHOWN_RANGE_M} m · ${joined.length} members in the real community`;
       const far = joined.filter(x => Number(x.distance_m) > 100).length, hidden = joined.filter(x => !drawable(x)).length;
-      out.status = [far ? `${far} member${far === 1 ? '' : 's'} beyond 100 m (the real agreement)` : '',
+      out.status = [far ? `${far} member${far === 1 ? '' : 's'} beyond ${SHOWN_RANGE_M} m (the real agreement)` : '',
         hidden ? `${hidden} at a private location, not drawn` : ''].filter(Boolean).join(' · ');
       return out;
     }
@@ -1714,7 +1719,7 @@
     out.removed = clickablePartners() ? top.filter(i => state.removedPartners.has(i)) : [];
     out.others = near.filter(x => !top.includes(x.id)).map(x => ({lon: x.lon, lat: x.lat, name: x.label}));
     out.unpositioned = Math.max(0, out.eligible - near.length);
-    const N = `${fmt(out.eligible)} eligible neighbour${out.eligible === 1 ? '' : 's'} within 100 m`;
+    const N = `${fmt(out.eligible)} eligible neighbour${out.eligible === 1 ? '' : 's'} within ${SHOWN_RANGE_M} m`;
     out.endText = greedy ? `${N} · top ${top.length} selected` : `${N} · top partners: Not run yet`;
     const missing = top.length - out.partners.length;
     out.status = [greedy ? '' : 'Not run yet: sharing not rerun with the top-5 partner rule.',

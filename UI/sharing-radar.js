@@ -42,14 +42,15 @@
   }
   const path = pts => pts.length ? 'M' + pts.map(p => p.join(',')).join('L') : '';
   // 9 Dec 2026 (Daria): the inner ring is drawn at 150 m and dashed (graphics only: the neighbours are still searched
-  // within 100 m, and the texts still say so). Its class stays radar-ring-100 / data-ring 100 for the tests.
+  // within 100 m edge to edge). From 9 Dec 2026 (Daria's choice) the page's words say 150 m too. Its class stays
+  // radar-ring-100 / data-ring 100 for the tests.
   const RING_M = 150;
   const ring = m => { const pts = []; for (let a = 0; a <= 360; a += 7.5) { const s = screen(offset(st.host, m, a)); if (s) pts.push(s); } return pts; };
 
   function build(opts) {
     const host = opts.container;
     const root = el('div', {id: 'radar-overlay', class: 'radar-overlay', 'data-building': opts.buildingId, 'data-state': 'scanning',
-      role: 'group', 'aria-label': 'Neighbour scan around the host, 100 m range'}, host);
+      role: 'group', 'aria-label': `Neighbour scan around the host, ${RING_M} m range`}, host);
     const svg = svgEl('svg', {class: 'radar-svg', 'aria-hidden': 'true'}, root);
     const g = {};
     for (const k of ['rings', 'beam', 'dots', 'host']) g[k] = svgEl('g', {class: `radar-${k}`}, svg);
@@ -73,7 +74,7 @@
         dot: svgEl('circle', {class: `radar-dot radar-${p.kind}`, 'data-kind': p.kind, fill: p.kind === 'partner' ? GUEST : OTHER, opacity: 0}, g.dots)}));
     for (const d of dots) {
       d.title = svgEl('title', {}, d.dot);
-      d.title.textContent = `${d.name || 'Building'}${d.kind === 'partner' ? ' · top partner' : ' · eligible, within 100 m'}${d.note ? ` · ${d.note}` : ''}`;
+      d.title.textContent = `${d.name || 'Building'}${d.kind === 'partner' ? ' · top partner' : ` · eligible, within ${RING_M} m`}${d.note ? ` · ${d.note}` : ''}`;
     }
     const hostDot = svgEl('circle', {class: 'radar-host', fill: HOST, r: 8}, g.host);
     svgEl('title', {}, hostDot).textContent = `${opts.hostName || 'Host'} · host`;
