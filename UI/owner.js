@@ -1744,12 +1744,27 @@
     if (sharingLabels) sharingLabels.visible = true;
     fadeSharingLayers(1, 0);
   }
-  // 9 Dec 2026 (Daria): the 3D city read clearly. Before, the buildings were white meshes with no edges on a light street
-  // picture, so the city looked pale and the buildings ran into each other. Now: light grey, thin darker edges, and the
-  // sun's shadows (SceneView, directShadowsEnabled), on a plain ground (GROUND_COLOR) with the street names only.
-  const GROUND_COLOR = '#eef1ec';
+  // 9 Dec 2026 (Daria, her reference picture): the 3D city read clearly. Before, the buildings were white meshes with
+  // no edges on a light raster street picture, so the city looked pale and the buildings ran into each other. Now:
+  // near-white buildings with dark edges and the sun's shadows (SceneView, directShadowsEnabled), on white blocks and
+  // grey roads (styleGround) with the street names on top.
+  const GROUND_COLOR = '#fbfbfa', ROAD_COLOR = '#cbcecb', KERB_COLOR = '#ffffff', PATH_COLOR = '#efefed';
   const cityRenderer = () => ({type:'simple',symbol:{type:'mesh-3d',symbolLayers:[{type:'fill',
-    material:{color:'#dcdfdb',colorMixMode:'replace'},edges:{type:'solid',color:[95,105,100,0.45],size:0.6}}]}});
+    material:{color:'#efefed',colorMixMode:'replace'},edges:{type:'solid',color:[55,60,58,0.55],size:0.7}}]}});
+  // Light Gray Canvas Base, recoloured: land white, road fills (".../0") grey, road casings (".../1") white like kerbs,
+  // squares and car parks a little grey; its flat building footprints, tunnels and railways hidden (the 3D city is above)
+  function styleGround(layer) {
+    const style = layer.currentStyleInfo && layer.currentStyleInfo.style;
+    for (const l of style ? style.layers : []) {
+      const paint = p => layer.setPaintProperties(l.id, {...l.paint, ...p});
+      if (/^(Building|Road tunnel|Railroad)/.test(l.id)) layer.setStyleLayerVisibility(l.id, 'none');
+      else if (l.id === 'background') paint({'background-color':GROUND_COLOR});
+      else if (l.id === 'Land' || l.id === 'Urban area') paint({'fill-color':GROUND_COLOR});
+      else if (l.type === 'line' && /^Road\/.*\/0$/.test(l.id)) paint({'line-color':ROAD_COLOR});
+      else if (l.type === 'line' && /^Road\/.*\/1$/.test(l.id)) paint({'line-color':KERB_COLOR});
+      else if (/^(Pedestrian|Special area of interest\/(Parking|Bike, walk or pedestrian))$/.test(l.id)) paint({'fill-color':PATH_COLOR});
+    }
+  }
   // the road names of the street-names layer: 3 px larger, dark grey on a light halo (the other labels as they are)
   const STREET_LABEL = /^Road\/label\/(Pedestrian|Local|Minor|Major|Highway|Freeway)/;
   function styleStreetNames(layer) {
@@ -1948,7 +1963,7 @@
   // - Sharing map (seen from straight above, the radar draws a dot on each building's point): the name just under its
   //   dot, the foot SHARING_LABEL_LIFT_M above the roofs so no building hides it (a centred name was cut by the dot).
   // labels: [{point, footprint, symbol: {text, color, haloColor, haloSize, font}, attributes, host}].
-  const LABEL_LIFT_M = 2, SHARING_LABEL_LIFT_M = 62;
+  const LABEL_LIFT_M = 2, SHARING_LABEL_LIFT_M = 62, RANK_INK = '#1f2421';
   let labelToken = 0;
   async function placeLabels(labels, sharingTab) {
     const token = ++labelToken;
@@ -1963,16 +1978,22 @@
         attributes:{...l.attributes, label:s.text},
         symbol:{type:'point-3d', symbolLayers:[{...text, text:'\n' + s.text, verticalAlignment:'top'}]}});   // a blank first line: under the dot
       const [lon, lat] = infos[i].labelAt || (c && Number.isFinite(c.longitude) ? [c.longitude, c.latitude] : l.point);
-      return new Graphic({geometry:new Point({longitude:lon, latitude:lat, z:LABEL_LIFT_M}), attributes:{...l.attributes, label:s.text},
-        symbol:{type:'point-3d', symbolLayers:[{...text, text:s.text, verticalAlignment:'bottom'}],
-          verticalOffset:{screenLength:26, maxWorldLength:80, minWorldLength:3},
-          callout:{type:'line', size:1.5, color:s.color, border:{color:[255,255,255,0.9]}}}});
+      // a partner with a rank (l.rank): its number in a white circle, its type word under it (Daria's reference picture)
+      const layers = l.rank ? [
+        {type:'icon', resource:{primitive:'circle'}, material:{color:'white'}, outline:{color:RANK_INK, size:1.5}, size:21},
+        {type:'text', text:String(l.rank), material:{color:RANK_INK}, font:{weight:'bold'}, size:11},
+        {...text, text:'\n' + s.text, verticalAlignment:'top'}] : [{...text, text:s.text, verticalAlignment:'bottom'}];
+      return new Graphic({geometry:new Point({longitude:lon, latitude:lat, z:LABEL_LIFT_M}), attributes:{...l.attributes, label:s.text, rank:l.rank || null},
+        symbol:{type:'point-3d', symbolLayers:layers,
+          verticalOffset:{screenLength:l.rank ? 30 : 26, maxWorldLength:80, minWorldLength:3},
+          callout:{type:'line', size:1.5, color:l.rank ? RANK_INK : s.color, border:{color:[255,255,255,0.9]}}}});
     });
     sharingLabels.addMany(placed);
-    $('map').dataset.labelAt = placed.map(g => `${g.attributes.label}:${g.geometry.longitude.toFixed(5)},${g.geometry.latitude.toFixed(5)}`).join('|');
+    $('map').dataset.labelAt = placed.map(g => `${g.attributes.rank ? g.attributes.rank + ' ' : ''}${g.attributes.label}:${g.geometry.longitude.toFixed(5)},${g.geometry.latitude.toFixed(5)}`).join('|');
   }
-  // a partner's colour: [r, g, b, alpha] from ARC_COLORS' hex, for the footprint fill
+  // a partner's colour: [r, g, b, alpha] from ARC_COLORS' hex, for the footprint fill; shade: the same colour darker
   const rgba = (hex, a) => [parseInt(hex.slice(1, 3), 16), parseInt(hex.slice(3, 5), 16), parseInt(hex.slice(5, 7), 16), a];
+  const shade = (hex, k) => '#' + [1, 3, 5].map(i => Math.round(parseInt(hex.slice(i, i + 2), 16) * k).toString(16).padStart(2, '0')).join('');
   function typologyLabel(feature) {
     const p = (feature && feature.properties) || {};
     const name = String(p.name || '');
@@ -2103,7 +2124,8 @@
         arcs.push({lon, lat, color, attributes:{arc:id}, footprint, name:`${typologyLabel(feature)} (${id})`});
         const word = typologyLabel(feature);
         labelTexts.push(word);
-        labels.push({point:[lon, lat], footprint,
+        const rank = ranked.indexOf(id) + 1 || i + 1;     // its place in the partner list (CEP9: its order)
+        labels.push({point:[lon, lat], footprint, rank,
           symbol:{type:'text',text:word,color,haloColor:'#fff',haloSize:2,font:{size:10,weight:'bold'}},
           attributes:{name:feature.properties.name || id,typology:word,arc:id}});
         arcIds.push(id);
@@ -2461,12 +2483,15 @@
         (EsriMap,Basemap,SceneView,SceneLayer,GraphicsLayer,VectorTileLayer,WMSLayer,Graphic,Point,Polyline,Polygon,GeometryEngine,ReactiveUtils,Multipoint) => {
           geometryEngine = GeometryEngine; reactiveUtils = ReactiveUtils; MultipointClass = Multipoint;
           window.Graphic = Graphic; window.Point = Point; window.Polyline = Polyline; window.Polygon = Polygon;
-          // 9 Dec 2026 (Daria): no street picture under the city any more (the Light Gray Canvas raster looked pixelated,
-          // above all in the tilted 3D view): a plain ground and the street names only, as vector labels, sharp at every
-          // zoom (Esri's Light Gray Reference style; its road names made larger and darker by styleStreetNames)
+          // 9 Dec 2026 (Daria): no raster street picture under the city any more (it looked pixelated, above all in the
+          // tilted 3D view). The ground is drawn from vector tiles, sharp at every zoom, in the look of Daria's reference
+          // picture: white blocks, grey roads with white kerbs (Esri's Light Gray Canvas Base style, recoloured by
+          // styleGround), and the street names on top (Light Gray Reference style, road names larger and darker)
+          const ground = new VectorTileLayer({portalItem:{id:'291da5eab3a0412593b66d384379f89f'},title:'Ground: white blocks, grey roads · Esri Light Gray Canvas Base'});
+          ground.when(() => styleGround(ground)).catch(error => console.warn('Ground layer could not load', error));
           const streetNames = new VectorTileLayer({portalItem:{id:'1768e8369a214dfab4e2167d5c5f2454'},title:'Street names · Esri Light Gray Reference'});
           streetNames.when(() => styleStreetNames(streetNames)).catch(error => console.warn('Street names could not load', error));
-          map = new EsriMap({basemap:new Basemap({baseLayers:[],referenceLayers:[streetNames],title:'Plain ground, street names only'}),ground:'world-elevation'});
+          map = new EsriMap({basemap:new Basemap({baseLayers:[ground],referenceLayers:[streetNames],title:'White blocks, grey roads, street names'}),ground:'world-elevation'});
           map.ground.surfaceColor = GROUND_COLOR;
           bcnBuildings = new SceneLayer({url:'https://geo.bcn.cat/agisserver/rest/services/Hosted/BCN_3DtoFeat/SceneServer/layers/0',
             title:'Barcelona municipal 3D buildings · query and height reference',popupEnabled:false,outFields:['bldgheight'],visible:false,
@@ -2503,10 +2528,11 @@
           sceneView.whenLayerView(osmBuildings).then(view => ReactiveUtils.whenOnce(() => !view.suspended))
             .then(() => { osmBuildings.renderer = cityRenderer(); }).catch(error => console.warn('OpenStreetMap buildings: grey renderer not set', error));
           sceneView.highlights.addMany([
-            {name:'sharing-host',color:'#bd1e32',haloOpacity:1,fillOpacity:0.72},
+            {name:'sharing-host',color:'#bd1e32',haloColor:'#5e0f19',haloOpacity:1,fillOpacity:0.72},
             {name:'sharing-guest',color:'#ed7c83',haloOpacity:0.98,fillOpacity:0.5},
-            // 9 Dec 2026 (Daria): a partner's building in the colour of its link (one group per ARC_COLORS entry)
-            ...ARC_COLORS.map((color, i) => ({name:`partner-${i}`,color,haloOpacity:1,fillOpacity:0.55})),
+            // 9 Dec 2026 (Daria): a partner's building in the colour of its link, outlined in a darker shade of it (one
+            // group per ARC_COLORS entry)
+            ...ARC_COLORS.map((color, i) => ({name:`partner-${i}`,color,haloColor:shade(color, 0.55),haloOpacity:1,fillOpacity:0.7})),
           ]);
           sceneView.when(() => {
             $('map-fallback').hidden = true;

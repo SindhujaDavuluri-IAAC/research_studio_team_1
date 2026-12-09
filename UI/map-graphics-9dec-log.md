@@ -15,3 +15,15 @@ Checked in the browser (published files + these changes): Escola Bogatell Invest
 Found on the way: the OpenStreetMap layer draws nothing (only its shadows) when the grey renderer is given in its
 constructor while it is hidden (ArcGIS 4.33); it is now given the first time the layer is shown.
 Not changed: on a direct link to A160's Investment tab no partner arc is drawn; main does the same.
+
+## Round 2: the look of Daria's reference picture
+
+| What Daria asked | What changed |
+|---|---|
+| The look of her reference picture, roads in grey | The ground is vector tiles again (sharp, not pixelated): Esri's Light Gray Canvas Base recoloured by `styleGround`: white blocks (`#fbfbfa`), grey roads (`#cbcecb`) with white kerbs, squares a little grey; its flat footprints, tunnels and railways hidden. Street names on top as before. |
+| | Buildings near-white (`#efefed`) with darker edges (`[55,60,58,0.55]`, 0.7 px); shadows as before. |
+| | Partner buildings: solid colour (fill 0.7) outlined in a darker shade of their link's colour; the host outlined in dark red. |
+| | Investment map: each partner has its place in the partner list in a white numbered circle on its roof, with its type word under it. Legend: "Place in the partner list" (Investment map only). |
+
+Not changed: the arcs stay 2 px (Breno's 8 Dec choice); the picture's arcs are thicker.
+Checked in the browser: Escola Bogatell Investment (close and default view) and Sharing.
