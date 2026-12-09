@@ -770,6 +770,22 @@
     if (v && v.panels) drawMonths(v);
   });
 
+  // 9 Dec 2026 (Breno): the two halves of an East-West pair are named by the way they point (east / west), not
+  // "sunnier side" / "other way". Half 0 faces the owner file's azimuth_deg (step 02 lay_out_ew: of the two directions
+  // square to the roof's long axis, the one closer to south), half 1 the opposite way. Barcelona's grid gives about
+  // 135 deg (SE) or 220 deg (SW), so one half points east and the other west; the compass point is added in brackets.
+  // A South layout has one direction only.
+  const COMPASS8 = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
+  function panelHalfLabels(o, v) {
+    if (v && v.orientation === 'south') return [`Panel row facing south, tilted ${v.tilt_deg}°`, null];
+    const az = o && Number.isFinite(o.azimuth_deg) ? o.azimuth_deg : 180;
+    const name = a => {
+      a = ((a % 360) + 360) % 360;
+      const c = COMPASS8[Math.round(a / 45) % 8];
+      return c === 'N' ? 'north' : c === 'S' ? 'south' : `${a < 180 ? 'east' : 'west'} (${c})`;
+    };
+    return [`Panel half facing ${name(az)}`, `Panel half facing ${name(az + 180)}`];
+  }
   function layout() {
     const o = current && current.owner;
     const L = o && (state.roof === 'empty' && o.layouts_empty ? o.layouts_empty : o.layouts);
@@ -2359,6 +2375,10 @@
     if (ex && state.roof !== 'empty') ownerGraphics.addMany(polygonGraphics(ex, () => ({type:'simple-fill',
       color:[91,75,196,30],outline:{color:'#5b4bc4',width:2.5}})));
     $('legend-existing').hidden = !(ex && ex.features.length);
+    const [half0, half1] = panelHalfLabels(o, v);       // 9 Dec 2026: east / west, or the South row
+    $('legend-half0').lastChild.textContent = half0;
+    $('legend-half1').hidden = !half1;
+    if (half1) $('legend-half1').lastChild.textContent = half1;
     $('map-legend').hidden = false;
   }
   // ---------- Energy to spare: the panel-layout plan (7 Dec 2026) ----------
@@ -2460,8 +2480,7 @@
     el('span', {text: `${PLAN_SCALE_M} m`}, bar);
     const lg = el('div', {class: 'profile-legend spare-plan-legend'}, host);
     const key2 = (cls, text) => { const s2 = el('span', {}, lg); el('i', {class: `plan-key ${cls}`}, s2); s2.append(document.createTextNode(text)); };
-    if (panels.length && v && v.orientation === 'south') key2('sun', `Panel row facing south, tilted ${v.tilt_deg}°`);
-    else if (panels.length) { key2('sun', 'Panel half facing the sunnier side'); key2('other', 'Panel half facing the other way'); }
+    if (panels.length) { const [half0, half1] = panelHalfLabels(o, v); key2('sun', half0); if (half1) key2('other', half1); }
     if (blocks.some(f => f.properties?.in_use !== false)) key2('on', 'Real plant (CEP9)');
     if (blocks.some(f => f.properties?.in_use === false)) key2('off', 'Not in use / not counted');
     if (ex.length) key2('existing', 'Panels already on the roof (not ours)');

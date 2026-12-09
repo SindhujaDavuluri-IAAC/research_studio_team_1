@@ -139,8 +139,10 @@
   // The lines are straight between hours, so the shading is worked out at SUB points per hour along those lines.
   // Every line fits (7 Dec 2026): the y-axis tops out at the largest value drawn, rounded up to a clean step (1, 2
   // or 5 x 10^k) with 4-5 gridlines. When the partners' peak is above 3x the larger of production and host peaks
-  // (Pere IV's 28 partners: ~3,000 kWh an hour against ~100 kWh of solar), the purple line gets its own right-hand
-  // axis with the same gridlines, so the solar shape stays readable; everything else stays on the left axis.
+  // (Pere IV's top partner: ~1,750 kWh an hour against ~65 kWh of solar), the axis fits the building only, so the
+  // solar shape stays readable, and the purple line is cut at the top: those hours run along the top edge with a
+  // small up-arrow, and the partners' real range is written above the chart (9 Dec 2026, Breno: "fix this chart";
+  // before, the purple line had its own right-hand axis and looked as if it were on the solar's scale).
   const SUB = 20, CLEAN = [1, 2, 5];
   // -> {step, n, max}: the smallest clean step that covers peak in at most n gridlines (n free: 4 or 5)
   function niceAxis(peak, n) {
@@ -156,29 +158,32 @@
   function dayChart(host, series, aria, partners) {
     const n = series[0].vals.length;
     const own = Math.max(...series.filter(s => s !== partners).flatMap(s => s.vals));
-    const qPeak = partners ? Math.max(...partners.vals) : 0, dual = !!partners && qPeak > 3 * Math.max(own, 1e-9);
-    const left = niceAxis(dual ? own : Math.max(own, qPeak)), right = dual ? niceAxis(qPeak, left.n) : null;
+    const qPeak = partners ? Math.max(...partners.vals) : 0, clip = !!partners && qPeak > 3 * Math.max(own, 1e-9);
+    const left = niceAxis(clip ? own : Math.max(own, qPeak));
     // 9 Dec 2026 (Daria): the left axis has its own title (L 42 -> 54 makes room), in place of "kWh each hour" at the
-    // card's top right
-    const W = 520, H = 210, L = 54, R = dual ? 58 : 12, T = 12, B = 30, plotW = W - L - R, plotH = H - T - B;
+    // card's top right; T 12 -> 26 when the partners are cut, for the line that says how far above the chart they go
+    const W = 520, H = 210 + (clip ? 14 : 0), L = 54, R = 12, T = clip ? 26 : 12, B = 30, plotW = W - L - R, plotH = H - T - B;
     const x = i => L + (i / (n - 1)) * plotW;
-    const y = v => T + plotH - (v / left.max) * plotH, yR = right ? v => T + plotH - (v / right.max) * plotH : y;
+    const y = v => T + plotH - (v / left.max) * plotH;
+    const yQ = clip ? v => y(Math.min(v, left.max)) : y;          // the partners' line, cut at the top of the scale
     const svg = svgEl('svg', {viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': aria, 'data-y-max': left.max, 'data-y-top': T, 'data-y-base': T + plotH});
-    if (right) svg.dataset.yMaxRight = right.max;
     for (let i = 0; i <= left.n; i++) {
       svgEl('line', {x1: L, x2: W - R, y1: y(left.step * i), y2: y(left.step * i), class: 'profile-gridline'}, svg);
       svgEl('text', {x: L - 7, y: y(left.step * i) + 3, 'text-anchor': 'end', class: 'profile-axis-label'}, svg).textContent = tick(left.step * i);
-      if (right) svgEl('text', {x: W - R + 7, y: y(left.step * i) + 3, 'text-anchor': 'start', class: 'profile-axis-label profile-axis-right', style: `fill:${partners.color}`}, svg).textContent = tick(right.step * i);
     }
     {
       const cy = T + plotH / 2, cx = 9;
       svgEl('text', {x: cx, y: cy, transform: `rotate(-90 ${cx} ${cy})`, 'text-anchor': 'middle', class: 'profile-axis-label profile-axis-title', 'data-axis': 'left'}, svg)
-        .textContent = 'kWh each hour';     // with a right-hand axis it reads 'Partners, kWh each hour' (purple)
+        .textContent = 'kWh each hour';
     }
-    if (right) {
-      const cy = T + plotH / 2, cx = W - 6;
-      svgEl('text', {x: cx, y: cy, transform: `rotate(-90 ${cx} ${cy})`, 'text-anchor': 'middle', class: 'profile-axis-label profile-axis-title', style: `fill:${partners.color}`, 'data-axis': 'right'}, svg)
-        .textContent = 'Partners, kWh each hour';
+    let above = null;      // the partners' hours above the scale: their lowest and highest use
+    if (clip) {
+      const over = partners.vals.filter(v => v > left.max);
+      above = {min: Math.min(...over), max: qPeak, hours: over.length};
+      const range = above.min === above.max || fmt(above.min) === fmt(above.max) ? fmt(above.max) : `${fmt(above.min)} to ${fmt(above.max)}`;
+      svgEl('text', {x: W - R, y: T - 10, 'text-anchor': 'end', class: 'profile-axis-label profile-above-label', style: `fill:${partners.color}`, 'data-label': 'partners-above'}, svg)
+        .textContent = `\u25B2 ${partners.label} above the chart: ${range} kWh each hour`;
+      svg.dataset.partnersAbove = JSON.stringify(above);
     }
     [0, 6, 12, 18, 23].forEach(h => { svgEl('text', {x: x(h), y: H - 8, 'text-anchor': 'middle', class: 'profile-axis-label'}, svg).textContent = String(h).padStart(2, '0'); });
     const P = series[0].vals, C = series[1].vals, Q = partners ? partners.vals : null;
@@ -204,16 +209,19 @@
     }));
     const lines = svgEl('g', {}, svg);
     for (const s of series) {
-      const yy = s === partners ? yR : y, axis = s === partners && right ? 'right' : 'left';
+      const yy = s === partners ? yQ : y, cut = s === partners && clip;
       svgEl('polyline', {points: s.vals.map((v, i) => `${x(i)},${yy(v)}`).join(' '), fill: 'none', stroke: s.color, 'stroke-width': s === series[0] ? 3 : 2,
-        'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'data-series': s.key || '', 'data-axis': axis}, lines);
+        'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'data-series': s.key || '', 'data-axis': 'left', ...(cut ? {'data-clipped': 'true'} : {})}, lines);
       s.vals.forEach((v, i) => {
-        const dot = svgEl('circle', {cx: x(i), cy: yy(v), r: 2, fill: s.color, 'data-axis': axis}, lines);
+        // an hour above the scale: a small up-arrow on the top edge instead of a dot
+        const dot = cut && v > left.max
+          ? svgEl('path', {d: `M${x(i) - 3.5},${T + 2} L${x(i)},${T - 3} L${x(i) + 3.5},${T + 2} Z`, fill: s.color, 'data-above': 'true'}, lines)
+          : svgEl('circle', {cx: x(i), cy: yy(v), r: 2, fill: s.color}, lines);
         svgEl('title', {}, dot).textContent = `${String(i).padStart(2, '0')}:00 · ${s.label}: ${fmt(v, 1)} kWh`;
       });
     }
     host.replaceChildren(svg);
-    return {dual};
+    return {clipped: clip, above};
   }
 
   const sum24 = rows => Array.from({length: 24}, (_, h) => Math.round(rows.reduce((t, r) => t + (Number(r[h]) || 0), 0) * 10) / 10);
@@ -279,7 +287,7 @@
     const {series, partners} = src.get(active);
     const lines = partners ? series.concat(partners) : series;
     const names = lines.map(s => s.label).concat(partners ? ['Shared nearby', 'Still to the grid'] : []);
-    const {dual} = dayChart($(ui.chart), lines, `${src.label(active)} hourly comparison. ${names.join(', ').replace(/, ([^,]*)$/, ' and $1')}.`, partners);
+    const {clipped, above} = dayChart($(ui.chart), lines, `${src.label(active)} hourly comparison. ${names.join(', ').replace(/, ([^,]*)$/, ' and $1')}.`, partners);
     const lg = $(ui.legend);
     lg.replaceChildren();
     for (const s of lines) { const e = el('span', {}, lg), i = el('i', {}, e); i.style.setProperty('--series-color', s.color); el('span', {text: s.label}, e); }
@@ -291,8 +299,9 @@
     const note = src.note(active);
     gap.hidden = !note;
     gap.dataset.partners = partners ? 'shown' : 'not-exported';
-    gap.dataset.axis = dual ? 'dual' : 'single';
-    gap.textContent = `${note}${dual ? " Partners' use is on the right-hand scale." : ''}`;
+    gap.dataset.axis = clipped ? 'clipped' : 'single';
+    gap.textContent = `${note}${clipped ? ` Partners' use is above the top of the chart in ${above.hours} of the 24 hours (\u25B2); ` +
+      'in those hours they could take all the spare solar.' : ''}`;
   }
   const SHARING_DAY = {section: 'sharing-profile', options: 'profile-day-options', chart: 'sharing-profile-chart', legend: 'sharing-profile-legend', note: 'sharing-profile-gap'};
   const SPARE_DAY = {section: 'spare-day', options: 'spare-day-options', chart: 'spare-day-chart', legend: 'spare-day-legend', note: 'spare-day-note'};

@@ -501,12 +501,12 @@ def main():
                         page.locator('#profile-day-options button', has_text='Open weekday').click()
                         expect(page.locator('#sharing-profile-gap')).to_contain_text('Average of 21 open weekdays, May 2025')
                         expect(page.locator('#sharing-profile-chart polyline[data-series="partners"]')).to_have_count(1)
-                        # 28 partners dwarf the building: the purple line on its own right-hand axis, the solar on the left
-                        # axis as in the Energy to spare tab
-                        expect(page.locator('#sharing-profile-chart polyline[data-series="partners"]')).to_have_attribute('data-axis', 'right')
-                        expect(page.locator('#sharing-profile-chart polyline[data-series=""]').first).to_have_attribute('data-axis', 'left')
-                        expect(page.locator('#sharing-profile-chart [data-axis="right"]').filter(has_text='Partners, kWh each hour')).to_have_count(1)
-                        expect(page.locator('#sharing-profile-gap')).to_contain_text("Partners' use is on the right-hand scale.")
+                        # the partners dwarf the building: one scale, the building's, as in the Energy to spare tab; the
+                        # purple line cut at the top, its real range written above the chart (9 Dec 2026, was a right axis)
+                        expect(page.locator('#sharing-profile-chart polyline[data-series="partners"]')).to_have_attribute('data-clipped', 'true')
+                        expect(page.locator('#sharing-profile-chart [data-axis="right"]')).to_have_count(0)
+                        expect(page.locator('#sharing-profile-chart [data-label="partners-above"]')).to_contain_text('above the chart')
+                        expect(page.locator('#sharing-profile-gap')).to_contain_text("Partners' use is above the top of the chart")
                         sharing_left = page.locator('#sharing-profile-chart svg').get_attribute('data-y-max')
                         page.get_by_role('tab', name='Energy to spare').click()
                         page.locator('#spare-day-options button', has_text='Open weekday').click()

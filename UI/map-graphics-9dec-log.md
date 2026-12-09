@@ -41,3 +41,13 @@ The inner ring around the host is drawn at 150 m and dashed, labelled "150 m": t
 (sharing-radar.js RING_M; class radar-ring-100 kept for the tests), the red ring on the Investment map (owner.js) and
 the map key. Graphics only (Daria, 9 Dec 2026): the neighbours are still searched within 100 m and the texts still say
 "within 100 m". Checked in the browser: Escola Pere IV, Sharing.
+
+## Round 5: Breno's three website notes (9 Dec 2026)
+
+| Note | What changed |
+|---|---|
+| "Should say pointing west and east, not sunnier and less sunny" | Roof tab key and the Energy to spare plan key: "Panel half facing east (SE)" / "Panel half facing west (NW)" (or SW / NE), from the owner file's azimuth_deg (half 0 faces it, half 1 the opposite way; owner.js panelHalfLabels). A South layout keeps "Panel row facing south, tilted X°". |
+| "Half of these can be removed" | Sharing / Investment key: Catastro outline, LiDAR-traced outline, 500 m and Building outline removed (the 500 m ring is labelled on the map). Left: Host, Partners in their link's colour, Solar link, 150 m (and Place in the partner list on Investment). Daria: in one narrow column at the map's side, so more of the map shows. |
+| "Fix this chart" (Production vs consumption, Sharing tab) | When the partners use far more than the building (peak above 3x), the purple line no longer has its own right-hand axis (it looked as if it were on the solar's scale). One scale, the building's; the purple line runs along the top edge with a small up-arrow on each hour above the scale, and its real range is written above the chart ("Sharing partners' consumption above the chart: 173 to 1,150 kWh each hour"). The note says in how many hours. UI/tests/candidates_smoke.py updated. |
+
+Checked in the browser: Escola Pere IV, Roof, Energy to spare, Sharing and Investment tabs.
