@@ -11,6 +11,9 @@ FROM: Pipeline/data/neighbours/<property>*/candidate_buildings.geojson, property
 the same building_id. Every neighbours folder of a property (layouts, schedules, low/base/high) must give the same
 yearly_kwh for a building (checked: the script stops if two disagree).
 
+ONLY for case files made before 8 Dec 2026 (part E): since then step 07 writes demand_kwh itself, and partner offices'
+yearly kWh differ between low / base / high, so this script would stop on them.
+
 TO: every community.ranking[] row in UI/data/<property>_case.json, in every scenario, schedule and layout (the
 whole file is walked). A row whose building is not in any neighbours folder is left without demand_kwh (the
 website then leaves the phrase out) and is reported. The file is written back in its own compact format (no

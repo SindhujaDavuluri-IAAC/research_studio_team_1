@@ -53,6 +53,10 @@ SCHOOL_OPEN = (8, 17)
 OFFICE_CLOSED_SHARE = 0.15
 SCHOOL_CLOSED_SHARE = 0.1
 KIND_PER_M2 = {"shop": COMMERCIAL_KWH_PER_M2, "office": OFFICE_KWH_PER_M2, "school": SCHOOL_KWH_PER_M2}
+# 8 Dec 2026 (Breno's demand fix, part E): partner offices in step 07 use the EMAS office benchmark of the run's
+# demand scenario, as the host offices do (step05 office_demand.KWH_PER_M2: 79 / 97 / 115 kWh/m2, low / base / high;
+# EMAS VOPI4 offices). OFFICE_KWH_PER_M2 (120) stays for the other callers (a host without a dataset, step 04).
+PARTNER_OFFICE_KWH_PER_M2 = {"low": 79.0, "base": 97.0, "high": 115.0}
 
 
 def kind_from_use(current_use, override=None):
@@ -86,25 +90,34 @@ class Building:
         return self.home_kwh + self.shop_kwh
 
 
-def predict_yearly(refcat, dwellings, floors, footprint_m2, current_use, year_built=None, kind=None):
-    """Yearly kWh for homes and for shops/offices/schools in one building."""
+def predict_yearly(refcat, dwellings, floors, footprint_m2, current_use, year_built=None, kind=None,
+                   floor_area_m2=None, ground_floor_m2=None, scenario="base"):
+    """Yearly kWh for homes and for shops/offices/schools in one building.
+    8 Dec 2026 (part E): floor_area_m2 = the floor area above ground, the sum over Catastro building parts of (part
+    footprint x that part's floors above ground), from building_from_catastro. Before, the plot's whole footprint
+    was multiplied by its tallest part's floors, which counts a tower's floors over its low wings too (up to 2.1
+    times too much on the worked examples' top partners). Without it (an old cache entry that could not be
+    refreshed) the old estimate is used. ground_floor_m2: the area of the parts with at least one floor (the shop
+    floor of a block of flats); default the footprint. Offices: PARTNER_OFFICE_KWH_PER_M2 of `scenario`."""
     kind = kind_from_use(current_use, kind)
     if kind == "home":
         kind = "shop"
-    per_m2 = KIND_PER_M2.get(kind, COMMERCIAL_KWH_PER_M2)
+    per_m2 = (PARTNER_OFFICE_KWH_PER_M2.get(scenario, PARTNER_OFFICE_KWH_PER_M2["base"]) if kind == "office"
+              else KIND_PER_M2.get(kind, COMMERCIAL_KWH_PER_M2))
     dwellings = dwellings or 0
     floors = max(int(floors or 1), 1)
     use = (current_use or "").lower()
+    total_m2 = floor_area_m2 if floor_area_m2 else footprint_m2 * floors
     if dwellings == 0:
-        shop_m2 = footprint_m2 * floors if use and "residential" not in use else 0.0
+        shop_m2 = total_m2 if use and "residential" not in use else 0.0
         home_kwh = 0.0
     else:
         shop_floors = 1 if floors >= 3 else 0          # Eixample: shops on the ground floor
-        home_m2 = footprint_m2 * (floors - shop_floors)
+        shop_m2 = min((ground_floor_m2 or footprint_m2) * shop_floors, total_m2)
+        home_m2 = total_m2 - shop_m2
         flat_m2 = home_m2 / dwellings if home_m2 > 0 else FLAT_M2_DEFAULT
         flat_m2 = float(np.clip(flat_m2, 30, 250))
         home_kwh = dwellings * (FLAT_BASE_KWH + FLAT_KWH_PER_M2 * flat_m2)
-        shop_m2 = footprint_m2 * shop_floors
     return Building(refcat, dwellings, floors, round(footprint_m2, 1), current_use or "", year_built,
                     round(home_kwh), round(shop_m2 * per_m2), kind)
 
@@ -277,18 +290,41 @@ def hourly_demand(building, shapes):
     return building.home_kwh * home + building.shop_kwh * shop
 
 
+def floor_areas(parts):
+    """Catastro building parts -> (floor area above ground, ground floor area), m2: the sum of (part footprint x
+    floors above ground), and the area of the parts with at least one floor above ground (8 Dec 2026, part E).
+    A part with no floor count adds nothing (Catastro gives one for every part above ground)."""
+    above = [(p["footprint"].area, p["floors_above_ground"] or 0) for p in parts if p.get("footprint") is not None]
+    return round(sum(a * f for a, f in above), 1), round(sum(a for a, f in above if f >= 1), 1)
+
+
 def building_from_catastro(refcat, cache):
-    """Dwellings, floors, footprint and use for a plot, from Catastro (cached)."""
+    """Dwellings, floors, footprint, use and floor area above ground (per building part) for a plot, from Catastro
+    (cached). A plot cached before 8 Dec 2026 has no floor_area_m2 yet: its parts are fetched once and added; if
+    Catastro does not answer, the entry is kept as it is and predict_yearly falls back to the old estimate (said
+    in floor_area_source and printed)."""
     if refcat in cache:
-        return cache[refcat]
+        info = cache[refcat]
+        if info.get("floor_area_m2") is None and info.get("floor_area_source") is None:
+            try:
+                _, parts = catastro.buildings_for_refcat(refcat)
+                info["floor_area_m2"], info["ground_floor_m2"] = floor_areas(parts)
+                info["floor_area_source"] = "Catastro building parts (footprint x floors above ground)"
+            except Exception as e:
+                print(f"warning: {refcat}: no Catastro building parts ({str(e)[:60]}); old floor area estimate "
+                      f"(footprint x tallest part's floors) used")
+        return info
     buildings, parts = catastro.buildings_for_refcat(refcat)
     fp = sum(b["footprint"].area for b in buildings)
     floors = [p["floors_above_ground"] for p in parts if p["floors_above_ground"]]
     main = max(buildings, key=lambda b: b["footprint"].area)
+    floor_m2, ground_m2 = floor_areas(parts)
     info = {"dwellings": sum(b["dwellings"] or 0 for b in buildings),
             "floors": max(floors) if floors else None,
             "footprint_m2": round(fp, 1), "current_use": main["current_use"],
-            "year_built": main["year_built"], "outline_wkt": outline_wkt(buildings)}
+            "year_built": main["year_built"], "outline_wkt": outline_wkt(buildings),
+            "floor_area_m2": floor_m2, "ground_floor_m2": ground_m2,
+            "floor_area_source": "Catastro building parts (footprint x floors above ground)"}
     cache[refcat] = info
     return info
 

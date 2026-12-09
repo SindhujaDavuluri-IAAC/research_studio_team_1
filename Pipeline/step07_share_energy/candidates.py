@@ -112,6 +112,8 @@ def demand_for(row, times, shapes, dataset=None, scenario="base", allow_ineligib
         dwellings = int(float(row.get("dwellings") or 1))
         flat_m2 = float(row.get("floor_m2") or dm.FLAT_M2_DEFAULT * dwellings) / max(dwellings, 1)
         yearly = dwellings * (dm.FLAT_BASE_KWH + dm.FLAT_KWH_PER_M2 * flat_m2)
+    elif kind == "office":          # 8 Dec 2026 (part E): EMAS kWh/m2 of the scenario, as in step05 predict_yearly
+        yearly = float(row.get("floor_m2") or 0) * dm.PARTNER_OFFICE_KWH_PER_M2.get(scenario, dm.PARTNER_OFFICE_KWH_PER_M2["base"])
     else:
         yearly = float(row.get("floor_m2") or 0) * dm.KIND_PER_M2.get(kind, dm.COMMERCIAL_KWH_PER_M2)
     return yearly * shapes.get(kind, shapes["home"]), f"proxy_{kind}"
@@ -138,9 +140,10 @@ def parcels_around(cx, cy, half, tile=200.0):
     return list(found.values())
 
 
-def from_catastro(host_lat, host_lon, max_distance, cache_path, host_outline=None):
+def from_catastro(host_lat, host_lon, max_distance, cache_path, host_outline=None, scenario="base"):
     """Plots around the host from Catastro -> candidate rows (needs internet). host_outline (shapely, EPSG:25831):
-    distance edge to edge, host outline to the plot's building outlines; otherwise address point to plot centre."""
+    distance edge to edge, host outline to the plot's building outlines; otherwise address point to plot centre.
+    scenario (8 Dec 2026, part E): the demand scenario, for the offices' EMAS kWh/m2 (step05 predict_yearly)."""
     from pyproj import Transformer
     to_utm = Transformer.from_crs("EPSG:4326", "EPSG:25831", always_xy=True).transform
     to_wgs = Transformer.from_crs("EPSG:25831", "EPSG:4326", always_xy=True).transform
@@ -178,7 +181,8 @@ def from_catastro(host_lat, host_lon, max_distance, cache_path, host_outline=Non
             if d > max_distance:
                 continue
         b = dm.predict_yearly(p["refcat"], info["dwellings"], info["floors"], info["footprint_m2"],
-                              info["current_use"], info["year_built"])
+                              info["current_use"], info["year_built"], floor_area_m2=info.get("floor_area_m2"),
+                              ground_floor_m2=info.get("ground_floor_m2"), scenario=scenario)
         use_type = "home" if b.home_kwh >= b.shop_kwh else b.kind
         rows.append({"building_id": p["refcat"], "lat": lat, "lon": lon, "use_type": use_type,
                      "dwellings": b.dwellings, "yearly_kwh": b.home_kwh if use_type == "home" else b.shop_kwh,
@@ -319,7 +323,7 @@ def main():
         cache_path = Path(args.catastro_cache) if args.catastro_cache else Path(args.out) / "catastro_cache.json"
         cache_path.parent.mkdir(parents=True, exist_ok=True)
         outline = load_outline(args.host_footprint) if args.host_footprint else None
-        candidates = from_catastro(args.lat, args.lon, args.max_distance, cache_path, outline)
+        candidates = from_catastro(args.lat, args.lon, args.max_distance, cache_path, outline, args.dataset_scenario)
     scored, best, demand = shortlist(host, candidates, (args.lat, args.lon), args.max_distance, args.shortlist,
                                      exclude={x for x in [host_id, *args.exclude_refcat] if x}, margin=margin, rank=rank,
                                      dataset=dataset, scenario=args.dataset_scenario,
