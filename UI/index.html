@@ -33,12 +33,12 @@
       <div class="map-tint" aria-hidden="true"></div>
       <div class="map-caption"><span class="location-dot"></span> BARCELONA <span class="caption-sep">/</span> <span id="map-caption">EXPLORE THE CITY</span></div>
       <div id="map-legend" class="map-legend" hidden>
-        <span><i style="background:#f08a24"></i>Panel half facing the sunnier side</span>
-        <span><i style="background:#f6c344"></i>Panel half facing the other way</span>
+        <span id="legend-half0"><i style="background:#f08a24"></i>Panel half facing east</span>
+        <span id="legend-half1"><i style="background:#f6c344"></i>Panel half facing west</span>
         <span id="legend-real"><i class="real-plant"></i>Real plant (CEP9)</span>
         <span id="legend-existing" hidden><i class="existing"></i>Panels already on the roof (not ours)</span>
-        <span id="legend-sharing" class="sharing-legend" hidden><span><i class="sharing-host"></i>Host footprint</span><span><i class="sharing-guest"></i>Named participants</span><span class="footprint-key"><i class="catastro-key"></i>Catastro outline</span><span class="footprint-key"><i class="lidar-key"></i>LiDAR-traced outline</span><span data-legend="link"><i class="sharing-arc"></i>Solar link, one colour per partner</span><span><i class="radius-100"></i>100 m</span><span data-legend="r500"><i class="radius-500"></i>500 m</span></span>
-        <span><i class="outline"></i>Building outline</span>
+        <span id="legend-sharing" class="sharing-legend" hidden><span><i class="sharing-host"></i>Host</span><span><i class="sharing-guest"></i>Partners, in their link's colour</span><span data-legend="link"><i class="sharing-arc"></i>Solar link, one colour per partner</span><span data-legend="rank"><i class="rank-key">1</i>Place in the partner list</span><span><i class="radius-100"></i>150 m</span></span>
+        <span id="legend-outline"><i class="outline"></i>Building outline</span>
       </div>
       <div id="home-legend" class="home-legend" aria-label="Map key"><span><i class="full"></i>Full study</span><span><i class="screen"></i>Screening only</span></div>
       <div class="map-bottom"><span>DRAG TO EXPLORE · SCROLL TO ZOOM</span><span id="map-source-attribution">3D buildings: OpenStreetMap · Esri hosted scene · © OpenStreetMap contributors</span></div>
@@ -144,7 +144,7 @@
               <div class="facts"><div><span>Used by the host alone</span><strong id="s-host">—</strong></div><div><span>Spare solar a year</span><strong id="s-spare">—</strong></div><div><span>Spare at weekends</span><strong id="s-weekend">—</strong></div></div>
               <div id="community-slot"></div>
               <section id="sharing-profile" class="profile-comparison" hidden aria-labelledby="sharing-profile-title">
-                <div class="profile-heading"><div><span class="tag">HOURLY MATCH</span><h3 id="sharing-profile-title">Production vs consumption</h3></div><span class="profile-unit">kWh each hour</span></div>
+                <div class="profile-heading"><div><span class="tag">HOURLY MATCH</span><h3 id="sharing-profile-title">Production vs consumption</h3></div></div>
                 <p class="profile-note">Modelled example day: compare rooftop solar with building use and the energy matched locally.</p>
                 <div id="profile-day-options" class="profile-day-options" role="group" aria-label="Choose a representative day"></div>
                 <div id="sharing-profile-chart" class="profile-chart"></div>

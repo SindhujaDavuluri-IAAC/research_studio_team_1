@@ -66,11 +66,11 @@ def radar_checks(p, port):
                 expect(page.locator('#radar-count')).to_contain_text('Scanning')
                 # ends in the static state: beam gone, counter final, Scan again offered
                 expect(radar).to_have_attribute('data-state', 'done', timeout=15000)
-                expect(page.locator('#radar-count')).to_contain_text(re.compile(r'eligible neighbours? within 100 m|Not run yet'))
+                expect(page.locator('#radar-count')).to_contain_text(re.compile(r'eligible neighbours? within 150 m|Not run yet'))
                 expect(page.locator('#radar-replay')).to_be_visible()
                 page.wait_for_function("getComputedStyle(document.querySelector('#radar-overlay .radar-beam')).opacity === '0'", timeout=3000)
                 if bid == 'esc_pereiv':   # the top-5 search now runs for Pere IV (7 Dec 2026): no "Not run yet"
-                    expect(page.locator('#radar-count')).to_contain_text(re.compile(r'eligible neighbours? within 100 m'))
+                    expect(page.locator('#radar-count')).to_contain_text(re.compile(r'eligible neighbours? within 150 m'))
                     expect(page.locator('#radar-status')).not_to_contain_text('Not run yet')
                 # leaving removes it; coming back shows the end state without scanning again
                 page.get_by_role('tab', name='Roof potential').click()
@@ -308,12 +308,12 @@ def main():
                     assert page.locator('#roof-pvgis').is_hidden()          # all 5 on LiDAR now
                     page.get_by_role('tab', name='Sharing').click()
                     expect(page.locator('#s-guests')).to_be_visible()
-                    # neighbour range (4 Dec 2026): 100 m active, 500 m / 1 km / 2 km locked with the service note
-                    expect(page.locator('#s-range button[aria-pressed=true]')).to_have_text('100 m')
+                    # neighbour range (4 Dec 2026): 100 m active (shown as 150 m from 9 Dec 2026), 500 m / 1 km / 2 km locked with the service note
+                    expect(page.locator('#s-range button[aria-pressed=true]')).to_have_text('150 m')
                     expect(page.locator('#s-range button.locked:disabled')).to_have_count(3)
                     expect(page.locator('#s-range')).to_contain_text('Wider ranges available on request as a service (Spanish rules allow up to 5 km for solar up to 5 MW, RDL 7/2026)')
                     if beach:
-                        expect(page.locator('#s-guests')).to_contain_text('No buildings within 100 m')
+                        expect(page.locator('#s-guests')).to_contain_text('No buildings within 150 m')
                     elif bid == 'esc_marbella':     # under 5% to the grid with no guest (4 Dec 2026): none added
                         expect(page.locator('#s-guests')).to_contain_text('none is added on the legal route')
                     else:                           # fixed shares: why sharing can earn less (4 Dec 2026)
@@ -497,27 +497,42 @@ def main():
                             assert h['shared'] <= h['spare'] + 1e-9 and h['shared'] <= h['partners'] + 1e-9, (x['id'], h)
                             if h['production'] > h['host']:
                                 assert abs(h['host'] + h['shared'] + h['to_grid'] - h['production']) < 1e-6, (x['id'], h)
+                        # 9 Dec 2026: the pies under the chart are for the day the chart shows only, and use the same hours:
+                        # from the panels = min(production, host use) for the host, "shared nearby" for the partners
+                        hours = json.loads(page.locator('#sharing-profile-chart svg').get_attribute('data-hours'))
+                        expect(page.locator('#sharing-pies .share-day')).to_have_count(1)
+                        active = page.locator('#sharing-pies .share-day.is-active')
+                        expect(active.locator('strong')).to_have_text(btn.inner_text())
+                        hf = active.locator('figure[data-who="host"]')
+                        assert abs(float(hf.get_attribute('data-solar')) - sum(min(h['production'], h['host']) for h in hours)) < 0.1, x['id']
+                        assert abs(float(hf.get_attribute('data-use')) - sum(h['host'] for h in hours)) < 0.1, x['id']
+                        pf = active.locator('figure[data-who="partners"]')
+                        if partners and pf.get_attribute('data-solar') is not None:
+                            assert abs(float(pf.get_attribute('data-solar')) - sum(h['shared'] or 0 for h in hours)) < 0.1, x['id']
+                            assert abs(float(pf.get_attribute('data-use')) - sum(h['partners'] or 0 for h in hours)) < 0.1, x['id']
                     if x['id'] == 'esc_pereiv':   # the brief's check: Base, 21 May 2025, the purple line drawn
                         page.locator('#profile-day-options button', has_text='Open weekday').click()
                         expect(page.locator('#sharing-profile-gap')).to_contain_text('Average of 21 open weekdays, May 2025')
                         expect(page.locator('#sharing-profile-chart polyline[data-series="partners"]')).to_have_count(1)
-                        # 28 partners dwarf the building: the purple line on its own right-hand axis, the solar on the left
-                        # axis as in the Energy to spare tab
-                        expect(page.locator('#sharing-profile-chart polyline[data-series="partners"]')).to_have_attribute('data-axis', 'right')
-                        expect(page.locator('#sharing-profile-chart polyline[data-series=""]').first).to_have_attribute('data-axis', 'left')
-                        expect(page.locator('#sharing-profile-chart [data-axis="right"]').filter(has_text='Partners, kWh each hour')).to_have_count(1)
-                        expect(page.locator('#sharing-profile-gap')).to_contain_text("Partners' use is on the right-hand scale.")
-                        sharing_left = page.locator('#sharing-profile-chart svg').get_attribute('data-y-max')
+                        # the partners dwarf the building: one log scale for every line (9 Dec 2026; was a right-hand
+                        # axis), the Energy to spare chart stays linear
+                        expect(page.locator('#sharing-profile-chart svg')).to_have_attribute('data-scale', 'log')
+                        expect(page.locator('#sharing-profile-chart [data-axis="right"]')).to_have_count(0)
+                        expect(page.locator('#sharing-profile-chart [data-axis="left"].profile-axis-title')).to_have_text('kWh each hour (log scale)')
+                        expect(page.locator('#sharing-profile-gap')).to_contain_text('Log scale: each gridline is 10 times the one below')
                         page.get_by_role('tab', name='Energy to spare').click()
                         page.locator('#spare-day-options button', has_text='Open weekday').click()
-                        expect(page.locator('#spare-day-chart svg')).to_have_attribute('data-y-max', sharing_left)
+                        expect(page.locator('#spare-day-chart svg')).to_have_attribute('data-scale', 'linear')
                         page.get_by_role('tab', name='Sharing').click()
                     if page.locator(':is(#s-community-top, #s-community) input[type=range]').count():   # the N slider redraws the purple line
                         slider = page.locator(':is(#s-community-top, #s-community) input[type=range]')
                         top = slider.get_attribute('max')
                         slider.fill('1')
                         expect(page.locator('#sharing-profile-gap')).to_contain_text('the one partner chosen')
+                        one = float(page.locator('#sharing-pies .is-active figure[data-who="partners"]').get_attribute('data-use'))
                         slider.fill(top)
+                        # the pies follow the partners chosen: more partners, more use to cover (9 Dec 2026)
+                        assert float(page.locator('#sharing-pies .is-active figure[data-who="partners"]').get_attribute('data-use')) >= one, x['id']
                         if top != '1':
                             expect(page.locator('#sharing-profile-gap')).to_contain_text(f'the {top} partners chosen')
                     # 7 Dec 2026: remove a partner (map click or the list's link, the same toggle); the numbers come from
