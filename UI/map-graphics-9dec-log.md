@@ -1,0 +1,17 @@
+# Map graphics round, 9 Dec 2026 (Daria)
+
+Branch `map-graphics-9dec`, from `main` at 2346539e. Only the website map (UI/owner.js, owner.css, index.html).
+
+| What Daria asked | What changed |
+|---|---|
+| Partner buildings in the colour of their arrow | Each partner's 3D building (highlight) and footprint take its link's colour (ARC_COLORS, one highlight group per colour: `partner-0` to `partner-4`). A removed partner is not highlighted (grey dashed footprint only). Partners without a link stay pink. Legend: "Partners, in their link's colour". |
+| The building-type text on the building itself | **Investment map** (tilted): each name is a tag on a short leader line standing on its building's roof (relative-to-scene, foot on the building's largest Barcelona 3D part). **Sharing map** (seen from above): each name just under its radar dot, so the dot no longer cuts the word. Before: every label floated 135 m above the ground. |
+| No pixelated streets, only the street names | The Light Gray Canvas street picture is gone: plain ground (`#eef1ec`) and the street names only, as vector labels (Esri Light Gray Reference), sharp at every zoom; road names 3 px larger and darker. |
+| The 3D city too pale, buildings unclear | Buildings light grey (`#dcdfdb`) with thin darker edges, and sun shadows on (both Barcelona and OpenStreetMap layers). |
+
+Checked in the browser (published files + these changes): Escola Bogatell Investment and Sharing, P180 Roof tab
+(Barcelona and OpenStreetMap buildings), the city overview, A160 Investment.
+
+Found on the way: the OpenStreetMap layer draws nothing (only its shadows) when the grey renderer is given in its
+constructor while it is hidden (ArcGIS 4.33); it is now given the first time the layer is shown.
+Not changed: on a direct link to A160's Investment tab no partner arc is drawn; main does the same.
