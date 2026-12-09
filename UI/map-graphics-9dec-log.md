@@ -34,3 +34,10 @@ Checked in the browser: Escola Bogatell Investment (close and default view) and 
 vertical title, "kWh each hour" (room made: L 42 -> 54 px), in place of the small "kWh each hour" at the card's top
 right. With partners on their own right-hand axis, that one keeps its purple "Partners, kWh each hour".
 Checked in the browser: A160, Energy to spare.
+
+## Round 4: a dashed 150 m ring (graphics only)
+
+The inner ring around the host is drawn at 150 m and dashed, labelled "150 m": the Sharing radar's ring
+(sharing-radar.js RING_M; class radar-ring-100 kept for the tests), the red ring on the Investment map (owner.js) and
+the map key. Graphics only (Daria, 9 Dec 2026): the neighbours are still searched within 100 m and the texts still say
+"within 100 m". Checked in the browser: Escola Pere IV, Sharing.

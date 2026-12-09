@@ -2028,7 +2028,8 @@
     const ring = radius => geoRing(host, radius);
     sharingHaloGraphics.addMany([
       ...(invest ? [] : [new Graphic({geometry:ring(500),symbol:{type:'simple-fill',color:[220,45,55,0.025],outline:{color:[190,28,42,0.9],width:2,style:'dash'}}})]),
-      new Graphic({geometry:ring(100),symbol:{type:'simple-fill',color:[220,45,55,0.055],outline:{color:[173,20,37,1],width:2.5,style:'solid'}}}),
+      // 9 Dec 2026 (Daria): drawn at 150 m and dashed, as the Sharing radar's ring (graphics only: the search is 100 m)
+      new Graphic({geometry:ring(150),symbol:{type:'simple-fill',color:[220,45,55,0.055],outline:{color:[173,20,37,1],width:2.5,style:'dash'}}}),
     ]);
     const hostFeature = (neighbourGeoJSON?.features || []).find(feature => feature.properties?.role === 'host');
     const hostPolygon = hostFeature && sharingFeaturePolygon(hostFeature);

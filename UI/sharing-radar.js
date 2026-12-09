@@ -41,6 +41,9 @@
     return p && Number.isFinite(p.x) && Number.isFinite(p.y) ? [p.x, p.y] : null;
   }
   const path = pts => pts.length ? 'M' + pts.map(p => p.join(',')).join('L') : '';
+  // 9 Dec 2026 (Daria): the inner ring is drawn at 150 m and dashed (graphics only: the neighbours are still searched
+  // within 100 m, and the texts still say so). Its class stays radar-ring-100 / data-ring 100 for the tests.
+  const RING_M = 150;
   const ring = m => { const pts = []; for (let a = 0; a <= 360; a += 7.5) { const s = screen(offset(st.host, m, a)); if (s) pts.push(s); } return pts; };
 
   function build(opts) {
@@ -50,12 +53,13 @@
     const svg = svgEl('svg', {class: 'radar-svg', 'aria-hidden': 'true'}, root);
     const g = {};
     for (const k of ['rings', 'beam', 'dots', 'host']) g[k] = svgEl('g', {class: `radar-${k}`}, svg);
-    // rings: 100 m solid (active), 500 m dashed and locked; a wide invisible stroke carries the 500 m tooltip
+    // rings: the inner ring (RING_M, dashed, owner.css), 500 m dashed and locked; a wide invisible stroke carries the
+    // 500 m tooltip
     const r100 = svgEl('path', {class: 'radar-ring radar-ring-100', 'data-ring': '100'}, g.rings);
     const r500 = svgEl('path', {class: 'radar-ring radar-ring-500 locked', 'data-ring': '500'}, g.rings);
     const hit = svgEl('path', {class: 'radar-ring-hit', 'data-ring': '500-hit'}, g.rings);
     svgEl('title', {}, hit).textContent = `500 m (locked): ${opts.lockNote}`;
-    const l100 = svgEl('text', {class: 'radar-ring-label'}, g.rings); l100.textContent = '100 m';
+    const l100 = svgEl('text', {class: 'radar-ring-label'}, g.rings); l100.textContent = `${RING_M} m`;
     const l500 = svgEl('text', {class: 'radar-ring-label locked'}, g.rings); l500.textContent = '\u{1F512} 500 m';
     svgEl('title', {}, l500).textContent = `500 m (locked): ${opts.lockNote}`;
     // the sweep: a soft wedge made of slices that fade towards the trailing edge, and a bright leading edge
@@ -92,11 +96,11 @@
     const c = screen(st.host);
     ui.root.classList.toggle('off-screen', !c);
     if (!c) return;
-    const p100 = ring(100), p500 = ring(500);
+    const p100 = ring(RING_M), p500 = ring(500);
     ui.r100.setAttribute('d', path(p100) + 'Z');
     ui.r500.setAttribute('d', path(p500) + 'Z');
     ui.hit.setAttribute('d', path(p500) + 'Z');
-    const n100 = screen(offset(st.host, 100, 0)), n500 = screen(offset(st.host, 500, 18));
+    const n100 = screen(offset(st.host, RING_M, 0)), n500 = screen(offset(st.host, 500, 18));
     if (n100) { ui.l100.setAttribute('x', n100[0] + 5); ui.l100.setAttribute('y', n100[1] - 5); }
     if (n500) { ui.l500.setAttribute('x', n500[0] + 6); ui.l500.setAttribute('y', n500[1] + 4); }
     ui.hostDot.setAttribute('cx', c[0]); ui.hostDot.setAttribute('cy', c[1]);
