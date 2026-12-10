@@ -37,3 +37,39 @@ Branch `ux-fixes-10dec`, from `Breno-BRANCH` (e6ab1134). UI only: no data or pip
 - `research_smoke.py`, `check_partner_subsets.py`, `test_local_links.py`: pass.
 - `candidates_smoke.py`: updated for tasks 2, 5, 7, 10, 11 and 14, with new checks for tasks 11, 16 and 19. Everything passes except its last part, the Sharing map radar check. **That check already failed before these changes**: it times out because the headless browser draws the 3D map too slowly. With the real graphics card it is unreliable on both versions: the original code passed 2 of 4 runs, this branch 1 of 4, failing in a different place each time. The test was left as it is.
 - Not run: `Pipeline/tests/test_step02_roof_source.py` (needs `laspy`, not installed here). No pipeline file changed.
+
+## Round 2
+
+UI only again: no data or pipeline reruns. New file `UI/type-icons.js`.
+
+| Task | Status | What changed |
+|---|---|---|
+| 1. Home loading picture | Done | The logo on plain cream, fading in. It stays until the 3D city has drawn (8 seconds at most), so no blank white map shows in between. The jpg is still in `assets`, not used. |
+| 2. Home markers | Done | The icon alone, green or yellow, thin white outline, 25% larger. The legend matches. |
+| 3. Monthly bar labels | Done | Horizontal, 4 px above each bar. 11 px where it fits; the text shrinks on narrow cards (10 px for Escola Pere IV at 1280 px). On a phone with four-digit values the label takes two lines. |
+| 4. 8,760-hour chart legend | Done | Legend row and hint 25% larger. |
+| 5. All listed partners by default | Done | Two results still need a step 08 rerun; see "Step 08" below. |
+| 6. One icon set | Done | Home map, legend, building list, partner cards and map panel. A map pin stands for types with no icon of their own (sports centre, civic centre, incubator). |
+| 7. Partners found panel, Sharing | Done | On a phone it is hidden here, because it would cover the small map; the cards do the same job. |
+| 8. Range circle, Investment | Done | Both maps draw the same circle with the same code. Sharing's had a faint fill inside the 150 m ring; removed, so both have none. |
+| 9. Slider out, panel in, Investment | Partly done | Built as asked. "Share with neighbours" has no money result for some switch combinations; see "Step 08". On a phone the panel sits inside the tab. |
+
+### Step 08: two gaps the page cannot fix
+
+1. **No sharing money when a default partner is off.** `partner_subset_options` in `step08_financials/roi.py` only counts partners in the old default community. A combination without any of them has no "share" result: Escola Pere IV, P180 and A160 with the first partner off, and Escola Bogatell with only its 4th or 5th on. The page now shows "Not worked out for these partners", and the recommendation is picked from the options left. The Sharing tab's numbers are not affected.
+2. **Break-even chart a straight line.** The combinations store the first year's money, not one value per year. With all partners on, the chart repeats year 1, so its 25-year end is too high: Escola Pere IV 207,932 instead of 179,054 euros for the published community, Escola Bogatell 343,150 instead of 293,859, A160 414,445 instead of 355,396. The break-even year (2034) and the net present values are right.
+
+Fix: let step 08 count every listed partner and write yearly values per combination, then rerun it.
+
+### Choices
+
+- **Arrows.** P180 drew no arrows because its neighbours' positions are stored elsewhere in its case file; A160 used an older list. Both now draw all 5.
+- **Highlights.** ArcGIS draws 8 highlight groups at most, which left the fifth partner's building uncoloured and the hover invisible. The groups were rearranged; both now show.
+- **Legal, fixed (P180).** None of its listed partners are members on that route, so the switches are greyed, as on the cards.
+- **Compare the layouts.** Each layout has its own top 5, so with every partner off another layout can still say "not worked out".
+
+### Checks
+
+- Click-through of CEP9, Escola Pere IV, Escola Bogatell, P180, A160, and CEM Bogatell, SA65 and Incubadora (screening only), at 1280 px: no console errors, nothing overlapping on the map, partner switches in step between map, cards and Investment. Phone (390 px), 1024 and 1440 px: no sideways scroll.
+- `test_local_links.py`, `check_partner_subsets.py` (156 rows, 0 failed), `research_smoke.py`: pass.
+- `candidates_smoke.py`: updated where it expected the old default partners, with new checks for the shared switches and the removed slider. Everything passes except the Sharing map radar check, which times out in software graphics **as it did before round 2**. Run on the real graphics card, that check passed.

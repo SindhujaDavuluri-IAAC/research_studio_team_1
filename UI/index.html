@@ -12,6 +12,7 @@
   <link rel="stylesheet" href="owner.css">
   <script id="arcgis-script" defer src="https://js.arcgis.com/4.33/"></script>
   <script defer src="option-labels.js"></script>
+  <script defer src="type-icons.js"></script>
   <script defer src="hourly-charts.js"></script>
   <script defer src="sharing-radar.js"></script>
   <script defer src="owner.js"></script>
@@ -24,7 +25,7 @@
     <div class="top-right"><span class="project-label">BARCELONA RESEARCH PROJECT</span><a href="research.html">Project research <span aria-hidden="true">↗</span></a></div>
   </header>
   <main id="main" class="workspace">
-    <section class="map-stage" aria-label="Barcelona map">
+    <section class="map-stage loading" aria-label="Barcelona map">
       <div id="map" class="map" aria-label="Interactive map of Barcelona"></div>
       <div id="map-fallback" class="map-fallback" hidden><span>The map is unavailable. You can still explore the studied buildings on the right.</span></div>
       <div id="map-source-control" class="map-source-control" role="group" aria-label="3D building map source">
@@ -33,6 +34,9 @@
       </div>
       <div class="map-tint" aria-hidden="true"></div>
       <div class="map-caption"><span class="location-dot"></span> BARCELONA <span class="caption-sep">/</span> <span id="map-caption">EXPLORE THE CITY</span></div>
+      <!-- bottom left: the "Partners found" panel (Sharing and Investment, owner.js renderMapPartners), the legend beside it -->
+      <div id="map-dock" class="map-dock">
+      <section id="map-partners" class="map-partners" aria-labelledby="map-partners-title" hidden></section>
       <div id="map-legend" class="map-legend" hidden>
         <span id="legend-half0"><i style="background:#f08a24"></i>Panel half facing east</span>
         <span id="legend-half1"><i style="background:#f6c344"></i>Panel half facing west</span>
@@ -41,7 +45,8 @@
         <span id="legend-sharing" class="sharing-legend" hidden><span><i class="sharing-host"></i>Host</span><span><i class="sharing-guest"></i>Partners, in their link's colour</span><span data-legend="link"><i class="sharing-arc"></i>Solar link, one colour per partner</span><span data-legend="rank"><i class="rank-key">1</i>Place in the partner list</span><span><i class="radius-100"></i>150 m</span></span>
         <span id="legend-outline"><i class="outline"></i>Building outline</span>
       </div>
-      <div id="home-legend" class="home-legend" aria-label="Map key"><span><i class="full"></i>Full study</span><span><i class="screen"></i>Screening only</span><div id="home-legend-types" class="home-legend-types"></div></div>
+      </div>
+      <div id="home-legend" class="home-legend" aria-label="Map key"><span class="home-key full" data-status-key>Full study</span><span class="home-key screen" data-status-key>Screening only</span><div id="home-legend-types" class="home-legend-types"></div></div>
       <div class="map-bottom"><span>DRAG TO EXPLORE · SCROLL TO ZOOM</span><span id="map-source-attribution">3D buildings: OpenStreetMap · Esri hosted scene · © OpenStreetMap contributors</span></div>
       <button id="recenter" class="map-control" type="button" title="Return to the selection" aria-label="Return to the selection">⌖</button>
       <aside class="map-investment" id="map-investment" aria-label="Investment options on the selected case map" hidden>
@@ -197,7 +202,7 @@
               <p class="hypo-note pvgis-note" id="i-pvgis" hidden></p>
               <div class="metric-card"><div><span class="metric-label" id="i-label">RECOMMENDED</span><div class="metric"><strong id="i-npv">—</strong><span>€ over 25 years</span></div><span class="metric-foot" id="i-foot"></span></div><div class="metric-symbol" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
               <div class="investment-chart" aria-label="Net present value comparison across investment options"><div class="investment-chart-title">COMPARE THE OPTIONS <span>Net present value · €</span></div><div class="investment-chart-axis"><span>Lower return</span><i></i><span>Higher return</span></div></div>
-              <div class="community community-top" id="i-community" hidden></div>
+              <div id="i-partners-slot"></div>
               <div class="facts cost-facts" id="ic-costs"><div><span>Estimated upfront cost</span><strong id="ic-capex">—</strong></div><div><span>Estimated yearly maintenance</span><strong id="ic-upkeep">—</strong></div></div><p class="smallprint cost-note" id="ic-cost-note">*Battery and sharing cables not included in this estimate.</p>
               <section class="money-so-far" id="money-so-far" aria-labelledby="money-so-far-title" hidden>
                 <div class="profile-heading"><div><span class="tag" id="money-so-far-tag">ACTUAL CASE STUDY</span><h3 id="money-so-far-title">Money the owner has made so far</h3></div><span class="profile-unit">€, cumulative</span></div>

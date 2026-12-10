@@ -5,6 +5,8 @@
 //                            the host, then the sweep (first opening per building in a session) or the end state
 //   SharingRadar.hide()      removes it (leaving the Sharing tab)
 //   SharingRadar.scanning()  true while the beam turns
+//   SharingRadar.range(opts) the Investment map (10 Dec 2026): the range circle alone, the same one the scan draws
+//   SharingRadar.hideRange() removes it
 // Every position is projected with the map's own toScreen() on each frame, so the overlay stays on the map while
 // it is panned or zoomed, and fits the smaller map when the spare-solar chart is open.
 (function () {
@@ -36,8 +38,15 @@
   const bearing = ([lon0, lat0], [lon, lat]) =>
     (Math.atan2((lon - lon0) * Math.cos(lat0 * Math.PI / 180), lat - lat0) * 180 / Math.PI + 360) % 360;
 
-  function screen(lonlat) {
-    const p = st.view.toScreen(new st.Point({longitude: lonlat[0], latitude: lonlat[1], spatialReference: {wkid: 4326}}));
+  // on-screen position of a [lon, lat]; null when it is behind the camera (a tilted view zoomed in close)
+  function screen(lonlat, on = st) {
+    const cam = on.view.camera, at = cam && cam.position;
+    if (at && cam.tilt > 1) {
+      const h = cam.heading * Math.PI / 180, t = cam.tilt * Math.PI / 180;
+      const x = (lonlat[0] - at.longitude) * 111320 * Math.cos(lonlat[1] * Math.PI / 180), y = (lonlat[1] - at.latitude) * 110574;
+      if (x * Math.sin(h) * Math.sin(t) + y * Math.cos(h) * Math.sin(t) + at.z * Math.cos(t) < 1) return null;
+    }
+    const p = on.view.toScreen(new on.Point({longitude: lonlat[0], latitude: lonlat[1], spatialReference: {wkid: 4326}}));
     return p && Number.isFinite(p.x) && Number.isFinite(p.y) ? [p.x, p.y] : null;
   }
   const path = pts => pts.length ? 'M' + pts.map(p => p.join(',')).join('L') : '';
@@ -46,6 +55,25 @@
   // radar-ring-100 / data-ring 100 for the tests.
   const RING_M = 150;
   const ring = m => { const pts = []; for (let a = 0; a <= 360; a += 7.5) { const s = screen(offset(st.host, m, a)); if (s) pts.push(s); } return pts; };
+  // the range circle and its label: one drawing for the Sharing map (in the scan) and the Investment map (range())
+  function rangeCircle(parent) {
+    const path = svgEl('path', {class: 'radar-ring radar-ring-100', 'data-ring': '100'}, parent);
+    const label = svgEl('text', {class: 'radar-ring-label'}, parent);
+    label.textContent = `${RING_M} m`;
+    return {path, label};
+  }
+  function drawRange(circle, on) {
+    let d = '', gap = true;
+    for (let a = 0; a <= 360; a += 7.5) {
+      const q = screen(offset(on.host, RING_M, a), on);
+      if (q) d += `${gap ? 'M' : 'L'}${q.join(',')}`;
+      gap = !q;
+    }
+    circle.path.setAttribute('d', d);
+    const north = screen(offset(on.host, RING_M, 0), on);
+    circle.label.style.display = north ? '' : 'none';
+    if (north) { circle.label.setAttribute('x', north[0] + 5); circle.label.setAttribute('y', north[1] - 5); }
+  }
 
   function build(opts) {
     const host = opts.container;
@@ -56,11 +84,10 @@
     for (const k of ['rings', 'beam', 'dots', 'host']) g[k] = svgEl('g', {class: `radar-${k}`}, svg);
     // rings: the inner ring (RING_M, dashed, owner.css), 500 m dashed and locked; a wide invisible stroke carries the
     // 500 m tooltip
-    const r100 = svgEl('path', {class: 'radar-ring radar-ring-100', 'data-ring': '100'}, g.rings);
+    const circle = rangeCircle(g.rings);
     const r500 = svgEl('path', {class: 'radar-ring radar-ring-500 locked', 'data-ring': '500'}, g.rings);
     const hit = svgEl('path', {class: 'radar-ring-hit', 'data-ring': '500-hit'}, g.rings);
     svgEl('title', {}, hit).textContent = `500 m (locked): ${opts.lockNote}`;
-    const l100 = svgEl('text', {class: 'radar-ring-label'}, g.rings); l100.textContent = `${RING_M} m`;
     const l500 = svgEl('text', {class: 'radar-ring-label locked'}, g.rings); l500.textContent = '\u{1F512} 500 m';
     svgEl('title', {}, l500).textContent = `500 m (locked): ${opts.lockNote}`;
     // the sweep: a soft wedge made of slices that fade towards the trailing edge, and a bright leading edge
@@ -88,7 +115,7 @@
     const again = el('button', {type: 'button', id: 'radar-replay', class: 'radar-replay', text: 'Scan again'}, panel);
     again.hidden = true;
     again.addEventListener('click', () => start(true));
-    return {root, r100, r500, hit, l100, l500, slices, edge, dots, hostDot, count, status, again};
+    return {root, circle, r500, hit, l500, slices, edge, dots, hostDot, count, status, again};
   }
 
   function draw(now) {
@@ -97,12 +124,11 @@
     const c = screen(st.host);
     ui.root.classList.toggle('off-screen', !c);
     if (!c) return;
-    const p100 = ring(RING_M), p500 = ring(500);
-    ui.r100.setAttribute('d', path(p100) + 'Z');
+    const p500 = ring(500);
+    drawRange(ui.circle, st);
     ui.r500.setAttribute('d', path(p500) + 'Z');
     ui.hit.setAttribute('d', path(p500) + 'Z');
-    const n100 = screen(offset(st.host, RING_M, 0)), n500 = screen(offset(st.host, 500, 18));
-    if (n100) { ui.l100.setAttribute('x', n100[0] + 5); ui.l100.setAttribute('y', n100[1] - 5); }
+    const n500 = screen(offset(st.host, 500, 18));
     if (n500) { ui.l500.setAttribute('x', n500[0] + 6); ui.l500.setAttribute('y', n500[1] + 4); }
     ui.hostDot.setAttribute('cx', c[0]); ui.hostDot.setAttribute('cy', c[1]);
     const t = st.t0 == null ? 1 : Math.max(0, Math.min(1, (now - st.t0) / SCAN_MS));
@@ -214,5 +240,25 @@
     st = null;
   }
 
-  window.SharingRadar = {show, hide, mark, scanning: () => !!(st && st.scanning), played: id => played.has(id), SCAN_MS};
+  // the Investment map's range circle: {view, Point, container, host: [lon, lat]}. Calling it again for the same host
+  // keeps the circle that is there
+  let rg = null;
+  function range(opts) {
+    if (!opts || !opts.view || !opts.Point || !opts.container) return;
+    if (rg && rg.host.join() === opts.host.join()) return;
+    hideRange();
+    const root = el('div', {id: 'range-overlay', class: 'radar-overlay range-overlay'}, opts.container);
+    rg = {view: opts.view, Point: opts.Point, host: opts.host, root,
+      circle: rangeCircle(svgEl('svg', {class: 'radar-svg', role: 'img', 'aria-label': `${RING_M} m range around the host`}, root))};
+    const turn = () => { if (!rg) return; drawRange(rg.circle, rg); rg.raf = requestAnimationFrame(turn); };
+    turn();
+  }
+  function hideRange() {
+    if (!rg) return;
+    cancelAnimationFrame(rg.raf);
+    rg.root.remove();
+    rg = null;
+  }
+
+  window.SharingRadar = {show, hide, mark, range, hideRange, scanning: () => !!(st && st.scanning), played: id => played.has(id), SCAN_MS};
 })();

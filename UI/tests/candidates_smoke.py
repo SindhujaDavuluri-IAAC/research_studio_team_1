@@ -136,8 +136,8 @@ def radar_checks(p, port):
 
 
 def partner_list_checks(p, port):
-    """10 Dec 2026: Pere IV's 5 listed partners are cards with a switch (was a numbered list). Hourly route: those past the
-    default community are off and dimmed; switching one on adds it alone. Fixed route: all 5 are members, all on."""
+    """10 Dec 2026: Pere IV's 5 listed partners are cards with a switch (was a numbered list). Both routes
+    start with all 5 on; switching some off and one back on leaves only those two (hourly route), also on the Investment tab."""
     browser = p.chromium.launch(channel='chrome', headless=True)
     page = browser.new_page(viewport={'width': 1440, 'height': 900})
     page.route('https://**/*', lambda route: route.abort())          # no map needed for the list
@@ -149,19 +149,37 @@ def partner_list_checks(p, port):
     expect(cards).to_have_count(5, timeout=20000)
     expect(switches).to_have_count(5)
     expect(page.locator('#member-list .is-host [role=switch]')).to_have_count(0)
-    expect(page.locator('#member-list .neighbour-row.off')).to_have_count(4)     # hourly route (the default): 1 of 5 on
-    expect(cards.nth(1)).to_have_attribute('title', re.compile('under 250 kWh a year'))
+    expect(page.locator('#member-list .neighbour-row.off')).to_have_count(0)     # hourly route (the default): all 5 on
+    expect(page.locator('#s-community .community-n')).to_contain_text('5 of 5 partners on (default)')
+    expect(page.locator('#partners-reset')).to_have_count(0)
+    expect(page.locator('#view-sharing')).to_contain_text('By default all listed partners are in the community; switch any off to see the effect.')
     line = re.compile(r'^[A-Z][a-z ]+ · \d+ m · [\d,]+ kWh of solar used a year · saves €[\d,]+ a year$')
     for i in range(5):
         expect(cards.nth(i).locator('.partner-text')).to_have_text(line)
-    switches.nth(2).click()                                                      # past the default: joins alone
+    for i in (1, 2, 3, 4):
+        switches.nth(i).click()
+    switches.nth(2).click()                                                      # back on, alone
     expect(page.locator('#member-list [role=switch][aria-checked=true]')).to_have_count(2)
     expect(switches.nth(1)).to_have_attribute('aria-checked', 'false')
     expect(page.locator('#s-community .community-n')).to_contain_text('2 of 5 partners on')
     ids = [switches.nth(i).get_attribute('data-partner-toggle') for i in (0, 2)]
     expect(page.locator('#s-community p.scen-note')).to_have_attribute('data-subset', '|'.join(sorted(ids)))
+    # the same switches on the Investment tab: the state is shared, and the neighbour slider is gone
+    page.get_by_role('tab', name='Investment').click()
+    expect(page.locator('#i-community, #view-investment input[type=range]')).to_have_count(0)
+    rows = page.locator('#map-partners [role=switch]')
+    expect(rows).to_have_count(5)
+    expect(page.locator('#map-partners [role=switch][aria-checked=true]')).to_have_count(2)
+    expect(page.locator('#map-partners .map-partner').first).to_contain_text('Host')
+    two = page.locator('#i-npv').inner_text()
+    rows.nth(1).click()
+    expect(page.locator('#map-partners [role=switch][aria-checked=true]')).to_have_count(3)
+    expect(page.locator('#i-npv')).not_to_have_text(two)                          # the money follows
+    expect(rows.nth(1)).to_be_focused()                                          # redrawn, focus kept
+    page.get_by_role('tab', name='Sharing').click()
+    expect(switches.nth(1)).to_have_attribute('aria-checked', 'true')
     page.locator('#partners-reset').click()
-    expect(page.locator('#member-list [role=switch][aria-checked=true]')).to_have_count(1)
+    expect(page.locator('#member-list [role=switch][aria-checked=true]')).to_have_count(5)
     page.evaluate("document.querySelector('#seg-conn [data-conn=legal]').click()")
     expect(page.locator('#seg-conn [data-conn=legal]')).to_have_attribute('aria-pressed', 'true')
     expect(cards).to_have_count(5)
@@ -591,8 +609,9 @@ def main():
                             expect(page.locator('#sharing-profile-gap')).to_contain_text(f'the {n} partners chosen')
                         # more partners, more use to cover (9 Dec 2026)
                         assert float(page.locator('#sharing-pies .is-active figure[data-who="partners"]').get_attribute('data-use')) >= one, x['id']
-                        page.locator('#partners-reset').click()
+                        # 10 Dec 2026 (round 2): all listed partners on is the default, so there is nothing to reset
                         expect(page.locator('#partners-reset')).to_have_count(0)
+                        assert page.locator('#member-list [data-partner-toggle][aria-checked=false]').count() == 0, x['id']
                     # 7 Dec 2026: remove a partner (map click or the list's link, the same toggle); the numbers come from
                     # the precomputed subsets (step 07 --partner-subsets, step 08 roi subsets), never worked out here
                     toggles = page.locator('#member-list [data-partner-toggle]')
