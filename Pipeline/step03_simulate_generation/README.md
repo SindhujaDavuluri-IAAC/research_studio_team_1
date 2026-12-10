@@ -133,6 +133,18 @@ A building whose wings stand at different angles has no single axis. Until 10 De
 
 A roof with a single part gives exactly the panels it gave before. `<out>_yield.json` lists the groups under `parts`: `group`, `axis_deg`, `facing_az_deg`, `area_m2`, `panels`. The headline `azimuth_deg` is that of the group with the most panels.
 
+The five worked examples, rerun on 10 Dec 2026 (540 W, East-West, neat blocks; before -> now):
+
+| Building | Groups (their axes) | Panels | kWh/yr |
+|---|---|---|---|
+| Escola Pere IV | 2 (37.3, 45.4 deg) | 184 -> 172 | 125,565 -> 117,025 |
+| Escola Bogatell | 4 (45.6, 45.1, 89.6, 46.2 deg) | 316 -> 364 | 216,691 -> 246,465 |
+| Pallars 180 | 3, panels on one (46.1 deg) | 180 -> 180 | 131,290 -> 131,180 |
+| A160 | 2, panels on one (46.3 deg) | 372 -> 354 | 233,865 -> 219,961 |
+| CEP9 Institut (modelled) | 1 (38.6 deg) | 128 -> 138 | 84,894 -> 91,358 |
+
+CEP9's axis moved by only 0.05 degrees and still gained 10 panels, so a change of a few percent is the placement's own sensitivity. Its match with the real blocks fell from IoU 0.54 to 0.48 (40 panels now sit where the photo shows none, against 28). The tables further down are the 30 Nov 2026 runs, kept as a record.
+
 ## Block-first placement (30 Nov 2026, the default)
 
 **What changed.** Until now every layout was "fill the usable area, then keep the good panels". That left panels scattered along corridors and around plant rooms, single half-rows, and blocks on different offsets. Real plants (CEP9: 4 tidy rectangles, all whole pairs, on one grid lined up with the walls) are built the other way round. Now both client options, every panel size in `panels.csv` and both row types are placed **block-first** (`step02_pv_capacity/blocks.py`):

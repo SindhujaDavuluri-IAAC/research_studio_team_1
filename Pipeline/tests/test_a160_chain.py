@@ -271,6 +271,19 @@ def test_update_roi_writes_a_case_file_per_scenario_and_points_the_building_at_i
     assert json.loads((web / "buildings.json").read_text(encoding="utf-8"))["buildings"][0]["full"] == "x_case.json"
 
 
+def test_update_roi_leaves_out_a_legal_fee0_run_older_than_legal(tmp_path):
+    """10 Dec 2026: a rerun refreshes legal but never legal_fee0, which the website would show as "Legal, fixed"."""
+    d, web = _site_case(tmp_path)
+    p = d / "roi" / "x_low_legal" / "roi_summary.json"
+    r = json.loads(p.read_text(encoding="utf-8"))
+    r["options"]["A"]["npv_eur"] = 2000.0
+    p.write_text(json.dumps(r), encoding="utf-8")
+    path, _ = ur.write_case("x", ["low", "base"], "base", {}, d, web)
+    case = json.loads(path.read_text(encoding="utf-8"))
+    assert set(case["scenarios"]["low"]["roi"]) == {"legal", "wired"}
+    assert set(case["scenarios"]["base"]["roi"]) == {"legal", "legal_fee0", "wired"}       # still equal: kept
+
+
 def test_update_roi_hides_investment_when_a_route_has_the_wrong_sharing(tmp_path):
     d, web = _site_case(tmp_path, wired_method=fs.ASSUMED)
     _, ok = ur.write_case("x", ["low", "base"], "base", {}, d, web)

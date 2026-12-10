@@ -2,8 +2,9 @@
 
 - layout.py: on a test rectangle roof the South search returns a tilt from SOUTH_TILTS_DEG, the chosen tilt's yearly kWh
   is at least every other tilt's (ties within 0.5% go to the lower tilt), and the panel count does not rise with tilt.
-- East-West at 10 deg for the five worked examples is what it was before the South option (panels, kWp, yearly kWh of
-  every layout, in step 03's yield files and in the website's owner files); CEP9's published figures are unchanged.
+- East-West at 10 deg for the five worked examples stays what step 03 gave on 10 Dec 2026, with one panel axis per
+  building part (panels, kWp, yearly kWh of every layout, in step 03's yield files and in the website's owner files);
+  the South option does not move it, and CEP9's published figures are unchanged.
 """
 import json
 import math
@@ -63,24 +64,24 @@ def test_south_hourly_file_names():
     assert pv_path(Path("data/pv/x_blocks"), "420_max_south") == Path("data/pv/x_blocks_south_hourly_420_max.csv")
 
 
-# East-West before the South option (step 03 yield files on 7 Dec 2026): (panels, kWp, yearly kWh) per layout
-EW_BEFORE = {
-    "p180": ("data/pv/p180_empty_blocks", {"420_max": (270, 152754), "420_neat": (230, 131012),
-                                           "540_max": (202, 147391), "540_neat": (180, 131290)}),
-    "a160": ("data/pv/a160_blocks", {"420_max": (544, 261209), "420_neat": (470, 225177),
-                                     "540_max": (404, 246616), "540_neat": (372, 233865)}),
-    "esc_bogatell": ("data/pv/esc_bogatell_blocks", {"420_max": (608, 320258), "420_neat": (418, 224971),
-                                                     "540_max": (466, 314036), "540_neat": (316, 216691)}),
-    "esc_pereiv": ("data/pv/esc_pereiv_blocks", {"420_max": (440, 219519), "420_neat": (228, 121677),
-                                                 "540_max": (314, 203813), "540_neat": (184, 125565)}),
-    "cep9": ("data/pv/cep9_institut_blocks", {"420_max": (308, 156597), "420_neat": (188, 97253),
-                                              "540_max": (222, 144170), "540_neat": (128, 84894)}),
+# East-West (step 03 yield files on 10 Dec 2026, one panel axis per building part): (panels, yearly kWh) per layout
+EW_NOW = {
+    "p180": ("data/pv/p180_empty_blocks", {"420_max": (270, 152867), "420_neat": (230, 131037),
+                                           "540_max": (206, 150476), "540_neat": (180, 131180)}),
+    "a160": ("data/pv/a160_blocks", {"420_max": (516, 247661), "420_neat": (430, 213813),
+                                     "540_max": (382, 231343), "540_neat": (354, 219961)}),
+    "esc_bogatell": ("data/pv/esc_bogatell_blocks", {"420_max": (606, 315080), "420_neat": (464, 244488),
+                                                     "540_max": (446, 302200), "540_neat": (364, 246465)}),
+    "esc_pereiv": ("data/pv/esc_pereiv_blocks", {"420_max": (428, 212428), "420_neat": (222, 118017),
+                                                 "540_max": (312, 201035), "540_neat": (172, 117025)}),
+    "cep9": ("data/pv/cep9_institut_blocks", {"420_max": (308, 156850), "420_neat": (188, 97272),
+                                              "540_max": (226, 147098), "540_neat": (138, 91358)}),
 }
 
 
-@pytest.mark.parametrize("pid", sorted(EW_BEFORE))
+@pytest.mark.parametrize("pid", sorted(EW_NOW))
 def test_east_west_unchanged(pid):
-    stem, want = EW_BEFORE[pid]
+    stem, want = EW_NOW[pid]
     y = json.loads((HERE / f"{stem}_yield.json").read_text(encoding="utf-8"))
     got = {f"{v['panel_wp']}_{v['option']}": v for v in y["variants"]}
     for k, (panels, kwh) in want.items():
@@ -103,11 +104,11 @@ def test_cep9_real_plant_unchanged():
     assert not any(str(v.get("orientation")) == "south" for v in site["roof"]["variants"])
 
 
-@pytest.mark.parametrize("pid", sorted(EW_BEFORE))
+@pytest.mark.parametrize("pid", sorted(EW_NOW))
 def test_south_run_when_present(pid):
     """Once step 03 South has run: rows facing the building side closest to south, a tilt from the list for each panel
     type, the chosen tilt the best of its table, and its fill-the-roof layout the table's row."""
-    stem, _ = EW_BEFORE[pid]
+    stem, _ = EW_NOW[pid]
     path = HERE / f"{stem}_south_yield.json"
     if not path.exists():
         pytest.skip(f"no South run yet for {pid}")
@@ -115,7 +116,7 @@ def test_south_run_when_present(pid):
     ew = json.loads((HERE / f"{stem}_yield.json").read_text(encoding="utf-8"))
     o = y["orientation"]
     assert o["south"] and o["layout_kind"] == "south"
-    # the same facing direction as East-West's first half: facing_azimuth of the same footprint
+    # the same headline facing direction as East-West's: that of the building part with the most panels
     assert o["azimuth_deg"] == pytest.approx(ew["orientation"]["azimuth_deg"], abs=0.1)
     for v in y["variants"]:
         tilt = o["tilt_by_wp"][str(v["panel_wp"])]     # JSON keys are text
