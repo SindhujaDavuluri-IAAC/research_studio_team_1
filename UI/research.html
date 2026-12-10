@@ -22,6 +22,8 @@
     document.addEventListener('click', e => {
       const a = e.target.closest && e.target.closest('a[href]');
       if (a && !a.getAttribute('href').startsWith('#') && !a.target) a.target = '_top';
+      // 10 Dec 2026: the menu's #links add no browser history, so Back leaves the building as on the other tabs
+      else if (a && a.getAttribute('href').startsWith('#')) { e.preventDefault(); location.replace(a.getAttribute('href')); }
     });
   }
 </script>

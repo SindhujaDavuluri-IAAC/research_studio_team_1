@@ -144,12 +144,7 @@ body[data-map-view="sharing"] .map-tint,body[data-map-view="investment"] .map-ti
 
 /* ranked neighbours and the N slider (hourly route, 4 Dec 2026) */
 .community-n { display: flex; gap: .6rem; align-items: center; flex-wrap: wrap; }
-.community-list { max-height: 14rem; overflow: auto; padding-left: 1.4rem; font-size: .85rem; }
-.community-list li { opacity: .55; }
-.community-list li.in { opacity: 1; font-weight: 600; }
-.community-list li.removed .partner-text { text-decoration: line-through; color: #8a8a8a; }
 .link-button { background: none; border: 0; padding: 0 0 0 .4rem; color: #386b4e; font-size: .8rem; font-weight: 700; text-decoration: underline; cursor: pointer; }
-.partner-tools { margin-top: .4rem; }
 .range-control{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:10px 0 14px}.range-control .seg button.locked,.range-control .seg button.locked:hover{color:#a3b0a7;background:none;cursor:not-allowed;opacity:.75}.range-control .range-note{flex-basis:100%;font-size:11px;line-height:1.45;color:#758b7d}
 .options-head{margin:22px 0 4px}.options-head h3{margin:0;font-family:'DM Serif Display',Georgia,serif;font-weight:400;font-size:21px;color:#173d35}.options-head .smallprint{margin-top:6px}.comparison b.value.gain{color:#2f7d4a}.comparison b.value.loss{color:#b3402f}
 /* hourly charts of the worked examples (hourly-charts.js, 6 Dec 2026) */
@@ -255,7 +250,6 @@ body.spare-view .map-stage>:not(.spare-left){display:none}body.spare-view .map-s
 #view-roof .controls .seg{flex-wrap:wrap;max-width:100%}
 
 /* 7 Dec 2026: partners past the default community (add under 250 kWh a year) in grey; the Investment map's legend */
-.community-list li.below:not(.in) .partner-text { color: #8a8a8a; }
 .sharing-legend.investment [data-legend="r500"] { display: none; }
 /* 9 Dec 2026: the numbered circle on each partner of the Investment map (owner.js placeLabels) */
 .map-legend i.rank-key{width:13px;height:13px;border-radius:50%;border:1.5px solid #1f2421;background:#fff;color:#1f2421;font-style:normal;font-size:8px;font-weight:700;line-height:1;display:inline-grid;place-items:center;box-sizing:border-box}
@@ -278,3 +272,41 @@ body.research-view .map-stage>#map{display:block;visibility:hidden}
    tab names wrap onto two lines (else Investment and Research scroll out of sight), and long words in the limits
    list break. The evidence cards fit in 2 columns (about 149 px each, checked for every worked example) */
 @media(min-width:901px){body.research-view .workspace{grid-template-columns:minmax(0,1fr) minmax(300px,340px)}body.research-view .tabs{flex-wrap:wrap;column-gap:18px;row-gap:0}body.research-view .research-limits li{overflow-wrap:anywhere}}
+
+/* ---- 10 Dec 2026: UI fixes ---- */
+/* home map: round markers with a white line icon by building type; plain dots for any other type */
+.home-dot.pin,.home-dot.pin.studied,.home-dot.pin.showcase{display:grid;place-items:center;width:28px;height:28px}.home-dot.pin[hidden]{display:none}
+.home-dot svg{width:17px;height:17px;display:block}
+.home-legend-types{display:grid;grid-template-columns:repeat(2,max-content);gap:6px 14px;padding-top:7px;border-top:1px solid #e1e9e2;color:#6f7f77}.home-legend-types svg{width:15px;height:15px;color:#7b8580}
+.home-legend[hidden]{display:none}
+/* Roof potential: the two big numbers in the green box */
+.roof-card-body{min-width:0}.metric-pair{display:flex;flex-wrap:wrap;gap:2px 26px;margin:6px 0 5px}.metric-pair .metric{margin:0}.metric-pair .metric strong{font-size:38px}
+.roof-card-real{margin-top:16px;padding-top:15px;border-top:1px solid #ffffff2b}.roof-card-real .metric-pair .metric strong{font-size:28px}.roof-card-real[hidden]{display:none}
+.metric-tip{border-bottom:1px dotted currentColor;cursor:help}
+.roof-card .metric-foot{font-size:12px;line-height:1.5}
+/* monthly bars: each month's average day, written up the page above its bar (the padding is the labels' headroom) */
+.months{height:140px;padding-top:56px}.months .month-group{position:relative;display:flex;align-items:flex-end;gap:1px;height:100%;min-width:0}.months .month-group i{flex:1;min-width:0}
+.month-day{position:absolute;left:50%;transform:translateX(-50%) rotate(180deg);writing-mode:vertical-rl;margin-bottom:4px;font-size:9px;line-height:1;color:#7b8580;white-space:nowrap}
+/* drop-downs: plain text inside, at the top of a tab a little air under it */
+.details.details-top{margin:16px 0}#invest-layouts-slot{margin-top:18px}#invest-layouts-slot:empty{margin-top:0}#invest-full>.controls:first-child{margin-top:16px}#s-community{margin-bottom:12px}#s-why{margin:12px 0 16px}#sharing-profile-how{margin-top:10px}.money-so-far .details{margin-top:8px}
+.spare-charts .details{margin-top:14px}
+/* Energy to spare: the four yearly numbers in one green box; 2 x 2 where four do not fit */
+.spare-card{display:block;padding:19px 20px;container-type:inline-size;margin-top:16px}
+.spare-totals{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0 16px}
+.spare-totals>div{display:grid;grid-row:span 3;grid-template-rows:subgrid;align-items:end;gap:5px;min-width:0}
+.spare-totals .metric-label{letter-spacing:.04em;font-size:10px;line-height:1.35;font-weight:700}
+.spare-totals strong{font:400 24px/1 'DM Serif Display',Georgia,serif;color:#fff;white-space:nowrap}.spare-totals strong small{font:500 11px/1 'DM Sans',system-ui,sans-serif;color:#c5dacf}
+.spare-totals .metric-foot{align-self:start}
+@container (max-width:520px){.spare-totals{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:0}.spare-totals>div:nth-child(n+3){margin-top:14px}.spare-totals strong{font-size:27px}}
+.spare-charts>#spare-day{margin-top:0;margin-bottom:26px}
+/* Sharing: partner cards with a switch (on = in the community) */
+.neighbour-row>div:not(.n-right){flex:1;min-width:0}.neighbour-row .plot-id{font-size:.75em;color:#9aa8a0;margin-top:2px}
+.neighbour-row .partner-text{font-size:12px}
+.neighbour-row.off{opacity:.5}
+.switch{flex:none;position:relative;width:40px;height:23px;border:0;border-radius:12px;background:#a9b3ad;padding:0;transition:background .15s}
+.switch::after{content:"";position:absolute;top:3px;left:3px;width:17px;height:17px;border-radius:50%;background:#fff;box-shadow:0 1px 3px #0004;transition:left .15s}
+.switch[aria-checked=true]{background:#2f7d4a}.switch[aria-checked=true]::after{left:20px}
+.switch:focus-visible{outline:2px solid #c99435;outline-offset:2px}.switch:disabled{cursor:not-allowed}
+#s-community .community-n{margin:8px 0 0;font-size:12px;font-weight:700;color:#436b56}
+/* Investment: the heading on one line */
+.topic h2.one-line{font-size:clamp(28px,2.55vw,44px)}@media(min-width:1440px){.topic h2.one-line{white-space:nowrap}}
