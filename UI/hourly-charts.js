@@ -37,17 +37,10 @@
     if (parent) parent.append(e);
     return e;
   };
-  // the layouts by the Roof tab's names (8 Dec 2026: "Commercial Standard, neat blocks" for 540_neat; data keys unchanged)
-  const PANEL_NAME = {540: 'Commercial Standard', 420: 'Residential Standard'};
-  const OPTION_NAME = {neat: 'Neat blocks', max: 'Fill the roof'};
+  // the option names, as on the buttons (option-labels.js): one helper for every tab
+  const OL = window.OptionLabels;
+  const PANEL_NAME = OL.PANEL, OPTION_NAME = OL.OPTION, SCEN_LABEL = OL.SCENARIO;
   const LAYOUT_KEY = /^(540|420)_(neat|max)(_south)?$/;
-  const LAYOUT_LABEL = {as_installed: 'As installed'};
-  for (const w of ['540', '420']) for (const o of ['neat', 'max']) {
-    LAYOUT_LABEL[`${w}_${o}`] = `${PANEL_NAME[w]}, ${OPTION_NAME[o].toLowerCase()}`;
-    // Panel orientation South (7 Dec 2026): the worked examples' South layouts, listed when the map shows South
-    LAYOUT_LABEL[`${w}_${o}_south`] = `${PANEL_NAME[w]}, ${OPTION_NAME[o].toLowerCase()} · South`;
-  }
-  const SCEN_LABEL = {low: 'Low', base: 'Base', high: 'High'};
   const SCHEDULE_LABEL = {closed_weekends: 'Closed at weekends', typical: 'Typical'};
   const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
@@ -229,11 +222,11 @@
 
   const sum24 = rows => Array.from({length: 24}, (_, h) => Math.round(rows.reduce((t, r) => t + (Number(r[h]) || 0), 0) * 10) / 10);
   const hostNote = (D, scen) => D.case_kind === 'worked_example'
-    ? `host consumption = the building's hourly demand (step 05, ${SCEN_LABEL[scen].toLowerCase()} demand scenario, ${D.label})`
-    : `host consumption = the building's hourly demand (school proxy demand profile, ${SCEN_LABEL[scen].toLowerCase()} demand scenario; modelled, not metered)`;
+    ? `host consumption = the building's hourly demand (step 05, ${OL.scenario(scen)}, ${D.label})`
+    : `host consumption = the building's hourly demand (school proxy demand profile, ${OL.scenario(scen)}; modelled, not metered)`;
   const prodNote = layout => layout === 'as_installed'
     ? 'Production = the installed panels\' modelled hourly solar.'
-    : `Production = the ${LAYOUT_LABEL[layout] || layout} layout's modelled hourly solar (step 03).`;
+    : `Production = the ${OL.layout(layout)} layout's modelled hourly solar (step 03).`;
   // one note structure on both tabs (7 Dec 2026): date and day type, then what each line is
   const dayHead = (d) => `${d.day} · ${d.label}.`;
 
@@ -314,7 +307,8 @@
     const section = $(ui.section);
     let box = $(ui.pies);
     if (!box) box = el('div', {id: ui.pies, class: 'share-pies'});
-    $(ui.note) ? $(ui.note).after(box) : section.append(box);
+    const note = $(ui.note);
+    note ? (note.closest('details') || note).after(box) : section.append(box);
     box.replaceChildren();
     const head = el('div', {class: 'profile-heading'}, box), hd = el('div', {}, head);
     el('span', {class: 'tag', text: 'ENERGY SOURCES'}, hd);
@@ -368,10 +362,11 @@
     if (partners) { const e = el('span', {class: 'profile-legend-shared'}, lg); el('i', {class: 'swatch'}, e); el('span', {text: 'Shared nearby'}, e); }
     { const e = el('span', {class: 'profile-legend-spare'}, lg); el('i', {class: 'swatch'}, e); el('span', {text: partners ? 'Still to the grid' : 'Spare solar'}, e); }
     let gap = $(ui.note);
+    const how = gap && gap.closest('details');      // the Sharing tab keeps it in the drop-down "How this chart is made"
     if (!gap) gap = el('p', {id: ui.note, class: 'profile-note'});
-    lg.after(gap);
+    lg.after(how || gap);
     const note = src.note(active);
-    gap.hidden = !note;
+    (how || gap).hidden = !note;
     gap.dataset.partners = partners ? 'shown' : 'not-exported';
     gap.dataset.axis = log ? 'log' : 'single';
     gap.textContent = `${note}${log ? " Log scale: each gridline is 10 times the one below, so the partners' use fits on the same chart as " +
@@ -409,7 +404,7 @@
     const grid = localGrid(D, D.spare_kwh[scen]);
     const W = 900, m = {l: 46, r: 8, t: 8, b: 26}, ch = 12, cw = (W - m.l - m.r) / 365, H = m.t + 24 * ch + m.b;
     const svg = svgEl('svg', {viewBox: `0 0 ${W} ${H}`, role: 'img', preserveAspectRatio: 'xMidYMid meet',
-      'aria-label': `Spare solar every hour of ${D.calendar_year}, ${SCEN_LABEL[scen].toLowerCase()} demand: day of the year across, hour of the day down.`});
+      'aria-label': `Spare solar every hour of ${D.calendar_year}, ${OL.scenario(scen)}: day of the year across, hour of the day down.`});
     const g = svgEl('g', {}, svg);
     grid.forEach((day, d) => day.forEach((v, h) => {
       svgEl('rect', {x: m.l + d * cw, y: m.t + h * ch, width: cw + 0.3, height: ch + 0.3, fill: colorOf(v)}, g);
@@ -521,9 +516,9 @@
     const scen = L.scenarios.includes(st.scen[b.id]) ? st.scen[b.id] : (L.scenarios.includes('base') ? 'base' : L.scenarios[0]);
     st.scen[b.id] = scen;
     const whatIf = D.layout === 'as_installed' && key !== 'as_installed' ? ` (${WHAT_IF})` : '';
-    title.textContent = `Spare solar, every hour of the year · ${LAYOUT_LABEL[key] || key} layout${whatIf} · ${SCEN_LABEL[scen]} demand`;
+    title.textContent = `Spare solar, every hour of the year · ${OL.layout(key)}${whatIf} · ${OL.scenario(scen)}`;
     el('p', {class: 'hourly-badge', id: 'spare-label', text: `${D.case_label} · ${D.label}`}, ctl);
-    const names = ready.map(k => LAYOUT_LABEL[k] || k);
+    const names = ready.map(OL.layout);
     const lockNote = `Not run yet: hourly results only exist for the ${names.join(' and ')} layout${names.length > 1 ? 's' : ''}.`;
     // the Roof tab's Panel type and Layout switches (8 Dec 2026), on the map's choice (state shared through onLayout)
     if (LAYOUT_KEY.test(key)) st.last[b.id] = key;
@@ -539,27 +534,37 @@
     seg(sc, 'Demand scenario for the spare-solar numbers and chart', ['low', 'base', 'high'].map(k => ({key: k, label: SCEN_LABEL[k], locked: !L.scenarios.includes(k), note: 'Not run yet'})),
       scen, k => { st.scen[b.id] = k; renderSpare(b, {...opts, layout: key}); });
     if (['low', 'base', 'high'].some(k => !L.scenarios.includes(k))) {
-      el('small', {class: 'range-note', id: 'spare-scenario-note', text: `${NOT_RUN_SCEN}${D.scenarios_missing_note ? ' ' + D.scenarios_missing_note : ''}`}, sc);
+      el('small', {class: 'range-note', id: 'spare-scenario-note', text: `${NOT_RUN_SCEN}${D.scenarios_missing_note ? ' ' + D.scenarios_missing_note.replace(/^Low and high demand/, `${OL.scenario('low')} and ${OL.scenario('high')}`) : ''}`}, sc);
     }
     // one file, one layout, one scenario: used by the building + spare = produced, exactly
     const P = L.production_kwh_year, S = L.totals[scen].spare_kwh, U = P - S;
     const spareShare = Math.round(S / P * 1000) / 10;
-    const tot = el('div', {class: 'facts hourly-totals spare-totals', id: 'spare-totals'}, ctl);
-    const fact = (key2, label, value) => { const f = el('div', {'data-fact': key2}, tot); el('span', {text: label}, f); el('strong', {text: value}, f); };
-    fact('produced', 'Solar produced a year', `${fmt(P)} kWh`);
-    fact('used', 'Used by the building itself', `${fmt(U)} kWh · ${fmt(100 - spareShare, 1)}%`);
-    fact('spare', 'Spare solar a year', `${fmt(S)} kWh`);
+    const tot = el('div', {class: 'spare-totals', id: 'spare-totals'}, el('div', {class: 'metric-card spare-card'}, ctl));
+    const fact = (key2, label, value, unit, sub) => {
+      const f = el('div', {'data-fact': key2}, tot);
+      el('span', {class: 'metric-label', text: label}, f);
+      const n = el('strong', {text: value}, f);
+      if (unit) { n.append(' '); el('small', {text: unit}, n); }
+      el('span', {class: 'metric-foot', text: sub || ''}, f);
+    };
+    fact('produced', 'Solar produced a year', fmt(P), 'kWh');
+    fact('used', 'Used by the building itself', fmt(U), 'kWh', `${fmt(100 - spareShare, 1)}% of the solar`);
+    fact('spare', 'Spare solar a year', fmt(S), 'kWh');
     fact('share', 'Share of the solar that is spare', `${fmt(spareShare, 1)}%`);
     const heatHost = el('div', {class: 'spare-heatmap', id: 'spare-heatmap'}, s);
     const readout = el('p', {class: 'profile-note hourly-readout', text: 'Point at the chart to read one hour.'}, s);
     heatmap(heatHost, readout, L, scen);
     heatLegend(el('div', {class: 'profile-legend hourly-heat-legend'}, s), L.colour_kwh);
-    el('p', {class: 'smallprint', text: `Used by the building itself = solar produced minus spare solar. Spare = solar minus the building's own use, where above 0, each hour (${SCEN_LABEL[scen].toLowerCase()} demand). ` +
-      `${LAYOUT_LABEL[key] || key} layout, ${(SCHEDULE_LABEL[L.schedule] || L.schedule).toLowerCase()} schedule, ${L.calendar_year} calendar, Barcelona clock time. ` +
+    const how = el('details', {class: 'details', id: 'spare-how'}, s);
+    el('summary', {text: 'How these numbers are worked out'}, how);
+    el('p', {text: `Used by the building itself = solar produced minus spare solar. Spare = solar minus the building's own use, where above 0, each hour (${OL.scenario(scen)}). ` +
+      `${OL.layout(key)} layout, ${SCHEDULE_LABEL[L.schedule] || L.schedule} schedule, ${L.calendar_year} calendar, Barcelona clock time. ` +
       `${D.case_label}: ${D.label}; not measured flows.` +
-      (key !== D.layout && L.source ? ` Solar of the ${LAYOUT_LABEL[key] || key} layout: step 03 (${L.source}); the building's demand as for ${LAYOUT_LABEL[D.layout] || D.layout}.` : '')}, s);
+      (key !== D.layout && L.source ? ` Solar of the ${OL.layout(key)} layout: step 03 (${L.source}); the building's demand as for ${OL.layout(D.layout)}.` : '')}, how);
     // the day chart (moved from the Sharing tab, 7 Dec 2026): production and host consumption, same scenario
-    const card = el('section', {id: 'spare-day', class: 'profile-comparison', 'aria-labelledby': 'spare-day-title'}, s);
+    // first, above the 8,760-hour chart (10 Dec 2026)
+    const card = el('section', {id: 'spare-day', class: 'profile-comparison', 'aria-labelledby': 'spare-day-title'});
+    s.prepend(card);
     const hd = el('div', {class: 'profile-heading'}, card), ht = el('div', {}, hd);
     el('span', {class: 'tag', text: 'HOURLY MATCH'}, ht);
     el('h3', {id: 'spare-day-title', text: 'Production vs consumption'}, ht);
@@ -580,5 +585,5 @@
       .catch(() => { if (mine === token) renderDay(b, opts, null); });
   }
 
-  window.HourlyCharts = {render, renderSpare, show: setOpen, localGrid, close: () => setOpen(false), layoutPicker, LAYOUT_LABEL};
+  window.HourlyCharts = {render, renderSpare, show: setOpen, localGrid, close: () => setOpen(false), layoutPicker};
 })();

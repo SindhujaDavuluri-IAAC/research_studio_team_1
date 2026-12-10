@@ -11,6 +11,7 @@
   <link rel="stylesheet" href="https://js.arcgis.com/4.33/esri/themes/light/main.css">
   <link rel="stylesheet" href="owner.css">
   <script id="arcgis-script" defer src="https://js.arcgis.com/4.33/"></script>
+  <script defer src="option-labels.js"></script>
   <script defer src="hourly-charts.js"></script>
   <script defer src="sharing-radar.js"></script>
   <script defer src="owner.js"></script>
@@ -40,7 +41,7 @@
         <span id="legend-sharing" class="sharing-legend" hidden><span><i class="sharing-host"></i>Host</span><span><i class="sharing-guest"></i>Partners, in their link's colour</span><span data-legend="link"><i class="sharing-arc"></i>Solar link, one colour per partner</span><span data-legend="rank"><i class="rank-key">1</i>Place in the partner list</span><span><i class="radius-100"></i>150 m</span></span>
         <span id="legend-outline"><i class="outline"></i>Building outline</span>
       </div>
-      <div id="home-legend" class="home-legend" aria-label="Map key"><span><i class="full"></i>Full study</span><span><i class="screen"></i>Screening only</span></div>
+      <div id="home-legend" class="home-legend" aria-label="Map key"><span><i class="full"></i>Full study</span><span><i class="screen"></i>Screening only</span><div id="home-legend-types" class="home-legend-types"></div></div>
       <div class="map-bottom"><span>DRAG TO EXPLORE · SCROLL TO ZOOM</span><span id="map-source-attribution">3D buildings: OpenStreetMap · Esri hosted scene · © OpenStreetMap contributors</span></div>
       <button id="recenter" class="map-control" type="button" title="Return to the selection" aria-label="Return to the selection">⌖</button>
       <aside class="map-investment" id="map-investment" aria-label="Investment options on the selected case map" hidden>
@@ -105,8 +106,16 @@
                 <button type="button" data-roof="free" aria-pressed="true">Free roof only</button><button type="button" data-roof="empty" aria-pressed="false">Treated as empty</button></div></div>
             </div>
             <p class="hypo-note" id="roof-empty-note" hidden>HYPOTHETICAL: the roof treated as empty, as if the panels already on it were removed. Not what the owner could add today.</p>
-            <div class="metric-card"><div><span class="metric-label" id="metric-label">PEAK POWER</span><div class="metric"><strong id="kwp">—</strong><span>kWp</span></div><span class="metric-foot" id="kwp-foot">Loading the rooftop study</span></div><div class="metric-symbol" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
-            <div class="facts"><div><span>Solar a year</span><strong id="f-kwh">—</strong></div><div><span>Per kWp</span><strong id="f-kwhkwp">—</strong></div><div><span>Blocks</span><strong id="f-blocks">—</strong></div></div>
+            <div class="metric-card roof-card"><div class="roof-card-body">
+              <span class="metric-label" id="metric-label">SOLAR POTENTIAL</span>
+              <div class="metric-pair"><div class="metric"><strong id="m-panels">—</strong><span>panels</span></div><div class="metric"><strong id="f-kwh">—</strong><span>kWh a year</span></div></div>
+              <span class="metric-foot" id="kwp-foot">Loading the rooftop study</span>
+              <div class="roof-card-real" id="metric-real" hidden>
+                <span class="metric-label" id="metric-real-label">REAL PLANT</span>
+                <div class="metric-pair"><div class="metric"><strong id="m-real-panels">—</strong><span>panels</span></div><div class="metric"><strong id="m-real-kwh">—</strong><span>kWh a year</span></div></div>
+                <span class="metric-foot" id="m-real-foot"></span>
+              </div>
+            </div><div class="metric-symbol" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
             <div class="months" id="months" aria-label="Solar by month"></div>
             <div class="months-axis" aria-hidden="true"><span>J</span><span>F</span><span>M</span><span>A</span><span>M</span><span>J</span><span>J</span><span>A</span><span>S</span><span>O</span><span>N</span><span>D</span></div>
             <div class="months-legend" id="months-legend" hidden><span><i class="bar-key ours"></i>Our layout</span><span><i class="bar-key real"></i>Real plant (CEP9)</span></div>
@@ -116,8 +125,7 @@
               <label class="real-toggle"><input type="checkbox" id="show-real" checked> Show the real plant on the map</label>
               <div class="compare-real"><table><thead><tr><th></th><th>PANELS</th><th>kWp</th><th>kWh A YEAR</th></tr></thead><tbody id="real-table"></tbody></table></div>
             </div>
-            <p class="hypo-note" id="roof-hypo" hidden></p>
-            <p class="smallprint" id="roof-note"></p>
+            <details class="details" id="roof-screening"><summary id="roof-screening-title">How is the screening estimate made?</summary><p id="roof-hypo" hidden></p><p id="roof-note"></p></details>
             <details class="details"><summary>How was this layout made?</summary><p id="roof-rule"></p><p id="roof-method">Panels are 10° East-West pairs, back to back, 0.40 m between pairs, on one shared grid along the building's long axis. Sunlight comes from a PVGIS typical year with shade from the LiDAR surface. Structural, electrical and access checks are still needed.</p><a href="research.html#roof">See every step in the research view</a></details>
             </div>
           </section>
@@ -126,7 +134,7 @@
             <div class="topic-header"><div><span class="tag">ENERGY TO SPARE</span><h2>What is left after<br>the building's own use?</h2></div><div class="sun-mark" aria-hidden="true">✳</div></div>
             <p class="topic-copy" id="spare-copy">The building on its own, before any neighbours: how much solar the roof makes, how much the building uses itself in the same hour, and how much is left over to share.</p>
             <div id="spare-controls"></div>
-            <p class="smallprint spare-where">On the left: where the panels of this layout sit on the roof, then the chart of every hour of the year and one day.</p>
+            <p class="smallprint spare-where">On the left: where the panels of this layout sit on the roof, then the chart of one day and of every hour of the year.</p>
             <div id="spare-stage-slot"></div>
           </section>
 
@@ -134,7 +142,7 @@
             <div class="topic-header"><div><span class="tag">SHARING POSSIBILITIES</span><h2>Good energy<br>can go further.</h2></div><div class="sun-mark" aria-hidden="true">◎</div></div>
             <div id="sharing-layouts-slot"></div>
             <div id="sharing-full" hidden>
-              <p class="topic-copy" id="sharing-copy"></p>
+              <details class="details details-top" id="sharing-screening"><summary id="sharing-screening-title">How is the screening estimate made?</summary><p id="sharing-copy"></p></details>
               <div class="controls" id="scen-box-s" hidden><div class="control"><span>DEMAND SCENARIO</span><div class="seg" role="group" aria-label="Demand scenario" data-scen-seg></div></div></div>
               <p class="hypo-note" id="s-hypo" hidden></p>
               <p class="hypo-note pvgis-note" id="s-pvgis" hidden></p>
@@ -142,17 +150,23 @@
               <div id="sharing-flow" class="sharing-flow" role="img" aria-label="Solar use split between the host, neighbours, and grid export"></div>
               <p class="evidence-link"><span>Scenario evidence</span><a href="research.html#synthetic-replay">Compare host-only and sharing cases ↗</a></p>
               <div class="facts"><div><span>Used by the host alone</span><strong id="s-host">—</strong></div><div><span>Spare solar a year</span><strong id="s-spare">—</strong></div><div><span>Spare at weekends</span><strong id="s-weekend">—</strong></div></div>
-              <div id="community-slot"></div>
               <section id="sharing-profile" class="profile-comparison" hidden aria-labelledby="sharing-profile-title">
                 <div class="profile-heading"><div><span class="tag">HOURLY MATCH</span><h3 id="sharing-profile-title">Production vs consumption</h3></div></div>
                 <p class="profile-note">Modelled example day: compare rooftop solar with building use and the energy matched locally.</p>
                 <div id="profile-day-options" class="profile-day-options" role="group" aria-label="Choose a representative day"></div>
                 <div id="sharing-profile-chart" class="profile-chart"></div>
                 <div id="sharing-profile-legend" class="profile-legend"></div>
+                <details class="details" id="sharing-profile-how"><summary>How this chart is made</summary><p id="sharing-profile-gap"></p></details>
               </section>
               <div class="neighbour-heading"><span id="s-case">THE COMMUNITY</span><strong>Who shares the solar</strong><p id="s-members-note"></p></div>
               <p class="guests-line" id="s-guests" hidden></p>
-              <p class="smallprint" id="s-fixed-why" hidden>Why sharing can earn less than selling to the grid: with fixed shares (legal route) the building gets the same slice of the solar every hour, so in sunny hours it uses less of its own solar, and a guest's unused slice is credited on the guest's bill, not the owner's.</p>
+              <details class="details" id="s-why" hidden><summary>Why sharing can earn less, and how partners are picked</summary>
+                <p id="s-fixed-why" hidden>Why sharing can earn less than selling to the grid: with fixed shares (legal route) the building gets the same slice of the solar every hour, so in sunny hours it uses less of its own solar, and a guest's unused slice is credited on the guest's bill, not the owner's.</p>
+                <p id="s-partners-how" hidden></p>
+                <p id="partners-no-replace" hidden></p>
+                <p id="partners-hourly-note" hidden></p>
+              </details>
+              <div id="s-community" class="community" hidden></div>
               <div id="member-list" class="neighbour-list"></div>
               <p class="smallprint" id="s-small"></p>
             </div>
@@ -175,10 +189,9 @@
           </section>
 
           <section id="view-investment" role="tabpanel" aria-labelledby="tab-investment" class="topic" hidden>
-            <div class="topic-header"><div><span class="tag">YOUR DECISION</span><h2>Make the next<br>move with clarity.</h2></div><div class="sun-mark" aria-hidden="true">◌</div></div>
+            <div class="topic-header"><div><span class="tag">YOUR DECISION</span><h2 class="one-line">Make the next move with clarity.</h2></div><div class="sun-mark" aria-hidden="true">◌</div></div>
             <div id="invest-layouts-slot"></div>
             <div id="invest-full" hidden>
-              <p class="topic-copy">The owner's money over 25 years for each way of using the solar, discounted at <span id="i-rate">5%</span> a year.</p>
               <div class="controls"><div class="control"><span>HOW THE NEIGHBOURS ARE LINKED</span><div class="seg" role="group" aria-label="Connection" id="seg-conn"></div></div><div class="control" id="scen-box-i" hidden><span>DEMAND SCENARIO</span><div class="seg" role="group" aria-label="Demand scenario" data-scen-seg></div></div></div>
               <p class="hypo-note" id="i-hypo" hidden></p>
               <p class="hypo-note pvgis-note" id="i-pvgis" hidden></p>
@@ -186,12 +199,11 @@
               <div class="investment-chart" aria-label="Net present value comparison across investment options"><div class="investment-chart-title">COMPARE THE OPTIONS <span>Net present value · €</span></div><div class="investment-chart-axis"><span>Lower return</span><i></i><span>Higher return</span></div></div>
               <div class="community community-top" id="i-community" hidden></div>
               <div class="facts cost-facts" id="ic-costs"><div><span>Estimated upfront cost</span><strong id="ic-capex">—</strong></div><div><span>Estimated yearly maintenance</span><strong id="ic-upkeep">—</strong></div></div><p class="smallprint cost-note" id="ic-cost-note">*Battery and sharing cables not included in this estimate.</p>
-              <div class="comparison" id="options"></div>
               <section class="money-so-far" id="money-so-far" aria-labelledby="money-so-far-title" hidden>
                 <div class="profile-heading"><div><span class="tag" id="money-so-far-tag">ACTUAL CASE STUDY</span><h3 id="money-so-far-title">Money the owner has made so far</h3></div><span class="profile-unit">€, cumulative</span></div>
                 <p class="profile-note" id="money-so-far-lede"></p>
                 <div class="money-so-far-chart" id="money-so-far-chart"></div>
-                <p class="smallprint" id="money-so-far-note"></p>
+                <details class="details"><summary>How this chart is made</summary><p id="money-so-far-note"></p></details>
               </section>
               <div class="layout-compare" id="layout-compare" hidden>
                 <div class="investment-chart-title">COMPARE THE LAYOUTS <span id="lc-note">base scenario · this route</span></div>
@@ -205,7 +217,11 @@
               </div>
               <p class="evidence-link"><span>Assumptions behind this comparison</span><a href="research.html#roi">Review costs, tariffs, and sensitivities ↗</a></p>
               <details class="details"><summary>Why this recommendation?</summary><p id="i-why"></p><p id="i-capex"></p><a href="research.html#roi">Open the 25-year return in the research view</a></details>
-              <p class="smallprint" id="i-small"></p>
+              <details class="details" id="link-how"><summary>How linking to neighbours works</summary>
+                <p><strong>Legal, hourly coefficients:</strong> shared self-consumption through the public grid, allowed by RD 244/2019 and Orden TED/1247/2021. Each member gets a share of the solar that can change hour by hour, from a table set in advance: one coefficient per member for each hour, on open and closed days, and each hour adds up to 1.</p>
+                <p><strong>Legal, fixed:</strong> the same legal route, but each member's share is the same in every hour of the year. A neighbour's unused share goes to the grid on its own bill.</p>
+                <p><strong>Own cables:</strong> a private wire from the roof to the neighbours, so the split between host and neighbours can change every hour to follow use. The cost of the cables is not included in the estimate.</p>
+                <p id="i-small"></p></details>
             </div>
             <div id="invest-pending" hidden>
               <p class="hypo-note" id="invest-reason" hidden></p>
