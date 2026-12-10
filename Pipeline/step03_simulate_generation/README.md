@@ -122,6 +122,17 @@ python -m step03_simulate_generation.shade_yield --lat 41.404361 --lon 2.2 --laz
 
 This needs internet for Catastro (the building lookup); the LiDAR and the PVGIS typical year are local. Result (30 Nov 2026, after Breno's second photo check): 540 W neat blocks, 95 panels, 51.30 kWp, 64,789 kWh a year, against the real 108 panels and 73,750 kWh (27 Nov: 91 panels, 62,150 kWh).
 
+## One panel axis per building part (10 Dec 2026)
+
+A building whose wings stand at different angles has no single axis. Until 10 Dec 2026 the whole roof took the axis of the rectangle around its outline (`layout.facing_azimuth`), so on Escola Pere IV the panels on the main wing were turned 8 degrees against it. Now every group of panels lines up with the part it sits on:
+
+1. **Parts.** The Catastro building parts of the plot, cut to the footprint (pieces under 1 m2 dropped). They are kept in `<out>_parts.geojson`. If Catastro has none or does not answer, the run prints `WARNING: no Catastro parts ...` and uses one axis, as before.
+2. **Axis of a part** (`layout.part_axis`): its dominant edge direction, the length-weighted mode of the edge bearings in 1 degree bins. Of the directions square to it, the panels face the one closest to south, as before.
+3. **Groups** (`layout.roof_groups`): touching parts less than 3 degrees apart are one group (ASSUMPTION). A part under 30 m2 takes the axis of the neighbour it shares the longest wall with (ASSUMPTION). The group's axis is the area-weighted mean.
+4. **Placing.** Each group is placed on its own axis, with the sunlight of its own direction. No panel crosses from one group to another, and panels of two groups stay one normal row gap apart. `--target-kwp` still caps the whole roof.
+
+A roof with a single part gives exactly the panels it gave before. `<out>_yield.json` lists the groups under `parts`: `group`, `axis_deg`, `facing_az_deg`, `area_m2`, `panels`. The headline `azimuth_deg` is that of the group with the most panels.
+
 ## Block-first placement (30 Nov 2026, the default)
 
 **What changed.** Until now every layout was "fill the usable area, then keep the good panels". That left panels scattered along corridors and around plant rooms, single half-rows, and blocks on different offsets. Real plants (CEP9: 4 tidy rectangles, all whole pairs, on one grid lined up with the walls) are built the other way round. Now both client options, every panel size in `panels.csv` and both row types are placed **block-first** (`step02_pv_capacity/blocks.py`):

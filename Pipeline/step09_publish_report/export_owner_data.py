@@ -67,7 +67,10 @@ def owner_map(roof, azimuth_deg=None):
         feats = []
         for k, p in enumerate(v.get("panel_list", [])):
             if p.get("c"):
-                feats.append(_poly(p["c"][:4], kwh=p.get("k"), half=k % 2))
+                # half 0 points to the same side (east or west) as the headline azimuth, which the website's key names;
+                # parts at different angles do not all start a pair on that side (10 Dec 2026)
+                half = k % 2 if p.get("az") is None else int((p["az"] % 360 < 180) != (out["azimuth_deg"] % 360 < 180))
+                feats.append(_poly(p["c"][:4], kwh=p.get("k"), half=half))
         out["layouts"][f"{v['panel_wp']}_{v['option']}"] = {
             "panel_wp": v["panel_wp"], "option": v["option"], "name": v["name"], "rule": v.get("rule"),
             "panel": v.get("panel"), "panels": v["panels"], "kwp": v["kwp"], "yearly_kwh": v["yearly_kwh"],

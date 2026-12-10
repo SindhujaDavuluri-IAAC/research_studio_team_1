@@ -63,7 +63,9 @@ def layout_variants(y, options=SITE_OPTIONS):
             "tilt_deg", "azimuth_deg", "layout_kind", "orientation", "tilt_table")
     if y.get("variants"):
         return [{**{k: v.get(k) for k in keys},
-                 "panel_list": [{"c": p["corners"], "k": p["kwh_year"]} for p in v["panel_list"]]}
+                 # "az" (10 Dec 2026): only on a roof whose building parts have different axes (step 03)
+                 "panel_list": [{"c": p["corners"], "k": p["kwh_year"], **({"az": p["az"]} if "az" in p else {})}
+                                for p in v["panel_list"]]}
                 for v in y["variants"] if v["option"] in options]
     yl = y["yield"]
     return [{"panel_wp": DEFAULT_MODULE.wp, "panel": DEFAULT_MODULE.label, "option": "max",

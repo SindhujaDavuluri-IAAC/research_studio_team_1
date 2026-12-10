@@ -45,6 +45,16 @@ EDGE_TOLERANCE_M = LIDAR_CELL_M / 2   # a panel edge may cross the good-zone bou
                            # (30 Nov 2026): LiDAR resolution tolerance, half a cell. --edge-tolerance in step 03.
 SEED_GAP_M = 0.40          # gap kept between panels on a real panel rectangle and the panels laid around it
                            # (= EW_VALLEY_GAP_M, the walkway). ASSUMPTION
+# One panel axis per building part (10 Dec 2026): roof_groups below
+PART_MERGE_DEG = 3.0       # touching parts whose axes differ by less than this are one group. ASSUMPTION: 3 deg is below
+                           # what shows on the aerial photo (1 m of drift over 20 m is about 3 deg)
+SMALL_PART_M2 = 30.0       # a smaller part takes its neighbour's axis. ASSUMPTION: smaller than one 540 W neat block
+                           # of 6 panels plus its spacing
+MIN_PIECE_M2 = 1.0         # pieces of a part smaller than this are dropped (Catastro drawing slivers)
+PART_TOUCH_M = 0.1         # parts closer than this touch. ASSUMPTION: Catastro's own rounding of shared edges
+AXIS_WINDOW_DEG = 2.0      # part_axis: edges within this of the winning 1 deg bin are averaged
+GROUP_REACH_M = 1.0        # a group may also use the usable LiDAR cells that stick out of the Catastro outline by up to
+                           # this much (0.5 m cells and the edge tolerance), as the whole roof always could
 PANELS_CSV = Path(__file__).resolve().parent / "panels.csv"   # the panel catalogue: the only place panel sizes live
 DEFAULT_KEY = "residential_420"
 
@@ -108,8 +118,9 @@ class Layout:
     module: Module = DEFAULT_MODULE
     cells: list = None     # (row, column) of each panel in the layout grid; rows run along the building
     orientation_table: list = None   # what --orient search tried: azimuth, panels, yield factor, score
-    azimuths: list = None  # per-panel azimuth when the halves differ (East-West); None = all face azimuth_deg
+    azimuths: list = None  # per-panel azimuth (East-West halves; the part each panel is on); None = all face azimuth_deg
     kind: str = "south"    # "south": rows facing one way with shade gaps; "ew": East-West back-to-back pairs
+    group_of: list = None  # the roof group (roof_groups) of every panel; None = the whole roof is one group
 
     @property
     def count(self):
@@ -123,8 +134,9 @@ class Layout:
         """A new Layout with only the panels where keep is True."""
         cells = None if self.cells is None else [c for c, k in zip(self.cells, keep) if k]
         az = None if self.azimuths is None else [a for a, k in zip(self.azimuths, keep) if k]
+        groups = None if self.group_of is None else [g for g, k in zip(self.group_of, keep) if k]
         return Layout([p for p, k in zip(self.panels, keep) if k], self.azimuth_deg, self.tilt_deg,
-                      self.module, cells, self.orientation_table, az, self.kind)
+                      self.module, cells, self.orientation_table, az, self.kind, groups)
 
     def panel_azimuths(self):
         """Azimuth of every panel (an array), for the yield model."""
@@ -144,12 +156,189 @@ def facing_azimuth(footprint):
     return min(candidates, key=lambda a: abs(((a - 180) + 180) % 360 - 180))
 
 
+# ---- one panel axis per building part (10 Dec 2026) --------------------------------------------------------------
+# A building whose wings stand at slightly different angles has no single axis: facing_azimuth takes the rectangle
+# around the WHOLE outline, so only the wing that sets it got panels square to its edges. Each Catastro building part
+# now has its own axis; touching parts with nearly the same axis are one group, and every group is laid out on its own.
+
+@dataclass(frozen=True)
+class RoofGroup:
+    """Touching building parts with one panel axis. axis_deg: the edges' bearing, mod 90; azimuth_deg: the direction
+    the panels (or the first half of an East-West pair) face."""
+    polygon: object
+    axis_deg: float
+    azimuth_deg: float
+    parts: int = 1
+
+    @property
+    def area_m2(self):
+        return self.polygon.area
+
+
+def part_axis(poly):
+    """The dominant edge direction of an outline, as a bearing mod 90 deg: the length-weighted mode of the edge
+    bearings in 1 deg bins, then the length-weighted mean of the edges within AXIS_WINDOW_DEG of that bin.
+    (The minimum rotated rectangle of an irregular part is skewed, so it is not used.)"""
+    e = np.concatenate([np.diff(np.asarray(r.coords)[:, :2], axis=0) for g in getattr(poly, "geoms", [poly])
+                        for r in (g.exterior, *g.interiors)])
+    length = np.hypot(e[:, 0], e[:, 1])
+    bearing = np.degrees(np.arctan2(e[:, 0], e[:, 1])) % 90
+    weight = np.bincount(np.floor(bearing).astype(int) % 90, length, minlength=90)
+    centre = int(np.argmax(weight)) + 0.5
+    off = (bearing - centre + 45) % 90 - 45
+    near = np.abs(off) <= AXIS_WINDOW_DEG
+    return float((centre + np.average(off[near], weights=length[near])) % 90)
+
+
+def facing_from_axis(axis_deg):
+    """The panels' facing direction for an axis, chosen as facing_azimuth does: of the directions square to the
+    edges, the one closest to south."""
+    return min(((axis_deg + k * 90) % 360 for k in range(4)), key=lambda a: abs(a - 180))
+
+
+def axis_difference(a, b):
+    """Angle between two axes (mod 90), 0-45 deg."""
+    return abs((a - b + 45) % 90 - 45)
+
+
+def clip_parts(parts, footprint, min_m2=MIN_PIECE_M2):
+    """The building parts cut to the footprint, as single polygons of at least min_m2."""
+    out = []
+    for p in parts:
+        if p is None or p.is_empty:
+            continue
+        g = (p if p.is_valid else p.buffer(0)).intersection(footprint)
+        out += [q for q in getattr(g, "geoms", [g]) if q.geom_type == "Polygon" and q.area >= min_m2]
+    return out
+
+
+def whole_roof(footprint, azimuth_deg=None):
+    """[one group: the whole roof], on the axis used before 10 Dec 2026 (facing_azimuth of the outline)."""
+    az = facing_azimuth(footprint) if azimuth_deg is None else azimuth_deg
+    return [RoofGroup(footprint, az % 90, az)]
+
+
+def roof_groups(parts, footprint):
+    """The roof's parts (polygons, EPSG:25831) gathered into groups that share one panel axis, largest first.
+    - No parts, or one: the whole roof on facing_azimuth(footprint), exactly as before 10 Dec 2026.
+    - A part under SMALL_PART_M2 takes the axis of the neighbour it shares the longest boundary with (a neighbour of
+      SMALL_PART_M2 or more, or a small one that already has its axis).
+    - Touching parts whose axes differ by less than PART_MERGE_DEG are one group, so a block can run across them.
+    - The group's axis is its parts' area-weighted mean. Roof the parts do not cover counts as a part of its own."""
+    pieces = clip_parts(parts or [], footprint)
+    if pieces:
+        rest = footprint.difference(shapely.union_all(pieces).buffer(PART_TOUCH_M / 2, join_style="mitre"))
+        pieces += clip_parts([rest], footprint)
+    if len(pieces) <= 1:
+        return whole_roof(footprint)
+    n = len(pieces)
+    axis = [part_axis(p) for p in pieces]
+    near = [p.buffer(PART_TOUCH_M, join_style="mitre") for p in pieces]
+    touch = {(i, j) for i in range(n) for j in range(n) if i != j and pieces[i].distance(pieces[j]) <= PART_TOUCH_M}
+    shared = {(i, j): near[i].intersection(pieces[j].boundary).length for i, j in touch}
+    settled = {i for i in range(n) if pieces[i].area >= SMALL_PART_M2}
+    while len(settled) < n:
+        takes = {}
+        for i in set(range(n)) - settled:
+            beside = [j for j in settled if (i, j) in touch]
+            if beside:
+                takes[i] = max(beside, key=lambda j: shared[i, j])
+        if not takes:
+            break                # small parts beside nothing settled keep their own axis
+        for i, j in takes.items():
+            axis[i] = axis[j]
+        settled |= set(takes)
+    group = list(range(n))
+
+    def root(i):
+        while group[i] != i:
+            i = group[i]
+        return i
+    for i, j in sorted(touch):
+        if axis_difference(axis[i], axis[j]) < PART_MERGE_DEG:
+            group[root(i)] = root(j)
+    out = []
+    for r in sorted({root(i) for i in range(n)}):
+        own = [i for i in range(n) if root(i) == r]
+        area = np.array([pieces[i].area for i in own])
+        ref = axis[own[int(np.argmax(area))]]
+        mean = (ref + np.average([(axis[i] - ref + 45) % 90 - 45 for i in own], weights=area)) % 90
+        out.append(RoofGroup(shapely.union_all([pieces[i] for i in own]), float(mean), float(facing_from_axis(mean)),
+                             len(own)))
+    return sorted(out, key=lambda g: -g.area_m2)
+
+
+def group_areas(groups, gap=0.0):
+    """Where each group may put panels (None = anywhere, the only group): its own parts and the LiDAR cells sticking
+    out beside them (GROUP_REACH_M), never another group's parts. Panels of two groups stay `gap` apart across the
+    joint: the same gap as between two blocks."""
+    if len(groups) < 2:
+        return [None] * len(groups)
+    out = []
+    for k, g in enumerate(groups):
+        others = shapely.union_all([o.polygon for j, o in enumerate(groups) if j != k])
+        area = g.polygon.buffer(GROUP_REACH_M, join_style="mitre").difference(others.buffer(gap / 2, join_style="mitre"))
+        if out:      # cells outside every part, within reach of two groups: the larger group's
+            area = area.difference(shapely.union_all(out).buffer(gap, join_style="mitre"))
+        out.append(area)
+    return out
+
+
+def join_layouts(lays):
+    """One Layout from the groups' layouts (in roof_groups order): every panel keeps its own azimuth and knows its
+    group; row and block numbers are moved apart so no block joins two groups. The headline azimuth_deg is the group's
+    with the most panels."""
+    lays = list(lays)
+    main = max(lays, key=lambda lay: lay.count)
+    panels, cells, azimuths, group_of, block_of, row, blocks = [], [], [], [], [], 0, 0
+    for k, lay in enumerate(lays):
+        own = lay.cells if lay.cells is not None else [(0, i) for i in range(lay.count)]
+        panels += list(lay.panels)
+        azimuths += [float(a) for a in lay.panel_azimuths()]
+        group_of += [k] * lay.count
+        block_of += [b + blocks for b in getattr(lay, "block_of", [])]
+        blocks += getattr(lay, "n_blocks", 0)
+        if own:
+            if len(lays) > 1:    # an even shift: an East-West pair starts on an even row
+                low = min(j for j, _ in own)
+                own = [(j - low + low % 2 + row, i) for j, i in own]
+                row = max(j for j, _ in own) + 4
+                row += row % 2
+            cells += own
+    out = Layout(panels, main.azimuth_deg, main.tilt_deg, main.module, cells, main.orientation_table, azimuths,
+                 main.kind, group_of)
+    if all(hasattr(lay, "block_of") for lay in lays):
+        out.block_of, out.n_blocks = block_of, blocks
+    return out
+
+
+def lay_out_groups(usable, groups, lay, gap, edge_tolerance=EDGE_TOLERANCE_M, seeds=None):
+    """Fill every group on its own axis and join them. lay(usable, azimuth, edge tolerance, seeds) -> Layout."""
+    lays = []
+    for k, (g, area) in enumerate(zip(groups, group_areas(groups, gap))):
+        if area is None:
+            lays.append(lay(usable, g.azimuth_deg, edge_tolerance, seeds))
+            continue
+        # the tolerance is for the LiDAR cells' edge, never for the joint with another group
+        zone = with_tolerance(usable, edge_tolerance)
+        zone = zone.intersection(area) if zone is not None else None
+        own = [s for s in seeds or []
+               if min(range(len(groups)), key=lambda j: groups[j].polygon.distance(s.centroid)) == k]
+        lays.append(lay(zone, g.azimuth_deg, 0, own))
+    return join_layouts(lays)
+
+
 def row_pitch(tilt_deg=TILT_DEG, winter_elevation_deg=WINTER_NOON_ELEVATION_DEG, short_m=PANEL_SHORT_M):
     """Distance from one row to the next, measured on the roof (metres)."""
     t = math.radians(tilt_deg)
     depth = short_m * math.cos(t)
     rise = short_m * math.sin(t)
     return depth + rise / math.tan(math.radians(winter_elevation_deg))
+
+
+def south_gap(tilt_deg, module=DEFAULT_MODULE):
+    """Free roof between two South rows (metres): the row pitch less the row's own depth."""
+    return row_pitch(tilt_deg, short_m=module.short_m) - module.short_m * math.cos(math.radians(tilt_deg))
 
 
 def with_tolerance(usable, tol=EDGE_TOLERANCE_M):
@@ -324,15 +513,17 @@ def best_south_tilt(table, tie=SOUTH_TILT_TIE):
 
 
 def south_tilt_table(usable, footprint, kwh_of, module=DEFAULT_MODULE, tilts=SOUTH_TILTS_DEG,
-                     edge_tolerance=EDGE_TOLERANCE_M):
+                     edge_tolerance=EDGE_TOLERANCE_M, groups=None):
     """The South option on one roof: rows facing facing_azimuth(footprint) (the building side closest to south, never
     true 180 and never the --orient search), laid out with lay_out at every tilt in `tilts` (the row pitch grows with
     the tilt by itself). kwh_of(layout) -> yearly kWh of its kept panels (the caller's shade and max_shade_loss rules).
+    groups (roof_groups): each group's rows on its own axis; one tilt for the whole roof all the same.
     Returns (chosen tilt, {tilt: layout}, table [{tilt_deg, panels, kwp, yearly_kwh}])."""
-    az = facing_azimuth(footprint)
+    groups = groups or whole_roof(footprint)
     lays, table = {}, []
     for t in tilts:
-        lay = lay_out(usable, footprint, t, az, module, edge_tolerance)
+        lay = lay_out_groups(usable, groups, lambda u, az, tol, _: lay_out(u, footprint, t, az, module, tol),
+                             south_gap(t, module), edge_tolerance)
         lays[t] = lay
         table.append({"tilt_deg": t, "panels": lay.count, "kwp": round(lay.kwp, 2),
                       "yearly_kwh": round(float(kwh_of(lay))) if lay.count else 0})
@@ -371,19 +562,24 @@ def orientation_table(usable, footprint, tilt_deg=TILT_DEG, module=DEFAULT_MODUL
 
 
 def lay_out_oriented(usable, footprint, mode="building", tilt_deg=TILT_DEG, module=DEFAULT_MODULE, ew=None,
-                     edge_tolerance=EDGE_TOLERANCE_M, seeds=None):
+                     edge_tolerance=EDGE_TOLERANCE_M, seeds=None, groups=None):
     """mode: 'building' = rows along the building edge nearest south (the default since V1),
     'south' = rows facing due south, 'search' = the best of orientation_table(),
     'eastwest' = East-West back-to-back pairs along the building (lay_out_ew, at EW_TILT_DEG).
     ew: keyword arguments for lay_out_ew (valley_gap, side_gap, shift_step).
     edge_tolerance: how far a panel may cross the usable boundary (every mode).
     seeds: existing-panel rectangles filled first with their own grid (East-West only; for the south-row modes
-    they are already part of the usable area from step 02)."""
+    they are already part of the usable area from step 02).
+    groups (roof_groups): 'building' and 'eastwest' lay each group out on its own axis; None = the whole roof on
+    facing_azimuth. 'south' and 'search' give the whole roof one direction on purpose, so they ignore the groups."""
+    groups = groups or whole_roof(footprint)
     if mode == "eastwest":
-        return lay_out_ew(usable, footprint, EW_TILT_DEG, None, module, **(ew or {}),
-                          edge_tolerance=edge_tolerance, seeds=seeds)
+        return lay_out_groups(usable, groups, lambda u, az, tol, own: lay_out_ew(
+            u, footprint, EW_TILT_DEG, az, module, **(ew or {}), edge_tolerance=tol, seeds=own),
+            (ew or {}).get("valley_gap", EW_VALLEY_GAP_M), edge_tolerance, seeds)
     if mode == "building":
-        return lay_out(usable, footprint, tilt_deg, None, module, edge_tolerance)
+        return lay_out_groups(usable, groups, lambda u, az, tol, _: lay_out(u, footprint, tilt_deg, az, module, tol),
+                              south_gap(tilt_deg, module), edge_tolerance)
     if mode == "south":
         return lay_out(usable, footprint, tilt_deg, 180.0, module, edge_tolerance)
     if mode != "search":

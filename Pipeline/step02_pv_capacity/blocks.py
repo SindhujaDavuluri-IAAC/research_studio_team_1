@@ -19,6 +19,9 @@ this module:
    the tail belongs to the block (it is not a block of its own);
 5. after each block, keeps its gaps free (side gap along, pair/row gap across, or the access path if larger).
 
+A building whose wings stand at different angles (10 Dec 2026): place_groups does all of this once per roof group
+(layout.roof_groups), each on its own axis, and no block crosses from one group to the next.
+
 Block rules are in metres or m2 (BlockRules), so they mean the same with any panel size in panels.csv. Sunlight
 is judged per BLOCK: the block's mean yield (each panel against the 90th-percentile point facing the same way)
 must reach min_share, and its mean shade loss must stay under max_shade. A block always holds at least 2 panels.
@@ -316,13 +319,15 @@ def obstacles(usable, footprint, edge_band=EDGE_BAND_M, min_area=MIN_OBSTACLE_M2
 def place_blocks(usable, footprint, module, lattice_kind="ew", rules=BlockRules(), tilt_deg=None, azimuth_deg=None,
                  pair_gap=lo.EW_VALLEY_GAP_M, side_gap=None, edge_tolerance=lo.EDGE_TOLERANCE_M,
                  shift_step=lo.EW_SHIFT_STEP_M, own_offset_step=OWN_OFFSET_STEP_M, values=None, target_kwp=None,
-                 tall_cells=None):
+                 tall_cells=None, area=None):
     """Block-first placement on one roof. usable, footprint: shapely polygons in EPSG:25831.
     values(x, y, az) -> (share, loss) arrays: each panel's yield / p90 of its direction and its shade loss
     (step03_simulate_generation.yield_field); None = every panel 1.0 and 0.0 (no sunlight rules).
     tall_cells: polygon of the LiDAR cells at least LOW_OBSTACLE_M above the roof (step 03 builds it): obstacle parts
     inside it get walkway_m (plant rooms), the rest skylight_walkway_m (skylights, low glass). None = all tall.
     target_kwp: keep the sunniest blocks first and stop at this peak power (whole pairs/rows only).
+    area: place panels only in here (one roof group, place_groups); None = the whole usable roof. Obstacles are always
+    found on the whole roof, so the rest of the roof is never mistaken for one.
     Returns a Placement; to_layout() turns it into a layout.Layout."""
     tilt = (lo.EW_TILT_DEG if lattice_kind == "ew" else lo.TILT_DEG) if tilt_deg is None else tilt_deg
     lat = make_lattice(lattice_kind, module, tilt, pair_gap, side_gap)
@@ -343,6 +348,8 @@ def place_blocks(usable, footprint, module, lattice_kind="ew", rules=BlockRules(
                 cut.append(part.buffer(w, join_style="mitre"))
     if cut:
         zone = zone.difference(shapely.union_all(cut))
+    if area is not None:
+        zone = zone.intersection(area)
     local = affinity.rotate(zone, rot, origin=centre)
     if local.is_empty:
         return empty
@@ -414,8 +421,13 @@ def place_blocks(usable, footprint, module, lattice_kind="ew", rules=BlockRules(
     pl = Placement(lat, grids, blocks, rot, centre, az, {})
     if target_kwp is not None:
         cap_blocks(pl, module, target_kwp, *need)
-    # for the "how this layout was made" funnel: the shared lattice's units that fit, and why the unplaced ones went
-    g0 = grids[0]
+    pl.stats = _stats(pl, rules)
+    return pl
+
+
+def _stats(pl, rules):
+    """The "how this layout was made" funnel: the shared lattice's units that fit, and why the unplaced ones went."""
+    lat, g0 = pl.lattice, pl.grids[0]
     covered = np.zeros(g0.fit.shape, bool)
     for b in pl.blocks:
         for e in _unit_boxes(lat, b):
@@ -424,11 +436,31 @@ def place_blocks(usable, footprint, module, lattice_kind="ew", rules=BlockRules(
     weak = rest & (((g0.share < rules.min_share) if rules.min_share is not None else False) |
                    ((g0.loss > rules.max_shade) if rules.max_shade is not None else False))
     ppu = lat.panels_per_unit
-    pl.stats = {"candidates": int(g0.fit.sum()) * ppu, "weak": int(np.sum(weak)) * ppu,
-                "loose": int(np.sum(rest & ~weak)) * ppu, "blocks": len(pl.blocks),
-                "own_offset_blocks": sum(not b["shared"] for b in pl.blocks),
-                "tail_units": sum(len(b["tail"]) for b in pl.blocks)}
-    return pl
+    return {"candidates": int(g0.fit.sum()) * ppu, "weak": int(np.sum(weak)) * ppu,
+            "loose": int(np.sum(rest & ~weak)) * ppu, "blocks": len(pl.blocks),
+            "own_offset_blocks": sum(not b["shared"] for b in pl.blocks),
+            "tail_units": sum(len(b["tail"]) for b in pl.blocks)}
+
+
+def place_groups(usable, footprint, module, groups, lattice_kind="ew", rules=BlockRules(), tilt_deg=None, values=None,
+                 target_kwp=None, pair_gap=lo.EW_VALLEY_GAP_M, side_gap=None, **kw):
+    """place_blocks once per roof group (layout.roof_groups), each on the group's own azimuth -> [Placement, ...].
+    values(azimuth) -> that direction's sunlight field (None = no sunlight rules). Panels of two groups stay the lattice's
+    row gap apart. target_kwp caps the roof, not each group: every group is placed in full, then the sunniest blocks of
+    all of them are kept (cap_blocks). Join with layout.join_layouts(to_layout(p) for p in ...)."""
+    tilt = (lo.EW_TILT_DEG if lattice_kind == "ew" else lo.TILT_DEG) if tilt_deg is None else tilt_deg
+    lat = make_lattice(lattice_kind, module, tilt, pair_gap, side_gap)
+    pls = [place_blocks(usable, footprint, module, lattice_kind, rules, tilt, g.azimuth_deg, pair_gap, side_gap,
+                        values=values(g.azimuth_deg) if values else None, area=area, **kw)
+           for g, area in zip(groups, lo.group_areas(groups, lat.row_gap))]
+    if target_kwp is not None:
+        every = Placement(lat, [], [{**b, "group": k} for k, pl in enumerate(pls) for b in pl.blocks], 0.0, (0, 0), 0.0)
+        cap_blocks(every, module, target_kwp, *cells_needed(lat, module, rules))
+        for k, pl in enumerate(pls):
+            pl.blocks = [b for b in every.blocks if b["group"] == k]
+            if pl.grids:
+                pl.stats = _stats(pl, rules)
+    return pls
 
 
 def cap_blocks(pl, module, target_kwp, min_rows=1, min_cols=1, min_units=1):
@@ -457,7 +489,7 @@ def cap_blocks(pl, module, target_kwp, min_rows=1, min_cols=1, min_units=1):
 
 
 def to_layout(pl, module, tilt_deg=None):
-    """A layout.Layout of the placed panels: per-panel azimuths (EW halves face az and az + 180), cells (shared-grid
+    """A layout.Layout of the placed panels: per-panel azimuths (EW halves face az and az + 180; South all az), cells (shared-grid
     blocks on the shared lattice's row/column numbers; own-offset blocks after them, so no block ever joins two
     grids), block_of = the block number of every panel."""
     lat = pl.lattice
@@ -486,7 +518,7 @@ def to_layout(pl, module, tilt_deg=None):
                 azs.append(pl.az if h == 0 else (pl.az + 180.0) % 360)
                 block_of.append(n)
     kind = "ew" if lat.kind == "ew" else "south"
-    lay = lo.Layout(panels, pl.az, tilt, module, cells, azimuths=azs if kind == "ew" else None, kind=kind)
+    lay = lo.Layout(panels, pl.az, tilt, module, cells, azimuths=azs, kind=kind)
     lay.block_of = block_of
     lay.n_blocks = len(pl.blocks)
     return lay

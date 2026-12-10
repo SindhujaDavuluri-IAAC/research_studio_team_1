@@ -22,6 +22,10 @@ for each panel wattage in --compare-wp (default 420 and 540 W). They are listed 
 "variants" in <out>_yield.json, each with its own <out>_hourly_<W>_<option>.csv, and drawn
 side by side in <out>_options.png. --panel-wp and --layout choose which one the main
 outputs (<out>_hourly.csv, <out>_panels.*) and the later steps use.
+
+Panel axis (10 Dec 2026): each group of panels lines up with the Catastro building part it sits on, not with the
+whole outline (layout.roof_groups). The parts are kept in <out>_parts.geojson, so a later run does not ask Catastro
+for them again; the "parts" list in <out>_yield.json has each group's axis and panels.
 """
 import argparse
 import csv
@@ -39,7 +43,8 @@ from step02_pv_capacity.lidar_roof import read_roof_from_tiles
 from step02_pv_capacity import roof_source as rs
 from step02_pv_capacity.read_roof import lidar_only, roof_reading
 from step02_pv_capacity.layout import (CATALOGUE, DEFAULT_MODULE, EDGE_TOLERANCE_M, MODULES, SOUTH_TILTS_DEG, Layout,
-                                       Module, best_south_tilt, get_module, lay_out_oriented)
+                                       Module, best_south_tilt, clip_parts, get_module, join_layouts,
+                                       lay_out_oriented, roof_groups, whole_roof)
 
 from .energy import yield_for_layout
 from .horizon import FixedHorizon, horizons, surface_model
@@ -82,6 +87,52 @@ def load_usable(path):
     return unary_union(geoms) if geoms else None
 
 
+def to_utm(poly):
+    """A Catastro polygon in EPSG:25831, like the footprint. The WFS is asked for EPSG:25831; degrees (EPSG:4326, in
+    either axis order) are reprojected in case it ever answers in them."""
+    if max(abs(v) for v in poly.bounds) > 360:
+        return poly
+    import shapely
+    from pyproj import Transformer
+    tr = Transformer.from_crs("EPSG:4326", "EPSG:25831", always_xy=True).transform
+    lat_first = poly.bounds[0] > poly.bounds[1]      # Spain: latitude 27-44, longitude -19 to 5
+    return shapely.transform(poly, lambda c: np.column_stack(tr(*(c.T[::-1] if lat_first else c.T))))
+
+
+def roof_parts(refcat, fp, out):
+    """The Catastro building parts of the plot, cut to the roof's footprint (polygons, EPSG:25831). Kept in
+    <out>_parts.geojson and read from there the next time. [] if Catastro has none or does not answer."""
+    path = Path(f"{out}_parts.geojson")
+    if path.exists():
+        feats = json.loads(path.read_text(encoding="utf-8")).get("features", [])
+        if feats and all(x["properties"].get("refcat") == refcat for x in feats):
+            return clip_parts([shape(x["geometry"]) for x in feats], fp)
+    from step01_select_host import catastro
+    try:
+        found = [p for p in catastro.buildings_for_refcat(refcat)[1] if p["footprint"] is not None]
+    except Exception as e:        # no network, no such plot, a reply that does not parse: one axis, and say so
+        print(f"Catastro building parts: {type(e).__name__}: {str(e)[:120]}")
+        found = []
+    pieces = [(p, g) for p in found for g in clip_parts([to_utm(p["footprint"])], fp)]
+    if not pieces:
+        print(f"WARNING: no Catastro parts for {refcat}, one panel axis for the whole roof")
+        return []
+    fc = {"type": "FeatureCollection",
+          "crs": {"type": "name", "properties": {"name": "urn:ogc:def:crs:EPSG::25831"}},
+          "features": [{"type": "Feature", "geometry": mapping(g),
+                        "properties": {"refcat": refcat, "id": p["id"], "floors_above_ground": p["floors_above_ground"],
+                                       "area_m2": round(g.area, 1)}} for p, g in pieces]}
+    path.write_text(json.dumps(fc), encoding="utf-8")
+    return [g for _, g in pieces]
+
+
+def parts_summary(groups, layout):
+    """The yield json's "parts": each roof group's axis, facing direction, area and panels in the main layout."""
+    of = layout.group_of if layout.group_of is not None else [0] * layout.count
+    return [{"group": k + 1, "axis_deg": round(g.axis_deg, 1), "facing_az_deg": round(g.azimuth_deg, 1),
+             "area_m2": round(g.area_m2, 1), "panels": sum(x == k for x in of)} for k, g in enumerate(groups)]
+
+
 def roof_summary(lroof, usable, usable_path):
     """Step 2 numbers for the map: from the step 2 run that made --usable (it may have used
     the AI model), otherwise from the LiDAR reading done here."""
@@ -104,16 +155,17 @@ def usable_geojson(usable):
 
 def analyse(lroof, footprint, laz_dir, weather, lat, lon, usable=None, max_shade_loss=MAX_SHADE_LOSS,
             max_panels=None, module=DEFAULT_MODULE, surface=None, orient="building", ew=None,
-            edge_tolerance=EDGE_TOLERANCE_M, seeds=None):
+            edge_tolerance=EDGE_TOLERANCE_M, seeds=None, groups=None):
     """Steps 3 + 4 for one roof and one panel model. Returns (kept layout, yearly kWh
     per kept panel, shade loss per kept panel, hourly kWh of the kept panels, dropped
     panels, hourly kWh of each kept panel as an (n_panels, n_hours) array).
     surface: (grid, dsm) from surface_model, to reuse it across panel models.
-    ew: East-West layout settings for lay_out_ew (valley_gap, side_gap, ...)."""
+    ew: East-West layout settings for lay_out_ew (valley_gap, side_gap, ...).
+    groups: layout.roof_groups, each laid out on its own axis (None = the whole roof on one)."""
     if usable is None:
         usable = lroof.grid.cells_to_polygon(lroof.usable)
     layout = lay_out_oriented(usable, footprint, orient, module=module, ew=ew, edge_tolerance=edge_tolerance,
-                              seeds=seeds)
+                              seeds=seeds, groups=groups)
     if not layout.count:
         return layout, np.zeros(0), np.zeros(0), np.zeros(len(weather)), [], np.zeros((0, len(weather)))
     grid, dsm = surface if surface is not None else surface_model(footprint, laz_dir)
@@ -135,39 +187,43 @@ def tall_cells(lroof):
 
 
 def block_variants(lroof, fp, usable, weather, lat, lon, module, surface, orient, block_options, fields,
-                   ew=None, edge_tolerance=EDGE_TOLERANCE_M, target_kwp=None, tilt_deg=None):
+                   ew=None, edge_tolerance=EDGE_TOLERANCE_M, target_kwp=None, tilt_deg=None, groups=None):
     """Block-first placement (step02_pv_capacity/blocks.py) for every client option, for one panel model.
     orient 'eastwest' -> whole back-to-back pairs; anything else -> whole south rows (building axis, or due south
     with 'south'). fields: a dict cache of sunlight fields (yield_field), shared across panel models.
     tilt_deg: the South rows' tilt (default layout.TILT_DEG; the South option's search, 7 Dec 2026); East-West keeps
     EW_TILT_DEG whatever is given.
+    groups: layout.roof_groups: each group is placed on its own axis, with the sunlight field of its own direction (None
+    = the whole roof on facing_azimuth; due south has one direction for the whole roof).
     Returns [(option, layout, yearly kWh per panel, shade loss per panel, hourly kWh, funnel)]."""
     from step02_pv_capacity import blocks as bk
-    from step02_pv_capacity.layout import EW_TILT_DEG, TILT_DEG, facing_azimuth
+    from step02_pv_capacity.layout import EW_TILT_DEG, TILT_DEG
     from . import yield_field
     kind = "ew" if orient == "eastwest" else "south"
     tilt = EW_TILT_DEG if kind == "ew" else (TILT_DEG if tilt_deg is None else float(tilt_deg))
-    az = 180.0 if orient == "south" else facing_azimuth(fp)
-    key = (kind, tilt, round(az, 2))
-    if key not in fields:
-        azs = [az, (az + 180.0) % 360] if kind == "ew" else [az]
-        fields[key] = yield_field.build(lroof, usable, surface, weather, lat, lon, tilt, azs,
-                                        heights=lambda xy: panel_heights(lroof, xy))
+    groups = whole_roof(fp, 180.0) if orient == "south" else (groups or whole_roof(fp))
+
+    def field(az):
+        key = (kind, tilt, round(az, 2))
+        if key not in fields:
+            azs = [az, (az + 180.0) % 360] if kind == "ew" else [az]
+            fields[key] = yield_field.build(lroof, usable, surface, weather, lat, lon, tilt, azs,
+                                            heights=lambda xy: panel_heights(lroof, xy))
+        return fields[key]
     ew = ew or {}
     out = []
     for o in block_options:
-        pl = bk.place_blocks(usable, fp, module, kind, o["rules"], tilt, az,
-                             pair_gap=ew.get("valley_gap", bk.lo.EW_VALLEY_GAP_M), side_gap=ew.get("side_gap"),
-                             edge_tolerance=edge_tolerance, values=fields[key], target_kwp=target_kwp,
-                             tall_cells=fields.setdefault("tall", tall_cells(lroof)))
-        lay = bk.to_layout(pl, module, tilt)
+        pls = bk.place_groups(usable, fp, module, groups, kind, o["rules"], tilt, field, target_kwp,
+                              ew.get("valley_gap", bk.lo.EW_VALLEY_GAP_M), ew.get("side_gap"),
+                              edge_tolerance=edge_tolerance, tall_cells=fields.setdefault("tall", tall_cells(lroof)))
+        lay = join_layouts([bk.to_layout(pl, module, tilt) for pl in pls])
         if lay.count:
             c = lay.centres()
             hz = horizons(*surface, c[:, 0], c[:, 1], panel_heights(lroof, c))
             kwh, loss, hourly, _, _ = yield_for_layout(lay, hz, weather, lat, lon, None, None, per_panel=True)
         else:
             kwh, loss, hourly = np.zeros(0), np.zeros(0), np.zeros(len(weather))
-        st = pl.stats
+        st = {k: sum(pl.stats[k] for pl in pls) for k in ("candidates", "weak", "loose")}
         funnel = {"fit": st["candidates"], "shaded_out": 0, "after_shade": st["candidates"], "weak": st["weak"],
                   "loose": st["loose"], "kept": lay.count}
         out.append((o, lay, kwh, loss, hourly, funnel))
@@ -180,7 +236,7 @@ def variants_for(layout, kwh, per_panel, weather, one_deep_min=None, options=Non
     The block areas are judged with this panel model's size, so a 540 W panel needs fewer panels."""
     cells = layout.cells if layout.cells is not None else [(0, i) for i in range(layout.count)]
     chosen = all_options(cells, kwh, layout.module.long_m * layout.module.short_m, one_deep_min,
-                         layout.azimuths if layout.kind == "ew" else None, options)
+                         layout.azimuths, options, pairs=layout.kind == "ew")
     out = []
     for o in (options or OPTIONS):
         keep, n_blocks, weak = chosen[o["id"]]
@@ -325,6 +381,9 @@ def shade_yield(laz_dir, address=None, lat=None, lon=None, usable_path=None,
     record, fp = find_building(address, lat, lon)
     if footprint:   # one roof of a multi-roof site (GeoJSON, EPSG:25831)
         fp = load_footprint(footprint)
+    # one panel axis per building part; due south and the orientation search give the whole roof one direction
+    groups = (whole_roof(fp, 180.0) if orient == "south" else whole_roof(fp) if orient == "search" and placement != "blocks"
+              else roof_groups(roof_parts(record.refcat, fp, out), fp))
     # LiDAR when the tiles cover the whole footprint, otherwise the Catastro footprint + PVGIS only (roof_source.py)
     lroof, source, missing = roof_reading(fp, laz_dir, record.refcat, edge_setback, obstacle_clearance, name or out)
     step2_source = None
@@ -374,7 +433,7 @@ def shade_yield(laz_dir, address=None, lat=None, lon=None, usable_path=None,
             run = lambda t=None: block_variants(
                 lroof, fp, usable, weather, record.lat, record.lon, mod,
                 surface if surface[0] is not None else surface_model(fp, laz_dir), orient, bopts, fields, ew,
-                edge_tolerance, target_kwp, t)
+                edge_tolerance, target_kwp, t, groups)
             south = {}
             if south_tilts:
                 runs, table = {}, []
@@ -399,8 +458,9 @@ def shade_yield(laz_dir, address=None, lat=None, lon=None, usable_path=None,
                     "blocks": lay.n_blocks, **summary, "hourly_file": hourly_file, "funnel": funnel, "left_out": [],
                     "block_rules": o["rules"].__dict__, "target_kwp": target_kwp, **south,
                     "panel_list": [{"x": round(p.centroid.x, 2), "y": round(p.centroid.y, 2),
-                                    "kwh_year": round(float(k), 1), "corners": corners(p), "block": int(b)}
-                                   for p, k, b in zip(lay.panels, kwh, lay.block_of)]})
+                                    "kwh_year": round(float(k), 1), "corners": corners(p), "block": int(b),
+                                    **({"az": round(float(a), 1)} if len(groups) > 1 else {})}
+                                   for p, k, b, a in zip(lay.panels, kwh, lay.block_of, lay.panel_azimuths())]})
                 pics.append((f"{o['name']} ({wp} W)", lay, kwh,
                              f"{lay.count} panels in {lay.n_blocks} blocks, {lay.kwp:.1f} kWp, {summary['yearly_kwh']:,} kWh/yr"))
                 if wp == module.wp and o["id"] == layout_option:
@@ -412,7 +472,7 @@ def shade_yield(laz_dir, address=None, lat=None, lon=None, usable_path=None,
         full, kwh, loss, _, dropped, per_panel = analyse(
             lroof, fp, laz_dir, weather, record.lat, record.lon, usable, max_shade_loss, max_panels,
             module=mod, surface=surface if surface[0] is not None else None, orient=orient, ew=ew,
-            edge_tolerance=edge_tolerance, seeds=seeds)
+            edge_tolerance=edge_tolerance, seeds=seeds, groups=groups)
         if full.orientation_table and wp == module.wp:
             orient_table = full.orientation_table
         pics = []
@@ -430,8 +490,9 @@ def shade_yield(laz_dir, address=None, lat=None, lon=None, usable_path=None,
                            "kept": int(keep.sum())},
                 "left_out": left_out(full, keep, weak),
                 "panel_list": [{"x": round(p.centroid.x, 2), "y": round(p.centroid.y, 2),
-                                "kwh_year": round(float(k), 1), "corners": corners(p)}
-                               for p, k in zip(lay.panels, kwh[keep])]})
+                                "kwh_year": round(float(k), 1), "corners": corners(p),
+                                **({"az": round(float(a), 1)} if len(groups) > 1 else {})}
+                               for p, k, a in zip(lay.panels, kwh[keep], lay.panel_azimuths())]})
             pics.append((f"{o['name']} ({wp} W)", lay, kwh[keep],
                          f"{lay.count} panels, {lay.kwp:.1f} kWp, {summary['yearly_kwh']:,} kWh/yr"))
             if wp == module.wp and o["id"] == layout_option:
@@ -457,6 +518,7 @@ def shade_yield(laz_dir, address=None, lat=None, lon=None, usable_path=None,
                     "kwh_year": round(float(k), 1), "shade_loss": round(float(s), 3)}
                    for p, k, s in zip(layout.panels, kwh, loss)],
         "variants": variants,
+        "parts": parts_summary(groups, layout),     # one panel axis per group of building parts (10 Dec 2026)
         "orientation": {"mode": orient, "azimuth_deg": round(layout.azimuth_deg, 1), "tried": orient_table,
                         "layout_kind": layout.kind, "one_deep_rows": one_deep_min, "ew": ew or {},
                         "edge_tolerance_m": edge_tolerance, "existing_panel_rectangles_seeded": len(seeds),
