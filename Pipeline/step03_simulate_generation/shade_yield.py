@@ -26,9 +26,14 @@ outputs (<out>_hourly.csv, <out>_panels.*) and the later steps use.
 Panel axis (10 Dec 2026): each group of panels lines up with the Catastro building part it sits on, not with the
 whole outline (layout.roof_groups). The parts are kept in <out>_parts.geojson, so a later run does not ask Catastro
 for them again; the "parts" list in <out>_yield.json has each group's axis and panels.
+
+Facing (11 Dec 2026): each group is tried both ways, its panels turned 90 deg, and keeps the way that makes more energy
+in the 540 W neat layout (choose_facings). Every layout and panel type then uses that way. The "parts" list has both
+results.
 """
 import argparse
 import csv
+import dataclasses
 import io
 import json
 from pathlib import Path
@@ -43,8 +48,8 @@ from step02_pv_capacity.lidar_roof import read_roof_from_tiles
 from step02_pv_capacity import roof_source as rs
 from step02_pv_capacity.read_roof import lidar_only, roof_reading
 from step02_pv_capacity.layout import (CATALOGUE, DEFAULT_MODULE, EDGE_TOLERANCE_M, MODULES, SOUTH_TILTS_DEG, Layout,
-                                       Module, best_south_tilt, clip_parts, get_module, join_layouts,
-                                       lay_out_oriented, roof_groups, whole_roof)
+                                       Module, PART_MERGE_DEG, best_south_tilt, clip_parts, facing_candidates,
+                                       get_module, join_layouts, lay_out_oriented, roof_groups, whole_roof)
 
 from .energy import yield_for_layout
 from .horizon import FixedHorizon, horizons, surface_model
@@ -53,6 +58,10 @@ from .weather import DEFAULT_PATH, load_tmy
 
 MOUNT_HEIGHT_M = 0.4   # panel centre above the roof surface
 MAX_SHADE_LOSS = 0.4   # drop panels that lose more than this share of their sun to shade
+# which way each roof group faces (choose_facings, 11 Dec 2026)
+FACING_WP = 540        # the layout the two directions are compared on is the website's main one, 540 W neat blocks.
+FACING_OPTION = "neat"  # ASSUMPTION: one direction per group for every layout, so switching layouts never turns panels
+FACING_TIE = 0.01      # two directions within 1% of each other's yearly kWh are a tie. ASSUMPTION: the model's noise
 
 
 def panel_heights(lroof, centres):
@@ -126,11 +135,47 @@ def roof_parts(refcat, fp, out):
     return [g for _, g in pieces]
 
 
-def parts_summary(groups, layout):
-    """The yield json's "parts": each roof group's axis, facing direction, area and panels in the main layout."""
+def parts_summary(groups, layout, facings=None):
+    """The yield json's "parts": each roof group's axis, facing direction, area and panels in the main layout.
+    facings: choose_facings' second result, added to each group's entry."""
     of = layout.group_of if layout.group_of is not None else [0] * layout.count
     return [{"group": k + 1, "axis_deg": round(g.axis_deg, 1), "facing_az_deg": round(g.azimuth_deg, 1),
-             "area_m2": round(g.area_m2, 1), "panels": sum(x == k for x in of)} for k, g in enumerate(groups)]
+             "area_m2": round(g.area_m2, 1), "panels": sum(x == k for x in of), **(facings[k] if facings else {})}
+            for k, g in enumerate(groups)]
+
+
+def choose_facings(groups, kind, measure):
+    """Which way each roof group faces: the one of its two directions (layout.facing_candidates) that makes more energy.
+    Before 11 Dec 2026 it was the one closest to south, so on Poblenou's grid, 45 deg off north, a 1 deg change in a
+    wall turned the panels 90 deg. The direction hardly changes a pair's energy; it changes how many panels fit.
+    groups: layout.roof_groups, largest first. kind: "ew" or "south".
+    measure(groups) -> [(panels, yearly kWh) of every group], the groups facing as given.
+    Within FACING_TIE the panels run the same way as the largest group's, so the roof looks consistent. If neither
+    direction is clearly nearer to that (the parts stand at about 45 deg to each other), nothing changes.
+    Returns (groups, [{"facing_tested", "facing_chosen", "reason"} of every group])."""
+    gap = lambda a, b, turn: abs((a - b + turn / 2) % turn - turn / 2)
+    options = []
+    for g in groups:
+        pair = sorted(facing_candidates(g.axis_deg, kind), key=lambda a: gap(a, g.azimuth_deg, 360))
+        options.append((g.azimuth_deg, pair[1]))          # the direction the group has now, and the other one
+    turned = [[dataclasses.replace(g, azimuth_deg=o[n]) for g, o in zip(groups, options)] for n in (0, 1)]
+    results = [measure(gs) for gs in turned]
+    out, facings = [], []
+    for k in range(len(groups)):
+        kwh = [float(results[n][k][1]) for n in (0, 1)]
+        pick, reason = 0, "tie: kept"
+        if abs(kwh[0] - kwh[1]) > FACING_TIE * max(kwh):
+            pick, reason = int(kwh[1] > kwh[0]), "more kWh"
+        elif out:
+            off = [gap(a, out[0].azimuth_deg, 180) for a in options[k]]     # rows 180 deg apart run the same way
+            # a tie here too when both are about 45 deg off the largest group's rows (PART_MERGE_DEG: not visible)
+            if abs(off[0] - off[1]) > 2 * PART_MERGE_DEG:
+                pick, reason = int(off[1] < off[0]), "tie: matches largest group"
+        out.append(turned[pick][k])
+        facings.append({"facing_tested": [{"az": round(options[k][n], 1), "panels": int(results[n][k][0]),
+                                           "kwh": round(kwh[n])} for n in (0, 1)],
+                        "facing_chosen": round(options[k][pick], 1), "reason": reason})
+    return out, facings
 
 
 def roof_summary(lroof, usable, usable_path):
@@ -350,7 +395,8 @@ def shade_yield(laz_dir, address=None, lat=None, lon=None, usable_path=None,
     placement 'blocks' (default since 30 Nov 2026): block-first placement for every option (options.make_block_options,
     block_options overrides them); 'legacy': fill the zone, then keep the good panels (the earlier method).
     target_kwp: keep the sunniest blocks first and stop at this peak power (block placement; legacy uses max_panels).
-    south_tilts (7 Dec 2026; 10-35 deg from 8 Dec 2026, layout.SOUTH_TILTS_DEG): the South option. Rows face facing_azimuth (the building side closest to south; never
+    south_tilts (7 Dec 2026; 10-35 deg from 8 Dec 2026, layout.SOUTH_TILTS_DEG): the South option. Rows face one of the
+    two building sides within 90 deg of south, the one with more energy (choose_facings, 11 Dec 2026; never
     true 180, never the --orient search), block placement at every tilt given; for each panel type the tilt whose
     "fill the roof" layout gives the most yearly kWh of its kept panels is kept (layout.best_south_tilt: ties within
     0.5% -> the lower tilt) and both options use it. Every variant gets orientation "south", tilt_deg and the
@@ -360,7 +406,7 @@ def shade_yield(laz_dir, address=None, lat=None, lon=None, usable_path=None,
     if south_tilts:
         if placement != "blocks":
             raise SystemExit("--south-tilts works with block placement only (--placement blocks)")
-        orient = "building"     # South: rows facing the building side closest to south
+        orient = "building"     # South: rows square to the building (choose_facings picks the side)
     if layout_option not in {o["id"] for o in OPTIONS}:
         raise SystemExit(f"unknown layout {layout_option}; choose from {[o['id'] for o in OPTIONS]}")
     modules = dict(MODULES)
@@ -416,8 +462,8 @@ def shade_yield(laz_dir, address=None, lat=None, lon=None, usable_path=None,
         Path(usable_file).write_text(json.dumps(usable_fc), encoding="utf-8")
 
     variants, main, orient_table, tilt_by_wp = [], None, None, {}
+    facings = None
     if placement == "blocks":
-        import dataclasses
         from .options import block_rule_text
         # the shade limit (--max-shade) is judged per block in every option (block mean shade loss)
         bopts = [{**o, "rules": dataclasses.replace(o["rules"], max_shade=max_shade_loss)}
@@ -427,28 +473,50 @@ def shade_yield(laz_dir, address=None, lat=None, lon=None, usable_path=None,
         fields = {}
         if max_panels and target_kwp is None:
             target_kwp = max_panels * module.wp / 1000
-        for wp in wps:
-            mod = modules[wp]
-            pics = []
-            run = lambda t=None: block_variants(
-                lroof, fp, usable, weather, record.lat, record.lon, mod,
-                surface if surface[0] is not None else surface_model(fp, laz_dir), orient, bopts, fields, ew,
-                edge_tolerance, target_kwp, t, groups)
-            south = {}
-            if south_tilts:
+        surf = surface if surface[0] is not None else surface_model(fp, laz_dir)
+
+        def run(wp, gs, tilt=None, opts=bopts, cap=target_kwp):
+            return block_variants(lroof, fp, usable, weather, record.lat, record.lon, modules[wp], surf, orient, opts,
+                                  fields, ew, edge_tolerance, cap, tilt, gs)
+        searched = {}
+
+        def south_search(wp, gs):
+            """(best tilt, {tilt: block_variants}, tilt table) of the South option, worked out once per set of groups."""
+            key = (wp, tuple(g.azimuth_deg for g in gs))
+            if key not in searched:
                 runs, table = {}, []
                 for t in south_tilts:
-                    runs[t] = run(t)
+                    runs[t] = run(wp, gs, t)
                     full = next((r for r in runs[t] if r[0]["id"] == "max"), runs[t][-1])   # fill the roof
                     table.append({"tilt_deg": t, "panels": full[1].count, "kwp": round(full[1].kwp, 2),
                                   "yearly_kwh": round(float(full[2].sum())) if full[1].count else 0})
                     print(f"  South {wp} W tilt {t:>2}: {table[-1]['panels']} panels, {table[-1]['yearly_kwh']:,} kWh/yr")
-                best = best_south_tilt(table)
+                searched[key] = best_south_tilt(table), runs, table
+            return searched[key]
+
+        # which way each group faces, judged on the 540 W neat layout (South: at the tilt found with the groups as they
+        # are); every layout below uses it. Due south has one direction for the whole roof, so there is nothing to test.
+        # --target-kwp caps the roof after placing it, so it plays no part here.
+        if orient != "south":
+            test_tilt = south_search(FACING_WP, groups)[0] if south_tilts else None
+            neat = [o for o in bopts if o["id"] == FACING_OPTION] or bopts[-1:]
+
+            def measure(gs):
+                _, lay, kwh, _, _, _ = run(FACING_WP, gs, test_tilt, neat, None)[0]
+                of = np.asarray(lay.group_of if lay.group_of is not None else [0] * lay.count, int)
+                return [(int((of == k).sum()), float(kwh[of == k].sum())) for k in range(len(gs))]
+            groups, facings = choose_facings(groups, "ew" if orient == "eastwest" else "south", measure)
+        for wp in wps:
+            mod = modules[wp]
+            pics = []
+            south = {}
+            if south_tilts:
+                best, runs, table = south_search(wp, groups)
                 results = runs[best]
                 south = {"orientation": "south", "tilt_table": table}
                 tilt_by_wp[wp] = best
             else:
-                results = run()
+                results = run(wp, groups)
             for o, lay, kwh, loss, hourly, funnel in results:
                 summary = summarise(lay, kwh, loss, hourly, weather)
                 hourly_file = f"{out}_hourly_{wp}_{o['id']}.csv"
@@ -518,7 +586,8 @@ def shade_yield(laz_dir, address=None, lat=None, lon=None, usable_path=None,
                     "kwh_year": round(float(k), 1), "shade_loss": round(float(s), 3)}
                    for p, k, s in zip(layout.panels, kwh, loss)],
         "variants": variants,
-        "parts": parts_summary(groups, layout),     # one panel axis per group of building parts (10 Dec 2026)
+        # one panel axis per group of building parts (10 Dec 2026), facing the way that makes more energy (11 Dec)
+        "parts": parts_summary(groups, layout, facings),
         "orientation": {"mode": orient, "azimuth_deg": round(layout.azimuth_deg, 1), "tried": orient_table,
                         "layout_kind": layout.kind, "one_deep_rows": one_deep_min, "ew": ew or {},
                         "edge_tolerance_m": edge_tolerance, "existing_panel_rectangles_seeded": len(seeds),
@@ -550,7 +619,6 @@ def case_layout_defaults(case):
 
 def block_options_from_args(args):
     """The fill / neat block rules with the command-line overrides (None = the defaults in options.py)."""
-    import dataclasses
     from .options import NEAT_RULES
     over = {k: v for k, v in (("min_area_m2", args.neat_min_area), ("min_share", args.neat_min_share),
                               ("min_depth_m", args.neat_min_depth), ("min_length_m", args.neat_min_length),
@@ -618,7 +686,7 @@ def main():
     ap.add_argument("--ew-side-gap", type=float,
                     help="East-West: gap between panels side by side in a row, metres (default 0.02, clamp gap)")
     ap.add_argument("--south-tilts", type=int, nargs="*",
-                    help="the South option (7 Dec 2026): rows facing the building side closest to south, every tilt "
+                    help="the South option (7 Dec 2026): rows facing one of the two building sides nearest south, every tilt "
                          f"given is tried and the one with the most yearly kWh kept (no value = {list(SOUTH_TILTS_DEG)})")
     ap.add_argument("--edge-tolerance", type=float, default=EDGE_TOLERANCE_M,
                     help=f"metres a panel edge may cross the usable boundary (default {EDGE_TOLERANCE_M}: half a "

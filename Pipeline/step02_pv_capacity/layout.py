@@ -196,6 +196,19 @@ def facing_from_axis(axis_deg):
     return min(((axis_deg + k * 90) % 360 for k in range(4)), key=lambda a: abs(a - 180))
 
 
+def facing_candidates(axis_deg, kind="ew"):
+    """The two facing directions step 03 tests for a roof group (11 Dec 2026): facing_from_axis(axis), and the one a
+    quarter turn from it.
+    kind "ew": both ways a back-to-back pair can sit square to the edges, as the direction of the half closer to south.
+    kind "south": the two directions square to the edges within 90 deg of south, never one facing north of that.
+    Both rules give the same two directions: a quarter turn from the one closest to south leaves one direction on each
+    side, and the one closer to south is within 90 deg of it and is also the first half of the turned pair."""
+    if kind not in ("ew", "south"):
+        raise ValueError(f"unknown kind {kind}; choose ew or south")
+    first = facing_from_axis(axis_deg)
+    return [first, min((first + 90) % 360, (first + 270) % 360, key=lambda a: abs(a - 180))]
+
+
 def axis_difference(a, b):
     """Angle between two axes (mod 90), 0-45 deg."""
     return abs((a - b + 45) % 90 - 45)
