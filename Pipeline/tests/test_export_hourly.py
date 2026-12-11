@@ -218,8 +218,8 @@ def test_worked_example_layouts_are_step03_runs_with_the_same_demand(pid):
     assert d["layouts_missing"] == {} and ew | {d["layout"]} == set(export_hourly.LAYOUTS)
     south = set(d["layouts"]) - ew
     assert south == {k for k in yearly if k.endswith(export_hourly.SOUTH)} == set(d.get("layout_order_south", []))
-    if pid == "esc_pereiv":   # the main layout's figures: rerun on 10 Dec 2026, one panel axis per building part
-        assert (d["production_kwh_year"], d["totals"]["base"]["spare_kwh"]) == (117025, 63952)
+    if pid == "esc_pereiv":   # the main layout's figures: rerun on 11 Dec 2026, the better pair direction
+        assert (d["production_kwh_year"], d["totals"]["base"]["spare_kwh"]) == (137269, 81368)
     for k, L in [(d["layout"], d), *d["layouts"].items()]:
         prod = np.array(L["production_kwh"])
         assert abs(L["production_kwh_year"] - yearly[k]) <= 1                      # the Roof table's kWh

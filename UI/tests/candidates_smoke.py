@@ -776,9 +776,9 @@ def main():
                             expect(page.locator('#seg-wp button[aria-pressed="true"]')).to_have_attribute('data-wp', k[:3])
                             expect(page.locator(f'#seg-option button[data-option="{k[4:]}"]')).to_have_attribute('aria-pressed', 'true')
                     assert len(set(days)) == len(order), 'the day chart follows the layout'
-                    if x['id'] == 'esc_pereiv':   # the rerun of 10 Dec 2026 (one panel axis per building part), base
-                        expect(page.locator('#spare-totals [data-fact="used"]')).to_contain_text('53,073 kWh45.4% of the solar')
-                        expect(page.locator('#spare-totals [data-fact="spare"] strong')).to_have_text('63,952 kWh')
+                    if x['id'] == 'esc_pereiv':   # the rerun of 11 Dec 2026 (the better pair direction), base
+                        expect(page.locator('#spare-totals [data-fact="used"]')).to_contain_text('55,901 kWh40.7% of the solar')
+                        expect(page.locator('#spare-totals [data-fact="spare"] strong')).to_have_text('81,368 kWh')
                     page.get_by_role('tab', name='Sharing').click()
                     expect(page.locator('#spare-left')).to_be_hidden()
                     assert page.evaluate("getComputedStyle(document.getElementById('map')).visibility") == 'visible'

@@ -6,7 +6,7 @@ Carried over from V1's steps 3 and 4. Step 3 places panel rows on the usable roo
 
 | | What it uses | What it gives |
 |---|---|---|
-| Layout, `../step02_pv_capacity/layout.py` | Step 2 usable area, building footprint | Panel rows of a panel from the catalogue (`../step02_pv_capacity/panels.csv`; default `residential_420`, 1.722 Ã— 1.134 m), 10Â° tilt, facing the building side closest to south, rows spaced for no row-to-row shade at winter noon |
+| Layout, `../step02_pv_capacity/layout.py` | Step 2 usable area, building footprint | Panel rows of a panel from the catalogue (`../step02_pv_capacity/panels.csv`; default `residential_420`, 1.722 Ã— 1.134 m), 10Â° tilt, facing one of the two southern directions square to the building (whichever makes more energy), rows spaced for no row-to-row shade at winter noon |
 | Shade and yield, this folder | ICGC LiDAR within 150 m (roofs, ground, trees, rooftop structures), PVGIS typical year | kWh per panel per hour, shade loss per panel, yearly and monthly totals, kWh per kWp |
 
 ## Setup (once)
@@ -155,6 +155,18 @@ Of the directions square to a wall, the panels used to face the one closest to s
 4. **One way per group for every layout and panel type** (ASSUMPTION), so switching layouts on the website never turns panels round.
 
 `<out>_yield.json` shows both results under `parts`: `facing_tested` (`az`, `panels`, `kwh`; the first is the direction used before), `facing_chosen` and `reason`. `--placement legacy` and `--orient south` (true south) are not tested.
+
+Worked examples rerun on 11 Dec 2026 (540 W neat East-West; before -> now). Pallars 180 and CEP9 keep their East-West direction, so they were not rerun and their yield files do not list `facing_tested` yet:
+
+| Building | Groups turned | Panels | kWh/yr |
+|---|---|---|---|
+| Escola Pere IV | both (the two wings now face 98 degrees apart: 127.3 and 225.4) | 172 -> 200 | 117,025 -> 137,269 |
+| Escola Bogatell | the largest | 364 -> 374 | 246,465 -> 255,415 |
+| Pallars 180 | none | 180 | 131,180 |
+| A160 | the one with panels | 354 -> 364 | 219,961 -> 223,113 |
+| CEP9 Institut (modelled) | none East-West; the South what-if turned (98 -> 109 panels) | 138 | 91,358 |
+
+One direction for every layout has a cost: the test looks at 540 W neat, and some "fill the roof" layouts lose a little by it: A160 540 W -3.7% (382 -> 366 panels, now slightly under 540 W neat's energy), Pere IV South 540 W -4.0%, Bogatell South 420 W -0.3%, CEP9 South 420 W -2.5% and 540 W -1.1%.
 
 ## Block-first placement (30 Nov 2026, the default)
 

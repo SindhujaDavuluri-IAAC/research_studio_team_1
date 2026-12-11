@@ -28,7 +28,7 @@ Per building (team rules, 3 Dec 2026; Project Notes/references/SOURCES.md):
   09  website: <id>_owner.json + <id>_case.json.
 
 Panel orientation (7 Dec 2026), --south: the five worked examples only. Step 03 again with --south-tilts (rows facing the
-building side closest to south, the tilt from 10 to 35 deg with the most energy, <pv>_south_*), steps 04 and 06-08 for
+southern side of the building with more energy, the tilt from 10 to 35 deg with the most energy, <pv>_south_*), steps 04 and 06-08 for
 its 4 layouts (<id>__<W>_<option>_south), on the hourly-coefficient route and the "closed at weekends" schedule only
 (8 Dec 2026: step 05's demand is reused, it takes no panel input), step 09 adds them to the owner file (add_south) and the case file. East-West stays
 as it is. CEP9 (real, published): only step 03 South and add_south --what-if (the Roof and Energy to spare tabs).
