@@ -1,295 +1,6 @@
 
-$ py -m step03_simulate_generation.shade_yield --lat 41.40027897 --lon 2.19680451 --usable data/roof/p180_empty_usable.geojson --panel cep9_540 --compare-wp 420,540 --layout neat --south-tilts --name p180 --out data/pv/p180_empty_blocks_south
-# 58.0 s
-  South 420 W tilt 10: 251 panels, 148,677 kWh/yr
-  South 420 W tilt 15: 217 panels, 130,192 kWh/yr
-  South 420 W tilt 20: 214 panels, 129,275 kWh/yr
-  South 420 W tilt 25: 186 panels, 112,060 kWh/yr
-  South 420 W tilt 30: 189 panels, 113,380 kWh/yr
-  South 420 W tilt 35: 163 panels, 97,232 kWh/yr
-  South 540 W tilt 10: 195 panels, 149,087 kWh/yr
-  South 540 W tilt 15: 156 panels, 119,848 kWh/yr
-  South 540 W tilt 20: 157 panels, 121,841 kWh/yr
-  South 540 W tilt 25: 140 panels, 108,488 kWh/yr
-  South 540 W tilt 30: 141 panels, 109,083 kWh/yr
-  South 540 W tilt 35: 140 panels, 107,349 kWh/yr
-{
-  "building": {
-    "refcat": "2936566DF3823F",
-    "address": "CL PALLARS 178 BARCELONA (BARCELONA)",
-    "query": "41.40027897,2.19680451"
-  },
-  "roof_source": "lidar",
-  "yield": {
-    "panels": 153,
-    "kwp": 82.62,
-    "tilt_deg": 10.0,
-    "azimuth_deg": 136.1,
-    "layout_kind": "south",
-    "azimuths_deg": [
-      136.1
-    ],
-    "yearly_kwh": 117365,
-    "kwh_per_kwp": 1421,
-    "mean_shade_loss": 0.011,
-    "monthly_kwh": [
-      5532,
-      6633,
-      10224,
-      12327,
-      14074,
-      14323,
-      14658,
-      13682,
-      9326,
-      5378,
-      5664,
-      5545
-    ],
-    "peak_hour_kw": 66.92,
-    "panels_left_out": 0,
-    "max_shade_loss": 0.4,
-    "panel_wp": 540,
-    "layout": "neat"
-  },
-  "usable_area_m2": 755.5
-}
-
-Layout options (choose with --panel-wp and --layout):
-  420 W  max   Fill the roof   251 panels  105.42 kWp  148,677 kWh/yr   1410 kWh/kWp
-  420 W  neat  Neat blocks     207 panels   86.94 kWp  122,920 kWh/yr   1414 kWh/kWp
-  540 W  max   Fill the roof   195 panels  105.30 kWp  149,087 kWh/yr   1416 kWh/kWp
-  540 W  neat  Neat blocks     153 panels   82.62 kWp  117,365 kWh/yr   1421 kWh/kWp
-Pictures: data/pv/p180_empty_blocks_south_options.png
-
-
-
-$ py -m step05_forecast_demand.owner_schedule --dataset ../Datasets/synthetic/offices_pseudo_demand_bcn_2025/offices_hourly_demand_scenarios.csv --building-id P180 --kind office --out ../Datasets/synthetic/schedules_bcn_2025/P180_closed_weekends.csv
-# 0.5 s
-P180 (office) closed at weekends: 26,280 rows -> ../Datasets/synthetic/schedules_bcn_2025/P180_closed_weekends.csv
-
-
-
-$ py -m step04_read_host_demand.research_solar_replay --solar data/pv/p180_empty_blocks_south_hourly_540_neat.csv --dataset ../Datasets/synthetic/schedules_bcn_2025/P180_closed_weekends.csv --building-id P180 --dest data/research/p180__540_neat_south__closed_2025_replay --case "Pallars 180 (P180) screening office; synthetic demand, hypothetical panels"
-# 0.6 s
-Research-only replay: 8760 hours, 117,364.9 kWh -> data\research\p180__540_neat_south__closed_2025_replay\hypothetical_solar_2025_replay.csv
-
-
-
-$ py -m step04_read_host_demand.host_table --solar data/research/p180__540_neat_south__closed_2025_replay/hypothetical_solar_2025_replay.csv --host-kind office --building-id P180 --dataset ../Datasets/synthetic/schedules_bcn_2025/P180_closed_weekends.csv --dataset-id P180 --dataset-scenario low --allow-ineligible-demand --out data/host/p180__540_neat_south__closed_low
-# 0.6 s
-{
-  "building_id": "P180",
-  "solar_file": "data/research/p180__540_neat_south__closed_2025_replay/hypothetical_solar_2025_replay.csv",
-  "demand_source": "dataset:SYNTHETIC_GOIENER_BCN2025_FIT_CLOSED_WEEKENDS:low",
-  "dataset_file": "../Datasets/synthetic/schedules_bcn_2025/P180_closed_weekends.csv",
-  "metered_file": null,
-  "roof_source": "lidar",
-  "generation_kwh": 117365,
-  "host_demand_kwh": 738729,
-  "self_consumed_kwh": 106026,
-  "self_consumption_ratio": 0.903,
-  "surplus_kwh": 11339,
-  "surplus_share": 0.097,
-  "hours_with_surplus": 652,
-  "surplus_weekday_kwh": 1298,
-  "surplus_weekend_kwh": 10041,
-  "surplus_by_month_kwh": {
-    "Jan": 94,
-    "Feb": 214,
-    "Mar": 966,
-    "Apr": 1661,
-    "May": 1631,
-    "Jun": 1993,
-    "Jul": 1319,
-    "Aug": 2145,
-    "Sep": 882,
-    "Oct": 206,
-    "Nov": 118,
-    "Dec": 112
-  }
-}
--> data/host/p180__540_neat_south__closed_low
-
-
-
-$ py -m step04_read_host_demand.host_table --solar data/research/p180__540_neat_south__closed_2025_replay/hypothetical_solar_2025_replay.csv --host-kind office --building-id P180 --dataset ../Datasets/synthetic/schedules_bcn_2025/P180_closed_weekends.csv --dataset-id P180 --dataset-scenario base --allow-ineligible-demand --out data/host/p180__540_neat_south__closed_base
-# 0.6 s
-{
-  "building_id": "P180",
-  "solar_file": "data/research/p180__540_neat_south__closed_2025_replay/hypothetical_solar_2025_replay.csv",
-  "demand_source": "dataset:SYNTHETIC_GOIENER_BCN2025_FIT_CLOSED_WEEKENDS:base",
-  "dataset_file": "../Datasets/synthetic/schedules_bcn_2025/P180_closed_weekends.csv",
-  "metered_file": null,
-  "roof_source": "lidar",
-  "generation_kwh": 117365,
-  "host_demand_kwh": 907047,
-  "self_consumed_kwh": 114001,
-  "self_consumption_ratio": 0.971,
-  "surplus_kwh": 3364,
-  "surplus_share": 0.029,
-  "hours_with_surplus": 320,
-  "surplus_weekday_kwh": 417,
-  "surplus_weekend_kwh": 2946,
-  "surplus_by_month_kwh": {
-    "Jan": 0,
-    "Feb": 0,
-    "Mar": 168,
-    "Apr": 593,
-    "May": 687,
-    "Jun": 568,
-    "Jul": 309,
-    "Aug": 902,
-    "Sep": 122,
-    "Oct": 15,
-    "Nov": 0,
-    "Dec": 0
-  }
-}
--> data/host/p180__540_neat_south__closed_base
-
-
-
-$ py -m step04_read_host_demand.host_table --solar data/research/p180__540_neat_south__closed_2025_replay/hypothetical_solar_2025_replay.csv --host-kind office --building-id P180 --dataset ../Datasets/synthetic/schedules_bcn_2025/P180_closed_weekends.csv --dataset-id P180 --dataset-scenario high --allow-ineligible-demand --out data/host/p180__540_neat_south__closed_high
-# 0.6 s
-{
-  "building_id": "P180",
-  "solar_file": "data/research/p180__540_neat_south__closed_2025_replay/hypothetical_solar_2025_replay.csv",
-  "demand_source": "dataset:SYNTHETIC_GOIENER_BCN2025_FIT_CLOSED_WEEKENDS:high",
-  "dataset_file": "../Datasets/synthetic/schedules_bcn_2025/P180_closed_weekends.csv",
-  "metered_file": null,
-  "roof_source": "lidar",
-  "generation_kwh": 117365,
-  "host_demand_kwh": 1075365,
-  "self_consumed_kwh": 117233,
-  "self_consumption_ratio": 0.999,
-  "surplus_kwh": 131,
-  "surplus_share": 0.001,
-  "hours_with_surplus": 38,
-  "surplus_weekday_kwh": 3,
-  "surplus_weekend_kwh": 129,
-  "surplus_by_month_kwh": {
-    "Jan": 0,
-    "Feb": 0,
-    "Mar": 0,
-    "Apr": 1,
-    "May": 64,
-    "Jun": 0,
-    "Jul": 0,
-    "Aug": 66,
-    "Sep": 0,
-    "Oct": 0,
-    "Nov": 0,
-    "Dec": 0
-  }
-}
--> data/host/p180__540_neat_south__closed_high
-
-
-
-$ py -m step06_prices_and_battery.replay_prices --host-dir data/host/p180__540_neat_south__closed_base --out data/prices/p180__540_neat_south__closed_2025
-# 1.1 s
-8760 hours from 2024-12-31T23:30 UTC, ree_rebuild_whole_week_shift:
-      2023: PVPC mean 0.146 EUR/kWh, spot mean 0.087
-      2024: PVPC mean 0.128 EUR/kWh, spot mean 0.063
-      2025: PVPC mean 0.136 EUR/kWh, spot mean 0.065
-   typical: PVPC mean 0.137 EUR/kWh, spot mean 0.072
--> data/prices/p180__540_neat_south__closed_2025
-
-
-
-$ py -m step06_prices_and_battery.battery_size --host-dir data/host/p180__540_neat_south__closed_low --prices-dir data/prices/p180__540_neat_south__closed_2025 --compare-types --out data/battery/p180__540_neat_south__closed_low
-# 16.1 s
-Screen: 11,339 kWh surplus a year; at most 11,339 kWh could be moved to the host's own later use (107 days with more than 1 kWh).
-  type             kWh  used  wasted kWh  cycles/yr  gain EUR/yr  cost EUR/yr  net EUR/yr  payback  break-even EUR/kWh
-  lfp                0  90%      11,339        0.0            0            0           0        -  -
-  lfp                5  91%      10,942      123.2           67          270        -203        -  146
-  lfp               10  91%      10,578      119.0          131          541        -410        -  143
-  lfp               20  92%       9,930      111.9          246        1,082        -836        -  134
-  lfp               30  92%       9,357      106.1          353        1,622      -1,270        -  128
-  lfp               50  93%       8,262       99.2          554        2,704      -2,150        -  121
-  lfp               75  94%       7,041       91.0          774        4,056      -3,282        -  113
-  lfp              100  95%       5,916       80.5          971        5,408      -4,437        -  106
-  lfp              150  97%       4,035       66.2        1,299        8,112      -6,814        -  94
-  lfp              200  98%       2,604       57.1        1,550       10,817      -9,267        -  85
-  nmc                0  90%      11,339        0.0            0            0           0        -  -
-  nmc                5  91%      10,942      123.2           67          353        -286        -  126
-  nmc               10  91%      10,578      119.0          131          689        -558        -  127
-  nmc               20  92%       9,930      111.9          246        1,359      -1,113        -  121
-  nmc               30  92%       9,357      106.1          353        2,038      -1,685        -  115
-  nmc               50  93%       8,262       99.2          554        3,397      -2,843        -  109
-  nmc               75  94%       7,041       91.0          774        5,096      -4,322        -  101
-  nmc              100  95%       5,916       80.5          971        6,794      -5,823        -  95
-  nmc              150  97%       4,035       66.2        1,299       10,192      -8,893        -  85
-  nmc              200  98%       2,604       57.1        1,550       13,589     -12,039        -  76
-lfp: no size pays for itself for the host alone (check again with guests in step 07)
-nmc: no size pays for itself for the host alone (check again with guests in step 07)
--> data\battery\p180__540_neat_south__closed_low
-
-
-
-$ py -m step06_prices_and_battery.battery_size --host-dir data/host/p180__540_neat_south__closed_base --prices-dir data/prices/p180__540_neat_south__closed_2025 --compare-types --out data/battery/p180__540_neat_south__closed_base
-# 15.7 s
-Screen: 3,364 kWh surplus a year; at most 3,364 kWh could be moved to the host's own later use (66 days with more than 1 kWh).
-  type             kWh  used  wasted kWh  cycles/yr  gain EUR/yr  cost EUR/yr  net EUR/yr  payback  break-even EUR/kWh
-  lfp                0  97%       3,364        0.0            0            0           0        -  -
-  lfp                5  97%       3,123       75.8           42          270        -228        -  92
-  lfp               10  98%       2,894       73.7           83          541        -458        -  91
-  lfp               20  98%       2,484       69.4          158        1,082        -924        -  86
-  lfp               30  98%       2,126       64.6          223        1,622      -1,400        -  81
-  lfp               50  99%       1,494       56.9          336        2,704      -2,368        -  73
-  lfp               75  99%         987       47.5          435        4,056      -3,621        -  63
-  lfp              100  99%         694       36.8          496        5,408      -4,912        -  54
-  lfp              150  100%         505       23.8          546        8,112      -7,566        -  40
-  lfp              200  100%         505       17.9          553       10,817     -10,264        -  30
-  nmc                0  97%       3,364        0.0            0            0           0        -  -
-  nmc                5  97%       3,123       75.8           42          340        -298        -  82
-  nmc               10  98%       2,894       73.7           83          679        -596        -  81
-  nmc               20  98%       2,484       69.4          158        1,359      -1,201        -  78
-  nmc               30  98%       2,126       64.6          223        2,038      -1,815        -  73
-  nmc               50  99%       1,494       56.9          336        3,397      -3,061        -  66
-  nmc               75  99%         987       47.5          435        5,096      -4,661        -  57
-  nmc              100  99%         694       36.8          496        6,794      -6,298        -  49
-  nmc              150  100%         505       23.8          546       10,192      -9,646        -  36
-  nmc              200  100%         505       17.9          553       13,589     -13,036        -  27
-lfp: no size pays for itself for the host alone (check again with guests in step 07)
-nmc: no size pays for itself for the host alone (check again with guests in step 07)
--> data\battery\p180__540_neat_south__closed_base
-
-
-
-$ py -m step06_prices_and_battery.battery_size --host-dir data/host/p180__540_neat_south__closed_high --prices-dir data/prices/p180__540_neat_south__closed_2025 --compare-types --out data/battery/p180__540_neat_south__closed_high
-# 16.2 s
-Screen: 131 kWh surplus a year; at most 131 kWh could be moved to the host's own later use (14 days with more than 1 kWh).
-  type             kWh  used  wasted kWh  cycles/yr  gain EUR/yr  cost EUR/yr  net EUR/yr  payback  break-even EUR/kWh
-  lfp                0  100%         131        0.0            0            0           0        -  -
-  lfp                5  100%          87       12.7            7          270        -263        -  15
-  lfp               10  100%          52       11.3           13          541        -528        -  14
-  lfp               20  100%          23        6.7           19        1,082      -1,063        -  10
-  lfp               30  100%          20        4.7           21        1,622      -1,602        -  8
-  lfp               50  100%          20        2.8           21        2,704      -2,683        -  5
-  lfp               75  100%          20        1.9           21        4,056      -4,035        -  3
-  lfp              100  100%          20        1.4           21        5,408      -5,387        -  2
-  lfp              150  100%          20        0.9           21        8,112      -8,092        -  2
-  lfp              200  100%          20        0.7           21       10,817     -10,796        -  1
-  nmc                0  100%         131        0.0            0            0           0        -  -
-  nmc                5  100%          87       12.7            7          340        -333        -  14
-  nmc               10  100%          52       11.3           13          679        -666        -  13
-  nmc               20  100%          23        6.7           19        1,359      -1,340        -  9
-  nmc               30  100%          20        4.7           21        2,038      -2,017        -  7
-  nmc               50  100%          20        2.8           21        3,397      -3,376        -  4
-  nmc               75  100%          20        1.9           21        5,096      -5,075        -  3
-  nmc              100  100%          20        1.4           21        6,794      -6,773        -  2
-  nmc              150  100%          20        0.9           21       10,192     -10,171        -  1
-  nmc              200  100%          20        0.7           21       13,589     -13,568        -  1
-lfp: no size pays for itself for the host alone (check again with guests in step 07)
-nmc: no size pays for itself for the host alone (check again with guests in step 07)
--> data\battery\p180__540_neat_south__closed_high
-
-
-
 $ py -m step07_share_energy.candidates --host-dir data/host/p180__540_neat_south__closed_base --lat 41.40027897 --lon 2.19680451 --host-refcat 2936566DF3823F --host-footprint data/neighbours/p180_host_outline.geojson --catastro-cache data/neighbours/catastro_cache.json --dataset ../Datasets/synthetic/offices_pseudo_demand_bcn_2025/offices_hourly_demand_scenarios.csv --dataset-scenario base --allow-ineligible-demand --shortlist 0 --guest-schedule closed_weekends --rank fit --out data/neighbours/p180__540_neat_south__closed_base_legal
-# 11.6 s
+# 10.5 s
 skip 2937220DF3823F: No building with a footprint found on plot 2937220DF3823F
 skip 2936558DF3823F: No building with a footprint found on plot 2936558DF3823F
 skip 2936559DF3823F: No building with a footprint found on plot 2936559DF3823F
@@ -419,7 +130,7 @@ skip 3037614DF3833G: No building with a footprint found on plot 3037614DF3833G
 
 
 $ py -m step07_share_energy.fixed_shares --host-dir data/host/p180__540_neat_south__closed_base --neighbours-dir data/neighbours/p180__540_neat_south__closed_base_legal --prices-dir data/prices/p180__540_neat_south__closed_2025 --rule host_first_hourly --host-kind office --communities --partner-subsets self --out data/sharing/p180__540_neat_south__closed_base_hourly
-# 4.1 s
+# 4.4 s
 119 found within 100 m · top 5 listed · 1 in the default community
   1. 2936560DF3823F (office), 8 m: 759 kWh used, owner sells EUR 46, guest saves EUR 5 a year
   2. 3037611DF3833G (office), 20 m: 690 kWh used, owner sells EUR 42, guest saves EUR 5 a year
@@ -435,7 +146,7 @@ Fixed shares (hourly_coefficients): 99% of the solar used; host excess 1,473 kWh
 
 
 $ py -m step07_share_energy.fixed_shares --host-dir data/host/p180__540_neat_south__closed_low --neighbours-dir data/neighbours/p180__540_neat_south__closed_base_legal --prices-dir data/prices/p180__540_neat_south__closed_2025 --host-kind office --shares-from data/sharing/p180__540_neat_south__closed_base_hourly/fixed_share_summary.json --partner-subsets data/sharing/p180__540_neat_south__closed_base_hourly/fixed_share_summary.json --out data/sharing/p180__540_neat_south__closed_low_hourly
-# 1.9 s
+# 2.1 s
 Shares: host 0.9713, 2936560DF3823F 0.0287
 Partner subsets: 32 of top 5 -> data\sharing\p180__540_neat_south__closed_low_hourly\partner_subsets.json
 Fixed shares (hourly_coefficients): 93% of the solar used; host excess 8,507 kWh, guests' excess 0 kWh
@@ -445,7 +156,7 @@ Fixed shares (hourly_coefficients): 93% of the solar used; host excess 8,507 kWh
 
 
 $ py -m step07_share_energy.fixed_shares --host-dir data/host/p180__540_neat_south__closed_high --neighbours-dir data/neighbours/p180__540_neat_south__closed_base_legal --prices-dir data/prices/p180__540_neat_south__closed_2025 --host-kind office --shares-from data/sharing/p180__540_neat_south__closed_base_hourly/fixed_share_summary.json --partner-subsets data/sharing/p180__540_neat_south__closed_base_hourly/fixed_share_summary.json --out data/sharing/p180__540_neat_south__closed_high_hourly
-# 1.9 s
+# 2.2 s
 Shares: host 0.9713, 2936560DF3823F 0.0287
 Partner subsets: 32 of top 5 -> data\sharing\p180__540_neat_south__closed_high_hourly\partner_subsets.json
 Fixed shares (hourly_coefficients): 100% of the solar used; host excess 0 kWh, guests' excess 0 kWh
@@ -455,7 +166,7 @@ Fixed shares (hourly_coefficients): 100% of the solar used; host excess 0 kWh, g
 
 
 $ py -m step08_compare_investment.roi --host-dir data/host/p180__540_neat_south__closed_low --battery-dir data/battery/p180__540_neat_south__closed_low --prices-dir data/prices/p180__540_neat_south__closed_2025 --kwp 82.62 --match-dir data/neighbours/p180__540_neat_south__closed_base_legal --sharing-dir data/sharing/p180__540_neat_south__closed_low_hourly --connection legal --manager-fee-eur-per-member 0 --out data/roi/p180__540_neat_south__closed_low_legal_hourly
-# 0.5 s
+# 0.6 s
 Connection: legal, 82.62 kWp, prices: typical year, cable 10 m
   option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
   A         74,358    13,280        0      567         0     89,968   286%      5.9        8  
@@ -471,7 +182,7 @@ Connection: legal, 82.62 kWp, prices: typical year, cable 10 m
 
 
 $ py -m step08_compare_investment.roi --host-dir data/host/p180__540_neat_south__closed_base --battery-dir data/battery/p180__540_neat_south__closed_base --prices-dir data/prices/p180__540_neat_south__closed_2025 --kwp 82.62 --match-dir data/neighbours/p180__540_neat_south__closed_base_legal --sharing-dir data/sharing/p180__540_neat_south__closed_base_hourly --connection legal --manager-fee-eur-per-member 0 --out data/roi/p180__540_neat_south__closed_base_legal_hourly
-# 0.5 s
+# 0.6 s
 Connection: legal, 82.62 kWp, prices: typical year, cable 10 m
   option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
   A         74,358    13,789        0      168         0     91,447   289%      5.8        8  
@@ -487,7 +198,7 @@ Connection: legal, 82.62 kWp, prices: typical year, cable 10 m
 
 
 $ py -m step08_compare_investment.roi --host-dir data/host/p180__540_neat_south__closed_high --battery-dir data/battery/p180__540_neat_south__closed_high --prices-dir data/prices/p180__540_neat_south__closed_2025 --kwp 82.62 --match-dir data/neighbours/p180__540_neat_south__closed_base_legal --sharing-dir data/sharing/p180__540_neat_south__closed_high_hourly --connection legal --manager-fee-eur-per-member 0 --out data/roi/p180__540_neat_south__closed_high_legal_hourly
-# 0.5 s
+# 0.6 s
 Connection: legal, 82.62 kWp, prices: typical year, cable 10 m
   option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
   A         74,358    13,985        0        7         0     91,906   290%      5.8        8  
@@ -502,226 +213,8 @@ Connection: legal, 82.62 kWp, prices: typical year, cable 10 m
 
 
 
-$ py -m step04_read_host_demand.research_solar_replay --solar data/pv/p180_empty_blocks_south_hourly_540_max.csv --dataset ../Datasets/synthetic/schedules_bcn_2025/P180_closed_weekends.csv --building-id P180 --dest data/research/p180__540_max_south__closed_2025_replay --case "Pallars 180 (P180) screening office; synthetic demand, hypothetical panels"
-# 0.5 s
-Research-only replay: 8760 hours, 149,087.4 kWh -> data\research\p180__540_max_south__closed_2025_replay\hypothetical_solar_2025_replay.csv
-
-
-
-$ py -m step04_read_host_demand.host_table --solar data/research/p180__540_max_south__closed_2025_replay/hypothetical_solar_2025_replay.csv --host-kind office --building-id P180 --dataset ../Datasets/synthetic/schedules_bcn_2025/P180_closed_weekends.csv --dataset-id P180 --dataset-scenario low --allow-ineligible-demand --out data/host/p180__540_max_south__closed_low
-# 0.5 s
-{
-  "building_id": "P180",
-  "solar_file": "data/research/p180__540_max_south__closed_2025_replay/hypothetical_solar_2025_replay.csv",
-  "demand_source": "dataset:SYNTHETIC_GOIENER_BCN2025_FIT_CLOSED_WEEKENDS:low",
-  "dataset_file": "../Datasets/synthetic/schedules_bcn_2025/P180_closed_weekends.csv",
-  "metered_file": null,
-  "roof_source": "lidar",
-  "generation_kwh": 149087,
-  "host_demand_kwh": 738729,
-  "self_consumed_kwh": 129314,
-  "self_consumption_ratio": 0.867,
-  "surplus_kwh": 19773,
-  "surplus_share": 0.133,
-  "hours_with_surplus": 795,
-  "surplus_weekday_kwh": 2259,
-  "surplus_weekend_kwh": 17515,
-  "surplus_by_month_kwh": {
-    "Jan": 403,
-    "Feb": 550,
-    "Mar": 1741,
-    "Apr": 2696,
-    "May": 2595,
-    "Jun": 3328,
-    "Jul": 2249,
-    "Aug": 3375,
-    "Sep": 1603,
-    "Oct": 415,
-    "Nov": 409,
-    "Dec": 408
-  }
-}
--> data/host/p180__540_max_south__closed_low
-
-
-
-$ py -m step04_read_host_demand.host_table --solar data/research/p180__540_max_south__closed_2025_replay/hypothetical_solar_2025_replay.csv --host-kind office --building-id P180 --dataset ../Datasets/synthetic/schedules_bcn_2025/P180_closed_weekends.csv --dataset-id P180 --dataset-scenario base --allow-ineligible-demand --out data/host/p180__540_max_south__closed_base
-# 0.5 s
-{
-  "building_id": "P180",
-  "solar_file": "data/research/p180__540_max_south__closed_2025_replay/hypothetical_solar_2025_replay.csv",
-  "demand_source": "dataset:SYNTHETIC_GOIENER_BCN2025_FIT_CLOSED_WEEKENDS:base",
-  "dataset_file": "../Datasets/synthetic/schedules_bcn_2025/P180_closed_weekends.csv",
-  "metered_file": null,
-  "roof_source": "lidar",
-  "generation_kwh": 149087,
-  "host_demand_kwh": 907047,
-  "self_consumed_kwh": 140228,
-  "self_consumption_ratio": 0.941,
-  "surplus_kwh": 8859,
-  "surplus_share": 0.059,
-  "hours_with_surplus": 463,
-  "surplus_weekday_kwh": 1084,
-  "surplus_weekend_kwh": 7775,
-  "surplus_by_month_kwh": {
-    "Jan": 0,
-    "Feb": 60,
-    "Mar": 655,
-    "Apr": 1441,
-    "May": 1476,
-    "Jun": 1574,
-    "Jul": 1011,
-    "Aug": 1942,
-    "Sep": 581,
-    "Oct": 114,
-    "Nov": 5,
-    "Dec": 0
-  }
-}
--> data/host/p180__540_max_south__closed_base
-
-
-
-$ py -m step04_read_host_demand.host_table --solar data/research/p180__540_max_south__closed_2025_replay/hypothetical_solar_2025_replay.csv --host-kind office --building-id P180 --dataset ../Datasets/synthetic/schedules_bcn_2025/P180_closed_weekends.csv --dataset-id P180 --dataset-scenario high --allow-ineligible-demand --out data/host/p180__540_max_south__closed_high
-# 0.5 s
-{
-  "building_id": "P180",
-  "solar_file": "data/research/p180__540_max_south__closed_2025_replay/hypothetical_solar_2025_replay.csv",
-  "demand_source": "dataset:SYNTHETIC_GOIENER_BCN2025_FIT_CLOSED_WEEKENDS:high",
-  "dataset_file": "../Datasets/synthetic/schedules_bcn_2025/P180_closed_weekends.csv",
-  "metered_file": null,
-  "roof_source": "lidar",
-  "generation_kwh": 149087,
-  "host_demand_kwh": 1075365,
-  "self_consumed_kwh": 147002,
-  "self_consumption_ratio": 0.986,
-  "surplus_kwh": 2085,
-  "surplus_share": 0.014,
-  "hours_with_surplus": 218,
-  "surplus_weekday_kwh": 248,
-  "surplus_weekend_kwh": 1838,
-  "surplus_by_month_kwh": {
-    "Jan": 0,
-    "Feb": 0,
-    "Mar": 53,
-    "Apr": 386,
-    "May": 544,
-    "Jun": 286,
-    "Jul": 100,
-    "Aug": 693,
-    "Sep": 24,
-    "Oct": 1,
-    "Nov": 0,
-    "Dec": 0
-  }
-}
--> data/host/p180__540_max_south__closed_high
-
-
-
-$ py -m step06_prices_and_battery.replay_prices --host-dir data/host/p180__540_max_south__closed_base --out data/prices/p180__540_max_south__closed_2025
-# 1.0 s
-8760 hours from 2024-12-31T23:30 UTC, ree_rebuild_whole_week_shift:
-      2023: PVPC mean 0.146 EUR/kWh, spot mean 0.087
-      2024: PVPC mean 0.128 EUR/kWh, spot mean 0.063
-      2025: PVPC mean 0.136 EUR/kWh, spot mean 0.065
-   typical: PVPC mean 0.137 EUR/kWh, spot mean 0.072
--> data/prices/p180__540_max_south__closed_2025
-
-
-
-$ py -m step06_prices_and_battery.battery_size --host-dir data/host/p180__540_max_south__closed_low --prices-dir data/prices/p180__540_max_south__closed_2025 --compare-types --out data/battery/p180__540_max_south__closed_low
-# 15.6 s
-Screen: 19,773 kWh surplus a year; at most 19,149 kWh could be moved to the host's own later use (115 days with more than 1 kWh).
-  type             kWh  used  wasted kWh  cycles/yr  gain EUR/yr  cost EUR/yr  net EUR/yr  payback  break-even EUR/kWh
-  lfp                0  87%      19,773        0.0            0            0           0        -  -
-  lfp                5  87%      19,327      135.5           73          270        -197        -  159
-  lfp               10  87%      18,895      133.7          144          541        -397        -  157
-  lfp               20  88%      18,077      129.9          283        1,082        -799        -  154
-  lfp               30  88%      17,315      126.3          415        1,622      -1,208        -  151
-  lfp               50  89%      15,922      119.9          660        2,704      -2,044        -  144
-  lfp               75  90%      14,368      111.9          938        4,056      -3,118        -  136
-  lfp              100  91%      12,966      102.4        1,192        5,408      -4,216        -  130
-  lfp              150  93%      10,494       87.0        1,628        8,112      -6,484        -  118
-  lfp              200  94%       8,298       76.9        1,997       10,817      -8,820        -  109
-  nmc                0  87%      19,773        0.0            0            0           0        -  -
-  nmc                5  87%      19,327      135.5           73          380        -307        -  128
-  nmc               10  87%      18,895      133.7          144          753        -609        -  127
-  nmc               20  88%      18,077      129.9          283        1,473      -1,190        -  128
-  nmc               30  88%      17,315      126.3          415        2,162      -1,747        -  128
-  nmc               50  89%      15,922      119.9          660        3,462      -2,802        -  127
-  nmc               75  90%      14,368      111.9          938        5,096      -4,158        -  123
-  nmc              100  91%      12,966      102.4        1,192        6,794      -5,602        -  117
-  nmc              150  93%      10,494       87.0        1,628       10,192      -8,564        -  106
-  nmc              200  94%       8,298       76.9        1,997       13,589     -11,592        -  98
-lfp: no size pays for itself for the host alone (check again with guests in step 07)
-nmc: no size pays for itself for the host alone (check again with guests in step 07)
--> data\battery\p180__540_max_south__closed_low
-
-
-
-$ py -m step06_prices_and_battery.battery_size --host-dir data/host/p180__540_max_south__closed_base --prices-dir data/prices/p180__540_max_south__closed_2025 --compare-types --out data/battery/p180__540_max_south__closed_base
-# 15.1 s
-Screen: 8,859 kWh surplus a year; at most 8,859 kWh could be moved to the host's own later use (78 days with more than 1 kWh).
-  type             kWh  used  wasted kWh  cycles/yr  gain EUR/yr  cost EUR/yr  net EUR/yr  payback  break-even EUR/kWh
-  lfp                0  94%       8,859        0.0            0            0           0        -  -
-  lfp                5  94%       8,567       94.4           51          270        -219        -  111
-  lfp               10  94%       8,293       92.7          100          541        -441        -  109
-  lfp               20  95%       7,767       89.9          194        1,082        -888        -  106
-  lfp               30  95%       7,256       87.5          286        1,622      -1,336        -  104
-  lfp               50  96%       6,313       83.0          456        2,704      -2,248        -  99
-  lfp               75  96%       5,253       76.7          650        4,056      -3,406        -  95
-  lfp              100  97%       4,321       70.4          818        5,408      -4,590        -  89
-  lfp              150  98%       2,753       58.5        1,101        8,112      -7,012        -  80
-  lfp              200  99%       1,798       47.7        1,274       10,817      -9,543        -  69
-  nmc                0  94%       8,859        0.0            0            0           0        -  -
-  nmc                5  94%       8,567       94.4           51          340        -289        -  100
-  nmc               10  94%       8,293       92.7          100          679        -579        -  98
-  nmc               20  95%       7,767       89.9          194        1,359      -1,165        -  95
-  nmc               30  95%       7,256       87.5          286        2,038      -1,752        -  94
-  nmc               50  96%       6,313       83.0          456        3,397      -2,941        -  89
-  nmc               75  96%       5,253       76.7          650        5,096      -4,446        -  85
-  nmc              100  97%       4,321       70.4          818        6,794      -5,976        -  80
-  nmc              150  98%       2,753       58.5        1,101       10,192      -9,091        -  72
-  nmc              200  99%       1,798       47.7        1,274       13,589     -12,315        -  62
-lfp: no size pays for itself for the host alone (check again with guests in step 07)
-nmc: no size pays for itself for the host alone (check again with guests in step 07)
--> data\battery\p180__540_max_south__closed_base
-
-
-
-$ py -m step06_prices_and_battery.battery_size --host-dir data/host/p180__540_max_south__closed_high --prices-dir data/prices/p180__540_max_south__closed_2025 --compare-types --out data/battery/p180__540_max_south__closed_high
-# 15.2 s
-Screen: 2,085 kWh surplus a year; at most 2,085 kWh could be moved to the host's own later use (53 days with more than 1 kWh).
-  type             kWh  used  wasted kWh  cycles/yr  gain EUR/yr  cost EUR/yr  net EUR/yr  payback  break-even EUR/kWh
-  lfp                0  99%       2,085        0.0            0            0           0        -  -
-  lfp                5  99%       1,892       59.8           33          270        -237        -  72
-  lfp               10  99%       1,709       58.4           65          541        -476        -  71
-  lfp               20  99%       1,391       54.3          123        1,082        -959        -  67
-  lfp               30  99%       1,151       49.3          168        1,622      -1,454        -  61
-  lfp               50  100%         812       39.6          233        2,704      -2,471        -  51
-  lfp               75  100%         526       30.9          288        4,056      -3,768        -  42
-  lfp              100  100%         364       22.3          323        5,408      -5,085        -  35
-  lfp              150  100%         313       14.8          344        8,112      -7,768        -  25
-  lfp              200  100%         313       11.1          347       10,817     -10,470        -  19
-  nmc                0  99%       2,085        0.0            0            0           0        -  -
-  nmc                5  99%       1,892       59.8           33          340        -307        -  65
-  nmc               10  99%       1,709       58.4           65          679        -614        -  64
-  nmc               20  99%       1,391       54.3          123        1,359      -1,236        -  60
-  nmc               30  99%       1,151       49.3          168        2,038      -1,870        -  55
-  nmc               50  100%         812       39.6          233        3,397      -3,164        -  46
-  nmc               75  100%         526       30.9          288        5,096      -4,808        -  38
-  nmc              100  100%         364       22.3          323        6,794      -6,471        -  32
-  nmc              150  100%         313       14.8          344       10,192      -9,848        -  23
-  nmc              200  100%         313       11.1          347       13,589     -13,242        -  17
-lfp: no size pays for itself for the host alone (check again with guests in step 07)
-nmc: no size pays for itself for the host alone (check again with guests in step 07)
--> data\battery\p180__540_max_south__closed_high
-
-
-
 $ py -m step07_share_energy.candidates --host-dir data/host/p180__540_max_south__closed_base --lat 41.40027897 --lon 2.19680451 --host-refcat 2936566DF3823F --host-footprint data/neighbours/p180_host_outline.geojson --catastro-cache data/neighbours/catastro_cache.json --dataset ../Datasets/synthetic/offices_pseudo_demand_bcn_2025/offices_hourly_demand_scenarios.csv --dataset-scenario base --allow-ineligible-demand --shortlist 0 --guest-schedule closed_weekends --rank fit --out data/neighbours/p180__540_max_south__closed_base_legal
-# 10.7 s
+# 10.8 s
 skip 2937220DF3823F: No building with a footprint found on plot 2937220DF3823F
 skip 2936558DF3823F: No building with a footprint found on plot 2936558DF3823F
 skip 2936559DF3823F: No building with a footprint found on plot 2936559DF3823F
@@ -851,7 +344,7 @@ skip 3037614DF3833G: No building with a footprint found on plot 3037614DF3833G
 
 
 $ py -m step07_share_energy.fixed_shares --host-dir data/host/p180__540_max_south__closed_base --neighbours-dir data/neighbours/p180__540_max_south__closed_base_legal --prices-dir data/prices/p180__540_max_south__closed_2025 --rule host_first_hourly --host-kind office --communities --partner-subsets self --out data/sharing/p180__540_max_south__closed_base_hourly
-# 4.0 s
+# 4.2 s
 119 found within 100 m · top 5 listed · 1 in the default community
   1. 2937219DF3823F (office), 23 m: 3,319 kWh used, owner sells EUR 204, guest saves EUR 23 a year
   2. 2936560DF3823F (office), 8 m: 1,774 kWh used, owner sells EUR 109, guest saves EUR 12 a year
@@ -867,7 +360,7 @@ Fixed shares (hourly_coefficients): 98% of the solar used; host excess 3,080 kWh
 
 
 $ py -m step07_share_energy.fixed_shares --host-dir data/host/p180__540_max_south__closed_low --neighbours-dir data/neighbours/p180__540_max_south__closed_base_legal --prices-dir data/prices/p180__540_max_south__closed_2025 --host-kind office --shares-from data/sharing/p180__540_max_south__closed_base_hourly/fixed_share_summary.json --partner-subsets data/sharing/p180__540_max_south__closed_base_hourly/fixed_share_summary.json --out data/sharing/p180__540_max_south__closed_low_hourly
-# 1.8 s
+# 1.9 s
 Shares: host 0.9406, 2937219DF3823F 0.0594
 Partner subsets: 32 of top 5 -> data\sharing\p180__540_max_south__closed_low_hourly\partner_subsets.json
 Fixed shares (hourly_coefficients): 92% of the solar used; host excess 11,828 kWh, guests' excess 0 kWh
@@ -931,226 +424,8 @@ Connection: legal, 105.3 kWp, prices: typical year, cable 30 m
 
 
 
-$ py -m step04_read_host_demand.research_solar_replay --solar data/pv/p180_empty_blocks_south_hourly_420_neat.csv --dataset ../Datasets/synthetic/schedules_bcn_2025/P180_closed_weekends.csv --building-id P180 --dest data/research/p180__420_neat_south__closed_2025_replay --case "Pallars 180 (P180) screening office; synthetic demand, hypothetical panels"
-# 0.5 s
-Research-only replay: 8760 hours, 122,920.4 kWh -> data\research\p180__420_neat_south__closed_2025_replay\hypothetical_solar_2025_replay.csv
-
-
-
-$ py -m step04_read_host_demand.host_table --solar data/research/p180__420_neat_south__closed_2025_replay/hypothetical_solar_2025_replay.csv --host-kind office --building-id P180 --dataset ../Datasets/synthetic/schedules_bcn_2025/P180_closed_weekends.csv --dataset-id P180 --dataset-scenario low --allow-ineligible-demand --out data/host/p180__420_neat_south__closed_low
-# 0.5 s
-{
-  "building_id": "P180",
-  "solar_file": "data/research/p180__420_neat_south__closed_2025_replay/hypothetical_solar_2025_replay.csv",
-  "demand_source": "dataset:SYNTHETIC_GOIENER_BCN2025_FIT_CLOSED_WEEKENDS:low",
-  "dataset_file": "../Datasets/synthetic/schedules_bcn_2025/P180_closed_weekends.csv",
-  "metered_file": null,
-  "roof_source": "lidar",
-  "generation_kwh": 122920,
-  "host_demand_kwh": 738729,
-  "self_consumed_kwh": 110172,
-  "self_consumption_ratio": 0.896,
-  "surplus_kwh": 12748,
-  "surplus_share": 0.104,
-  "hours_with_surplus": 686,
-  "surplus_weekday_kwh": 1455,
-  "surplus_weekend_kwh": 11293,
-  "surplus_by_month_kwh": {
-    "Jan": 135,
-    "Feb": 263,
-    "Mar": 1095,
-    "Apr": 1842,
-    "May": 1800,
-    "Jun": 2225,
-    "Jul": 1480,
-    "Aug": 2361,
-    "Sep": 1003,
-    "Oct": 240,
-    "Nov": 156,
-    "Dec": 149
-  }
-}
--> data/host/p180__420_neat_south__closed_low
-
-
-
-$ py -m step04_read_host_demand.host_table --solar data/research/p180__420_neat_south__closed_2025_replay/hypothetical_solar_2025_replay.csv --host-kind office --building-id P180 --dataset ../Datasets/synthetic/schedules_bcn_2025/P180_closed_weekends.csv --dataset-id P180 --dataset-scenario base --allow-ineligible-demand --out data/host/p180__420_neat_south__closed_base
-# 0.5 s
-{
-  "building_id": "P180",
-  "solar_file": "data/research/p180__420_neat_south__closed_2025_replay/hypothetical_solar_2025_replay.csv",
-  "demand_source": "dataset:SYNTHETIC_GOIENER_BCN2025_FIT_CLOSED_WEEKENDS:base",
-  "dataset_file": "../Datasets/synthetic/schedules_bcn_2025/P180_closed_weekends.csv",
-  "metered_file": null,
-  "roof_source": "lidar",
-  "generation_kwh": 122920,
-  "host_demand_kwh": 907047,
-  "self_consumed_kwh": 118665,
-  "self_consumption_ratio": 0.965,
-  "surplus_kwh": 4255,
-  "surplus_share": 0.035,
-  "hours_with_surplus": 350,
-  "surplus_weekday_kwh": 533,
-  "surplus_weekend_kwh": 3722,
-  "surplus_by_month_kwh": {
-    "Jan": 0,
-    "Feb": 1,
-    "Mar": 239,
-    "Apr": 737,
-    "May": 820,
-    "Jun": 746,
-    "Jul": 424,
-    "Aug": 1079,
-    "Sep": 186,
-    "Oct": 23,
-    "Nov": 0,
-    "Dec": 0
-  }
-}
--> data/host/p180__420_neat_south__closed_base
-
-
-
-$ py -m step04_read_host_demand.host_table --solar data/research/p180__420_neat_south__closed_2025_replay/hypothetical_solar_2025_replay.csv --host-kind office --building-id P180 --dataset ../Datasets/synthetic/schedules_bcn_2025/P180_closed_weekends.csv --dataset-id P180 --dataset-scenario high --allow-ineligible-demand --out data/host/p180__420_neat_south__closed_high
-# 0.5 s
-{
-  "building_id": "P180",
-  "solar_file": "data/research/p180__420_neat_south__closed_2025_replay/hypothetical_solar_2025_replay.csv",
-  "demand_source": "dataset:SYNTHETIC_GOIENER_BCN2025_FIT_CLOSED_WEEKENDS:high",
-  "dataset_file": "../Datasets/synthetic/schedules_bcn_2025/P180_closed_weekends.csv",
-  "metered_file": null,
-  "roof_source": "lidar",
-  "generation_kwh": 122920,
-  "host_demand_kwh": 1075365,
-  "self_consumed_kwh": 122636,
-  "self_consumption_ratio": 0.998,
-  "surplus_kwh": 284,
-  "surplus_share": 0.002,
-  "hours_with_surplus": 66,
-  "surplus_weekday_kwh": 19,
-  "surplus_weekend_kwh": 265,
-  "surplus_by_month_kwh": {
-    "Jan": 0,
-    "Feb": 0,
-    "Mar": 0,
-    "Apr": 18,
-    "May": 124,
-    "Jun": 0,
-    "Jul": 0,
-    "Aug": 142,
-    "Sep": 0,
-    "Oct": 0,
-    "Nov": 0,
-    "Dec": 0
-  }
-}
--> data/host/p180__420_neat_south__closed_high
-
-
-
-$ py -m step06_prices_and_battery.replay_prices --host-dir data/host/p180__420_neat_south__closed_base --out data/prices/p180__420_neat_south__closed_2025
-# 1.0 s
-8760 hours from 2024-12-31T23:30 UTC, ree_rebuild_whole_week_shift:
-      2023: PVPC mean 0.146 EUR/kWh, spot mean 0.087
-      2024: PVPC mean 0.128 EUR/kWh, spot mean 0.063
-      2025: PVPC mean 0.136 EUR/kWh, spot mean 0.065
-   typical: PVPC mean 0.137 EUR/kWh, spot mean 0.072
--> data/prices/p180__420_neat_south__closed_2025
-
-
-
-$ py -m step06_prices_and_battery.battery_size --host-dir data/host/p180__420_neat_south__closed_low --prices-dir data/prices/p180__420_neat_south__closed_2025 --compare-types --out data/battery/p180__420_neat_south__closed_low
-# 15.4 s
-Screen: 12,748 kWh surplus a year; at most 12,748 kWh could be moved to the host's own later use (110 days with more than 1 kWh).
-  type             kWh  used  wasted kWh  cycles/yr  gain EUR/yr  cost EUR/yr  net EUR/yr  payback  break-even EUR/kWh
-  lfp                0  90%      12,748        0.0            0            0           0        -  -
-  lfp                5  90%      12,339      126.2           68          270        -202        -  148
-  lfp               10  90%      11,958      122.7          135          541        -406        -  147
-  lfp               20  91%      11,264      116.6          256        1,082        -826        -  140
-  lfp               30  91%      10,659      110.7          367        1,622      -1,256        -  133
-  lfp               50  92%       9,533      103.3          576        2,704      -2,128        -  126
-  lfp               75  93%       8,246       95.1          811        4,056      -3,245        -  118
-  lfp              100  94%       7,087       84.4        1,016        5,408      -4,392        -  111
-  lfp              150  96%       5,031       70.4        1,371        8,112      -6,742        -  100
-  lfp              200  97%       3,461       61.2        1,642       10,817      -9,175        -  90
-  nmc                0  90%      12,748        0.0            0            0           0        -  -
-  nmc                5  90%      12,339      126.2           68          360        -292        -  126
-  nmc               10  90%      11,958      122.7          135          705        -570        -  128
-  nmc               20  91%      11,264      116.6          256        1,359      -1,103        -  126
-  nmc               30  91%      10,659      110.7          367        2,038      -1,671        -  120
-  nmc               50  92%       9,533      103.3          576        3,397      -2,821        -  113
-  nmc               75  93%       8,246       95.1          811        5,096      -4,285        -  106
-  nmc              100  94%       7,087       84.4        1,016        6,794      -5,778        -  100
-  nmc              150  96%       5,031       70.4        1,371       10,192      -8,821        -  90
-  nmc              200  97%       3,461       61.2        1,642       13,589     -11,947        -  81
-lfp: no size pays for itself for the host alone (check again with guests in step 07)
-nmc: no size pays for itself for the host alone (check again with guests in step 07)
--> data\battery\p180__420_neat_south__closed_low
-
-
-
-$ py -m step06_prices_and_battery.battery_size --host-dir data/host/p180__420_neat_south__closed_base --prices-dir data/prices/p180__420_neat_south__closed_2025 --compare-types --out data/battery/p180__420_neat_south__closed_base
-# 15.2 s
-Screen: 4,255 kWh surplus a year; at most 4,255 kWh could be moved to the host's own later use (69 days with more than 1 kWh).
-  type             kWh  used  wasted kWh  cycles/yr  gain EUR/yr  cost EUR/yr  net EUR/yr  payback  break-even EUR/kWh
-  lfp                0  96%       4,255        0.0            0            0           0        -  -
-  lfp                5  97%       3,999       79.8           43          270        -227        -  94
-  lfp               10  97%       3,759       77.7           87          541        -454        -  95
-  lfp               20  97%       3,314       74.1          167        1,082        -915        -  91
-  lfp               30  98%       2,917       70.7          240        1,622      -1,382        -  87
-  lfp               50  98%       2,224       63.2          367        2,704      -2,337        -  80
-  lfp               75  99%       1,507       55.3          497        4,056      -3,559        -  72
-  lfp              100  99%       1,065       46.0          584        5,408      -4,824        -  64
-  lfp              150  100%         662       30.2          672        8,112      -7,440        -  49
-  lfp              200  100%         638       22.6          689       10,817     -10,128        -  38
-  nmc                0  96%       4,255        0.0            0            0           0        -  -
-  nmc                5  97%       3,999       79.8           43          340        -297        -  84
-  nmc               10  97%       3,759       77.7           87          679        -592        -  85
-  nmc               20  97%       3,314       74.1          167        1,359      -1,192        -  82
-  nmc               30  98%       2,917       70.7          240        2,038      -1,798        -  78
-  nmc               50  98%       2,224       63.2          367        3,397      -3,030        -  72
-  nmc               75  99%       1,507       55.3          497        5,096      -4,599        -  65
-  nmc              100  99%       1,065       46.0          584        6,794      -6,210        -  57
-  nmc              150  100%         662       30.2          672       10,192      -9,520        -  44
-  nmc              200  100%         638       22.6          689       13,589     -12,900        -  34
-lfp: no size pays for itself for the host alone (check again with guests in step 07)
-nmc: no size pays for itself for the host alone (check again with guests in step 07)
--> data\battery\p180__420_neat_south__closed_base
-
-
-
-$ py -m step06_prices_and_battery.battery_size --host-dir data/host/p180__420_neat_south__closed_high --prices-dir data/prices/p180__420_neat_south__closed_2025 --compare-types --out data/battery/p180__420_neat_south__closed_high
-# 14.8 s
-Screen: 284 kWh surplus a year; at most 284 kWh could be moved to the host's own later use (19 days with more than 1 kWh).
-  type             kWh  used  wasted kWh  cycles/yr  gain EUR/yr  cost EUR/yr  net EUR/yr  payback  break-even EUR/kWh
-  lfp                0  100%         284        0.0            0            0           0        -  -
-  lfp                5  100%         217       19.8           12          270        -258        -  26
-  lfp               10  100%         164       17.9           22          541        -519        -  24
-  lfp               20  100%          89       14.1           34        1,082      -1,048        -  19
-  lfp               30  100%          53        9.6           41        1,622      -1,582        -  15
-  lfp               50  100%          43        6.0           45        2,704      -2,659        -  10
-  lfp               75  100%          43        4.0           47        4,056      -4,009        -  7
-  lfp              100  100%          43        3.0           47        5,408      -5,361        -  5
-  lfp              150  100%          43        2.0           47        8,112      -8,066        -  3
-  lfp              200  100%          43        1.5           47       10,817     -10,770        -  3
-  nmc                0  100%         284        0.0            0            0           0        -  -
-  nmc                5  100%         217       19.8           12          340        -328        -  24
-  nmc               10  100%         164       17.9           22          679        -657        -  22
-  nmc               20  100%          89       14.1           34        1,359      -1,325        -  17
-  nmc               30  100%          53        9.6           41        2,038      -1,997        -  13
-  nmc               50  100%          43        6.0           45        3,397      -3,352        -  9
-  nmc               75  100%          43        4.0           47        5,096      -5,049        -  6
-  nmc              100  100%          43        3.0           47        6,794      -6,747        -  5
-  nmc              150  100%          43        2.0           47       10,192     -10,145        -  3
-  nmc              200  100%          43        1.5           47       13,589     -13,542        -  2
-lfp: no size pays for itself for the host alone (check again with guests in step 07)
-nmc: no size pays for itself for the host alone (check again with guests in step 07)
--> data\battery\p180__420_neat_south__closed_high
-
-
-
 $ py -m step07_share_energy.candidates --host-dir data/host/p180__420_neat_south__closed_base --lat 41.40027897 --lon 2.19680451 --host-refcat 2936566DF3823F --host-footprint data/neighbours/p180_host_outline.geojson --catastro-cache data/neighbours/catastro_cache.json --dataset ../Datasets/synthetic/offices_pseudo_demand_bcn_2025/offices_hourly_demand_scenarios.csv --dataset-scenario base --allow-ineligible-demand --shortlist 0 --guest-schedule closed_weekends --rank fit --out data/neighbours/p180__420_neat_south__closed_base_legal
-# 11.1 s
+# 10.9 s
 skip 2937220DF3823F: No building with a footprint found on plot 2937220DF3823F
 skip 2936558DF3823F: No building with a footprint found on plot 2936558DF3823F
 skip 2936559DF3823F: No building with a footprint found on plot 2936559DF3823F
@@ -1363,226 +638,8 @@ Connection: legal, 86.94 kWp, prices: typical year, cable 10 m
 
 
 
-$ py -m step04_read_host_demand.research_solar_replay --solar data/pv/p180_empty_blocks_south_hourly_420_max.csv --dataset ../Datasets/synthetic/schedules_bcn_2025/P180_closed_weekends.csv --building-id P180 --dest data/research/p180__420_max_south__closed_2025_replay --case "Pallars 180 (P180) screening office; synthetic demand, hypothetical panels"
-# 0.5 s
-Research-only replay: 8760 hours, 148,676.8 kWh -> data\research\p180__420_max_south__closed_2025_replay\hypothetical_solar_2025_replay.csv
-
-
-
-$ py -m step04_read_host_demand.host_table --solar data/research/p180__420_max_south__closed_2025_replay/hypothetical_solar_2025_replay.csv --host-kind office --building-id P180 --dataset ../Datasets/synthetic/schedules_bcn_2025/P180_closed_weekends.csv --dataset-id P180 --dataset-scenario low --allow-ineligible-demand --out data/host/p180__420_max_south__closed_low
-# 0.5 s
-{
-  "building_id": "P180",
-  "solar_file": "data/research/p180__420_max_south__closed_2025_replay/hypothetical_solar_2025_replay.csv",
-  "demand_source": "dataset:SYNTHETIC_GOIENER_BCN2025_FIT_CLOSED_WEEKENDS:low",
-  "dataset_file": "../Datasets/synthetic/schedules_bcn_2025/P180_closed_weekends.csv",
-  "metered_file": null,
-  "roof_source": "lidar",
-  "generation_kwh": 148677,
-  "host_demand_kwh": 738729,
-  "self_consumed_kwh": 129001,
-  "self_consumption_ratio": 0.868,
-  "surplus_kwh": 19676,
-  "surplus_share": 0.132,
-  "hours_with_surplus": 795,
-  "surplus_weekday_kwh": 2250,
-  "surplus_weekend_kwh": 17426,
-  "surplus_by_month_kwh": {
-    "Jan": 376,
-    "Feb": 530,
-    "Mar": 1731,
-    "Apr": 2698,
-    "May": 2595,
-    "Jun": 3333,
-    "Jul": 2251,
-    "Aug": 3377,
-    "Sep": 1600,
-    "Oct": 409,
-    "Nov": 391,
-    "Dec": 385
-  }
-}
--> data/host/p180__420_max_south__closed_low
-
-
-
-$ py -m step04_read_host_demand.host_table --solar data/research/p180__420_max_south__closed_2025_replay/hypothetical_solar_2025_replay.csv --host-kind office --building-id P180 --dataset ../Datasets/synthetic/schedules_bcn_2025/P180_closed_weekends.csv --dataset-id P180 --dataset-scenario base --allow-ineligible-demand --out data/host/p180__420_max_south__closed_base
-# 0.6 s
-{
-  "building_id": "P180",
-  "solar_file": "data/research/p180__420_max_south__closed_2025_replay/hypothetical_solar_2025_replay.csv",
-  "demand_source": "dataset:SYNTHETIC_GOIENER_BCN2025_FIT_CLOSED_WEEKENDS:base",
-  "dataset_file": "../Datasets/synthetic/schedules_bcn_2025/P180_closed_weekends.csv",
-  "metered_file": null,
-  "roof_source": "lidar",
-  "generation_kwh": 148677,
-  "host_demand_kwh": 907047,
-  "self_consumed_kwh": 139821,
-  "self_consumption_ratio": 0.94,
-  "surplus_kwh": 8856,
-  "surplus_share": 0.06,
-  "hours_with_surplus": 459,
-  "surplus_weekday_kwh": 1087,
-  "surplus_weekend_kwh": 7769,
-  "surplus_by_month_kwh": {
-    "Jan": 0,
-    "Feb": 54,
-    "Mar": 648,
-    "Apr": 1444,
-    "May": 1478,
-    "Jun": 1581,
-    "Jul": 1013,
-    "Aug": 1945,
-    "Sep": 580,
-    "Oct": 109,
-    "Nov": 4,
-    "Dec": 0
-  }
-}
--> data/host/p180__420_max_south__closed_base
-
-
-
-$ py -m step04_read_host_demand.host_table --solar data/research/p180__420_max_south__closed_2025_replay/hypothetical_solar_2025_replay.csv --host-kind office --building-id P180 --dataset ../Datasets/synthetic/schedules_bcn_2025/P180_closed_weekends.csv --dataset-id P180 --dataset-scenario high --allow-ineligible-demand --out data/host/p180__420_max_south__closed_high
-# 0.6 s
-{
-  "building_id": "P180",
-  "solar_file": "data/research/p180__420_max_south__closed_2025_replay/hypothetical_solar_2025_replay.csv",
-  "demand_source": "dataset:SYNTHETIC_GOIENER_BCN2025_FIT_CLOSED_WEEKENDS:high",
-  "dataset_file": "../Datasets/synthetic/schedules_bcn_2025/P180_closed_weekends.csv",
-  "metered_file": null,
-  "roof_source": "lidar",
-  "generation_kwh": 148677,
-  "host_demand_kwh": 1075365,
-  "self_consumed_kwh": 146582,
-  "self_consumption_ratio": 0.986,
-  "surplus_kwh": 2095,
-  "surplus_share": 0.014,
-  "hours_with_surplus": 219,
-  "surplus_weekday_kwh": 249,
-  "surplus_weekend_kwh": 1846,
-  "surplus_by_month_kwh": {
-    "Jan": 0,
-    "Feb": 0,
-    "Mar": 54,
-    "Apr": 388,
-    "May": 545,
-    "Jun": 288,
-    "Jul": 100,
-    "Aug": 695,
-    "Sep": 24,
-    "Oct": 1,
-    "Nov": 0,
-    "Dec": 0
-  }
-}
--> data/host/p180__420_max_south__closed_high
-
-
-
-$ py -m step06_prices_and_battery.replay_prices --host-dir data/host/p180__420_max_south__closed_base --out data/prices/p180__420_max_south__closed_2025
-# 1.0 s
-8760 hours from 2024-12-31T23:30 UTC, ree_rebuild_whole_week_shift:
-      2023: PVPC mean 0.146 EUR/kWh, spot mean 0.087
-      2024: PVPC mean 0.128 EUR/kWh, spot mean 0.063
-      2025: PVPC mean 0.136 EUR/kWh, spot mean 0.065
-   typical: PVPC mean 0.137 EUR/kWh, spot mean 0.072
--> data/prices/p180__420_max_south__closed_2025
-
-
-
-$ py -m step06_prices_and_battery.battery_size --host-dir data/host/p180__420_max_south__closed_low --prices-dir data/prices/p180__420_max_south__closed_2025 --compare-types --out data/battery/p180__420_max_south__closed_low
-# 15.3 s
-Screen: 19,676 kWh surplus a year; at most 19,048 kWh could be moved to the host's own later use (115 days with more than 1 kWh).
-  type             kWh  used  wasted kWh  cycles/yr  gain EUR/yr  cost EUR/yr  net EUR/yr  payback  break-even EUR/kWh
-  lfp                0  87%      19,676        0.0            0            0           0        -  -
-  lfp                5  87%      19,231      135.2           73          270        -197        -  159
-  lfp               10  87%      18,800      133.3          143          541        -398        -  156
-  lfp               20  88%      17,985      129.5          281        1,082        -801        -  153
-  lfp               30  88%      17,229      125.8          414        1,622      -1,208        -  151
-  lfp               50  89%      15,847      119.4          657        2,704      -2,047        -  143
-  lfp               75  90%      14,327      110.9          930        4,056      -3,126        -  135
-  lfp              100  91%      12,934      101.6        1,184        5,408      -4,224        -  129
-  lfp              150  93%      10,480       86.3        1,617        8,112      -6,496        -  118
-  lfp              200  94%       8,288       76.3        1,985       10,817      -8,832        -  108
-  nmc                0  87%      19,676        0.0            0            0           0        -  -
-  nmc                5  87%      19,231      135.2           73          380        -307        -  128
-  nmc               10  87%      18,800      133.3          143          751        -608        -  127
-  nmc               20  88%      17,985      129.5          281        1,469      -1,188        -  127
-  nmc               30  88%      17,229      125.8          414        2,155      -1,741        -  128
-  nmc               50  89%      15,847      119.4          657        3,452      -2,795        -  127
-  nmc               75  90%      14,327      110.9          930        5,096      -4,166        -  122
-  nmc              100  91%      12,934      101.6        1,184        6,794      -5,610        -  116
-  nmc              150  93%      10,480       86.3        1,617       10,192      -8,575        -  106
-  nmc              200  94%       8,288       76.3        1,985       13,589     -11,604        -  97
-lfp: no size pays for itself for the host alone (check again with guests in step 07)
-nmc: no size pays for itself for the host alone (check again with guests in step 07)
--> data\battery\p180__420_max_south__closed_low
-
-
-
-$ py -m step06_prices_and_battery.battery_size --host-dir data/host/p180__420_max_south__closed_base --prices-dir data/prices/p180__420_max_south__closed_2025 --compare-types --out data/battery/p180__420_max_south__closed_base
-# 15.3 s
-Screen: 8,856 kWh surplus a year; at most 8,856 kWh could be moved to the host's own later use (78 days with more than 1 kWh).
-  type             kWh  used  wasted kWh  cycles/yr  gain EUR/yr  cost EUR/yr  net EUR/yr  payback  break-even EUR/kWh
-  lfp                0  94%       8,856        0.0            0            0           0        -  -
-  lfp                5  94%       8,566       93.9           51          270        -219        -  111
-  lfp               10  94%       8,291       92.4          100          541        -441        -  109
-  lfp               20  95%       7,768       89.6          193        1,082        -889        -  105
-  lfp               30  95%       7,261       87.1          284        1,622      -1,338        -  103
-  lfp               50  96%       6,321       82.7          454        2,704      -2,250        -  99
-  lfp               75  96%       5,263       76.5          647        4,056      -3,409        -  94
-  lfp              100  97%       4,335       70.2          815        5,408      -4,593        -  89
-  lfp              150  98%       2,766       58.4        1,099        8,112      -7,014        -  80
-  lfp              200  99%       1,805       47.6        1,272       10,817      -9,545        -  69
-  nmc                0  94%       8,856        0.0            0            0           0        -  -
-  nmc                5  94%       8,566       93.9           51          340        -289        -  100
-  nmc               10  94%       8,291       92.4          100          679        -579        -  98
-  nmc               20  95%       7,768       89.6          193        1,359      -1,166        -  95
-  nmc               30  95%       7,261       87.1          284        2,038      -1,754        -  93
-  nmc               50  96%       6,321       82.7          454        3,397      -2,943        -  89
-  nmc               75  96%       5,263       76.5          647        5,096      -4,449        -  85
-  nmc              100  97%       4,335       70.2          815        6,794      -5,979        -  80
-  nmc              150  98%       2,766       58.4        1,099       10,192      -9,093        -  72
-  nmc              200  99%       1,805       47.6        1,272       13,589     -12,317        -  62
-lfp: no size pays for itself for the host alone (check again with guests in step 07)
-nmc: no size pays for itself for the host alone (check again with guests in step 07)
--> data\battery\p180__420_max_south__closed_base
-
-
-
-$ py -m step06_prices_and_battery.battery_size --host-dir data/host/p180__420_max_south__closed_high --prices-dir data/prices/p180__420_max_south__closed_2025 --compare-types --out data/battery/p180__420_max_south__closed_high
-# 15.2 s
-Screen: 2,095 kWh surplus a year; at most 2,095 kWh could be moved to the host's own later use (53 days with more than 1 kWh).
-  type             kWh  used  wasted kWh  cycles/yr  gain EUR/yr  cost EUR/yr  net EUR/yr  payback  break-even EUR/kWh
-  lfp                0  99%       2,095        0.0            0            0           0        -  -
-  lfp                5  99%       1,901       60.0           34          270        -236        -  74
-  lfp               10  99%       1,717       58.6           66          541        -475        -  72
-  lfp               20  99%       1,398       54.4          123        1,082        -959        -  67
-  lfp               30  99%       1,159       49.4          168        1,622      -1,454        -  61
-  lfp               50  100%         818       39.8          234        2,704      -2,470        -  51
-  lfp               75  100%         531       31.0          289        4,056      -3,767        -  42
-  lfp              100  100%         367       22.4          324        5,408      -5,084        -  35
-  lfp              150  100%         314       14.8          346        8,112      -7,766        -  25
-  lfp              200  100%         314       11.1          349       10,817     -10,468        -  19
-  nmc                0  99%       2,095        0.0            0            0           0        -  -
-  nmc                5  99%       1,901       60.0           34          340        -306        -  67
-  nmc               10  99%       1,717       58.6           66          679        -613        -  65
-  nmc               20  99%       1,398       54.4          123        1,359      -1,236        -  60
-  nmc               30  99%       1,159       49.4          168        2,038      -1,870        -  55
-  nmc               50  100%         818       39.8          234        3,397      -3,163        -  46
-  nmc               75  100%         531       31.0          289        5,096      -4,807        -  38
-  nmc              100  100%         367       22.4          324        6,794      -6,470        -  32
-  nmc              150  100%         314       14.8          346       10,192      -9,846        -  23
-  nmc              200  100%         314       11.1          349       13,589     -13,240        -  17
-lfp: no size pays for itself for the host alone (check again with guests in step 07)
-nmc: no size pays for itself for the host alone (check again with guests in step 07)
--> data\battery\p180__420_max_south__closed_high
-
-
-
 $ py -m step07_share_energy.candidates --host-dir data/host/p180__420_max_south__closed_base --lat 41.40027897 --lon 2.19680451 --host-refcat 2936566DF3823F --host-footprint data/neighbours/p180_host_outline.geojson --catastro-cache data/neighbours/catastro_cache.json --dataset ../Datasets/synthetic/offices_pseudo_demand_bcn_2025/offices_hourly_demand_scenarios.csv --dataset-scenario base --allow-ineligible-demand --shortlist 0 --guest-schedule closed_weekends --rank fit --out data/neighbours/p180__420_max_south__closed_base_legal
-# 11.1 s
+# 10.8 s
 skip 2937220DF3823F: No building with a footprint found on plot 2937220DF3823F
 skip 2936558DF3823F: No building with a footprint found on plot 2936558DF3823F
 skip 2936559DF3823F: No building with a footprint found on plot 2936559DF3823F
@@ -1712,7 +769,7 @@ skip 3037614DF3833G: No building with a footprint found on plot 3037614DF3833G
 
 
 $ py -m step07_share_energy.fixed_shares --host-dir data/host/p180__420_max_south__closed_base --neighbours-dir data/neighbours/p180__420_max_south__closed_base_legal --prices-dir data/prices/p180__420_max_south__closed_2025 --rule host_first_hourly --host-kind office --communities --partner-subsets self --out data/sharing/p180__420_max_south__closed_base_hourly
-# 4.0 s
+# 4.1 s
 119 found within 100 m · top 5 listed · 1 in the default community
   1. 2937219DF3823F (office), 23 m: 3,314 kWh used, owner sells EUR 203, guest saves EUR 23 a year
   2. 2936560DF3823F (office), 8 m: 1,774 kWh used, owner sells EUR 109, guest saves EUR 12 a year
@@ -1806,6 +863,12 @@ p180: South layouts ['420_max_south', '420_neat_south', '540_max_south', '540_ne
 
 $ py -m step09_publish_report.update_roi --case p180 --scenarios low base high --default-scenario base --building p180 --text data\run_all\p180\site_text.json --default-conn legal_hourly --schedules typical closed_weekends --default-schedule closed_weekends --layout 540_neat=p180 --layout 540_max=p180__540_max --layout 420_neat=p180__420_neat --layout 420_max=p180__420_max --layout 540_neat_south=p180__540_neat_south --layout 540_max_south=p180__540_max_south --layout 420_neat_south=p180__420_neat_south --layout 420_max_south=p180__420_max_south
 # 1.4 s
+p180__closed_low: legal_fee0 on disk is an older run than legal, left out of the case file
+p180__closed_base: legal_fee0 on disk is an older run than legal, left out of the case file
+p180__closed_high: legal_fee0 on disk is an older run than legal, left out of the case file
+p180_low: legal_fee0 on disk is an older run than legal, left out of the case file
+p180_base: legal_fee0 on disk is an older run than legal, left out of the case file
+p180_high: legal_fee0 on disk is an older run than legal, left out of the case file
 p180: scenarios low, base, high (default base) -> C:\Users\breno\rooftops_repowered_v2\UI\data\p180_case.json
 Investment tab low: shown (each route's sharing method checked)
 Investment tab base: shown (each route's sharing method checked)
