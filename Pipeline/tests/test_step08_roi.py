@@ -245,3 +245,24 @@ def test_describe_says_neighbour_for_one_and_neighbours_for_two(guests, legal, t
     """8 Dec 2026: "1 neighbour" / "2 neighbours" and "1 neighbouring building (N guests)", not "1 neighbours"."""
     assert roi.describe("B", {"connection": legal}, {"guests": guests}) == text
     assert roi.describe("B+C", {"connection": legal, "battery_kwh": 10}, {"guests": guests}).startswith(text)
+
+
+def test_partner_subset_without_the_published_guests_still_shares(costs):
+    """11 Dec 2026, the website's "share not worked out": the published community is the office only, so switching the
+    office off and another top partner on used to leave no guest, and with it no option B."""
+    other = {"id": "school_2", "use_type": "education", "distance_m": 40.0, "count": 1}
+    case = _case()
+    office = case["guests"][0]
+    inputs = {**case, "guests": [office], "subset_guests": [office, other], "partner_subsets": {
+        "": {"members": [], "B": case["B"]}, "school_2": {"members": ["school_2"], "B": case["B"]},
+        "office_1": {"members": ["office_1"], "B": case["B"]},
+        "office_1|school_2": {"members": ["office_1", "school_2"], "B": case["B"]}}}
+    subs = roi.run(inputs, costs, "legal")["subsets"]
+    assert "B" in subs["school_2"]["options"] and "B" in subs["office_1|school_2"]["options"]
+    assert {k: v["guests"] for k, v in subs.items()} == {"": 0, "school_2": 1, "office_1": 1, "office_1|school_2": 2}
+    assert "B" not in subs[""]["options"]                          # nobody left: host only
+    # the published result is the same with or without the other partner's row
+    plain = roi.run({k: v for k, v in inputs.items() if k != "subset_guests"}, costs, "legal")
+    assert "B" not in plain["subsets"]["school_2"]["options"]      # the old result
+    full = roi.run(inputs, costs, "legal")
+    assert full["options"] == plain["options"] and full["guests"] == plain["guests"] == [office]

@@ -300,6 +300,11 @@ def read_inputs(host_dir, battery_dir, sharing_dir, match_dir, prices_dir, kwp, 
             inputs["partner_subsets"] = {k: {"members": v["members"],
                                              "B": _money_row(v["price_years"][str(year)], PARTNER_SUBSETS)}
                                          for k, v in ps["subsets"].items()}
+            # 11 Dec 2026: the published community can be smaller than the top partners, so a subset's guests come from
+            # both: the top partners, and the published guests who stay in every subset (the fixed route's others)
+            published = sh["buildings"][1:]
+            inputs["subset_guests"] = read_guests(match_dir or sharing_dir,
+                                                  published + [i for i in ps["top"] if i not in published])
     if agreed_dir:
         ag = json.loads((Path(agreed_dir) / "agreed_shares_summary.json").read_text(encoding="utf-8"))
         per = ag["per_building"]
@@ -678,15 +683,18 @@ def run(inputs, costs, connection="legal", cable_m=None):
 def partner_subset_options(inputs, c, connection, cable_m, break_even):
     """Every subset of the top partners step 07 worked out (partner_subsets.json): the options again with that
     subset's B (its money row, its guests; nobody left: no B) and A and C unchanged. Same evaluate() as the main
-    result; the cable length is not recomputed (legal route: no cable). -> {key: {options, recommended,
+    result; the cable length is not recomputed (legal route: no cable). Each subset's guests come from
+    inputs["subset_guests"] (the published guests and the top partners), not from the published ones alone: a subset
+    without any published guest would otherwise lose its B (11 Dec 2026). -> {key: {options, recommended,
     recommendation, guests}} or None without subsets."""
     subs = inputs.get("partner_subsets")
     if not subs:
         return None
+    known = inputs.get("subset_guests") or inputs["guests"]
     out = {}
     for key, s in subs.items():
         keep = set(s["members"])
-        sub = {**inputs, "B": s["B"] if keep else None, "guests": [g for g in inputs["guests"] if g["id"] in keep]}
+        sub = {**inputs, "B": s["B"] if keep else None, "guests": [g for g in known if g["id"] in keep]}
         opts = evaluate(sub, c, connection, cable_m)
         rec = recommended(opts)
         out[key] = {"guests": len(sub["guests"]), "recommended": rec,
