@@ -131,7 +131,7 @@ A building whose wings stand at different angles has no single axis. Until 10 De
 3. **Groups** (`layout.roof_groups`): touching parts less than 3 degrees apart are one group (ASSUMPTION). A part under 30 m2 takes the axis of the neighbour it shares the longest wall with (ASSUMPTION). The group's axis is the area-weighted mean.
 4. **Placing.** Each group is placed on its own axis, with the sunlight of its own direction. No panel crosses from one group to another, and panels of two groups stay one normal row gap apart. `--target-kwp` still caps the whole roof.
 
-A roof with a single part gives exactly the panels it gave before. `<out>_yield.json` lists the groups under `parts`: `group`, `axis_deg`, `facing_az_deg`, `area_m2`, `panels`. The headline `azimuth_deg` is that of the group with the most panels.
+Until 11 Dec 2026 a roof with a single part gave exactly the panels it gave before; the facing test below can now turn them. `<out>_yield.json` lists the groups under `parts`: `group`, `axis_deg`, `facing_az_deg`, `area_m2`, `panels`. The headline `azimuth_deg` is that of the group with the most panels.
 
 The five worked examples, rerun on 10 Dec 2026 (540 W, East-West, neat blocks; before -> now):
 
@@ -144,6 +144,17 @@ The five worked examples, rerun on 10 Dec 2026 (540 W, East-West, neat blocks; b
 | CEP9 Institut (modelled) | 1 (38.6 deg) | 128 -> 138 | 84,894 -> 91,358 |
 
 CEP9's axis moved by only 0.05 degrees and still gained 10 panels, so a change of a few percent is the placement's own sensitivity. Its match with the real blocks fell from IoU 0.54 to 0.48 (40 panels now sit where the photo shows none, against 28). The tables further down are the 30 Nov 2026 runs, kept as a record.
+
+## Which way each group faces (11 Dec 2026)
+
+Of the directions square to a wall, the panels used to face the one closest to south. Poblenou's streets stand about 45 degrees off north, so two directions are almost equally close, and a 1 degree change in a wall turned the panels 90 degrees. The direction hardly changes an East-West pair's energy (0.12%); it changes **how many panels fit**. So step 03 now tests both (`shade_yield.choose_facings`):
+
+1. **Two directions per group** (`layout.facing_candidates`): the one closest to south, and the one a quarter turn from it. South rows never face more than 90 degrees from south.
+2. **Test.** The group is placed both ways in the website's main layout (540 W neat; South at the tilt found before the test) and its yearly kWh worked out, shade included. The way with more kWh is kept.
+3. **Tie:** within 1% (ASSUMPTION: the model's noise), the panels run the same way as the largest group's. If both ways are about 45 degrees off those (within 3 degrees), or for the largest group itself, nothing changes.
+4. **One way per group for every layout and panel type** (ASSUMPTION), so switching layouts on the website never turns panels round.
+
+`<out>_yield.json` shows both results under `parts`: `facing_tested` (`az`, `panels`, `kwh`; the first is the direction used before), `facing_chosen` and `reason`. `--placement legacy` and `--orient south` (true south) are not tested.
 
 ## Block-first placement (30 Nov 2026, the default)
 
