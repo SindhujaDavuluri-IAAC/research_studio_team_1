@@ -146,8 +146,11 @@ def reference_kwh(yearly_kwh, azimuths=None):
     return ref
 
 
-def classify(cells, yearly_kwh, option, panel_m2=DEFAULT_PANEL_M2, one_deep_min=None, azimuths=None):
+def classify(cells, yearly_kwh, option, panel_m2=DEFAULT_PANEL_M2, one_deep_min=None, azimuths=None, pairs=None):
     """Which panels an option keeps and why the others go.
+    azimuths: each panel's own direction (East-West halves, or South rows on building parts at different angles), to
+    judge it against the panels facing the same way. pairs: the rows are East-West half-rows (default: whenever
+    azimuths are given); False for South rows.
     Returns (keep mask, number of blocks or None, weak mask): weak = below the option's
     cut-off; a panel that is neither kept nor weak is 'loose' (good, but in no big block)."""
     yearly_kwh = np.asarray(yearly_kwh, float)
@@ -157,7 +160,7 @@ def classify(cells, yearly_kwh, option, panel_m2=DEFAULT_PANEL_M2, one_deep_min=
     good = yearly_kwh >= option["min_share"] * reference_kwh(yearly_kwh, azimuths)
     keep = np.zeros(n, bool)
     found = blocks(cells, good, option["min_short"], option["min_long"], min_cells(option, panel_m2), one_deep_min,
-                   pairs=azimuths is not None and option.get("pair_columns", True))
+                   pairs=(azimuths is not None if pairs is None else pairs) and option.get("pair_columns", True))
     for b in found:
         keep[b] = True
     return keep, len(found), ~good
@@ -169,11 +172,13 @@ def choose(cells, yearly_kwh, option, panel_m2=DEFAULT_PANEL_M2):
     return keep, n
 
 
-def all_options(cells, yearly_kwh, panel_m2=DEFAULT_PANEL_M2, one_deep_min=None, azimuths=None, options=None):
+def all_options(cells, yearly_kwh, panel_m2=DEFAULT_PANEL_M2, one_deep_min=None, azimuths=None, options=None,
+                pairs=None):
     """{option id: (keep mask, number of blocks, weak mask)} for every option in OPTIONS (or `options`,
     e.g. from make_options). one_deep_min: also accept single rows of at least this many panels as blocks
-    (None = off). azimuths: per-panel azimuths of an East-West layout (judged per direction; pair columns kept)."""
-    return {o["id"]: classify(cells, yearly_kwh, o, panel_m2, one_deep_min, azimuths) for o in (options or OPTIONS)}
+    (None = off). azimuths: per-panel azimuths (judged per direction); pairs: an East-West layout, so pair columns are
+    kept (None = whenever azimuths are given)."""
+    return {o["id"]: classify(cells, yearly_kwh, o, panel_m2, one_deep_min, azimuths, pairs) for o in (options or OPTIONS)}
 
 
 # ---- block-first placement (30 Nov 2026): the two client options as block rules ---------------------------

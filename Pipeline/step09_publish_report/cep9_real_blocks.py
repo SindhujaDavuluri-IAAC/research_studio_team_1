@@ -31,7 +31,7 @@ NOT_IN_USE_LABEL = "Not in use / not counted in the 108"
 TEXT = {
     ("warnings", 2, "text"): "The money sections still use the old run: our south-facing layout (85 panels) x 108/85 "
         "(ASSUMPTION: same yield per panel), 58.32 kWp, 77,404 kWh a year against 73,750 reported (+5.0%). The roof "
-        "section above already uses the block-first East-West rules of 30 Nov 2026: 128 panels in 4 neat blocks, "
+        "section above already uses the block-first East-West rules (rerun 10 Dec 2026): 138 panels in 5 neat blocks, "
         "against the real 108 panels in 3 blocks (B, C and D).",
     ("warnings", 2, "next"): "Rerun steps 04-08 with the East-West layout on the real 108-panel plant (blocks B, C and D).",
     ("roof", "below_note"): "This roof section uses the block-first layout rules of 30 Nov 2026 (East-West pairs, from "
@@ -41,9 +41,9 @@ TEXT = {
         "CEP9 panels, roof treated as empty, no CEP9-only setting. The neat rules were tuned on this roof against the "
         "real plant in two rounds (step 03 README). Blue outlines: the real plant, 108 panels in blocks B, C and D; "
         "grey: block A, visible on the photo but not in use and not counted in the 108 (ASSUMPTION). Neat blocks "
-        "now: 128 panels in 4 blocks, IoU 0.54 with the photo blocks (scored on 30 Nov with block A included); 28 of "
-        "them sit where the photo shows no panels (a 6th pair row on the big block and a block by the north-east "
-        "plant room). A160 is the independent test.",
+        "now (10 Dec 2026, one axis per building part): 138 panels in 5 blocks, IoU 0.48 with the photo blocks (block A "
+        "included; 0.54 on 30 Nov); 40 of them sit where the photo shows no panels (mostly a 6th pair row on the big "
+        "block, a block by the north-east plant room and a strip along the top edge). A160 is the independent test.",
     # a sources row is found by its first words (8 Dec 2026: fixed indices broke when SOURCES.md grew)
     ("sources_row", "Real CEP9 panel blocks"): "Real CEP9 panel blocks (answer key, scoring only): D 7 × 5 pairs = 70, C 7 × 2 "
         "= 28, B 5 × 1 = 10; total 108, the reported count. Block A (2 × 5 + 1 extra pair = 22) is visible on the "

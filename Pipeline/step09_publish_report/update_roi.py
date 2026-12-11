@@ -211,7 +211,7 @@ def scenario_block(case, s, data_dir, kwp):
              "kwp": fact(kwp, "assumption", "step 03", "kWp", "hypothetical")}
     # 8 Dec 2026: an older case's legal_fee0 folder is kept when it exists, so its case file keeps the field
     # (UI fields are never removed); legal_fee0 = legal since 4 Dec 2026 (no manager fee by default)
-    roi = roi_runs([d / "roi" / f"{case}_{s}_{k}" for k in CASE_ROI_RUNS], f"{case}_{s}")
+    roi = drop_stale_fee0(roi_runs([d / "roi" / f"{case}_{s}_{k}" for k in CASE_ROI_RUNS], f"{case}_{s}"), f"{case}_{s}")
     if not roi:
         raise SystemExit(f"no roi_summary.json in {d}/roi/{case}_{s}_<run> for runs {ROI_RUNS}")
     return {**({"agreed": agreed, "guests": guests_summary(case, s, data_dir, agreed, hs["surplus_kwh"])} if agreed else
@@ -220,6 +220,17 @@ def scenario_block(case, s, data_dir, kwp):
             **({"agreed_hourly": hourly, "guests_hourly": guests_summary(case, s, data_dir, hourly, hs["surplus_kwh"])}
                if hourly else {}),
             "demand_source": hs["demand_source"], "roof_source": hs.get("roof_source") or "lidar"}
+
+
+def drop_stale_fee0(roi, tag):
+    """The ROI runs without legal_fee0 when it no longer equals legal (10 Dec 2026). Nothing reruns a legal_fee0 folder,
+    so after a rerun it still holds the old panels' money, and the website's "Legal, fixed" button would show that."""
+    if "legal" in roi and "legal_fee0" in roi:
+        a, b = roi["legal"]["options"], roi["legal_fee0"]["options"]
+        if set(a) != set(b) or any(abs(a[k]["npv_eur"] - b[k]["npv_eur"]) > 1 for k in a):
+            print(f"{tag}: legal_fee0 on disk is an older run than legal, left out of the case file")
+            return {k: v for k, v in roi.items() if k != "legal_fee0"}
+    return roi
 
 
 def case_blocks(case, scenarios, default, text, data_dir):
