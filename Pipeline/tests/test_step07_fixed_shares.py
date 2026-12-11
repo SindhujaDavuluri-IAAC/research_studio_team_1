@@ -260,6 +260,16 @@ def test_partner_subsets_end_to_end_full_set_is_the_main_result_and_nobody_is_ho
     none = roi.partner_subset_options(inputs_nobody, values(costs), "legal", 0.0, None)[""]
     assert set(none["options"]) == {"A"} and none["recommended"] == "A" and none["guests"] == 0
     assert none["options"]["A"]["npv_eur"] == pytest.approx(s["options"]["A"]["npv_eur"])
+    # 11 Dec 2026: published with fewer guests than the top partners, every subset still knows its own guests: the one
+    # who stays in all of them, then the top partners
+    path = out / "fixed_share_summary.json"
+    path.write_text(json.dumps({**summary, "buildings": ["host", "maria_espinalt"]}), encoding="utf-8")
+    few = roi.read_inputs(host, None, out, nb, prices, 58.32, "typical")
+    assert [g["id"] for g in few["guests"]] == ["maria_espinalt"]
+    assert [g["id"] for g in few["subset_guests"]] == ["maria_espinalt", *ps["top"]]
+    subs = roi.run(few, costs, "legal")["subsets"]
+    assert {k: v["guests"] for k, v in subs.items()} == {k: v["guests"] for k, v in sub.items()}
+    assert all("B" in v["options"] for v in subs.values())
 
 
 def test_search_partners_writes_each_partners_demand_and_its_joined_community_use(tmp_path):

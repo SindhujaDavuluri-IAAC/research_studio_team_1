@@ -177,7 +177,7 @@
   }
   // a route's money with the partners left (step 08 roi[route].subsets[key]). The subsets carry year-1 money only, so an
   // option they leave unchanged (selling and the battery do not depend on the partners) keeps its published yearly
-  // flows. step 08 counts the published block's partners only, so a community without any of them has no "share" result:
+  // flows. On the fixed route a community that this route shares nothing with has no "share" result:
   // shareNotRun says so, and the option rows and the layout chart show it.
   function subsetMoney(R, rs, P) {
     const options = {};

@@ -1,407 +1,6 @@
 
-$ py -m step02_pv_capacity.read_roof --lat 41.3931468 --lon 2.1953341 --footprint data/roof/esc_bogatell_footprint.geojson --name esc_bogatell --out data/roof/esc_bogatell --panel-wp 540 --roof-state empty --no-existing-check
-# 4.3 s
-{
-  "building": {
-    "refcat": "2729701DF3822H",
-    "address": "AV BOGATELL 26 BARCELONA (BARCELONA)",
-    "query": "41.3931468,2.1953341",
-    "year_built": 1980,
-    "dwellings": 0
-  },
-  "roof": {
-    "method": "lidar only",
-    "usable_area_m2": 1712.0,
-    "free_area_m2": 1729.2,
-    "obstacle_area_m2": 73.8,
-    "existing_panels_m2": null,
-    "confidence": "medium",
-    "lower_roof_m2": 0.0,
-    "excluded": null,
-    "roof_source": "lidar",
-    "existing_pv_checked": false,
-    "roof_state": "empty",
-    "existing_pv_note": "not checked: study assumption, the roof is treated as empty (ASSUMPTION)",
-    "edge_setback_m": 0.0,
-    "obstacle_clearance_m": 0.0
-  },
-  "photo_error": null
-}
-
-
-
-$ py -m step03_simulate_generation.shade_yield --lat 41.3931468 --lon 2.1953341 --footprint data/roof/esc_bogatell_footprint.geojson --usable data/roof/esc_bogatell_usable.geojson --panel cep9_540 --compare-wp 420,540 --layout neat --orient eastwest --name esc_bogatell --out data/pv/esc_bogatell_blocks
-# 54.3 s
-{
-  "building": {
-    "refcat": "2729701DF3822H",
-    "address": "AV BOGATELL 26 BARCELONA (BARCELONA)",
-    "query": "41.3931468,2.1953341"
-  },
-  "roof_source": "lidar",
-  "yield": {
-    "panels": 374,
-    "kwp": 201.96,
-    "tilt_deg": 10.0,
-    "azimuth_deg": 225.6,
-    "layout_kind": "ew",
-    "azimuths_deg": [
-      45.6,
-      135.1,
-      136.2,
-      179.6,
-      225.6,
-      315.1,
-      316.2,
-      359.6
-    ],
-    "yearly_kwh": 255415,
-    "kwh_per_kwp": 1265,
-    "mean_shade_loss": 0.079,
-    "monthly_kwh": [
-      10275,
-      13552,
-      21922,
-      27510,
-      31956,
-      32938,
-      33573,
-      30908,
-      20455,
-      11456,
-      11068,
-      9801
-    ],
-    "peak_hour_kw": 154.39,
-    "panels_left_out": 0,
-    "max_shade_loss": 0.4,
-    "panel_wp": 540,
-    "layout": "neat"
-  },
-  "usable_area_m2": 1712.0
-}
-
-Layout options (choose with --panel-wp and --layout):
-  420 W  max   Fill the roof   622 panels  261.24 kWp  324,450 kWh/yr   1242 kWh/kWp
-  420 W  neat  Neat blocks     486 panels  204.12 kWp  257,786 kWh/yr   1263 kWh/kWp
-  540 W  max   Fill the roof   450 panels  243.00 kWp  305,039 kWh/yr   1255 kWh/kWp
-  540 W  neat  Neat blocks     374 panels  201.96 kWp  255,415 kWh/yr   1265 kWh/kWp
-Pictures: data/pv/esc_bogatell_blocks_options.png
-
-
-
-$ py -m step03_simulate_generation.shade_yield --lat 41.3931468 --lon 2.1953341 --usable data/roof/esc_bogatell_usable.geojson --footprint data/roof/esc_bogatell_footprint.geojson --panel cep9_540 --compare-wp 420,540 --layout neat --south-tilts --name esc_bogatell --out data/pv/esc_bogatell_blocks_south
-# 239.8 s
-  South 540 W tilt 10: 380 panels, 270,862 kWh/yr
-  South 540 W tilt 15: 354 panels, 255,432 kWh/yr
-  South 540 W tilt 20: 327 panels, 237,211 kWh/yr
-  South 540 W tilt 25: 293 panels, 213,735 kWh/yr
-  South 540 W tilt 30: 284 panels, 203,473 kWh/yr
-  South 540 W tilt 35: 268 panels, 193,276 kWh/yr
-  South 420 W tilt 10: 521 panels, 286,215 kWh/yr
-  South 420 W tilt 15: 477 panels, 264,943 kWh/yr
-  South 420 W tilt 20: 442 panels, 247,829 kWh/yr
-  South 420 W tilt 25: 405 panels, 227,897 kWh/yr
-  South 420 W tilt 30: 377 panels, 211,304 kWh/yr
-  South 420 W tilt 35: 354 panels, 197,802 kWh/yr
-  South 540 W tilt 10: 384 panels, 273,699 kWh/yr
-  South 540 W tilt 15: 358 panels, 258,210 kWh/yr
-  South 540 W tilt 20: 328 panels, 237,384 kWh/yr
-  South 540 W tilt 25: 293 panels, 213,158 kWh/yr
-  South 540 W tilt 30: 285 panels, 203,876 kWh/yr
-  South 540 W tilt 35: 274 panels, 197,651 kWh/yr
-{
-  "building": {
-    "refcat": "2729701DF3822H",
-    "address": "AV BOGATELL 26 BARCELONA (BARCELONA)",
-    "query": "41.3931468,2.1953341"
-  },
-  "roof_source": "lidar",
-  "yield": {
-    "panels": 315,
-    "kwp": 170.1,
-    "tilt_deg": 10.0,
-    "azimuth_deg": 135.6,
-    "layout_kind": "south",
-    "azimuths_deg": [
-      135.6,
-      179.6,
-      225.1
-    ],
-    "yearly_kwh": 227109,
-    "kwh_per_kwp": 1335,
-    "mean_shade_loss": 0.075,
-    "monthly_kwh": [
-      9976,
-      12588,
-      19908,
-      24218,
-      27677,
-      28238,
-      28918,
-      27023,
-      18187,
-      10293,
-      10413,
-      9670
-    ],
-    "peak_hour_kw": 134.64,
-    "panels_left_out": 0,
-    "max_shade_loss": 0.4,
-    "panel_wp": 540,
-    "layout": "neat"
-  },
-  "usable_area_m2": 1712.0
-}
-
-Layout options (choose with --panel-wp and --layout):
-  420 W  max   Fill the roof   521 panels  218.82 kWp  286,215 kWh/yr   1308 kWh/kWp
-  420 W  neat  Neat blocks     394 panels  165.48 kWp  220,640 kWh/yr   1333 kWh/kWp
-  540 W  max   Fill the roof   384 panels  207.36 kWp  273,699 kWh/yr   1320 kWh/kWp
-  540 W  neat  Neat blocks     315 panels  170.10 kWp  227,109 kWh/yr   1335 kWh/kWp
-Pictures: data/pv/esc_bogatell_blocks_south_options.png
-
-
-
-$ py -m step05_forecast_demand.use_demand
-# 0.5 s
-15 building-scenarios, 131400 rows -> ..\Datasets\synthetic\hosts_pseudo_demand_bcn_2025\hosts_hourly_demand_scenarios.csv
-scenario           low      base      high
-building_id                               
-CEM_BOGATELL   19000.0   23750.0   28500.0
-CEM_MARBELLA  232080.0  290100.0  348120.0
-ESC_BOGATELL   66905.0  139322.6  174076.2
-ESC_MARBELLA   68702.6  143066.0  178753.4
-ESC_PEREIV     61883.2  128865.2  161010.3
-
-
-
-$ py -m step05_forecast_demand.owner_schedule --dataset ../Datasets/synthetic/hosts_pseudo_demand_bcn_2025/hosts_hourly_demand_scenarios.csv --building-id ESC_BOGATELL --kind school --out ../Datasets/synthetic/schedules_bcn_2025/ESC_BOGATELL_closed_weekends.csv
-# 0.5 s
-ESC_BOGATELL (school) closed at weekends: 26,280 rows -> ../Datasets/synthetic/schedules_bcn_2025/ESC_BOGATELL_closed_weekends.csv
-
-
-
-$ py -m step04_read_host_demand.research_solar_replay --solar data/pv/esc_bogatell_blocks_south_hourly_540_neat.csv --dataset ../Datasets/synthetic/schedules_bcn_2025/ESC_BOGATELL_closed_weekends.csv --building-id ESC_BOGATELL --dest data/research/esc_bogatell__540_neat_south__closed_2025_replay --case "Escola Bogatell screening school; synthetic demand, hypothetical panels"
-# 0.5 s
-Research-only replay: 8760 hours, 227,109.3 kWh -> data\research\esc_bogatell__540_neat_south__closed_2025_replay\hypothetical_solar_2025_replay.csv
-
-
-
-$ py -m step04_read_host_demand.host_table --solar data/research/esc_bogatell__540_neat_south__closed_2025_replay/hypothetical_solar_2025_replay.csv --host-kind school --building-id ESC_BOGATELL --dataset ../Datasets/synthetic/schedules_bcn_2025/ESC_BOGATELL_closed_weekends.csv --dataset-id ESC_BOGATELL --dataset-scenario low --allow-ineligible-demand --out data/host/esc_bogatell__540_neat_south__closed_low
-# 0.5 s
-{
-  "building_id": "ESC_BOGATELL",
-  "solar_file": "data/research/esc_bogatell__540_neat_south__closed_2025_replay/hypothetical_solar_2025_replay.csv",
-  "demand_source": "dataset:SYNTHETIC_GOIENER_BCN2025_FIT_CLOSED_WEEKENDS:low",
-  "dataset_file": "../Datasets/synthetic/schedules_bcn_2025/ESC_BOGATELL_closed_weekends.csv",
-  "metered_file": null,
-  "roof_source": "lidar",
-  "generation_kwh": 227109,
-  "host_demand_kwh": 66905,
-  "self_consumed_kwh": 36136,
-  "self_consumption_ratio": 0.159,
-  "surplus_kwh": 190973,
-  "surplus_share": 0.841,
-  "hours_with_surplus": 3729,
-  "surplus_weekday_kwh": 128595,
-  "surplus_weekend_kwh": 62379,
-  "surplus_by_month_kwh": {
-    "Jan": 7068,
-    "Feb": 9016,
-    "Mar": 15939,
-    "Apr": 21324,
-    "May": 23883,
-    "Jun": 24116,
-    "Jul": 27671,
-    "Aug": 25871,
-    "Sep": 15002,
-    "Oct": 7167,
-    "Nov": 7078,
-    "Dec": 6839
-  }
-}
--> data/host/esc_bogatell__540_neat_south__closed_low
-
-
-
-$ py -m step04_read_host_demand.host_table --solar data/research/esc_bogatell__540_neat_south__closed_2025_replay/hypothetical_solar_2025_replay.csv --host-kind school --building-id ESC_BOGATELL --dataset ../Datasets/synthetic/schedules_bcn_2025/ESC_BOGATELL_closed_weekends.csv --dataset-id ESC_BOGATELL --dataset-scenario base --allow-ineligible-demand --out data/host/esc_bogatell__540_neat_south__closed_base
-# 0.6 s
-{
-  "building_id": "ESC_BOGATELL",
-  "solar_file": "data/research/esc_bogatell__540_neat_south__closed_2025_replay/hypothetical_solar_2025_replay.csv",
-  "demand_source": "dataset:SYNTHETIC_GOIENER_BCN2025_FIT_CLOSED_WEEKENDS:base",
-  "dataset_file": "../Datasets/synthetic/schedules_bcn_2025/ESC_BOGATELL_closed_weekends.csv",
-  "metered_file": null,
-  "roof_source": "lidar",
-  "generation_kwh": 227109,
-  "host_demand_kwh": 139323,
-  "self_consumed_kwh": 68495,
-  "self_consumption_ratio": 0.302,
-  "surplus_kwh": 158615,
-  "surplus_share": 0.698,
-  "hours_with_surplus": 3244,
-  "surplus_weekday_kwh": 101778,
-  "surplus_weekend_kwh": 56837,
-  "surplus_by_month_kwh": {
-    "Jan": 4832,
-    "Feb": 6242,
-    "Mar": 12400,
-    "Apr": 18719,
-    "May": 20417,
-    "Jun": 20254,
-    "Jul": 25604,
-    "Aug": 23979,
-    "Sep": 12193,
-    "Oct": 4997,
-    "Nov": 4460,
-    "Dec": 4516
-  }
-}
--> data/host/esc_bogatell__540_neat_south__closed_base
-
-
-
-$ py -m step04_read_host_demand.host_table --solar data/research/esc_bogatell__540_neat_south__closed_2025_replay/hypothetical_solar_2025_replay.csv --host-kind school --building-id ESC_BOGATELL --dataset ../Datasets/synthetic/schedules_bcn_2025/ESC_BOGATELL_closed_weekends.csv --dataset-id ESC_BOGATELL --dataset-scenario high --allow-ineligible-demand --out data/host/esc_bogatell__540_neat_south__closed_high
-# 0.5 s
-{
-  "building_id": "ESC_BOGATELL",
-  "solar_file": "data/research/esc_bogatell__540_neat_south__closed_2025_replay/hypothetical_solar_2025_replay.csv",
-  "demand_source": "dataset:SYNTHETIC_GOIENER_BCN2025_FIT_CLOSED_WEEKENDS:high",
-  "dataset_file": "../Datasets/synthetic/schedules_bcn_2025/ESC_BOGATELL_closed_weekends.csv",
-  "metered_file": null,
-  "roof_source": "lidar",
-  "generation_kwh": 227109,
-  "host_demand_kwh": 174076,
-  "self_consumed_kwh": 82480,
-  "self_consumption_ratio": 0.363,
-  "surplus_kwh": 144629,
-  "surplus_share": 0.637,
-  "hours_with_surplus": 3001,
-  "surplus_weekday_kwh": 91748,
-  "surplus_weekend_kwh": 52881,
-  "surplus_by_month_kwh": {
-    "Jan": 4040,
-    "Feb": 5248,
-    "Mar": 11057,
-    "Apr": 17597,
-    "May": 18958,
-    "Jun": 18611,
-    "Jul": 24055,
-    "Aug": 22516,
-    "Sep": 11055,
-    "Oct": 4165,
-    "Nov": 3581,
-    "Dec": 3745
-  }
-}
--> data/host/esc_bogatell__540_neat_south__closed_high
-
-
-
-$ py -m step06_prices_and_battery.replay_prices --host-dir data/host/esc_bogatell__540_neat_south__closed_base --out data/prices/esc_bogatell__540_neat_south__closed_2025
-# 1.0 s
-8760 hours from 2024-12-31T23:30 UTC, ree_rebuild_whole_week_shift:
-      2023: PVPC mean 0.146 EUR/kWh, spot mean 0.087
-      2024: PVPC mean 0.128 EUR/kWh, spot mean 0.063
-      2025: PVPC mean 0.136 EUR/kWh, spot mean 0.065
-   typical: PVPC mean 0.137 EUR/kWh, spot mean 0.072
--> data/prices/esc_bogatell__540_neat_south__closed_2025
-
-
-
-$ py -m step06_prices_and_battery.battery_size --host-dir data/host/esc_bogatell__540_neat_south__closed_low --prices-dir data/prices/esc_bogatell__540_neat_south__closed_2025 --compare-types --out data/battery/esc_bogatell__540_neat_south__closed_low
-# 15.7 s
-Screen: 190,973 kWh surplus a year; at most 25,698 kWh could be moved to the host's own later use (362 days with more than 1 kWh).
-  type             kWh  used  wasted kWh  cycles/yr  gain EUR/yr  cost EUR/yr  net EUR/yr  payback  break-even EUR/kWh
-  lfp                0  16%     190,973        0.0            0            0           0        -  -
-  lfp                5  16%     189,557      382.3          220          544        -324     20.2  239
-  lfp               10  17%     188,175      372.4          429        1,063        -634     21.0  238
-  lfp               20  18%     185,467      357.6          811        2,053      -1,242     22.9  233
-  lfp               30  20%     182,808      350.0        1,155        3,024      -1,869     24.8  225
-  lfp               50  22%     178,294      340.2        1,725        4,919      -3,194     29.9  207
-  lfp               75  23%     174,077      318.4        2,236        6,977      -4,741     39.2  189
-  lfp              100  25%     171,009      293.6        2,609        8,693      -6,084     52.0  177
-  lfp              150  26%     167,267      256.7        3,059       11,678      -8,619    104.5  155
-  lfp              200  27%     165,299      221.5        3,288       13,840     -10,552    349.1  140
-  nmc                0  16%     190,973        0.0            0            0           0        -  -
-  nmc                5  16%     189,557      382.3          220          922        -702     24.4  159
-  nmc               10  17%     188,175      372.4          429        1,800      -1,371     25.4  159
-  nmc               20  18%     185,467      357.6          811        3,470      -2,659     27.9  156
-  nmc               30  20%     182,808      350.0        1,155        5,105      -3,950     30.5  151
-  nmc               50  22%     178,294      340.2        1,725        8,293      -6,568     37.4  139
-  nmc               75  23%     174,077      318.4        2,236       11,723      -9,487     50.7  127
-  nmc              100  25%     171,009      293.6        2,609       14,543     -11,934     70.7  120
-  nmc              150  26%     167,267      256.7        3,059       19,387     -16,328    178.8  105
-  nmc              200  27%     165,299      221.5        3,288       22,762     -19,474        -  96
-lfp: no size pays for itself for the host alone (check again with guests in step 07)
-nmc: no size pays for itself for the host alone (check again with guests in step 07)
--> data\battery\esc_bogatell__540_neat_south__closed_low
-
-
-
-$ py -m step06_prices_and_battery.battery_size --host-dir data/host/esc_bogatell__540_neat_south__closed_base --prices-dir data/prices/esc_bogatell__540_neat_south__closed_2025 --compare-types --out data/battery/esc_bogatell__540_neat_south__closed_base
-# 15.3 s
-Screen: 158,615 kWh surplus a year; at most 42,746 kWh could be moved to the host's own later use (354 days with more than 1 kWh).
-  type             kWh  used  wasted kWh  cycles/yr  gain EUR/yr  cost EUR/yr  net EUR/yr  payback  break-even EUR/kWh
-  lfp                0  30%     158,615        0.0            0            0           0        -  -
-  lfp                5  31%     157,223      375.9          219          536        -317     20.3  241
-  lfp               10  31%     155,868      371.4          435        1,061        -626     20.5  242
-  lfp               20  32%     153,216      364.2          849        2,086      -1,237     21.3  240
-  lfp               30  34%     150,636      353.5        1,235        3,050      -1,815     22.3  239
-  lfp               50  36%     145,674      337.6        1,928        4,887      -2,959     24.8  233
-  lfp               75  38%     139,738      324.9        2,685        7,097      -4,412     28.0  223
-  lfp              100  41%     134,080      315.3        3,337        9,226      -5,889     31.7  213
-  lfp              150  45%     125,765      301.0        4,330       13,312      -8,982     41.8  192
-  lfp              200  47%     120,588      277.5        4,951       16,594     -11,643     59.0  176
-  nmc                0  30%     158,615        0.0            0            0           0        -  -
-  nmc                5  31%     157,223      375.9          219          908        -689     24.6  161
-  nmc               10  31%     155,868      371.4          435        1,795      -1,360     24.8  162
-  nmc               20  32%     153,216      364.2          849        3,528      -2,679     25.9  160
-  nmc               30  34%     150,636      353.5        1,235        5,151      -3,916     27.2  160
-  nmc               50  36%     145,674      337.6        1,928        8,236      -6,308     30.4  156
-  nmc               75  38%     139,738      324.9        2,685       11,937      -9,252     34.8  150
-  nmc              100  41%     134,080      315.3        3,337       15,495     -12,158     39.9  144
-  nmc              150  45%     125,765      301.0        4,330       22,301     -17,971     54.6  129
-  nmc              200  47%     120,588      277.5        4,951       27,674     -22,723     82.4  119
-lfp: no size pays for itself for the host alone (check again with guests in step 07)
-nmc: no size pays for itself for the host alone (check again with guests in step 07)
--> data\battery\esc_bogatell__540_neat_south__closed_base
-
-
-
-$ py -m step06_prices_and_battery.battery_size --host-dir data/host/esc_bogatell__540_neat_south__closed_high --prices-dir data/prices/esc_bogatell__540_neat_south__closed_2025 --compare-types --out data/battery/esc_bogatell__540_neat_south__closed_high
-# 15.5 s
-Screen: 144,629 kWh surplus a year; at most 50,616 kWh could be moved to the host's own later use (348 days with more than 1 kWh).
-  type             kWh  used  wasted kWh  cycles/yr  gain EUR/yr  cost EUR/yr  net EUR/yr  payback  break-even EUR/kWh
-  lfp                0  36%     144,629        0.0            0            0           0        -  -
-  lfp                5  37%     143,262      369.8          217          528        -311     20.6  242
-  lfp               10  38%     141,933      365.0          428        1,045        -617     21.0  242
-  lfp               20  39%     139,375      356.4          842        2,047      -1,205     21.6  243
-  lfp               30  40%     136,898      348.8        1,229        3,015      -1,786     22.5  241
-  lfp               50  42%     132,098      332.0        1,941        4,818      -2,877     24.5  238
-  lfp               75  44%     126,418      317.1        2,716        6,953      -4,237     27.5  230
-  lfp              100  47%     120,907      307.3        3,398        9,029      -5,631     30.7  222
-  lfp              150  51%     110,454      292.8        4,532       13,010      -8,478     38.2  206
-  lfp              200  55%     103,002      280.8        5,357       16,756     -11,399     49.0  189
-  nmc                0  36%     144,629        0.0            0            0           0        -  -
-  nmc                5  37%     143,262      369.8          217          894        -677     24.9  162
-  nmc               10  38%     141,933      365.0          428        1,767      -1,339     25.5  161
-  nmc               20  39%     139,375      356.4          842        3,459      -2,617     26.2  162
-  nmc               30  40%     136,898      348.8        1,229        5,089      -3,860     27.4  161
-  nmc               50  42%     132,098      332.0        1,941        8,114      -6,173     30.1  159
-  nmc               75  44%     126,418      317.1        2,716       11,680      -8,964     34.1  155
-  nmc              100  47%     120,907      307.3        3,398       15,144     -11,746     38.5  150
-  nmc              150  51%     110,454      292.8        4,532       21,762     -17,230     49.2  139
-  nmc              200  55%     103,002      280.8        5,357       27,963     -22,606     65.9  128
-lfp: no size pays for itself for the host alone (check again with guests in step 07)
-nmc: no size pays for itself for the host alone (check again with guests in step 07)
--> data\battery\esc_bogatell__540_neat_south__closed_high
-
-
-
 $ py -m step07_share_energy.candidates --host-dir data/host/esc_bogatell__540_neat_south__closed_base --lat 41.3934008 --lon 2.1944483 --host-refcat 2729701DF3822H --host-footprint data/neighbours/esc_bogatell_host_outline.geojson --catastro-cache data/neighbours/catastro_cache.json --dataset ../Datasets/synthetic/hosts_pseudo_demand_bcn_2025/hosts_hourly_demand_scenarios.csv --dataset-scenario base --allow-ineligible-demand --shortlist 0 --guest-schedule closed_weekends --rank fit --out data/neighbours/esc_bogatell__540_neat_south__closed_base_legal
-# 8.6 s
+# 8.2 s
 skip 2529717DF3822H: No building with a footprint found on plot 2529717DF3822H
 skip 2630707DF3823B: No building with a footprint found on plot 2630707DF3823B
 skip 2731704DF3823B: No building with a footprint found on plot 2731704DF3823B
@@ -447,7 +46,7 @@ Fixed shares (hourly_coefficients): 92% of the solar used; host excess 13,569 kW
 
 
 $ py -m step07_share_energy.fixed_shares --host-dir data/host/esc_bogatell__540_neat_south__closed_low --neighbours-dir data/neighbours/esc_bogatell__540_neat_south__closed_base_legal --prices-dir data/prices/esc_bogatell__540_neat_south__closed_2025 --host-kind school --shares-from data/sharing/esc_bogatell__540_neat_south__closed_base_hourly/fixed_share_summary.json --partner-subsets data/sharing/esc_bogatell__540_neat_south__closed_base_hourly/fixed_share_summary.json --out data/sharing/esc_bogatell__540_neat_south__closed_low_hourly
-# 0.9 s
+# 1.0 s
 Shares: host 0.3016, 2529705DF3822H 0.2509, 2728104DF3822H 0.2371, 2929601DF3822H 0.1082, 2830701DF3823B 0.1022
 Partner subsets: 32 of top 5 -> data\sharing\esc_bogatell__540_neat_south__closed_low_hourly\partner_subsets.json
 Fixed shares (hourly_coefficients): 83% of the solar used; host excess 35,378 kWh, guests' excess 4,230 kWh
@@ -457,7 +56,7 @@ Fixed shares (hourly_coefficients): 83% of the solar used; host excess 35,378 kW
 
 
 $ py -m step07_share_energy.fixed_shares --host-dir data/host/esc_bogatell__540_neat_south__closed_high --neighbours-dir data/neighbours/esc_bogatell__540_neat_south__closed_base_legal --prices-dir data/prices/esc_bogatell__540_neat_south__closed_2025 --host-kind school --shares-from data/sharing/esc_bogatell__540_neat_south__closed_base_hourly/fixed_share_summary.json --partner-subsets data/sharing/esc_bogatell__540_neat_south__closed_base_hourly/fixed_share_summary.json --out data/sharing/esc_bogatell__540_neat_south__closed_high_hourly
-# 0.9 s
+# 1.0 s
 Shares: host 0.3016, 2529705DF3822H 0.2509, 2728104DF3822H 0.2371, 2929601DF3822H 0.1082, 2830701DF3823B 0.1022
 Partner subsets: 32 of top 5 -> data\sharing\esc_bogatell__540_neat_south__closed_high_hourly\partner_subsets.json
 Fixed shares (hourly_coefficients): 95% of the solar used; host excess 7,542 kWh, guests' excess 4,230 kWh
@@ -511,224 +110,6 @@ Connection: legal, 170.1 kWp, prices: typical year, cable 346 m
 
 
 
-$ py -m step04_read_host_demand.research_solar_replay --solar data/pv/esc_bogatell_blocks_south_hourly_540_max.csv --dataset ../Datasets/synthetic/schedules_bcn_2025/ESC_BOGATELL_closed_weekends.csv --building-id ESC_BOGATELL --dest data/research/esc_bogatell__540_max_south__closed_2025_replay --case "Escola Bogatell screening school; synthetic demand, hypothetical panels"
-# 0.5 s
-Research-only replay: 8760 hours, 273,698.7 kWh -> data\research\esc_bogatell__540_max_south__closed_2025_replay\hypothetical_solar_2025_replay.csv
-
-
-
-$ py -m step04_read_host_demand.host_table --solar data/research/esc_bogatell__540_max_south__closed_2025_replay/hypothetical_solar_2025_replay.csv --host-kind school --building-id ESC_BOGATELL --dataset ../Datasets/synthetic/schedules_bcn_2025/ESC_BOGATELL_closed_weekends.csv --dataset-id ESC_BOGATELL --dataset-scenario low --allow-ineligible-demand --out data/host/esc_bogatell__540_max_south__closed_low
-# 0.5 s
-{
-  "building_id": "ESC_BOGATELL",
-  "solar_file": "data/research/esc_bogatell__540_max_south__closed_2025_replay/hypothetical_solar_2025_replay.csv",
-  "demand_source": "dataset:SYNTHETIC_GOIENER_BCN2025_FIT_CLOSED_WEEKENDS:low",
-  "dataset_file": "../Datasets/synthetic/schedules_bcn_2025/ESC_BOGATELL_closed_weekends.csv",
-  "metered_file": null,
-  "roof_source": "lidar",
-  "generation_kwh": 273699,
-  "host_demand_kwh": 66905,
-  "self_consumed_kwh": 36731,
-  "self_consumption_ratio": 0.134,
-  "surplus_kwh": 236968,
-  "surplus_share": 0.866,
-  "hours_with_surplus": 3810,
-  "surplus_weekday_kwh": 161110,
-  "surplus_weekend_kwh": 75858,
-  "surplus_by_month_kwh": {
-    "Jan": 9130,
-    "Feb": 11499,
-    "Mar": 19949,
-    "Apr": 26237,
-    "May": 29499,
-    "Jun": 29830,
-    "Jul": 33554,
-    "Aug": 31374,
-    "Sep": 18646,
-    "Oct": 9163,
-    "Nov": 9189,
-    "Dec": 8898
-  }
-}
--> data/host/esc_bogatell__540_max_south__closed_low
-
-
-
-$ py -m step04_read_host_demand.host_table --solar data/research/esc_bogatell__540_max_south__closed_2025_replay/hypothetical_solar_2025_replay.csv --host-kind school --building-id ESC_BOGATELL --dataset ../Datasets/synthetic/schedules_bcn_2025/ESC_BOGATELL_closed_weekends.csv --dataset-id ESC_BOGATELL --dataset-scenario base --allow-ineligible-demand --out data/host/esc_bogatell__540_max_south__closed_base
-# 0.5 s
-{
-  "building_id": "ESC_BOGATELL",
-  "solar_file": "data/research/esc_bogatell__540_max_south__closed_2025_replay/hypothetical_solar_2025_replay.csv",
-  "demand_source": "dataset:SYNTHETIC_GOIENER_BCN2025_FIT_CLOSED_WEEKENDS:base",
-  "dataset_file": "../Datasets/synthetic/schedules_bcn_2025/ESC_BOGATELL_closed_weekends.csv",
-  "metered_file": null,
-  "roof_source": "lidar",
-  "generation_kwh": 273699,
-  "host_demand_kwh": 139323,
-  "self_consumed_kwh": 70654,
-  "self_consumption_ratio": 0.258,
-  "surplus_kwh": 203045,
-  "surplus_share": 0.742,
-  "hours_with_surplus": 3409,
-  "surplus_weekday_kwh": 132798,
-  "surplus_weekend_kwh": 70247,
-  "surplus_by_month_kwh": {
-    "Jan": 6692,
-    "Feb": 8585,
-    "Mar": 16276,
-    "Apr": 23544,
-    "May": 25928,
-    "Jun": 25854,
-    "Jul": 31466,
-    "Aug": 29459,
-    "Sep": 15741,
-    "Oct": 6797,
-    "Nov": 6357,
-    "Dec": 6346
-  }
-}
--> data/host/esc_bogatell__540_max_south__closed_base
-
-
-
-$ py -m step04_read_host_demand.host_table --solar data/research/esc_bogatell__540_max_south__closed_2025_replay/hypothetical_solar_2025_replay.csv --host-kind school --building-id ESC_BOGATELL --dataset ../Datasets/synthetic/schedules_bcn_2025/ESC_BOGATELL_closed_weekends.csv --dataset-id ESC_BOGATELL --dataset-scenario high --allow-ineligible-demand --out data/host/esc_bogatell__540_max_south__closed_high
-# 0.5 s
-{
-  "building_id": "ESC_BOGATELL",
-  "solar_file": "data/research/esc_bogatell__540_max_south__closed_2025_replay/hypothetical_solar_2025_replay.csv",
-  "demand_source": "dataset:SYNTHETIC_GOIENER_BCN2025_FIT_CLOSED_WEEKENDS:high",
-  "dataset_file": "../Datasets/synthetic/schedules_bcn_2025/ESC_BOGATELL_closed_weekends.csv",
-  "metered_file": null,
-  "roof_source": "lidar",
-  "generation_kwh": 273699,
-  "host_demand_kwh": 174076,
-  "self_consumed_kwh": 85621,
-  "self_consumption_ratio": 0.313,
-  "surplus_kwh": 188077,
-  "surplus_share": 0.687,
-  "hours_with_surplus": 3194,
-  "surplus_weekday_kwh": 121896,
-  "surplus_weekend_kwh": 66181,
-  "surplus_by_month_kwh": {
-    "Jan": 5785,
-    "Feb": 7506,
-    "Mar": 14854,
-    "Apr": 22389,
-    "May": 24440,
-    "Jun": 24128,
-    "Jul": 29849,
-    "Aug": 27979,
-    "Sep": 14532,
-    "Oct": 5902,
-    "Nov": 5314,
-    "Dec": 5399
-  }
-}
--> data/host/esc_bogatell__540_max_south__closed_high
-
-
-
-$ py -m step06_prices_and_battery.replay_prices --host-dir data/host/esc_bogatell__540_max_south__closed_base --out data/prices/esc_bogatell__540_max_south__closed_2025
-# 1.0 s
-8760 hours from 2024-12-31T23:30 UTC, ree_rebuild_whole_week_shift:
-      2023: PVPC mean 0.146 EUR/kWh, spot mean 0.087
-      2024: PVPC mean 0.128 EUR/kWh, spot mean 0.063
-      2025: PVPC mean 0.136 EUR/kWh, spot mean 0.065
-   typical: PVPC mean 0.137 EUR/kWh, spot mean 0.072
--> data/prices/esc_bogatell__540_max_south__closed_2025
-
-
-
-$ py -m step06_prices_and_battery.battery_size --host-dir data/host/esc_bogatell__540_max_south__closed_low --prices-dir data/prices/esc_bogatell__540_max_south__closed_2025 --compare-types --out data/battery/esc_bogatell__540_max_south__closed_low
-# 15.7 s
-Screen: 236,968 kWh surplus a year; at most 26,652 kWh could be moved to the host's own later use (363 days with more than 1 kWh).
-  type             kWh  used  wasted kWh  cycles/yr  gain EUR/yr  cost EUR/yr  net EUR/yr  payback  break-even EUR/kWh
-  lfp                0  13%     236,968        0.0            0            0           0        -  -
-  lfp                5  14%     235,557      380.8          220          542        -322     20.2  240
-  lfp               10  14%     234,182      370.9          428        1,059        -631     21.0  238
-  lfp               20  15%     231,464      357.4          809        2,052      -1,243     23.0  233
-  lfp               30  16%     228,769      351.6        1,155        3,036      -1,881     24.8  224
-  lfp               50  18%     224,165      343.5        1,733        4,960      -3,227     29.6  206
-  lfp               75  20%     219,905      322.1        2,249        7,045      -4,796     38.7  188
-  lfp              100  21%     216,826      297.1        2,627        8,779      -6,152     51.2  177
-  lfp              150  22%     212,936      262.2        3,086       11,881      -8,795    101.3  153
-  lfp              200  23%     210,795      227.9        3,325       14,155     -10,830    314.7  139
-  nmc                0  13%     236,968        0.0            0            0           0        -  -
-  nmc                5  14%     235,557      380.8          220          918        -698     24.4  160
-  nmc               10  14%     234,182      370.9          428        1,793      -1,365     25.5  159
-  nmc               20  15%     231,464      357.4          809        3,468      -2,659     28.0  155
-  nmc               30  16%     228,769      351.6        1,155        5,126      -3,971     30.5  150
-  nmc               50  18%     224,165      343.5        1,733        8,366      -6,633     37.0  138
-  nmc               75  20%     219,905      322.1        2,249       11,845      -9,596     50.0  127
-  nmc              100  21%     216,826      297.1        2,627       14,696     -12,069     69.4  119
-  nmc              150  22%     212,936      262.2        3,086       19,749     -16,663    170.6  104
-  nmc              200  23%     210,795      227.9        3,325       23,323     -19,998        -  95
-lfp: no size pays for itself for the host alone (check again with guests in step 07)
-nmc: no size pays for itself for the host alone (check again with guests in step 07)
--> data\battery\esc_bogatell__540_max_south__closed_low
-
-
-
-$ py -m step06_prices_and_battery.battery_size --host-dir data/host/esc_bogatell__540_max_south__closed_base --prices-dir data/prices/esc_bogatell__540_max_south__closed_2025 --compare-types --out data/battery/esc_bogatell__540_max_south__closed_base
-# 15.4 s
-Screen: 203,045 kWh surplus a year; at most 46,726 kWh could be moved to the host's own later use (358 days with more than 1 kWh).
-  type             kWh  used  wasted kWh  cycles/yr  gain EUR/yr  cost EUR/yr  net EUR/yr  payback  break-even EUR/kWh
-  lfp                0  26%     203,045        0.0            0            0           0        -  -
-  lfp                5  26%     201,645      378.1          220          538        -318     20.2  241
-  lfp               10  27%     200,263      375.9          438        1,072        -634     20.3  241
-  lfp               20  28%     197,558      369.7          859        2,113      -1,254     20.9  240
-  lfp               30  29%     194,913      359.8        1,252        3,096      -1,844     21.9  239
-  lfp               50  31%     189,742      346.7        1,971        4,999      -3,028     23.9  233
-  lfp               75  33%     183,492      336.1        2,761        7,303      -4,542     26.7  223
-  lfp              100  35%     177,458      328.6        3,451        9,553      -6,102     29.9  213
-  lfp              150  38%     168,591      315.7        4,514       13,854      -9,340     38.5  192
-  lfp              200  40%     162,849      293.7        5,197       17,390     -12,193     52.5  176
-  nmc                0  26%     203,045        0.0            0            0           0        -  -
-  nmc                5  26%     201,645      378.1          220          912        -692     24.4  161
-  nmc               10  27%     200,263      375.9          438        1,815      -1,377     24.6  161
-  nmc               20  28%     197,558      369.7          859        3,576      -2,717     25.4  160
-  nmc               30  29%     194,913      359.8        1,252        5,234      -3,982     26.6  159
-  nmc               50  31%     189,742      346.7        1,971        8,436      -6,465     29.3  156
-  nmc               75  33%     183,492      336.1        2,761       12,305      -9,544     33.1  150
-  nmc              100  35%     177,458      328.6        3,451       16,078     -12,627     37.4  143
-  nmc              150  38%     168,591      315.7        4,514       23,268     -18,754     49.6  129
-  nmc              200  40%     162,849      293.7        5,197       29,095     -23,898     71.5  119
-lfp: no size pays for itself for the host alone (check again with guests in step 07)
-nmc: no size pays for itself for the host alone (check again with guests in step 07)
--> data\battery\esc_bogatell__540_max_south__closed_base
-
-
-
-$ py -m step06_prices_and_battery.battery_size --host-dir data/host/esc_bogatell__540_max_south__closed_high --prices-dir data/prices/esc_bogatell__540_max_south__closed_2025 --compare-types --out data/battery/esc_bogatell__540_max_south__closed_high
-# 15.0 s
-Screen: 188,077 kWh surplus a year; at most 55,553 kWh could be moved to the host's own later use (355 days with more than 1 kWh).
-  type             kWh  used  wasted kWh  cycles/yr  gain EUR/yr  cost EUR/yr  net EUR/yr  payback  break-even EUR/kWh
-  lfp                0  31%     188,077        0.0            0            0           0        -  -
-  lfp                5  32%     186,676      378.4          221          539        -318     20.0  242
-  lfp               10  32%     185,310      374.0          437        1,067        -630     20.4  242
-  lfp               20  33%     182,632      368.3          865        2,106      -1,241     20.7  242
-  lfp               30  34%     180,009      362.9        1,272        3,119      -1,847     21.3  241
-  lfp               50  36%     174,953      346.8        2,014        5,000      -2,986     23.1  238
-  lfp               75  38%     168,883      333.6        2,833        7,257      -4,424     25.6  230
-  lfp              100  40%     163,025      324.0        3,556        9,440      -5,884     28.4  222
-  lfp              150  44%     151,825      310.4        4,777       13,658      -8,881     34.5  206
-  lfp              200  48%     143,765      299.8        5,697       17,690     -11,993     43.0  190
-  nmc                0  31%     188,077        0.0            0            0           0        -  -
-  nmc                5  32%     186,676      378.4          221          913        -692     24.2  161
-  nmc               10  32%     185,310      374.0          437        1,807      -1,370     24.7  161
-  nmc               20  33%     182,632      368.3          865        3,564      -2,699     25.1  162
-  nmc               30  34%     180,009      362.9        1,272        5,275      -4,003     25.9  161
-  nmc               50  36%     174,953      346.8        2,014        8,438      -6,424     28.2  159
-  nmc               75  38%     168,883      333.6        2,833       12,223      -9,390     31.6  155
-  nmc              100  40%     163,025      324.0        3,556       15,876     -12,320     35.3  149
-  nmc              150  44%     151,825      310.4        4,777       22,920     -18,143     43.9  139
-  nmc              200  48%     143,765      299.8        5,697       29,630     -23,933     56.4  128
-lfp: no size pays for itself for the host alone (check again with guests in step 07)
-nmc: no size pays for itself for the host alone (check again with guests in step 07)
--> data\battery\esc_bogatell__540_max_south__closed_high
-
-
-
 $ py -m step07_share_energy.candidates --host-dir data/host/esc_bogatell__540_max_south__closed_base --lat 41.3934008 --lon 2.1944483 --host-refcat 2729701DF3822H --host-footprint data/neighbours/esc_bogatell_host_outline.geojson --catastro-cache data/neighbours/catastro_cache.json --dataset ../Datasets/synthetic/hosts_pseudo_demand_bcn_2025/hosts_hourly_demand_scenarios.csv --dataset-scenario base --allow-ineligible-demand --shortlist 0 --guest-schedule closed_weekends --rank fit --out data/neighbours/esc_bogatell__540_max_south__closed_base_legal
 # 8.2 s
 skip 2529717DF3822H: No building with a footprint found on plot 2529717DF3822H
@@ -760,7 +141,7 @@ skip 2830703DF3823B: No building with a footprint found on plot 2830703DF3823B
 
 
 $ py -m step07_share_energy.fixed_shares --host-dir data/host/esc_bogatell__540_max_south__closed_base --neighbours-dir data/neighbours/esc_bogatell__540_max_south__closed_base_legal --prices-dir data/prices/esc_bogatell__540_max_south__closed_2025 --rule host_first_hourly --host-kind school --communities --partner-subsets self --out data/sharing/esc_bogatell__540_max_south__closed_base_hourly
-# 1.4 s
+# 1.5 s
 19 found within 100 m · top 5 listed · 5 in the default community
   1. 2529705DF3822H (shop), 95 m: 61,441 kWh used, owner sells EUR 5,924, guest saves EUR 658 a year
   2. 2728104DF3822H (home), 42 m: 53,769 kWh used, owner sells EUR 5,190, guest saves EUR 577 a year
@@ -776,7 +157,7 @@ Fixed shares (hourly_coefficients): 92% of the solar used; host excess 14,762 kW
 
 
 $ py -m step07_share_energy.fixed_shares --host-dir data/host/esc_bogatell__540_max_south__closed_low --neighbours-dir data/neighbours/esc_bogatell__540_max_south__closed_base_legal --prices-dir data/prices/esc_bogatell__540_max_south__closed_2025 --host-kind school --shares-from data/sharing/esc_bogatell__540_max_south__closed_base_hourly/fixed_share_summary.json --partner-subsets data/sharing/esc_bogatell__540_max_south__closed_base_hourly/fixed_share_summary.json --out data/sharing/esc_bogatell__540_max_south__closed_low_hourly
-# 0.9 s
+# 1.0 s
 Shares: host 0.2581, 2529705DF3822H 0.2339, 2728104DF3822H 0.2041, 2929601DF3822H 0.0993, 2830701DF3823B 0.0926, 2731702DF3823B 0.1119
 Partner subsets: 32 of top 5 -> data\sharing\esc_bogatell__540_max_south__closed_low_hourly\partner_subsets.json
 Fixed shares (hourly_coefficients): 84% of the solar used; host excess 37,214 kWh, guests' excess 6,040 kWh
@@ -786,7 +167,7 @@ Fixed shares (hourly_coefficients): 84% of the solar used; host excess 37,214 kW
 
 
 $ py -m step07_share_energy.fixed_shares --host-dir data/host/esc_bogatell__540_max_south__closed_high --neighbours-dir data/neighbours/esc_bogatell__540_max_south__closed_base_legal --prices-dir data/prices/esc_bogatell__540_max_south__closed_2025 --host-kind school --shares-from data/sharing/esc_bogatell__540_max_south__closed_base_hourly/fixed_share_summary.json --partner-subsets data/sharing/esc_bogatell__540_max_south__closed_base_hourly/fixed_share_summary.json --out data/sharing/esc_bogatell__540_max_south__closed_high_hourly
-# 0.9 s
+# 1.0 s
 Shares: host 0.2581, 2529705DF3822H 0.2339, 2728104DF3822H 0.2041, 2929601DF3822H 0.0993, 2830701DF3823B 0.0926, 2731702DF3823B 0.1119
 Partner subsets: 32 of top 5 -> data\sharing\esc_bogatell__540_max_south__closed_high_hourly\partner_subsets.json
 Fixed shares (hourly_coefficients): 95% of the solar used; host excess 8,483 kWh, guests' excess 6,040 kWh
@@ -840,226 +221,8 @@ Connection: legal, 207.36 kWp, prices: typical year, cable 458 m
 
 
 
-$ py -m step04_read_host_demand.research_solar_replay --solar data/pv/esc_bogatell_blocks_south_hourly_420_neat.csv --dataset ../Datasets/synthetic/schedules_bcn_2025/ESC_BOGATELL_closed_weekends.csv --building-id ESC_BOGATELL --dest data/research/esc_bogatell__420_neat_south__closed_2025_replay --case "Escola Bogatell screening school; synthetic demand, hypothetical panels"
-# 0.5 s
-Research-only replay: 8760 hours, 220,639.9 kWh -> data\research\esc_bogatell__420_neat_south__closed_2025_replay\hypothetical_solar_2025_replay.csv
-
-
-
-$ py -m step04_read_host_demand.host_table --solar data/research/esc_bogatell__420_neat_south__closed_2025_replay/hypothetical_solar_2025_replay.csv --host-kind school --building-id ESC_BOGATELL --dataset ../Datasets/synthetic/schedules_bcn_2025/ESC_BOGATELL_closed_weekends.csv --dataset-id ESC_BOGATELL --dataset-scenario low --allow-ineligible-demand --out data/host/esc_bogatell__420_neat_south__closed_low
-# 0.5 s
-{
-  "building_id": "ESC_BOGATELL",
-  "solar_file": "data/research/esc_bogatell__420_neat_south__closed_2025_replay/hypothetical_solar_2025_replay.csv",
-  "demand_source": "dataset:SYNTHETIC_GOIENER_BCN2025_FIT_CLOSED_WEEKENDS:low",
-  "dataset_file": "../Datasets/synthetic/schedules_bcn_2025/ESC_BOGATELL_closed_weekends.csv",
-  "metered_file": null,
-  "roof_source": "lidar",
-  "generation_kwh": 220640,
-  "host_demand_kwh": 66905,
-  "self_consumed_kwh": 36031,
-  "self_consumption_ratio": 0.163,
-  "surplus_kwh": 184609,
-  "surplus_share": 0.837,
-  "hours_with_surplus": 3719,
-  "surplus_weekday_kwh": 124104,
-  "surplus_weekend_kwh": 60505,
-  "surplus_by_month_kwh": {
-    "Jan": 6795,
-    "Feb": 8679,
-    "Mar": 15372,
-    "Apr": 20644,
-    "May": 23095,
-    "Jun": 23323,
-    "Jul": 26854,
-    "Aug": 25104,
-    "Sep": 14485,
-    "Oct": 6898,
-    "Nov": 6795,
-    "Dec": 6565
-  }
-}
--> data/host/esc_bogatell__420_neat_south__closed_low
-
-
-
-$ py -m step04_read_host_demand.host_table --solar data/research/esc_bogatell__420_neat_south__closed_2025_replay/hypothetical_solar_2025_replay.csv --host-kind school --building-id ESC_BOGATELL --dataset ../Datasets/synthetic/schedules_bcn_2025/ESC_BOGATELL_closed_weekends.csv --dataset-id ESC_BOGATELL --dataset-scenario base --allow-ineligible-demand --out data/host/esc_bogatell__420_neat_south__closed_base
-# 0.5 s
-{
-  "building_id": "ESC_BOGATELL",
-  "solar_file": "data/research/esc_bogatell__420_neat_south__closed_2025_replay/hypothetical_solar_2025_replay.csv",
-  "demand_source": "dataset:SYNTHETIC_GOIENER_BCN2025_FIT_CLOSED_WEEKENDS:base",
-  "dataset_file": "../Datasets/synthetic/schedules_bcn_2025/ESC_BOGATELL_closed_weekends.csv",
-  "metered_file": null,
-  "roof_source": "lidar",
-  "generation_kwh": 220640,
-  "host_demand_kwh": 139323,
-  "self_consumed_kwh": 68117,
-  "self_consumption_ratio": 0.309,
-  "surplus_kwh": 152523,
-  "surplus_share": 0.691,
-  "hours_with_surplus": 3212,
-  "surplus_weekday_kwh": 97545,
-  "surplus_weekend_kwh": 54978,
-  "surplus_by_month_kwh": {
-    "Jan": 4595,
-    "Feb": 5929,
-    "Mar": 11856,
-    "Apr": 18053,
-    "May": 19644,
-    "Jun": 19481,
-    "Jul": 24792,
-    "Aug": 23216,
-    "Sep": 11694,
-    "Oct": 4757,
-    "Nov": 4219,
-    "Dec": 4286
-  }
-}
--> data/host/esc_bogatell__420_neat_south__closed_base
-
-
-
-$ py -m step04_read_host_demand.host_table --solar data/research/esc_bogatell__420_neat_south__closed_2025_replay/hypothetical_solar_2025_replay.csv --host-kind school --building-id ESC_BOGATELL --dataset ../Datasets/synthetic/schedules_bcn_2025/ESC_BOGATELL_closed_weekends.csv --dataset-id ESC_BOGATELL --dataset-scenario high --allow-ineligible-demand --out data/host/esc_bogatell__420_neat_south__closed_high
-# 0.5 s
-{
-  "building_id": "ESC_BOGATELL",
-  "solar_file": "data/research/esc_bogatell__420_neat_south__closed_2025_replay/hypothetical_solar_2025_replay.csv",
-  "demand_source": "dataset:SYNTHETIC_GOIENER_BCN2025_FIT_CLOSED_WEEKENDS:high",
-  "dataset_file": "../Datasets/synthetic/schedules_bcn_2025/ESC_BOGATELL_closed_weekends.csv",
-  "metered_file": null,
-  "roof_source": "lidar",
-  "generation_kwh": 220640,
-  "host_demand_kwh": 174076,
-  "self_consumed_kwh": 81940,
-  "self_consumption_ratio": 0.371,
-  "surplus_kwh": 138700,
-  "surplus_share": 0.629,
-  "hours_with_surplus": 2978,
-  "surplus_weekday_kwh": 87659,
-  "surplus_weekend_kwh": 51041,
-  "surplus_by_month_kwh": {
-    "Jan": 3822,
-    "Feb": 4953,
-    "Mar": 10526,
-    "Apr": 16932,
-    "May": 18193,
-    "Jun": 17856,
-    "Jul": 23256,
-    "Aug": 21755,
-    "Sep": 10568,
-    "Oct": 3934,
-    "Nov": 3360,
-    "Dec": 3543
-  }
-}
--> data/host/esc_bogatell__420_neat_south__closed_high
-
-
-
-$ py -m step06_prices_and_battery.replay_prices --host-dir data/host/esc_bogatell__420_neat_south__closed_base --out data/prices/esc_bogatell__420_neat_south__closed_2025
-# 0.9 s
-8760 hours from 2024-12-31T23:30 UTC, ree_rebuild_whole_week_shift:
-      2023: PVPC mean 0.146 EUR/kWh, spot mean 0.087
-      2024: PVPC mean 0.128 EUR/kWh, spot mean 0.063
-      2025: PVPC mean 0.136 EUR/kWh, spot mean 0.065
-   typical: PVPC mean 0.137 EUR/kWh, spot mean 0.072
--> data/prices/esc_bogatell__420_neat_south__closed_2025
-
-
-
-$ py -m step06_prices_and_battery.battery_size --host-dir data/host/esc_bogatell__420_neat_south__closed_low --prices-dir data/prices/esc_bogatell__420_neat_south__closed_2025 --compare-types --out data/battery/esc_bogatell__420_neat_south__closed_low
-# 15.2 s
-Screen: 184,609 kWh surplus a year; at most 25,545 kWh could be moved to the host's own later use (362 days with more than 1 kWh).
-  type             kWh  used  wasted kWh  cycles/yr  gain EUR/yr  cost EUR/yr  net EUR/yr  payback  break-even EUR/kWh
-  lfp                0  16%     184,609        0.0            0            0           0        -  -
-  lfp                5  17%     183,189      383.0          221          545        -324     20.0  239
-  lfp               10  18%     181,805      373.1          430        1,065        -635     20.9  238
-  lfp               20  19%     179,100      357.8          811        2,054      -1,243     22.9  233
-  lfp               30  20%     176,452      349.6        1,154        3,021      -1,867     24.9  225
-  lfp               50  22%     171,947      339.7        1,724        4,913      -3,189     29.9  207
-  lfp               75  24%     167,731      317.9        2,234        6,968      -4,734     39.2  189
-  lfp              100  25%     164,677      293.0        2,606        8,678      -6,072     52.2  177
-  lfp              150  27%     160,961      255.7        3,054       11,641      -8,587    105.2  155
-  lfp              200  28%     159,060      220.3        3,280       13,781     -10,501    357.6  140
-  nmc                0  16%     184,609        0.0            0            0           0        -  -
-  nmc                5  17%     183,189      383.0          221          923        -702     24.2  160
-  nmc               10  18%     181,805      373.1          430        1,803      -1,373     25.3  159
-  nmc               20  19%     179,100      357.8          811        3,472      -2,661     27.9  156
-  nmc               30  20%     176,452      349.6        1,154        5,100      -3,946     30.6  151
-  nmc               50  22%     171,947      339.7        1,724        8,282      -6,558     37.4  139
-  nmc               75  24%     167,731      317.9        2,234       11,706      -9,472     50.8  127
-  nmc              100  25%     164,677      293.0        2,606       14,517     -11,911     71.0  120
-  nmc              150  27%     160,961      255.7        3,054       19,321     -16,267    180.4  105
-  nmc              200  28%     159,060      220.3        3,280       22,656     -19,376        -  97
-lfp: no size pays for itself for the host alone (check again with guests in step 07)
-nmc: no size pays for itself for the host alone (check again with guests in step 07)
--> data\battery\esc_bogatell__420_neat_south__closed_low
-
-
-
-$ py -m step06_prices_and_battery.battery_size --host-dir data/host/esc_bogatell__420_neat_south__closed_base --prices-dir data/prices/esc_bogatell__420_neat_south__closed_2025 --compare-types --out data/battery/esc_bogatell__420_neat_south__closed_base
-# 15.4 s
-Screen: 152,523 kWh surplus a year; at most 42,193 kWh could be moved to the host's own later use (353 days with more than 1 kWh).
-  type             kWh  used  wasted kWh  cycles/yr  gain EUR/yr  cost EUR/yr  net EUR/yr  payback  break-even EUR/kWh
-  lfp                0  31%     152,523        0.0            0            0           0        -  -
-  lfp                5  32%     151,130      376.2          220          536        -316     20.2  242
-  lfp               10  32%     149,779      371.0          435        1,060        -625     20.5  242
-  lfp               20  33%     147,147      362.8          847        2,079      -1,232     21.4  240
-  lfp               30  34%     144,589      351.6        1,229        3,036      -1,807     22.5  239
-  lfp               50  37%     139,666      335.5        1,918        4,861      -2,943     25.0  233
-  lfp               75  39%     133,774      322.7        2,670        7,056      -4,386     28.3  223
-  lfp              100  42%     128,163      313.1        3,317        9,172      -5,855     32.0  213
-  lfp              150  46%     119,938      298.4        4,297       13,216      -8,919     42.5  192
-  lfp              200  48%     114,865      274.7        4,907       16,456     -11,549     60.3  176
-  nmc                0  31%     152,523        0.0            0            0           0        -  -
-  nmc                5  32%     151,130      376.2          220          908        -688     24.4  161
-  nmc               10  32%     149,779      371.0          435        1,794      -1,359     24.8  162
-  nmc               20  33%     147,147      362.8          847        3,516      -2,669     26.0  161
-  nmc               30  34%     144,589      351.6        1,229        5,126      -3,897     27.4  160
-  nmc               50  37%     139,666      335.5        1,918        8,190      -6,272     30.7  156
-  nmc               75  39%     133,774      322.7        2,670       11,864      -9,194     35.2  150
-  nmc              100  42%     128,163      313.1        3,317       15,398     -12,081     40.4  144
-  nmc              150  46%     119,938      298.4        4,297       22,130     -17,833     55.6  129
-  nmc              200  48%     114,865      274.7        4,907       27,428     -22,521     84.7  119
-lfp: no size pays for itself for the host alone (check again with guests in step 07)
-nmc: no size pays for itself for the host alone (check again with guests in step 07)
--> data\battery\esc_bogatell__420_neat_south__closed_base
-
-
-
-$ py -m step06_prices_and_battery.battery_size --host-dir data/host/esc_bogatell__420_neat_south__closed_high --prices-dir data/prices/esc_bogatell__420_neat_south__closed_2025 --compare-types --out data/battery/esc_bogatell__420_neat_south__closed_high
-# 15.2 s
-Screen: 138,700 kWh surplus a year; at most 49,811 kWh could be moved to the host's own later use (348 days with more than 1 kWh).
-  type             kWh  used  wasted kWh  cycles/yr  gain EUR/yr  cost EUR/yr  net EUR/yr  payback  break-even EUR/kWh
-  lfp                0  37%     138,700        0.0            0            0           0        -  -
-  lfp                5  38%     137,343      367.3          215          525        -310     20.9  242
-  lfp               10  38%     136,023      362.7          427        1,039        -612     21.1  242
-  lfp               20  40%     133,489      353.6          836        2,034      -1,198     21.8  243
-  lfp               30  41%     131,023      346.5        1,222        2,998      -1,776     22.7  240
-  lfp               50  43%     126,286      329.1        1,926        4,783      -2,857     24.8  238
-  lfp               75  45%     120,673      314.0        2,693        6,896      -4,203     27.9  230
-  lfp              100  48%     115,192      304.6        3,371        8,963      -5,592     31.1  222
-  lfp              150  52%     104,861      289.9        4,489       12,903      -8,414     38.9  205
-  lfp              200  56%      97,512      277.6        5,300       16,599     -11,299     50.2  188
-  nmc                0  37%     138,700        0.0            0            0           0        -  -
-  nmc                5  38%     137,343      367.3          215          889        -674     25.3  161
-  nmc               10  38%     136,023      362.7          427        1,757      -1,330     25.6  162
-  nmc               20  40%     133,489      353.6          836        3,435      -2,599     26.5  162
-  nmc               30  41%     131,023      346.5        1,222        5,059      -3,837     27.7  161
-  nmc               50  43%     126,286      329.1        1,926        8,050      -6,124     30.5  159
-  nmc               75  45%     120,673      314.0        2,693       11,578      -8,885     34.6  155
-  nmc              100  48%     115,192      304.6        3,371       15,025     -11,654     39.1  150
-  nmc              150  52%     104,861      289.9        4,489       21,571     -17,082     50.3  139
-  nmc              200  56%      97,512      277.6        5,300       27,682     -22,382     67.8  128
-lfp: no size pays for itself for the host alone (check again with guests in step 07)
-nmc: no size pays for itself for the host alone (check again with guests in step 07)
--> data\battery\esc_bogatell__420_neat_south__closed_high
-
-
-
 $ py -m step07_share_energy.candidates --host-dir data/host/esc_bogatell__420_neat_south__closed_base --lat 41.3934008 --lon 2.1944483 --host-refcat 2729701DF3822H --host-footprint data/neighbours/esc_bogatell_host_outline.geojson --catastro-cache data/neighbours/catastro_cache.json --dataset ../Datasets/synthetic/hosts_pseudo_demand_bcn_2025/hosts_hourly_demand_scenarios.csv --dataset-scenario base --allow-ineligible-demand --shortlist 0 --guest-schedule closed_weekends --rank fit --out data/neighbours/esc_bogatell__420_neat_south__closed_base_legal
-# 8.3 s
+# 8.0 s
 skip 2529717DF3822H: No building with a footprint found on plot 2529717DF3822H
 skip 2630707DF3823B: No building with a footprint found on plot 2630707DF3823B
 skip 2731704DF3823B: No building with a footprint found on plot 2731704DF3823B
@@ -1089,7 +252,7 @@ skip 2830703DF3823B: No building with a footprint found on plot 2830703DF3823B
 
 
 $ py -m step07_share_energy.fixed_shares --host-dir data/host/esc_bogatell__420_neat_south__closed_base --neighbours-dir data/neighbours/esc_bogatell__420_neat_south__closed_base_legal --prices-dir data/prices/esc_bogatell__420_neat_south__closed_2025 --rule host_first_hourly --host-kind school --communities --partner-subsets self --out data/sharing/esc_bogatell__420_neat_south__closed_base_hourly
-# 1.4 s
+# 1.5 s
 19 found within 100 m · top 5 listed · 4 in the default community
   1. 2529705DF3822H (shop), 95 m: 52,345 kWh used, owner sells EUR 4,979, guest saves EUR 553 a year
   2. 2728104DF3822H (home), 42 m: 49,955 kWh used, owner sells EUR 4,753, guest saves EUR 528 a year
@@ -1105,7 +268,7 @@ Fixed shares (hourly_coefficients): 92% of the solar used; host excess 13,357 kW
 
 
 $ py -m step07_share_energy.fixed_shares --host-dir data/host/esc_bogatell__420_neat_south__closed_low --neighbours-dir data/neighbours/esc_bogatell__420_neat_south__closed_base_legal --prices-dir data/prices/esc_bogatell__420_neat_south__closed_2025 --host-kind school --shares-from data/sharing/esc_bogatell__420_neat_south__closed_base_hourly/fixed_share_summary.json --partner-subsets data/sharing/esc_bogatell__420_neat_south__closed_base_hourly/fixed_share_summary.json --out data/sharing/esc_bogatell__420_neat_south__closed_low_hourly
-# 0.9 s
+# 1.0 s
 Shares: host 0.3087, 2529705DF3822H 0.2471, 2728104DF3822H 0.2357, 2929601DF3822H 0.1072, 2830701DF3823B 0.1013
 Partner subsets: 32 of top 5 -> data\sharing\esc_bogatell__420_neat_south__closed_low_hourly\partner_subsets.json
 Fixed shares (hourly_coefficients): 82% of the solar used; host excess 35,050 kWh, guests' excess 4,026 kWh
@@ -1115,7 +278,7 @@ Fixed shares (hourly_coefficients): 82% of the solar used; host excess 35,050 kW
 
 
 $ py -m step07_share_energy.fixed_shares --host-dir data/host/esc_bogatell__420_neat_south__closed_high --neighbours-dir data/neighbours/esc_bogatell__420_neat_south__closed_base_legal --prices-dir data/prices/esc_bogatell__420_neat_south__closed_2025 --host-kind school --shares-from data/sharing/esc_bogatell__420_neat_south__closed_base_hourly/fixed_share_summary.json --partner-subsets data/sharing/esc_bogatell__420_neat_south__closed_base_hourly/fixed_share_summary.json --out data/sharing/esc_bogatell__420_neat_south__closed_high_hourly
-# 0.9 s
+# 1.0 s
 Shares: host 0.3087, 2529705DF3822H 0.2471, 2728104DF3822H 0.2357, 2929601DF3822H 0.1072, 2830701DF3823B 0.1013
 Partner subsets: 32 of top 5 -> data\sharing\esc_bogatell__420_neat_south__closed_high_hourly\partner_subsets.json
 Fixed shares (hourly_coefficients): 95% of the solar used; host excess 7,382 kWh, guests' excess 4,026 kWh
@@ -1169,226 +332,8 @@ Connection: legal, 165.48 kWp, prices: typical year, cable 346 m
 
 
 
-$ py -m step04_read_host_demand.research_solar_replay --solar data/pv/esc_bogatell_blocks_south_hourly_420_max.csv --dataset ../Datasets/synthetic/schedules_bcn_2025/ESC_BOGATELL_closed_weekends.csv --building-id ESC_BOGATELL --dest data/research/esc_bogatell__420_max_south__closed_2025_replay --case "Escola Bogatell screening school; synthetic demand, hypothetical panels"
-# 0.5 s
-Research-only replay: 8760 hours, 286,214.9 kWh -> data\research\esc_bogatell__420_max_south__closed_2025_replay\hypothetical_solar_2025_replay.csv
-
-
-
-$ py -m step04_read_host_demand.host_table --solar data/research/esc_bogatell__420_max_south__closed_2025_replay/hypothetical_solar_2025_replay.csv --host-kind school --building-id ESC_BOGATELL --dataset ../Datasets/synthetic/schedules_bcn_2025/ESC_BOGATELL_closed_weekends.csv --dataset-id ESC_BOGATELL --dataset-scenario low --allow-ineligible-demand --out data/host/esc_bogatell__420_max_south__closed_low
-# 0.5 s
-{
-  "building_id": "ESC_BOGATELL",
-  "solar_file": "data/research/esc_bogatell__420_max_south__closed_2025_replay/hypothetical_solar_2025_replay.csv",
-  "demand_source": "dataset:SYNTHETIC_GOIENER_BCN2025_FIT_CLOSED_WEEKENDS:low",
-  "dataset_file": "../Datasets/synthetic/schedules_bcn_2025/ESC_BOGATELL_closed_weekends.csv",
-  "metered_file": null,
-  "roof_source": "lidar",
-  "generation_kwh": 286215,
-  "host_demand_kwh": 66905,
-  "self_consumed_kwh": 36865,
-  "self_consumption_ratio": 0.129,
-  "surplus_kwh": 249350,
-  "surplus_share": 0.871,
-  "hours_with_surplus": 3827,
-  "surplus_weekday_kwh": 169873,
-  "surplus_weekend_kwh": 79477,
-  "surplus_by_month_kwh": {
-    "Jan": 9591,
-    "Feb": 12129,
-    "Mar": 21035,
-    "Apr": 27593,
-    "May": 31053,
-    "Jun": 31450,
-    "Jul": 35198,
-    "Aug": 32900,
-    "Sep": 19642,
-    "Oct": 9702,
-    "Nov": 9701,
-    "Dec": 9354
-  }
-}
--> data/host/esc_bogatell__420_max_south__closed_low
-
-
-
-$ py -m step04_read_host_demand.host_table --solar data/research/esc_bogatell__420_max_south__closed_2025_replay/hypothetical_solar_2025_replay.csv --host-kind school --building-id ESC_BOGATELL --dataset ../Datasets/synthetic/schedules_bcn_2025/ESC_BOGATELL_closed_weekends.csv --dataset-id ESC_BOGATELL --dataset-scenario base --allow-ineligible-demand --out data/host/esc_bogatell__420_max_south__closed_base
-# 0.5 s
-{
-  "building_id": "ESC_BOGATELL",
-  "solar_file": "data/research/esc_bogatell__420_max_south__closed_2025_replay/hypothetical_solar_2025_replay.csv",
-  "demand_source": "dataset:SYNTHETIC_GOIENER_BCN2025_FIT_CLOSED_WEEKENDS:base",
-  "dataset_file": "../Datasets/synthetic/schedules_bcn_2025/ESC_BOGATELL_closed_weekends.csv",
-  "metered_file": null,
-  "roof_source": "lidar",
-  "generation_kwh": 286215,
-  "host_demand_kwh": 139323,
-  "self_consumed_kwh": 71122,
-  "self_consumption_ratio": 0.248,
-  "surplus_kwh": 215093,
-  "surplus_share": 0.752,
-  "hours_with_surplus": 3446,
-  "surplus_weekday_kwh": 141241,
-  "surplus_weekend_kwh": 73852,
-  "surplus_by_month_kwh": {
-    "Jan": 7111,
-    "Feb": 9183,
-    "Mar": 17331,
-    "Apr": 24878,
-    "May": 27460,
-    "Jun": 27454,
-    "Jul": 33105,
-    "Aug": 30980,
-    "Sep": 16715,
-    "Oct": 7290,
-    "Nov": 6825,
-    "Dec": 6762
-  }
-}
--> data/host/esc_bogatell__420_max_south__closed_base
-
-
-
-$ py -m step04_read_host_demand.host_table --solar data/research/esc_bogatell__420_max_south__closed_2025_replay/hypothetical_solar_2025_replay.csv --host-kind school --building-id ESC_BOGATELL --dataset ../Datasets/synthetic/schedules_bcn_2025/ESC_BOGATELL_closed_weekends.csv --dataset-id ESC_BOGATELL --dataset-scenario high --allow-ineligible-demand --out data/host/esc_bogatell__420_max_south__closed_high
-# 0.5 s
-{
-  "building_id": "ESC_BOGATELL",
-  "solar_file": "data/research/esc_bogatell__420_max_south__closed_2025_replay/hypothetical_solar_2025_replay.csv",
-  "demand_source": "dataset:SYNTHETIC_GOIENER_BCN2025_FIT_CLOSED_WEEKENDS:high",
-  "dataset_file": "../Datasets/synthetic/schedules_bcn_2025/ESC_BOGATELL_closed_weekends.csv",
-  "metered_file": null,
-  "roof_source": "lidar",
-  "generation_kwh": 286215,
-  "host_demand_kwh": 174076,
-  "self_consumed_kwh": 86296,
-  "self_consumption_ratio": 0.302,
-  "surplus_kwh": 199919,
-  "surplus_share": 0.698,
-  "hours_with_surplus": 3235,
-  "surplus_weekday_kwh": 130158,
-  "surplus_weekend_kwh": 69761,
-  "surplus_by_month_kwh": {
-    "Jan": 6187,
-    "Feb": 8088,
-    "Mar": 15895,
-    "Apr": 23714,
-    "May": 25961,
-    "Jun": 25706,
-    "Jul": 31473,
-    "Aug": 29495,
-    "Sep": 15489,
-    "Oct": 6370,
-    "Nov": 5753,
-    "Dec": 5787
-  }
-}
--> data/host/esc_bogatell__420_max_south__closed_high
-
-
-
-$ py -m step06_prices_and_battery.replay_prices --host-dir data/host/esc_bogatell__420_max_south__closed_base --out data/prices/esc_bogatell__420_max_south__closed_2025
-# 0.9 s
-8760 hours from 2024-12-31T23:30 UTC, ree_rebuild_whole_week_shift:
-      2023: PVPC mean 0.146 EUR/kWh, spot mean 0.087
-      2024: PVPC mean 0.128 EUR/kWh, spot mean 0.063
-      2025: PVPC mean 0.136 EUR/kWh, spot mean 0.065
-   typical: PVPC mean 0.137 EUR/kWh, spot mean 0.072
--> data/prices/esc_bogatell__420_max_south__closed_2025
-
-
-
-$ py -m step06_prices_and_battery.battery_size --host-dir data/host/esc_bogatell__420_max_south__closed_low --prices-dir data/prices/esc_bogatell__420_max_south__closed_2025 --compare-types --out data/battery/esc_bogatell__420_max_south__closed_low
-# 15.6 s
-Screen: 249,350 kWh surplus a year; at most 26,803 kWh could be moved to the host's own later use (363 days with more than 1 kWh).
-  type             kWh  used  wasted kWh  cycles/yr  gain EUR/yr  cost EUR/yr  net EUR/yr  payback  break-even EUR/kWh
-  lfp                0  13%     249,350        0.0            0            0           0        -  -
-  lfp                5  13%     247,940      380.5          219          541        -322     20.3  239
-  lfp               10  14%     246,563      371.0          428        1,060        -632     21.0  238
-  lfp               20  15%     243,845      357.5          809        2,053      -1,244     23.0  233
-  lfp               30  16%     241,149      351.6        1,154        3,036      -1,882     24.9  224
-  lfp               50  17%     236,532      344.0        1,733        4,966      -3,233     29.6  206
-  lfp               75  19%     232,250      322.9        2,251        7,060      -4,809     38.7  188
-  lfp              100  20%     229,166      298.0        2,629        8,801      -6,172     51.1  176
-  lfp              150  21%     225,264      263.3        3,089       11,922      -8,833    101.0  153
-  lfp              200  22%     223,113      229.0        3,330       14,209     -10,879    310.5  138
-  nmc                0  13%     249,350        0.0            0            0           0        -  -
-  nmc                5  13%     247,940      380.5          219          918        -699     24.6  159
-  nmc               10  14%     246,563      371.0          428        1,794      -1,366     25.5  159
-  nmc               20  15%     243,845      357.5          809        3,469      -2,660     28.0  155
-  nmc               30  16%     241,149      351.6        1,154        5,126      -3,972     30.6  150
-  nmc               50  17%     236,532      344.0        1,733        8,377      -6,644     37.0  138
-  nmc               75  19%     232,250      322.9        2,251       11,871      -9,620     49.9  126
-  nmc              100  20%     229,166      298.0        2,629       14,736     -12,107     69.3  119
-  nmc              150  21%     225,264      263.3        3,089       19,821     -16,732    169.7  104
-  nmc              200  22%     223,113      229.0        3,330       23,420     -20,090        -  95
-lfp: no size pays for itself for the host alone (check again with guests in step 07)
-nmc: no size pays for itself for the host alone (check again with guests in step 07)
--> data\battery\esc_bogatell__420_max_south__closed_low
-
-
-
-$ py -m step06_prices_and_battery.battery_size --host-dir data/host/esc_bogatell__420_max_south__closed_base --prices-dir data/prices/esc_bogatell__420_max_south__closed_2025 --compare-types --out data/battery/esc_bogatell__420_max_south__closed_base
-# 15.5 s
-Screen: 215,093 kWh surplus a year; at most 47,564 kWh could be moved to the host's own later use (359 days with more than 1 kWh).
-  type             kWh  used  wasted kWh  cycles/yr  gain EUR/yr  cost EUR/yr  net EUR/yr  payback  break-even EUR/kWh
-  lfp                0  25%     215,093        0.0            0            0           0        -  -
-  lfp                5  25%     213,692      378.6          221          539        -318     20.0  242
-  lfp               10  26%     212,306      376.5          439        1,073        -634     20.2  241
-  lfp               20  27%     209,594      370.5          860        2,117      -1,257     20.9  240
-  lfp               30  28%     206,949      360.4        1,254        3,100      -1,846     21.8  239
-  lfp               50  30%     201,745      347.9        1,977        5,014      -3,037     23.8  233
-  lfp               75  32%     195,441      337.8        2,772        7,334      -4,562     26.6  223
-  lfp              100  34%     189,372      330.3        3,465        9,595      -6,130     29.6  213
-  lfp              150  37%     180,359      318.3        4,542       13,950      -9,408     38.0  192
-  lfp              200  39%     174,533      296.6        5,241       17,533     -12,292     51.5  176
-  nmc                0  25%     215,093        0.0            0            0           0        -  -
-  nmc                5  25%     213,692      378.6          221          914        -693     24.2  161
-  nmc               10  26%     212,306      376.5          439        1,818      -1,379     24.5  161
-  nmc               20  27%     209,594      370.5          860        3,583      -2,723     25.3  160
-  nmc               30  28%     206,949      360.4        1,254        5,242      -3,988     26.5  159
-  nmc               50  30%     201,745      347.9        1,977        8,462      -6,485     29.1  156
-  nmc               75  32%     195,441      337.8        2,772       12,361      -9,589     32.8  149
-  nmc              100  34%     189,372      330.3        3,465       16,152     -12,687     37.1  143
-  nmc              150  37%     180,359      318.3        4,542       23,439     -18,897     49.0  129
-  nmc              200  39%     174,533      296.6        5,241       29,349     -24,108     69.9  119
-lfp: no size pays for itself for the host alone (check again with guests in step 07)
-nmc: no size pays for itself for the host alone (check again with guests in step 07)
--> data\battery\esc_bogatell__420_max_south__closed_base
-
-
-
-$ py -m step06_prices_and_battery.battery_size --host-dir data/host/esc_bogatell__420_max_south__closed_high --prices-dir data/prices/esc_bogatell__420_max_south__closed_2025 --compare-types --out data/battery/esc_bogatell__420_max_south__closed_high
-# 15.4 s
-Screen: 199,919 kWh surplus a year; at most 56,518 kWh could be moved to the host's own later use (356 days with more than 1 kWh).
-  type             kWh  used  wasted kWh  cycles/yr  gain EUR/yr  cost EUR/yr  net EUR/yr  payback  break-even EUR/kWh
-  lfp                0  30%     199,919        0.0            0            0           0        -  -
-  lfp                5  31%     198,519      378.2          220          539        -319     20.2  241
-  lfp               10  31%     197,151      374.2          438        1,067        -629     20.3  242
-  lfp               20  32%     194,460      369.2          867        2,110      -1,243     20.6  242
-  lfp               30  33%     191,818      364.3        1,276        3,129      -1,853     21.2  241
-  lfp               50  35%     186,699      349.3        2,026        5,031      -3,005     22.9  238
-  lfp               75  37%     180,558      336.4        2,853        7,309      -4,456     25.3  230
-  lfp              100  39%     174,636      326.9        3,580        9,511      -5,931     28.0  222
-  lfp              150  43%     163,308      313.5        4,817       13,773      -8,956     34.0  206
-  lfp              200  46%     155,121      303.3        5,753       17,862     -12,109     42.1  190
-  nmc                0  30%     199,919        0.0            0            0           0        -  -
-  nmc                5  31%     198,519      378.2          220          913        -693     24.4  161
-  nmc               10  31%     197,151      374.2          438        1,808      -1,370     24.6  162
-  nmc               20  32%     194,460      369.2          867        3,572      -2,705     25.0  162
-  nmc               30  33%     191,818      364.3        1,276        5,293      -4,017     25.8  161
-  nmc               50  35%     186,699      349.3        2,026        8,493      -6,467     27.9  159
-  nmc               75  37%     180,558      336.4        2,853       12,315      -9,462     31.2  154
-  nmc              100  39%     174,636      326.9        3,580       16,003     -12,423     34.8  149
-  nmc              150  43%     163,308      313.5        4,817       23,123     -18,306     43.2  139
-  nmc              200  46%     155,121      303.3        5,753       29,937     -24,184     55.1  128
-lfp: no size pays for itself for the host alone (check again with guests in step 07)
-nmc: no size pays for itself for the host alone (check again with guests in step 07)
--> data\battery\esc_bogatell__420_max_south__closed_high
-
-
-
 $ py -m step07_share_energy.candidates --host-dir data/host/esc_bogatell__420_max_south__closed_base --lat 41.3934008 --lon 2.1944483 --host-refcat 2729701DF3822H --host-footprint data/neighbours/esc_bogatell_host_outline.geojson --catastro-cache data/neighbours/catastro_cache.json --dataset ../Datasets/synthetic/hosts_pseudo_demand_bcn_2025/hosts_hourly_demand_scenarios.csv --dataset-scenario base --allow-ineligible-demand --shortlist 0 --guest-schedule closed_weekends --rank fit --out data/neighbours/esc_bogatell__420_max_south__closed_base_legal
-# 8.4 s
+# 8.1 s
 skip 2529717DF3822H: No building with a footprint found on plot 2529717DF3822H
 skip 2630707DF3823B: No building with a footprint found on plot 2630707DF3823B
 skip 2731704DF3823B: No building with a footprint found on plot 2731704DF3823B
@@ -1418,7 +363,7 @@ skip 2830703DF3823B: No building with a footprint found on plot 2830703DF3823B
 
 
 $ py -m step07_share_energy.fixed_shares --host-dir data/host/esc_bogatell__420_max_south__closed_base --neighbours-dir data/neighbours/esc_bogatell__420_max_south__closed_base_legal --prices-dir data/prices/esc_bogatell__420_max_south__closed_2025 --rule host_first_hourly --host-kind school --communities --partner-subsets self --out data/sharing/esc_bogatell__420_max_south__closed_base_hourly
-# 1.4 s
+# 1.5 s
 19 found within 100 m · top 5 listed · 5 in the default community
   1. 2529705DF3822H (shop), 95 m: 66,008 kWh used, owner sells EUR 6,385, guest saves EUR 709 a year
   2. 2728104DF3822H (home), 42 m: 56,500 kWh used, owner sells EUR 5,466, guest saves EUR 607 a year
@@ -1434,7 +379,7 @@ Fixed shares (hourly_coefficients): 92% of the solar used; host excess 15,070 kW
 
 
 $ py -m step07_share_energy.fixed_shares --host-dir data/host/esc_bogatell__420_max_south__closed_low --neighbours-dir data/neighbours/esc_bogatell__420_max_south__closed_base_legal --prices-dir data/prices/esc_bogatell__420_max_south__closed_2025 --host-kind school --shares-from data/sharing/esc_bogatell__420_max_south__closed_base_hourly/fixed_share_summary.json --partner-subsets data/sharing/esc_bogatell__420_max_south__closed_base_hourly/fixed_share_summary.json --out data/sharing/esc_bogatell__420_max_south__closed_low_hourly
-# 0.9 s
+# 1.0 s
 Shares: host 0.2485, 2529705DF3822H 0.2407, 2728104DF3822H 0.2051, 2929601DF3822H 0.1008, 2830701DF3823B 0.0936, 2731702DF3823B 0.1112
 Partner subsets: 32 of top 5 -> data\sharing\esc_bogatell__420_max_south__closed_low_hourly\partner_subsets.json
 Fixed shares (hourly_coefficients): 85% of the solar used; host excess 37,616 kWh, guests' excess 6,542 kWh
@@ -1444,7 +389,7 @@ Fixed shares (hourly_coefficients): 85% of the solar used; host excess 37,616 kW
 
 
 $ py -m step07_share_energy.fixed_shares --host-dir data/host/esc_bogatell__420_max_south__closed_high --neighbours-dir data/neighbours/esc_bogatell__420_max_south__closed_base_legal --prices-dir data/prices/esc_bogatell__420_max_south__closed_2025 --host-kind school --shares-from data/sharing/esc_bogatell__420_max_south__closed_base_hourly/fixed_share_summary.json --partner-subsets data/sharing/esc_bogatell__420_max_south__closed_base_hourly/fixed_share_summary.json --out data/sharing/esc_bogatell__420_max_south__closed_high_hourly
-# 0.9 s
+# 1.0 s
 Shares: host 0.2485, 2529705DF3822H 0.2407, 2728104DF3822H 0.2051, 2929601DF3822H 0.1008, 2830701DF3823B 0.0936, 2731702DF3823B 0.1112
 Partner subsets: 32 of top 5 -> data\sharing\esc_bogatell__420_max_south__closed_high_hourly\partner_subsets.json
 Fixed shares (hourly_coefficients): 95% of the solar used; host excess 8,726 kWh, guests' excess 6,542 kWh
@@ -1500,18 +445,18 @@ Connection: legal, 218.82 kWp, prices: typical year, cable 458 m
 
 $ py -m step09_publish_report.export_owner_data --id esc_bogatell --name "Escola Bogatell" --address "Carrer de Ramon Turró 74, Barcelona" --kind "School · surplus host candidate" --lat 41.3934008 --lon 2.1944483 --yield data/pv/esc_bogatell_blocks_yield.json --footprints step01_select_host\cases\esc_bogatell_map.geojson --usable data/roof/esc_bogatell_usable.geojson --terraces-m2 0.0 --treated-empty --note "Screening estimate: synthetic demand, hypothetical panels, not measured. Neighbours searched within 100 m only (both routes)." --main-option neat
 # 0.7 s
-C:\Users\breno\rooftops_repowered_v2\UI\data\buildings.json: ['cep9', 'incubadora_165', 'cem_marbella', 'cem_bogatell', 'esc_marbella', 'sa65', 'atrium_22', 'smart22', 'one_parc', 'mediatic', 'p180', 'esc_pereiv', 'a160', 'esc_bogatell']; layouts ['420_max', '420_neat', '540_max', '540_neat']; real plant no
+C:\Users\breno\rooftops_repowered_v2\UI\data\buildings.json: ['cep9', 'incubadora_165', 'cem_marbella', 'cem_bogatell', 'esc_marbella', 'sa65', 'atrium_22', 'smart22', 'one_parc', 'mediatic', 'esc_pereiv', 'p180', 'a160', 'esc_bogatell']; layouts ['420_max', '420_neat', '540_max', '540_neat']; real plant no
 
 
 
 $ py -m step09_publish_report.add_south --id esc_bogatell --south-yield data/pv/esc_bogatell_blocks_south_yield.json
-# 0.6 s
+# 0.7 s
 esc_bogatell: South layouts ['420_max_south', '420_neat_south', '540_max_south', '540_neat_south'], tilt {'420': 10, '540': 10}
 
 
 
 $ py -m step09_publish_report.update_roi --case esc_bogatell --scenarios low base high --default-scenario base --building esc_bogatell --text data\run_all\esc_bogatell\site_text.json --default-conn legal_hourly --schedules typical closed_weekends --default-schedule closed_weekends --layout 540_neat=esc_bogatell --layout 540_max=esc_bogatell__540_max --layout 420_neat=esc_bogatell__420_neat --layout 420_max=esc_bogatell__420_max --layout 540_neat_south=esc_bogatell__540_neat_south --layout 540_max_south=esc_bogatell__540_max_south --layout 420_neat_south=esc_bogatell__420_neat_south --layout 420_max_south=esc_bogatell__420_max_south
-# 1.5 s
+# 1.6 s
 esc_bogatell_low: legal_fee0 on disk is an older run than legal, left out of the case file
 esc_bogatell_base: legal_fee0 on disk is an older run than legal, left out of the case file
 esc_bogatell_high: legal_fee0 on disk is an older run than legal, left out of the case file
