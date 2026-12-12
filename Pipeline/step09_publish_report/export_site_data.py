@@ -268,6 +268,25 @@ def read_sources(path):
     return sections
 
 
+
+def read_properties(specs):
+    """--property values, as id=path or a bare path -> the step 01 records, each with its "id" when one was given
+    (12 Dec 2026: the Research page looks a building's facts up by this id, as in UI/data/buildings.json)."""
+    out = []
+    for spec in specs:
+        bid, sep, pth = spec.partition("=")
+        if not sep or ("\\" in bid or "/" in bid or bid.endswith(".json")):
+            bid, pth = None, spec
+        r = json.loads(Path(pth).read_text(encoding="utf-8"))
+        out.append({**({"id": bid} if bid else {}), **r})
+    return out
+
+
+def property_records(props, main_refcat):
+    """step01.properties of site_data.json: the step 01 records without "_about", marked "analysed" for the case's own building."""
+    return [{**{k: v for k, v in r.items() if k != "_about"}, "analysed": r.get("refcat") == main_refcat,
+             "about": r.get("_about", "")} for r in props]
+
 def main():
     ap = argparse.ArgumentParser(description="Step 09: one data file for the website")
     ap.add_argument("--name", required=True, help="the folder name used in data\\<step>\\<name>")
@@ -290,8 +309,8 @@ def main():
     ap.add_argument("--warning", action="append", default=[],
                     help="a warning for the top of the page, as 'what is wrong | what we need to look at or change'; repeat it")
     ap.add_argument("--property", action="append", default=[],
-                    help="a step 01 building.json to list on the page's search (e.g. examples\\a160_building.json); repeat it. "
-                         "The case's own property is added by itself")
+                    help="a step 01 building.json to list on the page's search, as id=path (e.g. a160=examples\\a160_building.json; "
+                         "id = the building's id in UI/data/buildings.json) or a bare path; repeat it. The case's own property is added by itself")
     ap.add_argument("--match-dir", help="folder with match_summary.json files (default data\\match), named <name>_wired and <name>_legal")
     ap.add_argument("--compare-image", help="a picture of another tool's panel plan (e.g. Google Solar), in website\\data\\")
     ap.add_argument("--compare-caption", default="", help="what the comparison picture shows and where it is from")
@@ -442,9 +461,7 @@ def main():
     for w in ([args.note] if args.note else []) + args.warning:
         text, _, nxt = w.partition("|")
         warnings.append({"text": text.strip(), "next": nxt.strip()})
-    props = []
-    for pth in args.property:
-        props.append(json.loads(Path(pth).read_text(encoding="utf-8")))
+    props = read_properties(args.property)
     main_rec = dict(y["building"])
     main_rec.setdefault("refcat", y["building"]["refcat"])
     here = next((r for r in props if r.get("refcat") == main_rec["refcat"]), None)
@@ -454,8 +471,7 @@ def main():
         mp = Path(args.match_dir or d / "match") / f"{n}_{mode}" / "match_summary.json"
         if mp.exists():
             match[mode] = json.loads(mp.read_text(encoding="utf-8"))
-    step01 = {"properties": [{**{k: v for k, v in r.items() if k != "_about"}, "analysed": r.get("refcat") == main_rec["refcat"],
-                              "about": r.get("_about", "")} for r in props],
+    step01 = {"properties": property_records(props, main_rec["refcat"]),
               "gaps": json.loads(gaps_path.read_text(encoding="utf-8")) if gaps_path.exists() else [],
               "run_command": 'python -m step01_select_host.find_building "<address>, Barcelona" --laz-dir data\\lidar',
               "cases": site_cases()}

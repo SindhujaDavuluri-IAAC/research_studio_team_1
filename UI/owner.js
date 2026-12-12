@@ -2541,13 +2541,13 @@
     else ownerGraphics.addMany(polygonGraphics(o.outline, () => outlineSymbol));
     ownerGraphics.addMany(polygonGraphics(v?.geojson, feature => ({type:'simple-fill',
       color:feature.properties?.half === 0 ? [244,112,32,1] : [255,202,45,1],outline:{color:'#173f34',width:1.25}})));
-    // real blocks with in_use false (CEP9 block A, 4 Dec 2026) are greyed out: visible on the photo, not counted in the 108
+    // real blocks with in_use false (CEP9 block A, 4 Dec 2026) are greyed out: real panels, assumed to be a separate system, not in CEP9's 108
     const pink = realPlantRGB();
     if (o.real && state.showReal) ownerGraphics.addMany(polygonGraphics(o.real.outline, feature => feature.properties?.in_use === false
       ? {type:'simple-fill',color:[140,140,140,70],outline:{color:'#8c8c8c',width:2,style:'dash'}}
       : {type:'simple-fill',color:[...pink,0.18],outline:{color:[...pink,1],width:2}},
       feature => feature.properties?.in_use === false
-        ? {attributes:{name:'Not in use / not counted in the 108'},popupTemplate:{title:'{name}',content:feature.properties.note || ''}}
+        ? {attributes:{name:'Separate system, not in CEP9 108 panels'},popupTemplate:{title:'{name}',content:feature.properties.note || ''}}
         : {attributes:{name:'Real panel block'},popupTemplate:{title:'{name}',content:'Part of the 108-panel installation reported by CEP9.'}}));
     // the hatch on the blocks in use, at the height of the block it is on
     if (o.real && state.showReal) for (const feature of (o.real.outline?.features || [])) {
@@ -2653,7 +2653,7 @@
     outlineRings.forEach(r => svgNode('path', {d: path(r)}, gOut));
     ex.forEach(f => svgNode('path', {d: path(f.geometry.coordinates)}, gEx));
     blocks.forEach(f => svgNode('path', {d: path(f.geometry.coordinates), class: f.properties?.in_use === false ? 'off' : 'on'}, gReal)
-      .append(Object.assign(svgNode('title', {}), {textContent: f.properties?.in_use === false ? 'Not in use / not counted in the 108' : 'Real panel block'})));
+      .append(Object.assign(svgNode('title', {}), {textContent: f.properties?.in_use === false ? 'Separate system, not in CEP9 108 panels' : 'Real panel block'})));
     panels.forEach(f => svgNode('path', {d: path(f.geometry.coordinates), class: f.properties?.half === 0 ? 'sun' : 'other'}, gPanels));
     svg.dataset.panelShapes = String(panels.length);
     svg.dataset.realBlocks = String(blocks.length);
@@ -2667,7 +2667,7 @@
     const key2 = (cls, text) => { const s2 = el('span', {}, lg); el('i', {class: `plan-key ${cls}`}, s2); s2.append(document.createTextNode(text)); };
     if (panels.length) { const [half0, half1] = panelHalfLabels(o, v); key2('sun', half0); if (half1) key2('other', half1); }
     if (blocks.some(f => f.properties?.in_use !== false)) key2('on', 'Real plant (CEP9)');
-    if (blocks.some(f => f.properties?.in_use === false)) key2('off', 'Not in use / not counted');
+    if (blocks.some(f => f.properties?.in_use === false)) key2('off', 'Separate system, not in CEP9 108 panels');
     if (ex.length) key2('existing', 'Panels already on the roof (not ours)');
     key2('outline', rings ? 'Roof sections' : 'Building outline');
   }
