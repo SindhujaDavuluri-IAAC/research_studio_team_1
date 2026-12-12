@@ -329,7 +329,7 @@
   // are used in this page's Sharing charts.
   const HOST_MAP = "#bd1e32", NOT_PARTNER = "#c9b8a8";
   const MEMBER = {
-    can_felipa: { color: "#1f5fd6", name: "Can Felipa civic centre" },
+    can_felipa: { color: "#1f5fd6", name: "Can Felipa (social services)" },
     maria_espinalt: { color: "#18a6c9", name: "Institut Maria Espinalt" },
     bombers_llevant: { color: "#3fcf74", name: "Llevant fire station" },
     homes_30: { color: "#5b1a8f", name: "30 homes" },
