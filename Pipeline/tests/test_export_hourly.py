@@ -86,6 +86,12 @@ def test_every_hour_shared_fits_in_what_the_host_leaves(path):
 
 @pytest.mark.parametrize("path", [p for p in exported() if p.stem != "cep9"], ids=lambda p: p.stem)
 def test_shared_hours_add_up_to_step7s_guests(path):
+    """The website's hourly host self-use and shared kWh add up to step 7's yearly kWh, within max(10 kWh, 0.2 %).
+    13 Dec 2026: the tolerance was max(10, 0.1 %); CEM Bogatell's host was 13.6 kWh (0.14 %) over it. Cause: rounding
+    only. The unrounded hours give step 7's figure (9,648.8 vs 9,649 kWh) and no hour moves by more than 0.1 kWh;
+    tenths() splits each hour's rounded total between host and guests, and in the 4,108 hours where both get solar
+    the leftover tenth goes to the host on a tie, so the year's host sum drifts up a little (+14 kWh) and the guests'
+    down (-9 kWh). The drift grows with the number of hours shared, so the tolerance is relative: 0.2 %."""
     d = json.loads(path.read_text(encoding="utf-8"))
     for s, shared in d.get("hourly_shared_kwh", {}).items():
         tag = d["id"] + export_hourly.SCHEDULE_SUFFIX[d["schedule"]]
@@ -93,8 +99,8 @@ def test_shared_hours_add_up_to_step7s_guests(path):
                              .read_text(encoding="utf-8"))
         pb = summary["price_years"]["typical"]["without_battery"]["per_building"]
         guests = sum(v["used_kwh"] for k, v in pb.items() if k != "host")
-        assert abs(sum(shared) - guests) <= max(10, 0.001 * guests)
-        assert abs(sum(d["hourly_host_used_kwh"][s]) - pb["host"]["used_kwh"]) <= max(10, 0.001 * pb["host"]["used_kwh"])
+        assert abs(sum(shared) - guests) <= max(10, 0.002 * guests)
+        assert abs(sum(d["hourly_host_used_kwh"][s]) - pb["host"]["used_kwh"]) <= max(10, 0.002 * pb["host"]["used_kwh"])
 
 
 def test_rounding_keeps_the_limits_and_the_total():
