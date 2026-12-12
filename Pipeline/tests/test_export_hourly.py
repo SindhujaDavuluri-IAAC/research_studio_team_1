@@ -204,7 +204,8 @@ def test_cep9_layouts_are_step03_runs_with_the_as_installed_demand():
     assert d["scenarios_missing_note"]
 
 
-@pytest.mark.parametrize("pid", ["esc_pereiv", "esc_bogatell", "p180", "a160"])
+@pytest.mark.parametrize("pid", ["esc_pereiv", "esc_bogatell", "p180", "a160", "cem_bogatell", "cem_marbella",
+                                 "incubadora_165"])
 def test_worked_example_layouts_are_step03_runs_with_the_same_demand(pid):
     """7 Dec 2026: every layout of a worked example, step 03's hours by step 04's replay rule, the main run's demand."""
     path = WEB / "hourly" / f"{pid}.json"

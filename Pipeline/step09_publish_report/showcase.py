@@ -1,9 +1,9 @@
-"""Step 09: mark the five worked examples on the website (team decision, Breno, 4 Dec 2026).
+"""Step 09: mark the worked examples on the website (team decision, Breno, 4 Dec 2026).
 
     py -m step09_publish_report.showcase
 
 The tool's worked examples are the buildings with "showcase": true in examples/properties.json (CEP9, Escola Pere IV,
-Escola Bogatell, P180, A160). Every other building stays on the map, labelled "Screening only, not a worked
+Escola Bogatell, P180, A160, CEM Bogatell, CEM Mar Bella, Incubadora 165). Every other building stays on the map, labelled "Screening only, not a worked
 example". This adds two NEW fields to each entry of UI/data/buildings.json and UI/data/candidate_offices.json and
 changes nothing else (the website is being edited in parallel: no field is renamed or removed):
 

@@ -1,4 +1,4 @@
-"""Hourly arrays of steps 06 and 07 for the 5 showcase buildings' default runs, without rerunning those steps
+"""Hourly arrays of steps 06 and 07 for the worked examples' default runs, without rerunning those steps
 (8 Dec 2026, for the 3.0TD hour-by-hour what-if, tariff_whatif.py).
 
 Steps 06 and 07 save yearly results only. Their hours are worked out again with their own code on the same inputs:
@@ -35,7 +35,10 @@ RUNS = [("cep9_legal_fee0", "cep9", True, "typical", "base"),
         ("a160__closed_base_legal_hourly", "a160", False, "closed_weekends", "base"),
         ("p180__closed_base_legal_hourly", "p180", False, "closed_weekends", "base"),
         ("esc_pereiv__closed_base_legal_hourly", "esc_pereiv", False, "closed_weekends", "base"),
-        ("esc_bogatell__closed_base_legal_hourly", "esc_bogatell", False, "closed_weekends", "base")]
+        ("esc_bogatell__closed_base_legal_hourly", "esc_bogatell", False, "closed_weekends", "base"),
+        ("cem_bogatell__closed_base_legal_hourly", "cem_bogatell", False, "closed_weekends", "base"),
+        ("cem_marbella__closed_base_legal_hourly", "cem_marbella", False, "closed_weekends", "base"),
+        ("incubadora_165__closed_base_legal_hourly", "incubadora_165", False, "closed_weekends", "base")]
 
 
 def close(a, b, floor=1.0):

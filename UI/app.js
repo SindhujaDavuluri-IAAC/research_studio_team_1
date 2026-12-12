@@ -189,7 +189,7 @@
     return a || null;
   }
 
-  // Step 1 (12 Dec 2026): every property we studied, from data/buildings.json: the 5 worked examples first, then the
+  // Step 1 (12 Dec 2026): every property we studied, from data/buildings.json: the worked examples first, then the
   // screening buildings. CEP9 and A160 have a step 01 record in site_data.json; the others show what their
   // <id>_owner.json / <id>_case.json hold, and "—" with "not analysed for this building" for the rest.
   function property(D) {
@@ -197,7 +197,7 @@
     // step 01 records by building id (buildings.json): every worked example has one; screening buildings use their owner.json
     const recs = Object.fromEntries(S.properties.filter((r) => r.id).map((r) => [r.id, r]));
     const dl = $("known-props"), kb = $("known-buttons"), msg = $("search-msg"), card = $("prop-card");
-    const ORDER = ["cep9", "esc_pereiv", "esc_bogatell", "p180", "a160"];
+    const ORDER = ["cep9", "esc_pereiv", "esc_bogatell", "p180", "a160", "cem_bogatell", "cem_marbella", "incubadora_165"];
     let list = [];
     const nameOf = (b) => PROJECT[b.id] || b.name;
     fetch("data/buildings.json").then((r) => r.json()).then((B) => {
