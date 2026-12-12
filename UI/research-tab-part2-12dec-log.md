@@ -39,3 +39,32 @@ Tests: `Pipeline` `python -m pytest -q` 459 passed; `UI/tests/research_smoke.py`
 - [ ] **Overlap with PR #23, `site_data.json`:** the file is one line, so merging both PRs will conflict on it. After the merge, rerun `refresh_properties` (task 5) and keep PR #23's other data.
 - [ ] **Overlap with PR #23, step 07 rerun:** PR #23 reran step 07 for the `D.match` figures, which this page no longer shows.
 - [ ] **Overlap with PR #23, step 01 records:** PR #23's `cep9_real_blocks` copies A160 fields into `step01.properties`. Check that the `id` fields survive.
+
+## Follow-up 12 Dec
+
+| Fix | What changed | Where |
+|---|---|---|
+| 1 | Actual · fixed shares, "Owner earns": the big value is the owner's year-1 money without the sales to members (total − `year1.guest_sales_eur`, both from the data: €2,323). Under it: "€7,360 if members paid for their share". Note with chip `reported`: "CEP9 members get their share for free (CEP9 chair, email 27 Nov 2026)." The two modelled buttons are unchanged. | `app.js` `match()`, Owner earns stat; `research-theme.css` `.stat-alt`, `.stat-note` |
+| 2 | "Owner earns" on all three buttons comes from `roi.<run>.options.B.year1` only (own use + sales to members + grid income), added up as the Investment tab does (`owner.js` `moneySoFar`). The sharing summary (`D.sharing.typical.without.owner_total_eur`) is not used for this stat. The two sources differed only in grid income: €37 in `roi.wired` against €11 in the sharing summary. | `app.js` `match()`, `yr1` |
+| 3 | The CEP9 member is shown as "Can Felipa (social services)": display names only; the id `can_felipa` is unchanged. | see the grep below |
+| 4 | Own cables per member: the grid part stays "not modelled". No change. | - |
+
+Fix 3, files changed (number of names replaced): `UI/app.js` (1, `MEMBER`), `UI/research.html` (1, title block), `UI/data/site_data.json` (6), `UI/data/cep9_sharing.geojson` (1), `Pipeline/examples/cep9_members.csv` (1), `Pipeline/step01_select_host/cases/cep9.json` (1), `cases/cep9_map.geojson` (1), `cases/cep9_next_door.json` (1), `Pipeline/data/neighbours/cep9/candidate_buildings.geojson` (1).
+
+`grep -rn "Can Felipa" UI Pipeline --include=*.js --include=*.html --include=*.json --include=*.csv --include=*.py` after the change:
+- `UI/app.js:327`, `:1044`, `:1067`: code comments ("Can Felipa, Maria Espinalt, ...").
+- `UI/app.js:332`: `MEMBER.can_felipa.name` "Can Felipa (social services)".
+- `UI/research.html:156`: title block, "Can Felipa (social services)".
+- `UI/data/site_data.json` (one line): 6 × "Can Felipa (social services)", plus the existing prose "Can Felipa 10 m", "Can Felipa is heritage level C ...".
+- `Pipeline/examples/cep9_members.csv:3`: "Can Felipa (social services)".
+- `Pipeline/step01_select_host/cases/cep9.json:71`: name; `:244`, `:249`: prose ("Can Felipa 0.13", "Can Felipa and the fire station ...").
+- `Pipeline/step01_select_host/cases/cep9_next_door.json:87`: name.
+- `Pipeline/step01_select_host/known_gaps.json:29`: prose "Can Felipa (a CEP9 member, not a host) is level C."
+
+Tests: `research_smoke.py` desktop and mobile passed; `test_local_links.py` 3 passed; `Pipeline` `pytest -q` 459 passed (a `.csv` changed).
+
+### CHECK for Breno (follow-up)
+- [ ] **Fix 2:** the prompt gives €8,117 for `D.roi.wired`, but `roi.wired` option B year 1 adds up to €8,143 (own use 5,380 + sales to members 2,726 + grid income 37). The Investment tab's CEP9 own-cables money uses this €8,143 too. €8,117 is the sharing summary (`owner_total_eur`, grid income 11). The page now shows €8,143, from `roi.wired` only.
+- [ ] **Fix 1:** the paid total (€7,360) and the sales to members (€5,037) are both `roi.legal_fee0` option B year 1. The free-share figure (€2,323) is own use €2,076 + grid income €246.
+- [ ] **Fix 3:** the prose mentions of "Can Felipa" (heritage note, distances, shares) are left as they are. Only the member's display name changed.
+- [ ] Step 01 in part 2 also wrote `Pipeline/data/step01/esc_bogatell_building.geojson` (a side output of `find_building`). It is untracked and not committed.
