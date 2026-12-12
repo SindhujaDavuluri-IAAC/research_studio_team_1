@@ -422,7 +422,10 @@
   const MEMBER_ORDER = ["host", "maria_espinalt", "can_felipa", "bombers_llevant", "homes_30"];
   function match(D) {
     const W = D.sharing && D.sharing.typical && D.sharing.typical.without;
-    const yr1 = (run) => { const o = D.roi && D.roi[run] && D.roi[run].options && D.roi[run].options.B; return o && o.cash_in ? o.cash_in[0] : null; };
+    // Owner earns: one source, roi.<run> option B year 1 (own use + sales to members + grid income), as the Investment tab
+    // (owner.js moneySoFar) adds it up; the sharing summary's owner_total_eur is not used here
+    const yr1 = (run) => { const o = D.roi && D.roi[run] && D.roi[run].options && D.roi[run].options.B, y = o && o.year1;
+      return y && y.own_use_eur != null ? (y.own_use_eur || 0) + (y.guest_sales_eur || 0) + (y.grid_income_eur || 0) : null; };
     const MODES = [
       D.agreed && { key: "actual", label: "Actual · fixed shares", kind: "reported", run: "legal_fee0", G: D.agreed.generated_kwh, used: D.agreed.used_kwh, grid: D.agreed.to_grid_kwh,
         per: (id) => { const x = (D.agreed.per_building || {})[id]; return x && { used: x.used_kwh, grid: x.to_grid_kwh, share: x.share }; },
