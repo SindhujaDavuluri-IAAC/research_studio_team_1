@@ -466,9 +466,14 @@
       }
       const s3 = el("div", { class: "stat" }, st);
       el("span", { class: "label", text: "Owner earns" }, s3);
-      const v3 = el("span", { class: "value", text: owner != null ? "€" + fmt(owner) : "—" }, s3);
+      // Actual: CEP9 members get their share for free, so the big figure leaves out the sales to members
+      const sales = ((((D.roi[m.run] || {}).options || {}).B || {}).year1 || {}).guest_sales_eur;
+      const free = m.key === "actual" && owner != null && sales != null;
+      const v3 = el("span", { class: "value", text: owner != null ? "€" + fmt(free ? owner - sales : owner) : "—" }, s3);
       el("small", { text: owner != null ? " a year (option B, year 1)" : " not modelled" }, v3);
-      s3.appendChild(chip({ kind: "modelled", src: "roi." + m.run, note: "options.B.cash_in[0]" }));
+      if (free) el("small", { class: "stat-alt", text: `€${fmt(owner)} if members paid for their share` }, s3);
+      s3.appendChild(chip({ kind: "modelled", src: "roi." + m.run, note: free ? "options.B year 1 minus year1.guest_sales_eur" : "options.B year 1" }));
+      if (free) { const fn = el("p", { class: "small stat-note" }, s3); fn.appendChild(chip({ kind: "reported", src: "CEP9" })); fn.append(" CEP9 members get their share for free (CEP9 chair, email 27 Nov 2026)."); }
       // CEP9's fixed shares (Actual only)
       const sh = $("match-shares");
       sh.replaceChildren();
