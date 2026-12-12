@@ -2,7 +2,7 @@
 
 - layout.py: on a test rectangle roof the South search returns a tilt from SOUTH_TILTS_DEG, the chosen tilt's yearly kWh
   is at least every other tilt's (ties within 0.5% go to the lower tilt), and the panel count does not rise with tilt.
-- East-West at 10 deg for the five worked examples stays what step 03 gave on 11 Dec 2026, with one panel axis per
+- East-West at 10 deg for the worked examples stays what step 03 gave on 11 Dec 2026 (12 Dec for the three added that day), with one panel axis per
   building part and each group of panels facing the way that makes more energy (panels, kWp, yearly kWh of every layout, in step 03's yield files and in the website's owner files);
   the South option does not move it, and CEP9's published figures are unchanged.
 """
@@ -76,6 +76,13 @@ EW_NOW = {
                                                  "540_max": (324, 206180), "540_neat": (200, 137269)}),
     "cep9": ("data/pv/cep9_institut_blocks", {"420_max": (308, 156850), "420_neat": (188, 97272),
                                               "540_max": (226, 147098), "540_neat": (138, 91358)}),
+    # added as worked examples on 12 Dec 2026 (roofs read again from step 01 that day)
+    "cem_bogatell": ("data/pv/cem_bogatell_blocks", {"420_max": (124, 66915), "420_neat": (94, 51823),
+                                                     "540_max": (64, 44079), "540_neat": (70, 49467)}),
+    "cem_marbella": ("data/pv/cem_marbella_blocks", {"420_max": (1726, 993927), "420_neat": (1576, 907547),
+                                                     "540_max": (1310, 969825), "540_neat": (1200, 888531)}),
+    "incubadora_165": ("data/pv/incubadora_165_blocks", {"420_max": (302, 147575), "420_neat": (218, 109918),
+                                                         "540_max": (238, 150504), "540_neat": (176, 115075)}),
 }
 
 

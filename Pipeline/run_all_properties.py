@@ -27,7 +27,7 @@ Per building (team rules, 3 Dec 2026; Project Notes/references/SOURCES.md):
   08  25-year return: legal fixed shares, legal hourly coefficients and wired (no manager fee: costs.csv default 0).
   09  website: <id>_owner.json + <id>_case.json.
 
-Panel orientation (7 Dec 2026), --south: the five worked examples only. Step 03 again with --south-tilts (rows facing the
+Panel orientation (7 Dec 2026), --south: the worked examples only. Step 03 again with --south-tilts (rows facing the
 southern side of the building with more energy, the tilt from 10 to 35 deg with the most energy, <pv>_south_*), steps 04 and 06-08 for
 its 4 layouts (<id>__<W>_<option>_south), on the hourly-coefficient route and the "closed at weekends" schedule only
 (8 Dec 2026: step 05's demand is reused, it takes no panel input), step 09 adds them to the owner file (add_south) and the case file. East-West stays
@@ -639,7 +639,7 @@ def main():
     ap.add_argument("--config", default=str(CONFIG))
     ap.add_argument("--only", nargs="+", help="building ids (default: all in the config)")
     ap.add_argument("--showcase", action="store_true",
-                    help="only the five worked examples ('showcase': true in the config, 4 Dec 2026); CEP9 is real "
+                    help="only the worked examples ('showcase': true in the config, 4 Dec 2026); CEP9 is real "
                          "published data and is never rerun here")
     ap.add_argument("--from-step", type=int, default=1, help="4 = reuse the roofs already read (steps 01-03); "
                                                                    "7 = also reuse steps 04-06 (rerun neighbours onwards)")

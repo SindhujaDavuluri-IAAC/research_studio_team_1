@@ -111,12 +111,14 @@ def test_layout_folders_keep_the_main_layout_under_the_building_id():
     assert rap.LAYOUTS == ["540_neat", "540_max", "420_neat", "420_max"]
 
 
-def test_the_five_worked_examples_are_flagged_and_marked_on_the_website(tmp_path):
-    """4 Dec 2026: CEP9, Escola Pere IV, Escola Bogatell, P180 and A160 are the worked examples; CEP9 is never rerun.
+def test_the_worked_examples_are_flagged_and_marked_on_the_website(tmp_path):
+    """4 Dec 2026: CEP9, Escola Pere IV, Escola Bogatell, P180 and A160 are the worked examples; 12 Dec 2026: CEM Bogatell,
+    CEM Mar Bella and Incubadora 165 added. CEP9 is never rerun.
     The website lists only get two new fields (nothing renamed or removed)."""
     import json
     from step09_publish_report import showcase
-    assert sorted(showcase.showcase_ids()) == ["a160", "cep9", "esc_bogatell", "esc_pereiv", "p180"]
+    assert sorted(showcase.showcase_ids()) == ["a160", "cem_bogatell", "cem_marbella", "cep9", "esc_bogatell", "esc_pereiv",
+                                             "incubadora_165", "p180"]
     props = {p["id"]: p for p in json.loads(showcase.CONFIG.read_text(encoding="utf-8"))["properties"]}
     assert props["cep9"].get("real_case") and not any(p.get("real_case") for k, p in props.items() if k != "cep9")
     (tmp_path / "buildings.json").write_text(json.dumps({"buildings": [{"id": "p180", "kind": "Office", "full": "x.json"},

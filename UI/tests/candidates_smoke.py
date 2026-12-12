@@ -312,7 +312,7 @@ def install_today_checks(p, port):
     browser = p.chromium.launch(channel='chrome', headless=True)
     page = browser.new_page(viewport={'width': 1440, 'height': 900})
     page.route('https://**/*', lambda route: route.abort())
-    for bid in ('esc_pereiv', 'esc_bogatell', 'p180', 'a160', 'cep9'):
+    for bid in ('esc_pereiv', 'esc_bogatell', 'p180', 'a160', 'cem_bogatell', 'cem_marbella', 'incubadora_165', 'cep9'):
         page.goto(f'http://127.0.0.1:{port}/?building={bid}&tab=investment', wait_until='domcontentloaded')
         box = page.locator('#money-so-far')
         expect(box).to_be_visible(timeout=20000)
