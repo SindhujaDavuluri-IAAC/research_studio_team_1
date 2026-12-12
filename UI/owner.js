@@ -2386,7 +2386,8 @@
   // OpenStreetMap's 3D layer has no feature layer to query and one height per whole building, so it is only used
   // where Barcelona's layer has no building under the outline (A160): its height above ground, for the whole outline.
   // If the query fails, null: drawMap falls back to the old single-height overlay.
-  // Only the worked examples (showcase) are drawn per section; every other roof keeps the old overlay (7 Dec 2026).
+  // Since 12 Dec 2026 every building with an owner outline is drawn per section, worked examples and screening alike
+  // (before, only the worked examples were and the screening roofs floated on the old single-height overlay).
   const ROOF_LIFT = {outline: 0.15, panel: 0.30};   // m above the roof, only to avoid z-fighting with the mesh
   const ROOF_SLIVER_M2 = 5, FALLBACK_ROOF_M = 24;
   const withTimeout = (promise, ms, what) => Promise.race([promise,
@@ -2507,7 +2508,8 @@
   async function drawMap() {
     if (!mapReady || !current || !current.owner) return;
     const selected = current, o = selected.owner, v = layout();
-    const roof = selected.b.showcase ? await roofSections(selected.b, o.outline) : null;
+    const roof = o.outline ? await roofSections(selected.b, o.outline) : null;
+    console.info(`Roof sections: ${selected.b.id} drawn from ${roof ? roof.source : 'the fallback (single-height overlay)'}`);
     const height = roof ? null : await roofHeight(selected.b);
     if (!current || current.b.id !== selected.b.id) return;
     ownerGraphics.removeAll();
@@ -2609,7 +2611,7 @@
     else facts.textContent = v ? 'Does not fit: no block of this layout fits on this roof.' : 'This layout has not been run for this building.';
     // the roof sections the map uses, when the Barcelona 3D query has them (else the outline)
     let rings = null;
-    if (sel.b.showcase && mapReady && bcnBuildings && geometryEngine) {
+    if (o.outline && mapReady && bcnBuildings && geometryEngine) {
       const roof = await roofSections(sel.b, o.outline).catch(() => null);
       if (mine !== planToken) return;
       if (roof && roof.sections.length) rings = roof.sections.map(sec => sec.polygon.rings);
