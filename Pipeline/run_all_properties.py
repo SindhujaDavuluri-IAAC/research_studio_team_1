@@ -452,7 +452,7 @@ def run_building(prop, cand, from_step, log, layouts=(), routes="both", schedule
                 r2 = json.loads((HERE / f"data/roof/{tag}.json").read_text(encoding="utf-8"))
                 if not r2["roof"].get("usable_area_m2"):
                     cov = r2["lidar"].get("lidar_coverage")
-                    raise Pending("no usable roof found (step 02)" + (
+                    raise Pending("no usable roof found" + (
                         f": the ICGC LiDAR (2021-2023) has building points on only {cov:.0%} of the footprint, so the "
                         "building is probably newer than the scan" if cov is not None and cov < 0.5 else ""))
                 if from_step <= 3:
@@ -491,7 +491,7 @@ def run_building(prop, cand, from_step, log, layouts=(), routes="both", schedule
                 info["south_tilt_by_wp"] = json.loads((HERE / f"{pv}_south_yield.json").read_text(
                     encoding="utf-8"))["orientation"].get("tilt_by_wp")
         if not main["panels"]:
-            raise Pending("no panel block fits on the roof (step 03)")
+            raise Pending("no panel block fits on the roof")
 
         # ----- 05: demand -----
         m2, uses, floor_source, extra = demand_floor(prop, kind)
@@ -506,7 +506,7 @@ def run_building(prop, cand, from_step, log, layouts=(), routes="both", schedule
         if m2 <= 0:
             listed = ", ".join(f"{k.lower()} {v:,} m²" for k, v in uses.items()) or "no units"
             raise Pending(f"Catastro lists no {KIND_WORD[kind]} floor area on plot {' + '.join(prop['plots'])} ({listed}), "
-                          "so there is no demand estimate yet (step 05)")
+                          "so there is no demand estimate yet")
         if from_step >= 7:
             pass                       # the demand files on disk are reused
         elif kind != "office":

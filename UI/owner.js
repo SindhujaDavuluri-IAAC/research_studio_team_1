@@ -135,7 +135,7 @@
   const MORE_PARTNERS_NOTE = 'More than 5 partners available on request as a service';
   const NOT_RUN_SUBSET = 'Not run yet: rerun sharing for this building to see results without this partner.';
   const WIRED_NOTE = 'Own cables: results without removed partners are not worked out.';
-  const SHARE_NOT_RUN = 'Sharing with only these partners has no money results yet (step 08), so it is left out below.';
+  const SHARE_NOT_RUN = 'Sharing with only these partners has no money results yet, so it is left out below.';
   // 8 Dec 2026: savings on the Sharing tab are shown with taxes (saving_with_taxes_eur). The subsets carry the guests'
   // saving without taxes only, so it is scaled with step 07's TAX_FACTOR (agreed_shares.py: electricity tax 5.11%,
   // then VAT 21%; ASSUMPTION) until a rerun writes guests_saving_with_taxes_eur
@@ -1417,8 +1417,8 @@
     const evenText = even >= 0 ? `Breaks even in year ${even} (${start + even}).` : `Does not break even within ${n} years.`;
     $('money-so-far-lede').textContent = `${actual ? 'The real plant' : 'This roof'}, ${opt2}: ${eur(o.capex_eur)}${S} on day one, then each year's net gain. ` +
       (actual ? `By ${CEP9_TODAY}: ${eur(nowV)}${S}${nowV < 0 ? ' (not paid back yet)' : ''}. ` : '') + evenText;
-    const flowText = straight ? 'Straight line: this choice of partners has year-1 money only, so each year adds the same net gain (step 08 subsets).'
-      : 'Yearly cash in and out from step 08 (roi.py): panels slowly lose output; the dip in year 13 is the inverter.';
+    const flowText = straight ? 'Straight line: this choice of partners has year-1 money only, so each year adds the same net gain.'
+      : 'Yearly cash in and out: panels slowly lose output; the dip in year 13 is the inverter.';
     $('money-so-far-note').textContent = actual
       ? `Actual case study: the real plant (${fmt(current.owner && current.owner.real ? current.owner.real.panels : null)} panels, from ${CEP9_START}); its money is modelled from the published figures, not its bills. ` +
         `Cash, not discounted (the option values above are discounted). ${flowText} Uses the tool's current price set for every year since ${CEP9_START}, not actual past prices. ` +

@@ -222,11 +222,11 @@
 
   const sum24 = rows => Array.from({length: 24}, (_, h) => Math.round(rows.reduce((t, r) => t + (Number(r[h]) || 0), 0) * 10) / 10);
   const hostNote = (D, scen) => D.case_kind === 'worked_example'
-    ? `host consumption = the building's hourly demand (step 05, ${OL.scenario(scen)}, ${D.label})`
+    ? `host consumption = the building's hourly demand (${OL.scenario(scen)}, ${D.label})`
     : `host consumption = the building's hourly demand (school proxy demand profile, ${OL.scenario(scen)}; modelled, not metered)`;
   const prodNote = layout => layout === 'as_installed'
     ? 'Production = the installed panels\' modelled hourly solar.'
-    : `Production = the ${OL.layout(layout)} layout's modelled hourly solar (step 03).`;
+    : `Production = the ${OL.layout(layout)} layout's modelled hourly solar.`;
   // one note structure on both tabs (7 Dec 2026): date and day type, then what each line is
   const dayHead = (d) => `${d.day} · ${d.label}.`;
 
@@ -252,7 +252,7 @@
       : n => n === 1 ? 'the one real community member' : `the ${n} real community members`;
     return {keys: Object.keys(D.days), label: k => D.days[k].label,
       noPartners: k => ids && !ids.length ? 'No partners chosen' : have(k) ? 'No partners' : NO_PARTNERS,
-      fixedNote: D.case_kind === 'worked_example' ? "step 7's fixed hourly shares, used for the yearly figures, can give less" : "CEP9's real fixed split can give less",
+      fixedNote: D.case_kind === 'worked_example' ? "the fixed hourly shares, used for the yearly figures, can give less" : "CEP9's real fixed split can give less",
       note: k => {
         const head = `${dayHead(D.days[k])} ${prodNote(D.layout)} ${hostNote(D, scen).replace(/^h/, 'H')}.`;
         if (ids && !ids.length) return `${head} ${P.removed ? 'No partners: the host uses its own solar and the rest goes to the grid.' : 'No sharing partners on this route.'}`;
@@ -260,7 +260,7 @@
         // P.removed: partners the owner clicked off the Sharing map (owner.js, 7 Dec 2026); they are left out of the sum
         return `${head} Sharing partners' consumption = the summed hourly demand of ${who(ids.length)}${P.removed ? ` (${P.removed} removed by you)` : ''}` +
           `${P.route ? ` (${P.route})` : ''}, modelled${D.case_kind === 'worked_example' ? '' : ' from proxy demand profiles'}. Shared nearby = the smaller of spare solar and the partners' consumption each hour: ` +
-          `the most they could take; ${D.case_kind === 'worked_example' ? "step 7's fixed hourly shares, used for the yearly figures," : "CEP9's real fixed split"} can give less.`;
+          `the most they could take; ${D.case_kind === 'worked_example' ? "the fixed hourly shares, used for the yearly figures," : "CEP9's real fixed split"} can give less.`;
       },
       get: k => {
         const d = D.days[k];
@@ -560,7 +560,7 @@
     el('p', {text: `Used by the building itself = solar produced minus spare solar. Spare = solar minus the building's own use, where above 0, each hour (${OL.scenario(scen)}). ` +
       `${OL.layout(key)} layout, ${SCHEDULE_LABEL[L.schedule] || L.schedule} schedule, ${L.calendar_year} calendar, Barcelona clock time. ` +
       `${D.case_label}: ${D.label}; not measured flows.` +
-      (key !== D.layout && L.source ? ` Solar of the ${OL.layout(key)} layout: step 03 (${L.source}); the building's demand as for ${OL.layout(D.layout)}.` : '')}, how);
+      (key !== D.layout && L.source ? ` Solar of the ${OL.layout(key)} layout: modelled (${L.source}); the building's demand as for ${OL.layout(D.layout)}.` : '')}, how);
     // the day chart (moved from the Sharing tab, 7 Dec 2026): production and host consumption, same scenario
     // first, above the 8,760-hour chart (10 Dec 2026)
     const card = el('section', {id: 'spare-day', class: 'profile-comparison', 'aria-labelledby': 'spare-day-title'});

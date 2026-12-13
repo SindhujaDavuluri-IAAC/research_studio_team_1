@@ -32,6 +32,7 @@ from step06_prices_and_battery import battery_types as bt
 from step06_prices_and_battery import dispatch
 from step06_prices_and_battery.prices import local_hour, read_solar_year_prices
 from step07_share_energy.candidates import read_demand
+from step09_publish_report.plain_text import no_step_refs
 from step09_publish_report.site_views import SEASON_LABELS, season_profiles, spare_views
 
 SHOWCASE_KWH = 10.0        # battery size used only to illustrate a day when the agent picks none
@@ -195,7 +196,7 @@ def roi_block(summary):
             "recommended": summary["recommended"], "recommendation": summary["recommendation"],
             "not_useful": summary.get("not_useful") or {},
             "break_even": summary["break_even"], "most_sensitive": summary["most_sensitive"],
-            "sensitivity": summary["sensitivity"], "costs": summary["costs_used"], "warnings": summary["warnings"],
+            "sensitivity": summary["sensitivity"], "costs": summary["costs_used"], "warnings": [no_step_refs(w) for w in summary["warnings"]],
             "roi_note": summary["roi_note"],
             # 7 Dec 2026: each subset of the top partners (the website's "remove a partner"), step 08 --partner-subsets
             **({"subsets": summary["subsets"]} if summary.get("subsets") else {})}
