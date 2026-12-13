@@ -13,7 +13,7 @@
 (function () {
   const NS = 'http://www.w3.org/2000/svg';
   const SCAN_MS = 5000, PULSE_MS = 700, FADE_MS = 600, TRAIL_DEG = 55;
-  const GREEN = '#173e34', GLOW = '#7fc8a4', HOST = '#a7192b', GUEST = '#ed7c83', OTHER = '#6d8b74';
+  const GREEN = '#173e34', GLOW = '#7fc8a4', HOST = '#a7192b', GUEST = '#577590', OTHER = '#6d8b74';   // 13 Dec 2026: GUEST from Daria's palette family
   const played = new Set();
   let st = null;
 
