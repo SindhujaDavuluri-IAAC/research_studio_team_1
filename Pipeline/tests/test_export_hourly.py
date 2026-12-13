@@ -60,6 +60,13 @@ def test_cep9_is_labelled_the_actual_case_study():
     b = showcase.mark([{"id": "cep9"}, {"id": "p180"}, {"id": "sa65"}], {"cep9", "p180"}, {"cep9"})
     assert [x["example_label"] for x in b] == ["Actual case study", "Worked example",
                                                "Screening only, not a worked example"]
+    assert [x["south_money"] for x in b] == [False, False, False]
+
+
+def test_south_money_is_marked_only_for_flagged_buildings():
+    """13 Dec 2026: South money on the Sharing and Investment tabs only where "south_money": true (CEM Bogatell)."""
+    b = showcase.mark([{"id": "cem_bogatell"}, {"id": "p180"}], {"cem_bogatell", "p180"}, (), {"cem_bogatell"})
+    assert [x["south_money"] for x in b] == [True, False]
 
 
 # ---- sharing per hour (7 Dec 2026) ----
