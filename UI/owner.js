@@ -492,9 +492,18 @@
   // for the browser tests: the same toggle, and where a partner's marker is on screen (to click it on the map)
   window.OwnerPartners = {toggle: id => togglePartner(id), reset: () => resetPartners(),
     removed: () => [...state.removedPartners],
-    screenOf: id => {
+    // z: a height in metres (true: where its type label hangs). 13 Dec 2026: on the tilted close view the ground point
+    // can be behind another building, so the tests try a few heights
+    screenOf: (id, z = 0) => {
       const f = (neighbourGeoJSON?.features || []).find(x => x.properties?.building_id === id);
-      const at = f && sceneView ? sceneView.toScreen(new Point({longitude: sharingFeaturePoint(f)[0], latitude: sharingFeaturePoint(f)[1]})) : null;
+      const at = f && sceneView ? sceneView.toScreen(new Point({longitude: sharingFeaturePoint(f)[0], latitude: sharingFeaturePoint(f)[1],
+        z: z === true ? SHARING_LABEL_LIFT_M : Number(z) || 0})) : null;
+      return at ? {x: at.x, y: at.y} : null;
+    },
+    // 13 Dec 2026: the camera's tilt and where the host is on screen (the Sharing close view after the scan)
+    tilt: () => sceneView ? sceneView.camera.tilt : null,
+    hostOnScreen: () => {
+      const at = current && sceneView ? sceneView.toScreen(new Point({longitude: current.b.lon, latitude: current.b.lat})) : null;
       return at ? {x: at.x, y: at.y} : null;
     }};
   function partnersChanged() {
@@ -1786,30 +1795,63 @@
     return reactiveUtils.whenOnce(() => sceneView.ready && !sceneView.suspended && sceneView.width > 0 && sceneView.height > 0)
       .then(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
   }
+  // 13 Dec 2026: the extent that frames a building and its partners on a tilted map (Investment, and Sharing after the
+  // scan): the union of parts' extents (geometries in lon/lat), at least minBoxM x minBoxM around the host, x margin.
+  // Panels lie over the map: those over its top (the far side at heading 350) and bottom make the box reach further
+  // north and south by the share of the map they cover, so the host and its partners sit between them. Call it once the
+  // map is shown (the panels are measured).
+  function partnerFrameExtent(b, parts, {topEls = [], bottomEls = [], minBoxM = 0, margin = 1.2} = {}) {
+    if (minBoxM > 0) {
+      const half = minBoxM / 2, dLat = half / 110574, dLon = half / (111320 * Math.cos(b.lat * Math.PI / 180));
+      parts = [...parts, new Polygon({rings:[[[b.lon - dLon, b.lat - dLat], [b.lon + dLon, b.lat - dLat], [b.lon + dLon, b.lat + dLat],
+        [b.lon - dLon, b.lat + dLat], [b.lon - dLon, b.lat - dLat]]], spatialReference:{wkid:4326}})];
+    }
+    let ext = null;
+    for (const g of parts.filter(Boolean)) ext = ext ? ext.union(g.extent) : g.extent.clone();
+    if (!ext) return null;
+    const target = ext.expand(margin);
+    const map = $('map'), mapBox = map && map.getBoundingClientRect(), h = mapBox ? Math.max(1, mapBox.height) : 1;
+    if (!mapBox) return target;
+    const shown = e => e && !e.hidden && e.offsetParent ? e.getBoundingClientRect() : null;
+    const first = els => els.map(e => shown(typeof e === 'string' ? $(e) : e)).find(Boolean);
+    const card = first(topEls), dock = first(bottomEls);
+    const top = card ? Math.min(0.45, (card.bottom - mapBox.top) / h) : 0, bottom = dock ? Math.min(0.4, (mapBox.bottom - dock.top) / h) : 0;
+    const dy = target.ymax - target.ymin;
+    target.ymax += dy * top * 0.7;
+    target.ymin -= dy * bottom * 0.5;
+    return target;
+  }
   function investmentCamera(b, ms = 1400) {
     if (!sceneView || !Number.isFinite(b.lon) || !Number.isFinite(b.lat)) return Promise.resolve();
     const host = new Point({longitude:b.lon, latitude:b.lat, spatialReference:{wkid:4326}});
     const ring = geometryEngine ? geometryEngine.geodesicBuffer(host, INVEST_RING_M, 'meters') : null;
     // only this building's outlines: right after a change of building they may still be the previous one's
     const parts = [ring, ...(investTargetsFor === b.id && investTargets || [])].filter(Boolean);
-    let ext = null;
-    for (const g of parts) ext = ext ? ext.union(g.extent) : g.extent.clone();
-    const target = ext ? ext.expand(INVEST_MARGIN) : host;
     return whenMapShown().then(() => {
-      // 13 Dec 2026: the options card covers the top of the map (the far side at heading 350) and the partner list and
-      // legend its bottom: the box reaches further north and south by those shares, so the host and its partners sit
-      // between them (A160's partners 1 and 2 were under the card)
-      if (ext) {
-        const map = $('map'), mapBox = map.getBoundingClientRect(), h = Math.max(1, mapBox.height);
-        const shown = id => { const e = $(id); return e && !e.hidden && e.offsetParent ? e.getBoundingClientRect() : null; };
-        const card = shown('map-investment'), dock = shown('map-partners') || shown('map-legend');
-        const top = card ? Math.min(0.45, (card.bottom - mapBox.top) / h) : 0, bottom = dock ? Math.min(0.4, (mapBox.bottom - dock.top) / h) : 0;
-        const dy = target.ymax - target.ymin;
-        target.ymax += dy * top * 0.7;
-        target.ymin -= dy * bottom * 0.5;
-      }
+      // 13 Dec 2026: the options card covers the top of the map and the partner list and legend its bottom (A160's
+      // partners 1 and 2 were under the card)
+      const target = partnerFrameExtent(b, parts, {topEls: ['map-investment'], bottomEls: ['map-partners', 'map-legend'], margin: INVEST_MARGIN}) || host;
       if (mapTab !== 'investment' && document.querySelector('[data-view][aria-selected="true"]')?.dataset.view !== 'investment') return;
       return sceneView.goTo({target, tilt:INVEST_TILT, heading:INVEST_HEADING}, {duration:reducedMotion ? 0 : ms});
+    }).catch(() => {});
+  }
+  // 13 Dec 2026: after the radar scan the Sharing map moves in, tilted like Investment, on the host and its partners in
+  // play (removed ones included, so a click never moves the camera; CEP9: its drawn members; no partners: the host),
+  // at least a 220 m box, x 1.3, between the radar panel at the top and the partner list and legend at the bottom
+  const SHARING_CLOSE_BOX_M = 220, SHARING_CLOSE_TILT = 50, SHARING_CLOSE_HEADING = 350;
+  function sharingCloseCamera(b, ms = 1600) {
+    if (!sceneView || !Number.isFinite(b.lon) || !Number.isFinite(b.lat)) return Promise.resolve();
+    const feats = (neighbourGeoJSON?.features || []).filter(f => sharingFeaturePoint(f) && f.properties?.role !== 'host');
+    let RV = null; try { RV = siteData && siteData.scenarios && layoutRun() ? routeView() : null; } catch (e) { RV = null; }
+    const chosen = investPartnerFeatures(RV, feats, true);
+    const hostFeature = (neighbourGeoJSON?.features || []).find(f => f.properties?.role === 'host');
+    const parts = [hostFeature && sharingFeaturePolygon(hostFeature), ...chosen.map(sharingFeaturePolygon),
+      chosen.length && MultipointClass ? new MultipointClass({points: chosen.map(sharingFeaturePoint), spatialReference: {wkid: 4326}}) : null];
+    return whenMapShown().then(() => {
+      const target = partnerFrameExtent(b, parts, {topEls: [document.querySelector('#radar-overlay .radar-panel')],
+        bottomEls: ['map-partners', 'map-legend'], minBoxM: SHARING_CLOSE_BOX_M, margin: 1.3});
+      if (!target || mapTab !== 'sharing' || current?.b !== b) return;
+      return sceneView.goTo({target, tilt:SHARING_CLOSE_TILT, heading:SHARING_CLOSE_HEADING}, {duration:reducedMotion ? 0 : ms});
     }).catch(() => {});
   }
   // ---------- Sharing tab radar ----------
@@ -1888,20 +1930,28 @@
       buildingId: current.b.id, hostName: current.b.name, host: [current.b.lon, current.b.lat], lockNote: WIDER_RANGE_NOTE, reducedMotion,
       // during the scan the 3D links, arrows, labels and guest highlights wait; the host stays highlighted
       onStart: () => { radarDone = false; renderMapPartners(); fadeSharingLayers(0, 0); },
-      onEnd: animate => {
+      onEnd: (animate, left) => {
         radarDone = true;
         renderMapPartners(animate && !reducedMotion);
         // more than 8 neighbours: their 3D name labels pile up over the rings, so the radar dots' tooltips carry the names
         if (sharingLabels) sharingLabels.visible = !(radarTargets && radarTargets.neighbours.length > 8);
         fadeSharingLayers(1, animate && !reducedMotion ? 600 : 0);
         if (radarTargets && mapTab === 'sharing') highlightSharingBuildings(radarTargets.host, radarTargets.neighbours);
-      }});
+        // 13 Dec 2026: then the camera moves in on the host and its partners (switching back or reduced motion: at once)
+        if (mapTab === 'sharing' && !left) sharingCloseCamera(current.b, animate && !reducedMotion ? 1600 : 0);
+      },
+      // "Scan again": back to the top-down 150 m frame first; the beam starts when the camera has arrived
+      beforeReplay: () => radarCamera(current.b, 900)});
   }
-  // the map changes size (spare-solar chart opened or closed, window resized): frame the 150 m ring again
+  // the map changes size (spare-solar chart opened or closed, window resized): frame the 150 m ring again, or after
+  // the scan the close view
   let radarFitTimer = 0;
   window.addEventListener('resize', () => {
     clearTimeout(radarFitTimer);
-    radarFitTimer = setTimeout(() => { if (mapTab === 'sharing' && current && document.getElementById('radar-overlay')) radarCamera(current.b, 500); }, 250);
+    radarFitTimer = setTimeout(() => {
+      if (mapTab !== 'sharing' || !current || !document.getElementById('radar-overlay')) return;
+      if (radarDone) sharingCloseCamera(current.b, 500); else radarCamera(current.b, 500);    // 13 Dec 2026: after the scan, the close view
+    }, 250);
   });
   function stopRadar() {
     radarWaiting = null;
@@ -2183,6 +2233,18 @@
     const {lon, lat} = feature.properties || {};
     return Number.isFinite(lon) && Number.isFinite(lat) ? [lon, lat] : null;
   }
+  // the clickable partner whose Barcelona 3D building has this part (object id), or null
+  async function partnerOfBuilding(oid) {
+    if (!clickablePartners() || !bcnBuildings) return null;
+    let RV = null; try { RV = routeView(); } catch (e) { return null; }
+    const top = partnersInPlay(RV);
+    for (const f of (neighbourGeoJSON?.features || [])) {
+      const id = f.properties?.building_id, pt = sharingFeaturePoint(f);
+      if (!top.includes(id) || !pt) continue;
+      try { if ((await buildingObjectIds(pt, sharingFeaturePolygon(f))).includes(oid)) return id; } catch (e) { /* no 3D layer: the marker fallback */ }
+    }
+    return null;
+  }
   // the clickable partner at (lon, lat) on the Sharing map: inside its footprint, else the nearest marker within 30 m
   function partnerAt(lon, lat) {
     if (!Number.isFinite(lon) || !Number.isFinite(lat)) return null;
@@ -2344,11 +2406,11 @@
   }
   // the Investment map's partners: the partners in play still kept (first 5, ranking order); CEP9 (not clickable): its
   // real members with a position; a worked example with no partners left: none. Also framed by flyTo (13 Dec 2026)
-  function investPartnerFeatures(RV, neighbourFeatures) {
+  function investPartnerFeatures(RV, neighbourFeatures, keepRemoved = false) {
     const featId = f => f.properties.building_id ?? f.properties.id;    // CEP9's GeoJSON uses `id`
     const byId = new Map(neighbourFeatures.map(f => [featId(f), f]));
     const members = RV && RV.agreed && RV.agreed.per_building ? Object.keys(RV.agreed.per_building).filter(k => k !== 'host') : null;
-    let ids = clickablePartners() ? partnersInPlay(RV).filter(i => !state.removedPartners.has(i)) : [];
+    let ids = clickablePartners() ? partnersInPlay(RV).filter(i => keepRemoved || !state.removedPartners.has(i)) : [];
     if (!clickablePartners() && members) ids = members;
     let chosen = ids.filter(i => byId.has(i)).map(i => byId.get(i));
     if (!chosen.length && !clickablePartners()) chosen = neighbourFeatures;
@@ -2837,12 +2899,18 @@
                 if (partner && mapTab === 'sharing') { togglePartner(partner.graphic.attributes.partnerId); return; }   // Sharing tab only
                 const hit = results.find(item => item.graphic?.attributes?.buildingId && buildings.some(b => b.id === item.graphic.attributes.buildingId));
                 if (hit) { select(hit.graphic.attributes.buildingId); return; }
-                // 13 Dec 2026: a click on a partner's 3D building also toggles it (its footprint, else its marker within
-                // 30 m). With the closer Sharing frame a removed partner's grey marker sits inside its building and no
-                // link is left to click, so it could not be added back from the map
+                // 13 Dec 2026: a click on a partner's 3D building also toggles it: any Barcelona 3D part of it (the parts its
+                // highlight uses), else inside its footprint or within 30 m of its marker. On the close, tilted view a click
+                // lands on a roof or wall away from the marker, and a removed partner has no link left to click
+                if (mapTab !== 'sharing') return;
                 const at = (results[0] && results[0].mapPoint) || event.mapPoint;
-                const owner = mapTab === 'sharing' && at ? partnerAt(at.longitude, at.latitude) : null;
-                if (owner) { togglePartner(owner); return; }
+                const bcnHit = results.find(r => r.graphic && r.graphic.layer === bcnBuildings);
+                const attrs = bcnHit && bcnHit.graphic.attributes || {};
+                const oid = attrs[bcnBuildings.objectIdField] ?? attrs.objectid ?? attrs.OBJECTID;
+                (Number.isFinite(oid) ? partnerOfBuilding(oid) : Promise.resolve(null)).then(id => {
+                  const owner = id || (at ? partnerAt(at.longitude, at.latitude) : null);
+                  if (owner && mapTab === 'sharing') togglePartner(owner);
+                });
               });
             });
             if (current) {

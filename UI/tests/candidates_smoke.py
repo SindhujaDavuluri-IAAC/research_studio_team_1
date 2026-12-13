@@ -26,6 +26,32 @@ def fits(page, chart, bid):
         assert all(top - 1e-6 <= v <= base + 1e-6 for v in ys), (bid, chart)
 
 
+# 13 Dec 2026: after the scan the Sharing map moves in, tilted ~50 degrees, on the host and its partners
+CLOSE_VIEW_JS = """() => {
+  const m = document.getElementById('map').getBoundingClientRect();
+  const boxes = ['#map-partners', '#map-legend', '#radar-overlay .radar-panel'].map(s => document.querySelector(s))
+    .filter(e => e && !e.hidden && e.offsetParent).map(e => e.getBoundingClientRect());
+  const top = (document.getElementById('map').dataset.partners || '').split('|').filter(Boolean)[0];
+  const pts = [['host', window.OwnerPartners.hostOnScreen()], ...(top ? [[top, window.OwnerPartners.screenOf(top)]] : [])];
+  return pts.filter(([id, q]) => {
+    if (!q) return true;
+    const x = m.left + q.x, y = m.top + q.y;
+    return !(x > m.left && x < m.right && y > m.top && y < m.bottom) || boxes.some(b => x > b.left && x < b.right && y > b.top && y < b.bottom);
+  }).map(([id]) => id);
+}"""
+TILTED = "() => { const t = window.OwnerPartners.tilt(); return t > 45 && t < 55; }"
+
+
+def close_view_checks(page, bid):
+    """the close view: tilt 45-55 once the camera settles; the host and the top partner on the map, under no panel"""
+    # 30 s: in headless software rendering (swiftshader) the first building's map can take well over 15 s to settle
+    # before the 1.6 s fly-in starts; on a real GPU it tilts about 2 s after the scan ends
+    page.wait_for_function(TILTED, timeout=30000)
+    page.wait_for_timeout(2500)
+    hidden = page.evaluate(CLOSE_VIEW_JS)
+    assert not hidden, (bid, 'off the map or under a panel', hidden)
+
+
 def radar_checks(p, port):
     """Sharing tab radar (sharing-radar.js, 6 Dec 2026). It needs the live ArcGIS map, so this part lets the page reach
     the map service (the checks above block it); offline it says so and skips instead of failing."""
@@ -71,6 +97,8 @@ def radar_checks(p, port):
                 # 13 Dec 2026: 10 s, not 3 s. Headless Chrome draws the 3D map in software (swiftshader), and the beam's 0.6 s
                 # CSS fade sits at time 0 for about 4 s while those frames render, then ends at opacity 0 as it should
                 page.wait_for_function("getComputedStyle(document.querySelector('#radar-overlay .radar-beam')).opacity === '0'", timeout=10000)
+                if viewport['width'] > 1000:
+                    close_view_checks(page, bid)
                 if bid == 'esc_pereiv':   # the top-5 search now runs for Pere IV (7 Dec 2026): no "Not run yet"
                     expect(page.locator('#radar-count')).to_contain_text(re.compile(r'eligible neighbours? within 150 m'))
                     expect(page.locator('#radar-status')).not_to_contain_text('Not run yet')
@@ -83,7 +111,12 @@ def radar_checks(p, port):
                 expect(page.locator('#spare-toggle')).to_have_count(0)
                 page.locator('#radar-replay').click()
                 expect(radar).to_have_attribute('data-state', 'scanning')
+                # 13 Dec 2026: Scan again goes back top-down for the scan, then moves in again
+                if viewport['width'] > 1000:
+                    page.wait_for_function("window.OwnerPartners.tilt() < 5", timeout=10000)
                 expect(radar).to_have_attribute('data-state', 'done', timeout=15000)
+                if viewport['width'] > 1000:
+                    page.wait_for_function(TILTED, timeout=30000)
                 # 7 Dec 2026: map labels show the building type only, never a plot number or cadastral code
                 types = {'Housing', 'Commercial', 'Office', 'School', 'Fire station', 'Civic centre', 'Industrial', 'Sports centre', 'Building'}
                 labels = [t for t in (page.locator('#map').get_attribute('data-partner-labels') or '').split('|') if t]
@@ -104,17 +137,36 @@ def radar_checks(p, port):
                     # the camera settles after the scan; 13 Dec 2026: 5 s, not 1.5 s, as the map's click test needs the
                     # software-rendered (swiftshader) frames drawn first, which takes a few seconds on this machine
                     page.wait_for_timeout(5000)
-                    at = page.evaluate(f"window.OwnerPartners.screenOf('{first}')")
+                    # 13 Dec 2026: on the tilted close view the partner's ground point can be behind another building,
+                    # so try points up its position (roof heights, its type label, the ground) until one toggles it
                     box = page.locator('#map').bounding_box()
-                    if at and 0 < at['x'] < box['width'] and 0 < at['y'] < box['height']:
-                        page.mouse.click(box['x'] + at['x'], box['y'] + at['y'])
-                        expect(page.locator('#map')).to_have_attribute('data-removed', first, timeout=5000)
+                    at, tried = None, 0
+                    before = page.evaluate(f"window.OwnerPartners.screenOf('{first}')")
+                    for z in (20, 12, 30, 'true', 6, 0):
+                        q = page.evaluate(f"window.OwnerPartners.screenOf('{first}', {z})")
+                        if not q or not (0 < q['x'] < box['width'] and 0 < q['y'] < box['height']):
+                            continue
+                        tried += 1
+                        page.mouse.click(box['x'] + q['x'], box['y'] + q['y'])
+                        try:
+                            expect(page.locator('#map')).to_have_attribute('data-removed', first, timeout=3000)
+                            at = q
+                            break
+                        except AssertionError:
+                            page.evaluate('window.OwnerPartners.reset()')    # a click on another partner's building: undo it
+                            continue
+                    if at:
                         expect(page.locator(f'#member-list .neighbour-row.off[data-partner="{first}"]')).to_have_count(1)
                         expect(page.locator('#map')).to_have_attribute('data-partner-labels', re.compile(r'(^|\|)[A-Z][a-z ]+ · removed(\||$)'))
+                        # removing a partner does not move the camera (only the Investment tab refits)
+                        page.wait_for_timeout(1500)
+                        moved = page.evaluate(f"window.OwnerPartners.screenOf('{first}')")
+                        assert abs(moved['x'] - before['x']) < 2 and abs(moved['y'] - before['y']) < 2, (bid, 'camera moved', before, moved)
                         page.wait_for_timeout(500)
                         page.mouse.click(box['x'] + at['x'], box['y'] + at['y'])
                         expect(page.locator('#map')).to_have_attribute('data-removed', '', timeout=5000)
                     else:
+                        assert not tried, (bid, f'top partner {first} is on the map but no click on it toggled it')
                         print(f'{bid}: top partner {first} is off screen, map click not tried')
                 # 7 Dec 2026: the Investment map draws at most 5 coloured arcs, one type-word label each, nothing else
                 if page.locator('[data-view="investment"]').is_visible():
@@ -133,6 +185,7 @@ def radar_checks(p, port):
         page = browser.new_page(viewport={'width': 1440, 'height': 900}, reduced_motion='reduce')
         page.goto(f'http://127.0.0.1:{port}/?building=cep9&tab=sharing', wait_until='domcontentloaded')
         expect(page.locator('#radar-overlay')).to_have_attribute('data-state', 'done', timeout=30000)
+        close_view_checks(page, 'cep9 (reduced motion)')     # no flight: the close view at once
         page.close()
         print('Sharing radar: desktop, mobile and reduced motion passed')
     finally:

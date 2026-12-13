@@ -64,7 +64,7 @@
   }
   function drawRange(circle, on) {
     let d = '', gap = true;
-    for (let a = 0; a <= 360; a += 7.5) {
+    for (let a = 0; a <= 360; a += 3.75) {       // 96 points: smooth as an ellipse on the tilted close view (13 Dec 2026)
       const q = screen(offset(on.host, RING_M, a), on);
       if (q) d += `${gap ? 'M' : 'L'}${q.join(',')}`;
       gap = !q;
@@ -197,7 +197,9 @@
     st.ui.count.textContent = 'Scanning… 0 buildings found';
     const go = () => { if (st) st.t0 = performance.now(); };
     st.t0 = Infinity;                                // hold the beam at north until the camera has arrived
-    Promise.resolve(st.opts.ready).catch(() => {}).then(go);
+    // 13 Dec 2026: "Scan again" first takes the camera back to the top-down frame (opts.beforeReplay, a promise)
+    const ready = force && st.opts.beforeReplay ? st.opts.beforeReplay() : st.opts.ready;
+    Promise.resolve(ready).catch(() => {}).then(go);
   }
 
   function show(opts) {
@@ -225,7 +227,7 @@
   function hide() {
     if (!st) return;
     cancelAnimationFrame(st.raf);
-    if (st.scanning) { st.scanning = false; st.opts.onEnd && st.opts.onEnd(false); }   // left mid-scan: put the layers back
+    if (st.scanning) { st.scanning = false; st.opts.onEnd && st.opts.onEnd(false, true); }   // left mid-scan: put the layers back (left: no camera move)
     st.ui.root.remove();
     st = null;
   }
