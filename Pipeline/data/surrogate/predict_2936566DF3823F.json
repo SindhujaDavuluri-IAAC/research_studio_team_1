@@ -1,0 +1,87 @@
+{
+  "catastro": "2936566DF3823F",
+  "kind": "office",
+  "note": "AI estimate. Run the full pipeline to confirm.",
+  "inputs": {
+    "footprint_m2": 1581.8,
+    "usable_m2": 1139.9,
+    "kwp": 110.07,
+    "yearly_kwh": 139239,
+    "floor_m2": 9351,
+    "host_demand_kwh": 907047,
+    "catastro_uses_m2": {
+      "ALMACEN": 1187,
+      "APARCAMIENTO": 4379,
+      "OFICINA": 9351
+    },
+    "kind": "office",
+    "weekend": "open",
+    "route": "legal",
+    "kwh_per_kwp": 1265.0,
+    "demand_ratio": 6.5143011662141195,
+    "guests_office": 1.0,
+    "guests_shop": 0.0,
+    "guests_school": 1.0,
+    "guests_home": 0.0,
+    "guests_other": 0.0,
+    "guest_demand_kwh": 1131456.0
+  },
+  "assumptions": {
+    "usable_m2": "footprint 1,582 m2 x 0.721 (median usable/footprint of the real buildings) (ASSUMPTION)",
+    "kwp": "usable m2 x 0.0966 kWp/m2 (median of the real buildings) (ASSUMPTION)",
+    "kwh_per_kwp": "1265 (median of the LiDAR runs) (ASSUMPTION)",
+    "demand_kwh": "9,351 m2 (Catastro Consulta_DNPRC 2936566DF3823F, uses OFICINA + OFICINAS (3 Dec 2026)) x 97 kWh/m2 (office, base, step 05)",
+    "guests": "median guest count and demand of the real 100 m searches (ASSUMPTION)"
+  },
+  "estimate": {
+    "self_use_share": {
+      "estimate": 0.9972,
+      "low": 0.9908,
+      "high": 1.0
+    },
+    "surplus_kwh": {
+      "estimate": 514.3,
+      "low": 0.0,
+      "high": 1411.0
+    },
+    "shared_kwh": {
+      "estimate": 1016.9,
+      "low": 0.0,
+      "high": 3944.4
+    },
+    "grid_kwh": {
+      "estimate": 804.1,
+      "low": 0.0,
+      "high": 4069.1
+    },
+    "npv_a": {
+      "estimate": 92128.2,
+      "low": 88582.1,
+      "high": 95674.4
+    },
+    "npv_b": {
+      "estimate": 90955.7,
+      "low": 83590.3,
+      "high": 98321.1
+    },
+    "payback_a": {
+      "estimate": 6.7,
+      "low": 6.4,
+      "high": 7.1
+    },
+    "payback_b": {
+      "estimate": 6.8,
+      "low": 6.2,
+      "high": 7.4
+    },
+    "recommended": {
+      "estimate": "A",
+      "probabilities": {
+        "A": 0.995,
+        "B": 0.0,
+        "C": 0.005
+      }
+    }
+  },
+  "seconds": 1.55
+}
