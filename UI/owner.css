@@ -319,3 +319,8 @@ body.spare-view .map-stage>:not(.spare-left){display:none}body.spare-view .map-s
 .map-partners.reveal .map-partner{animation:partner-in .35s ease both;animation-delay:calc(var(--i)*120ms)}
 @keyframes partner-in{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
 #i-partners-slot .map-partners{width:auto;margin:18px 0 4px;background:#f1f6ef;box-shadow:none}
+.kind-note{display:block;font-size:10px;color:#8a9b8e;font-weight:400;letter-spacing:0}
+/* 12 Dec 2026: "Partners found" rows in their building's map colour; a switched-off row is grey */
+.map-partner>svg{color:var(--pc,currentColor)}.map-partner .switch[aria-checked=true]{background:var(--pc,#2f7d4a)}
+.map-partner.off{--pc:#a9b3ad}.map-partner.off>span{color:#8a948e}
+.map-partner:has(.kind-note){height:auto;min-height:26px;padding-top:2px;padding-bottom:2px}

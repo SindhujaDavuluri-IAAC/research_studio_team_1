@@ -66,13 +66,13 @@ Real installers build neat blocks on the best part of a roof and leave out singl
 | Option | What it keeps |
 |---|---|
 | `max` Fill the roof | every panel that fits and loses at most 40% of its sun (default) |
-| `neat` Neat blocks | rectangles of at least 6 mÂ² of panels (in practice 4 panels: 2 x 2), at least 2 panels wide both ways (an East-West pair counts as 2), each panel at least 75% of the roof's best (until 30 Nov 2026: 12 mÂ² and 85%) |
+| `neat` Neat blocks | `NEAT_RULES` in `options.py`: blocks of at least 31 m² of panels, at least 2 panels or 4.5 m along the rows (whichever is shorter), 0.6 m walkway around plant rooms and skylights, whole pairs only, block mean yield at least 75% of the roof's best (its 90th-percentile panel), block shade loss at most 40%. The legacy placement (`--placement legacy`) keeps its own grid rules in `OPTIONS`. |
 
 How a layout is made, step by step (the website shows these steps and the panels dropped at each one, with the reason):
 
 1. **Fit:** lay panel rows on the usable roof, as many as fit.
 2. **Shade:** drop panels that lose more than 40% of their sun.
-3. **Cut-off:** for neat blocks, drop panels below 75% of "the roof's best" (the 90th-percentile panel). Reason shown: *weak*.
+3. **Cut-off:** for neat blocks, drop blocks whose mean yield is below 75% of "the roof's best" (the 90th-percentile panel). Reason shown: *weak*.
 4. **Blocks:** from the panels left, repeatedly take the biggest rectangle that is big enough and keep it as a block. Panels that are good but are in no big enough rectangle are dropped. Reason shown: *loose*.
 
 Changes made 15 Nov 2026 after review: a block is judged the same whichever way it runs (2 Ã— 3 and 3 Ã— 2 panels are the same block; a single row never counts), and its size is an area, so the bigger 540 W panel needs fewer panels (5 instead of 6 for a neat block). The areas (12 and 16 mÂ²), the "2 wide" rule and the 85% / 93% cut-offs are ASSUMPTIONS (see `options.py` and Project Notes/references/SOURCES.md): they are meant to be adjusted once we see more real systems.

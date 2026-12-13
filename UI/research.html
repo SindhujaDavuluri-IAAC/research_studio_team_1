@@ -81,11 +81,11 @@
           <li><span class="pipe-n" aria-hidden="true">4</span><b>Energy to spare</b><span class="pipe-d">Production minus host use, every hour</span><code class="pipe-f">step04_read_host_demand</code></li>
           <li><span class="pipe-n" aria-hidden="true">5</span><b>Building demand <span class="pipe-ai" title="Trained models (gradient boosting) were built and tested in this step; the active demand shape is the GoiEner type average">AI</span></b><span class="pipe-d">Barcelona averages + GoiEner hourly shapes</span><code class="pipe-f">step05_forecast_demand</code></li>
           <li><span class="pipe-n" aria-hidden="true">6</span><b>Prices</b><span class="pipe-d">REE PVPC, hour by hour</span><code class="pipe-f">step06_prices_and_battery</code></li>
-          <li><span class="pipe-n" aria-hidden="true">7</span><b>Sharing partners</b><span class="pipe-d">Neighbours within 100 m, hourly coefficients</span><code class="pipe-f">step07_share_energy</code></li>
+          <li><span class="pipe-n" aria-hidden="true">7</span><b>Sharing partners <span class="pipe-opt" title="An optimiser: it tries every group of neighbours within reach and keeps the one that uses the most solar; no trained model">optimiser</span></b><span class="pipe-d">Neighbours within 100 m, hourly coefficients</span><code class="pipe-f">step07_share_energy</code></li>
           <li><span class="pipe-n" aria-hidden="true">8</span><b>Investment</b><span class="pipe-d">25-year NPV, options A and B</span><code class="pipe-f">step08_compare_investment</code></li>
           <li><span class="pipe-n" aria-hidden="true">9</span><b>Website</b><span class="pipe-d">Every number with its source</span><code class="pipe-f">step09_publish_report</code></li>
           </ol>
-          <p class="small"><span class="pipe-ai">AI</span> marks a step where trained models were built and tested. Every other step is a calculation with stated rules. They were trained on synthetic data; real meter data is the next step.</p>
+          <p class="small"><span class="pipe-ai">AI</span> marks a step where trained models were built and tested; <span class="pipe-opt">optimiser</span> marks a step that searches for the best group with stated rules. Every other step is a calculation with stated rules. They were trained on synthetic data; real meter data is the next step.</p>
           <details class="model-details arch-details"><summary>How the program is built (system architecture)</summary>
             <div class="arch" role="img" aria-label="System architecture: open data sources feed the Python pipeline, which writes data files that the website reads">
               <div class="arch-col arch-src"><h4>Open data sources</h4><ul>
@@ -117,6 +117,7 @@
           </details>
         </div>
         <div id="warnings"></div>
+        <div class="reported-slot" data-section="overview"></div>
         <p class="eyebrow">Institut Quatre Cantons (CEP9): the real plant in a year</p>
         <div class="stats" id="hero-stats"></div>
         <div class="card">
@@ -187,6 +188,7 @@
         <span class="eyebrow">2 - Roof potential · Institut Quatre Cantons (CEP9)</span>
         <h2>How much solar could fit?</h2>
         <p class="lede" id="roof-lede"></p>
+        <div class="reported-slot" data-section="roof"></div>
         <div class="card">
           <div class="card-head">
             <span class="eyebrow">Institut Quatre Cantons (CEP9)</span><h3>Choose a panel layout</h3>
@@ -250,7 +252,7 @@
           <p class="small" id="layout-used"></p>
         </div>
         <div class="card latest-host-card" id="latest-host-runs">
-          <div class="card-head"><div><span class="eyebrow">LATEST MODEL RUN · 3 DEC 2026</span><h3>Five public roofs, compared</h3></div><span class="chip" data-kind="modelled">LiDAR + synthetic demand</span></div>
+          <div class="card-head"><div><span class="eyebrow">LATEST MODEL RUN · 11 DEC 2026</span><h3>Five public roofs, compared</h3></div><span class="chip" data-kind="modelled">LiDAR + synthetic demand</span></div>
           <p class="note">Compare the latest school and sports-centre cases under the same panel layout, demand scenario, investment option and connection assumption.</p>
           <div class="controls latest-host-controls">
             <label class="field">Panel layout<select id="host-layout"><option value="540_neat">Commercial Standard, Neat blocks</option><option value="540_max">Commercial Standard, Fill the roof</option><option value="420_neat">Residential Standard, Neat blocks</option><option value="420_max">Residential Standard, Fill the roof</option></select></label>
@@ -272,6 +274,7 @@
         <span class="eyebrow">3 - Energy match · Institut Quatre Cantons (CEP9)</span>
         <h2>When is solar left over?</h2>
         <p class="lede" id="surplus-lede"></p>
+        <div class="reported-slot" data-section="surplus"></div>
         <div class="card">
           <div class="card-head"><div><span class="eyebrow">Institut Quatre Cantons (CEP9)</span><h3>Spare solar, every hour of the year</h3></div><span class="chip" data-kind="modelled">modelled · steps 04 and 07</span></div>
           <div class="seg" role="group" aria-label="Which spare solar" id="spare-view"></div>
@@ -296,6 +299,7 @@
         <span class="eyebrow" id="nb-eyebrow">4 - How is energy shared with neighbours</span>
         <h2>How is energy shared with neighbours</h2>
         <p class="lede" id="nb-lede"></p>
+        <div class="reported-slot" data-section="neighbours"></div>
         <div class="card">
           <div class="card-head">
             <div><span class="eyebrow">4 - How is energy shared with neighbours · Institut Quatre Cantons (CEP9)</span><h3>Institut Quatre Cantons (CEP9): solar and members' use across a day</h3></div>
@@ -339,6 +343,7 @@
           <details class="model-details"><summary>Why this is a demonstration, not a prediction</summary><p>The evaluation year repeats the planning year's synthetic demand and solar. It tests the workflow, not prediction accuracy. These figures are not an investment recommendation or an agreement.</p></details></div>
         <div class="card experiment-card">
           <div class="experiment-heading"><div><span class="experiment-kicker">A160 (ALMOGÀVERS 160) / RESEARCH ONLY</span><h3>Host alone vs. sharing, by demand scenario</h3></div><span class="experiment-badge">SYNTHETIC</span></div>
+          <p class="note experiment-size-note"><strong>This test used an earlier A160 layout (200.88 kWp, 233,865 kWh a year). The current layout is 196.56 kWp; the test was not rerun.</strong></p>
           <div class="seg experiment-options" role="group" aria-label="Synthetic demand scenario" id="experiment-options"></div>
           <div id="experiment-status" class="note" role="status" aria-live="polite">Loading the research experiment…</div>
           <div id="experiment-results" hidden>
@@ -384,6 +389,7 @@
         <span class="eyebrow">5 - Investment · Institut Quatre Cantons (CEP9)</span>
         <h2>Compare the investment options</h2>
         <p class="lede">Adjust the guest discount and electricity-price year to see how the estimated savings change.</p>
+        <div class="reported-slot" data-section="money"></div>
         <div class="card">
           <div class="controls">
             <label class="field" for="discount"><span>Guest discount: <b id="discount-out" class="num"></b> below the grid price</span>
@@ -407,8 +413,9 @@
 
       <section id="roi" data-rail="prices">
         <span class="eyebrow">5 - Investment · 25-year return · Institut Quatre Cantons (CEP9)</span>
-        <h2>Sell to the grid or share with neighbours: what pays the owner most?</h2>
-        <p class="lede">Compare the 25-year costs and returns for selling the surplus or sharing it. The calculation uses stated assumptions; it does not choose an investment for the owner.</p>
+        <h2>Grid, neighbours or a battery: what pays the owner most?</h2>
+        <p class="lede">Compare the 25-year costs and returns for selling surplus, sharing it or adding storage. The calculation uses stated assumptions; it does not choose an investment for the owner.</p>
+        <div class="reported-slot" data-section="roi"></div>
         <div class="research-caution"><strong>Historical model output · review required</strong><p>Earlier ROI figures combine allocation methods that need reconciliation. They are retained for research and are not an investment recommendation.</p></div>
         <div class="card" id="roi-card">
           <div class="card-head"><div><span class="eyebrow">Institut Quatre Cantons (CEP9)</span><h3>Money the owner has made so far, discounted</h3></div><span class="chip" data-kind="modelled">modelled · step 08 roi.py</span></div>
@@ -454,7 +461,7 @@
           <a class="model-test-card" href="#neighbours"><span class="model-test-status">MATCHING OPTIONS</span><strong>Potential neighbours</strong><span>Compare wired and legal fixed-share rules, candidate reach, minimum added demand and guest limits. Ranking uses direct hourly overlap, not a trained eligibility prediction.</span><b>Inspect groups and map ↗</b></a>
           <a class="model-test-card" href="#neighbours"><span class="model-test-status">ALLOCATION OPTIONS</span><strong>Sharing schedules</strong><span>Test host-only, fixed participant shares and time-varying allocation against the same hourly generation and demand. Consent and legal eligibility remain external checks.</span><b>Review sharing cases ↗</b></a>
           <a class="model-test-card" href="#prices"><span class="model-test-status">2–7 DAY FORECAST</span><strong>Electricity price model</strong><span>Compare gradient boosting with same-hour-last-week and typical-year baselines at each forecast horizon. It wins at 2–6 days, not 7.</span><b>Compare forecast errors ↗</b></a>
-          <a class="model-test-card" href="#roi"><span class="model-test-status">INVESTMENT SENSITIVITY</span><strong>Owner decisions</strong><span>Compare selling and sharing across connection routes, demand scenarios, tariffs and cost ranges. No AI model selects a winner.</span><b>Review financial cases ↗</b></a>
+          <a class="model-test-card" href="#roi"><span class="model-test-status">INVESTMENT SENSITIVITY</span><strong>Owner decisions</strong><span>Compare export, sharing, battery and combined cases across connection routes, demand scenarios, tariffs and cost ranges. No AI model selects a winner.</span><b>Review financial cases ↗</b></a>
         </div>
         <div class="card">
           <div class="card-head"><h3>Hourly building demand</h3><span class="chip" data-kind="modelled">type-average baseline · active</span></div>

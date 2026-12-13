@@ -5,13 +5,15 @@ roof. They leave out single panels in corners, ragged row ends and shaded spots.
 On the CEP9 school, the real system is about 108 panels in tidy rows. Our "fill
 the roof" layout also puts scattered panels on the cluttered south roof.
 
-The legacy method (--placement legacy) gives two options (the default block-first rules are at the end of this file):
+The client options (default, block-first: FILL_RULES and NEAT_RULES at the end of this file):
 
-    max   Fill the roof   every panel that fits (and loses at most 40% to shade)
-    neat  Neat blocks     only rectangles of at least 6 m2 of panels (in practice 4 panels,
-                          because 2 x 2 is the smallest block), at least 2 panels wide in both directions,
-                          made of panels producing at least 75% of the roof's best
-                          (12 m2 and 85% until 30 Nov 2026; --neat-min-area, --neat-min-share)
+    max   Fill the roof   every whole East-West pair or row that fits (block shade loss at most 40%)
+    neat  Neat blocks     NEAT_RULES: blocks of at least 31 m2 of panels, at least 2 panels or 4.5 m long
+                          (whichever is shorter), 0.6 m walkway around plant rooms and skylights,
+                          block mean yield at least 75% of the roof's best
+
+The legacy method (--placement legacy) keeps its own grid rules in OPTIONS below (its neat option's minimum area and
+yield cut-off are --neat-min-area and --neat-min-share); its rule text is written from those values.
 
 A block is judged the same whichever way it runs: 2 x 3 and 3 x 2 panels are the same
 block, and a single row (1 x 8) is never a block. Its size is an area, not a panel count,
@@ -19,9 +21,9 @@ so a bigger 540 W panel needs fewer panels to make the same block. "The roof's b
 lucky panel doesn't set the bar). East-West layouts: a single column of whole back-to-back pairs
 counts as 2 panels wide (the two halves of a pair), so a narrow strip one panel long beside a
 courtyard or parapet is kept; a lone half-row panel or a single panel never is. The areas, side
-lengths and the 75% cut-off are
+lengths and the yield cut-off are
 ASSUMPTIONS, chosen to look like real rooftop systems. They are not from a standard.
-Change them in OPTIONS below.
+Change them in NEAT_RULES (block-first) or OPTIONS (legacy) below.
 
 How the blocks are found: the panels sit on a grid (rows along the building).
 The code repeatedly takes the biggest rectangle of grid cells that are all
@@ -36,10 +38,18 @@ from step02_pv_capacity.layout import DEFAULT_MODULE
 OPTIONS = [
     {"id": "max", "name": "Fill the roof", "min_share": None, "min_area_m2": 0, "min_short": 1, "min_long": 1,
      "rule": "every panel that fits and loses at most 40% of its sun to shade"},
-    {"id": "neat", "name": "Neat blocks", "min_share": 0.75, "min_area_m2": 6, "min_short": 2, "min_long": 2,
-     "rule": "rectangles of at least 6 m² of panels, at least 2 panels wide both ways (an East-West pair counts as 2), "
-             "each panel at least 75% of the roof's best"},
+    # legacy placement only (--placement legacy); the default Neat blocks are NEAT_RULES below (12 Dec 2026: the rule
+    # text is written from the values, so no typed copy of them can disagree with the code)
+    {"id": "neat", "name": "Neat blocks", "min_share": 0.75, "min_area_m2": 6, "min_short": 2, "min_long": 2},
 ]
+
+
+def _legacy_neat_rule(area, share):
+    return (f"legacy placement: rectangles of at least {area:g} m² of panels, at least 2 panels wide both ways "
+            f"(an East-West pair counts as 2), each panel at least {share:.0%} of the roof's best")
+
+
+OPTIONS[1]["rule"] = _legacy_neat_rule(OPTIONS[1]["min_area_m2"], OPTIONS[1]["min_share"])
 NEAT_MIN_SHARE = OPTIONS[1]["min_share"]       # 0.75, ASSUMPTION (30 Nov 2026, was 0.85): 70/75/80/85% table in the step 03 README
 NEAT_MIN_AREA_M2 = OPTIONS[1]["min_area_m2"]   # 6 m2, ASSUMPTION (30 Nov 2026, was 12): 6 vs 12 m2 table in the step 03 README
 
@@ -52,9 +62,7 @@ def make_options(neat_min_share=None, neat_min_area_m2=None):
         if o["id"] == "neat":
             share = o["min_share"] if neat_min_share is None else float(neat_min_share)
             area = o["min_area_m2"] if neat_min_area_m2 is None else float(neat_min_area_m2)
-            o.update(min_share=share, min_area_m2=area,
-                     rule=f"rectangles of at least {area:g} m² of panels, at least 2 panels wide both ways "
-                          f"(an East-West pair counts as 2), each panel at least {share:.0%} of the roof's best")
+            o.update(min_share=share, min_area_m2=area, rule=_legacy_neat_rule(area, share))
         out.append(o)
     return out
 

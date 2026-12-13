@@ -54,7 +54,7 @@ No pipeline step was rerun. `site_data.json` was changed only through `Pipeline/
 | 25-year return, What moves the answer most | CEP9 | yes | yes (routes as owner tabs) | `site_data.json` roi (8 Dec rerun) |
 | Hourly-demand methods tested | both projects | yes | n/a | `site_data.json` / model reports |
 
-## To review (CHECK boxes added 12 Dec 2026, `review: true`)
+## To review (CHECK boxes added 12 Dec 2026, `review: true`): all 16 resolved the same day, see "Resolved 12 Dec" below
 
 1. "Which neighbours should share?" uses the old 85-panel run (77,405 kWh), the rest uses 72,398 kWh. Needs a step 07 + 09 rerun.
 2. Pipeline graphic: prompt says step 07 is AI; the code and README say it is an optimiser. Only step 05 is tagged.
@@ -84,3 +84,47 @@ No pipeline step was rerun. `site_data.json` was changed only through `Pipeline/
 - Some ROI sensitivity rows in `site_data.json` may still name option C in `recommended_low` / `recommended_high`; the page strips the battery sentence from the recommendation but does not edit the data.
 - CEP9 member colours follow owner.js's colour order (feature order in `cep9_sharing.geojson`); the 30 homes take the 4th colour `#5b1a8f`.
 - Section intros of the old sources list were dropped in the new layout.
+
+## Resolved 12 Dec
+
+Second round on branch `research-tab-12dec` (after PR #22 was merged): the 16 CHECK boxes and items 17-19. One commit per
+item. Each fixed box was removed from `Pipeline/examples/cep9_site_text.json` and `site_data.json` was rebuilt from it with
+`py -m step09_publish_report.cep9_real_blocks`. Only the two LIMITATION boxes are left in the Overview.
+
+| # | Result |
+|---|---|
+| 1 | **Step 07 + 09 rerun for CEP9 only**, on `data/host/cep9` (East-West, the real 108 panels in blocks B, C, D; 72,398 kWh). Step 07 `optimise` for wired and legal with the 27 Nov / 8 Dec flags (`examples/cep9_members.csv`, reach 2,000 m, lat 41.404361, lon 2.2) into `data/match/cep9_wired` and `cep9_legal`; under a second each. The CLI now refuses a reach over 100 m, so `optimise.run` was called directly with 2,000 m, the way `optimise.main` calls it (noted in the step 09 README). Step 09: new `refresh_match.py` writes only `site_data.json` `match`, from the files `export_site_data --match-dir` reads. No 77,40x figure is left on the Research page; the only one in the data is the hidden SOURCES.md row "CEP9 plant size: our 85-panel hourly output x 108/85" (left out by the page since task 17). Before / after below. |
+| 2 | Step 05 keeps the AI tag; step 07 is tagged "optimiser" (grey), with a key line under the graphic. |
+| 3 | Overview fact "Usable roof for panels" = `roof.usable_m2` 896.8 m² (note "step 02, block-first East-West rules"); `export_site_data.py` now reads `usable_area_m2` from the roof yield file for both fields; `cep9_real_blocks` keeps `facts.usable_m2` equal to `roof.usable_m2`. |
+| 4 | The reality-check sentence now lives in `cep9_site_text.json` with `{homes_kwh}`, `{homes_eur}`, `{homes_eur_taxes}`, filled from `agreed.per_building.homes_30` by step 09 (`fill_compare_note`, also used by `export_site_data --compare-note`): 654 kWh, EUR 77 (EUR 97 with taxes). |
+| 5 | `small_print` loses "These figures come from the earlier {kwp} kWp run."; `invest_note` is now "Based on the {kwp} kWp plant (the real 108 panels; ROI rerun on 8 Dec 2026)." `update_roi` rerun with the three ROI folders; ROI numbers unchanged. |
+| 6 | Step 08 README: "7,925 of 72,398 kWh (10.9%), East-West rerun on the real 108 panels, 8 Dec 2026". The same paragraph's other old-run figures were updated from the 8 Dec files too: the Institut sends 4,930 of its 21,719 kWh share (was 5,628 of 23,221); wired leaves 1,050 kWh (1.5%) unused (was 1,571, 2.0%); "these 7,925 kWh". |
+| 7 | `use_type` "shop" unchanged in `cep9_members.csv`. New display fields `kind_label` "Fire station" and `kind_note` "day shape: shop (ASSUMPTION)" (from `cep9_site_text.json` `kind_labels`, written by `cep9_real_blocks` into `buildings`, `candidates`, `match.*.candidates`), shown on the Research page's member list and the owner page's Sharing/Investment partner cards and "Partners found" box. Can Felipa still shows "office" (its day shape) on the Research member list: not asked, left. |
+| 8 | Neat blocks described with `NEAT_RULES` (31 m² smallest block, 2 panels or 4.5 m) in the `options.py` docstring and the step 03 README; the typed 6 m² / "each panel at least 75%" text is gone. The legacy placement (`--placement legacy`) still has `min_area_m2 = 6` in code (behaviour unchanged: the 8 Dec CEP9 real-plant run used it); its rule text is now written from its values and says "legacy placement". The SOURCES.md row "(Legacy placement) Layout option neat blocks" still states 6 m²: it documents that legacy code and is not shown on the site. |
+| 9 | `examples/a160_building.json`: warning removed, `roof_check` "passed with the worked-example run (LiDAR roof)"; the card shows "33% of cells under 5°, median slope 7.3°: passed with the worked-example run (LiDAR roof)". `cep9_real_blocks` copies `warnings` / `roof_check` from that file into `step01.properties`. |
+| 10 | `step01_select_host/cases/a160.json` `group_note`, passed on by `cases.site_cases()`: the map note and legend say "A160 research group (fixed member list, Nov 2026); the Sharing tab ranks neighbours again with the current rules". |
+| 11 | Visible note on the A160 demand test card, text as asked. |
+| 12 | Option C back on the Research page: 25-year return chart, legend, table, sensitivity (battery price row), recommendation sentence, money section battery choice, the "Five public roofs" option list, the price lede's battery sentence, the AI/model cards' wording; names as the Investment tab ("C · Add a battery", "B+C · Neighbours and a battery"). Still removed: battery type selector, sizing chart, battery-day chart (and their section). Owner Investment tab unchanged. |
+| 13 | Row kept; box removed. |
+| 14 | SOURCES.md has a new row "Territorial LiDAR, 3rd coverage 2021-2023" with the ICGC link; key source 7 links to it. New `step09_publish_report/refresh_sources.py` rereads SOURCES.md into `site_data.json` `sources` only (the same `read_sources` the export uses): 160 -> 164 rows (the LiDAR row and the 3 newer rows). |
+| 15 | Card eyebrow "LATEST MODEL RUN · 11 DEC 2026". The case files have no date field. Note: by git, `esc_pereiv_case.json` and `esc_bogatell_case.json` were last written 11 Dec, but `cem_bogatell`, `cem_marbella`, `esc_marbella` 8 Dec (Part C). |
+| 16 | "Pallars 180 (P180)" in the 4 SOURCES.md rows that said "P180" and in `candidate_offices.json`'s coordinate note (no generator found for that note); no bare "P180" left on the Research or owner pages. |
+| 17 | Every CEP9 section (Overview, Roof potential, Energy match, Sharing options, Compare the investment options, 25-year return) opens with "What CEP9 reports, and our model beside it": reported figures exactly as given (chip "reported" with the source), our figure from the data (chip "modelled"), the difference, and the line on what CEP9 did not share. The reported figures live in `cep9_site_text.json` `reported`; `cep9_real_blocks` writes them to `site_data.json` `reported`. Differences now: plant -1.8%; split the same; roof the same; homes kWh within 400-700, savings EUR 43 below the range (EUR 23 with taxes); surplus 10.9%, no reported figure. |
+| 18 | Investment camera: `goTo({target: extent of the host outline, the partner outlines and a 150 m geodesic ring, x1.2, tilt 55, heading 350})` instead of zoom 16.2 (which put the camera 1,357 m up). Found: on Energy to spare the 3D map is hidden and `flyTo` still moved the camera, leaving it broken (zoom 9 at 294 m); the next tab's move then ended at zoom 24.8, 8 m up. Now no camera move while that tab shows, and the Investment move waits until the map is shown and sized. Measured (headless, 1440 x 900): CEP9 zoom 18.0, 391 m up, from Roof, Energy to spare and Sharing alike; Escola Pere IV zoom 18.5. A new building on Investment frames only its own outlines (the previous building's are ignored), and re-fits once its partners are drawn. "Change building" goes back to the list and opens the next building on the Roof tab, so that path does not stay on Investment. |
+| 19 | "Partners found" rows (both tabs, same box): icon and "on" switch in the partner's map colour (`arcColor` / `ARC_COLORS`, same order as the map), host row in the host marker's red `#a7192b`, a switched-off row grey. The 30 homes have no building on the map, so their row keeps the text colour. |
+
+### Item 1: CEP9 "Which neighbours should share?", before and after
+
+| | Before (85 south panels x 108/85) | After (East-West, real 108 panels) |
+|---|---|---|
+| Solar a year | 77,405 kWh | 72,398 kWh |
+| Host alone: used / to the grid / owner EUR a year | 55.9% / 34,154 kWh / 6,985 | 56.6% / 31,433 kWh / 6,573 |
+| Own cables, best group: used / to the grid / owner EUR a year | 98.0% / 1,571 kWh / 8,639 | 98.6% / 1,050 kWh / 8,117 |
+| Legal, fixed, best group: used / to the grid / owner EUR a year | 90.7% / 7,240 kWh / 7,950 | 92.0% / 5,759 kWh / 7,495 |
+| Best group (both modes) | all 4 members | all 4 members |
+
+### Tests (second round)
+
+- `Pipeline/tests`: cep9_real_blocks, step01_cases, step01_select_host, step03_simulate_generation, step09_owner_data, step09_views, research_case, step08_roi, a160_chain, study_readiness: 91 passed.
+- `UI/tests/test_local_links.py` 3 passed; `research_smoke.py` desktop and mobile passed (3 ROI allocation pairs OK).
+- `UI/tests/candidates_smoke.py`: every check up to the break-even chart passes; it still stops at the radar beam check, the same failure as on `origin/main`.
