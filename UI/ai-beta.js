@@ -86,7 +86,7 @@
     const nLocal = d.buildings.filter(b => b.guests === 'searched_local').length;
     $('ai-summary').textContent = `${n} roofs of at least 400 m² with a non-residential main use. Best option: A for ${nA}, B for ${n - nA}. Grey squares are the buildings we studied in full.`
       + (nLocal ? ` For ${roofs(nLocal)} the neighbours were found from Catastro's bulk data.` : '')
-      + (nEst ? ` For ${roofs(nEst)} the neighbours were estimated, not searched (Catastro limited our requests); ${nEst === 1 ? 'it is' : 'they are'} taken as offices.` : '');
+      + (nEst ? ` For ${roofs(nEst)} the neighbours were estimated, not searched; ${nEst === 1 ? 'it is' : 'they are'} taken as offices.` : '');
     $('ai-footer').textContent = `Trained on ${nf.format(t.real_runs)} runs of ${t.real_buildings} studied buildings and ${nf.format(t.variants)} simulated variants. Instant estimate, not a study. Run the full study to confirm.`;
     $('ai-version').textContent = `MODEL ${d.model_version} · ${d.made}`;
     const sel = $('ai-select');

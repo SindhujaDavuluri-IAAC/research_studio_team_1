@@ -113,14 +113,25 @@ The run time is 1.2-1.7 s with live Catastro requests (0.3 s from stored values)
 `poblenou.py find` lists every Catastro plot in the box lat 41.392-41.412, lon 2.185-2.215 (# ASSUMPTION: the Poblenou core) with step 01's parcel and building calls. It keeps buildings with a footprint of at least 400 m2 (# ASSUMPTION) whose main INSPIRE use is industrial, office, retail or public services, and skips the 14 studied buildings. INSPIRE has no separate education or sports use: both sit in "public services", so that whole class is kept. Of 3,889 plots, 488 buildings were kept, and the 400 with the largest footprints were estimated (# ASSUMPTION: cap).
 
 - **164 buildings** got the full estimate: `predict --find-guests`, with the real neighbour search within 100 m.
-- **236 buildings** got an estimate without a neighbour search. Catastro allows only so many requests per hour, and refused this address for the rest of the evening. Their neighbours are the median guest count and demand of the real 100 m searches (# ASSUMPTION). Their floor area is the covered floor from the Catastro building parts already found (part footprint × floors above ground), and they are all taken as offices (# ASSUMPTION: INSPIRE's use cannot tell a school or sports hall from other public services). They are marked `"guests": "estimated"`, and the page says "Neighbours estimated, not searched".
+- **236 buildings** first got an estimate without a neighbour search (since replaced, see the next section: 234 were searched again on Catastro's bulk data, and 2 keep the estimate). Catastro allows only so many requests per hour, and refused this address for the rest of the evening. Their neighbours are the median guest count and demand of the real 100 m searches (# ASSUMPTION). Their floor area is the covered floor from the Catastro building parts already found (part footprint × floors above ground), and they are all taken as offices (# ASSUMPTION: INSPIRE's use cannot tell a school or sports hall from other public services). They are marked `"guests": "estimated"`, and the page says "Neighbours estimated, not searched".
 - Every Catastro reply is cached in `data/surrogate/catastro_cache/` (not committed). `prefetch_catastro.py` fetches the replies for a list of buildings, for example on a teammate's machine, and can zip them.
 
 The beta page (`UI/ai-beta.html`) reads `UI/data/ai_estimates.json`: one pin per roof, gold for option A and dark green for B, with the studied buildings as grey squares that open their page. A card shows the estimate with its ranges. When B is best, NPV B is shown only as a range, with "rough: sharing money is the least certain part of the estimate".
 
 kWp and yearly kWh carry a wide range, from the estimate divided by 3.4 to the estimate times 3.4. That is how far off the footprint rule is for the studied buildings, each left out in turn (80th percentile): for SA65 and Escola La Mar Bella the usable roof is a small part of the footprint. The other targets' ranges assume the kWp is right.
 
-## Limits
+## Catastro bulk data instead of live requests (`catastro_atom.py`, `local_catastro.py`)
+
+Catastro's web services allow only so many requests per hour, and a neighbour search costs about 30 of them. Catastro's official bulk download (INSPIRE ATOM) has the same buildings, building parts and parcels for all of Barcelona in two zips (buildings 49.7 MB, parcels 16.9 MB, extract of 21 Aug 2026).
+
+- `catastro_atom.py download` follows the ATOM feeds (top feed, then province 08, then the BARCELONA entry) and saves the zips to `data/surrogate/atom/` (git-ignored).
+- `catastro_atom.py index` streams the GML and keeps the Poblenou box + 200 m (# ASSUMPTION: lat 41.390-41.414, lon 2.182-2.218), parsed with step 01's own parsers: 5,131 buildings, 22,965 building parts and 5,691 parcels, in about 30 s.
+- `local_catastro.py` answers step 01's `buildings_for_refcat` and `download_parcels` from that index, through a context-managed patch inside `surrogate/`. Step 07's 100 m neighbour search then runs unchanged on local data. `--catastro auto` (Part B) or `--catastro-data auto` (`predict`, where `--catastro` is already the reference) uses the local copy first and the web only for what the bulk files lack.
+- What the bulk files lack: the floor area per use (Consulta_DNPRC). The host still needs that one request (cache first). Guests need none: step 07 works out a guest's floor area from its building parts, which the bulk files have.
+- **Check against the live searches:** on the 164 buildings searched live, the local copy gives the same option for all 164, the same guest count for 92%, a median guest-demand difference of 0.1% and a median shared-kWh difference of 0.4 kWh.
+- **Known gap:** 2 of the 488 candidate plots have a building in the live service but none in the 21 Aug 2026 extract (probably newer). A plot inside the box with no building in the extract counts as empty (choice: otherwise every empty plot costs a live request).
+
+
 
 - **It copies the pipeline, so it cannot be more accurate than the pipeline.** Every assumption in steps 02-08 (synthetic demand, PVPC prices, costs.csv, the host-first share rule) is inside it.
 - **No option C.** The model only chooses between A and B. Whether a battery pays needs the full run (step 06).
@@ -148,6 +159,10 @@ py -m surrogate.predict --check                    # P180 and Escola Pere IV nex
 py -m surrogate.poblenou find                      # Poblenou buildings from Catastro (cached in catastro_cache/)
 py -m surrogate.poblenou estimate --wait-hours 2.5 # predict --find-guests for each, waits out Catastro's hourly limit
 py -m surrogate.poblenou estimate-without-search   # the rest, with no Catastro request (median guests)
+py -m surrogate.catastro_atom download             # Catastro INSPIRE ATOM bulk zips for Barcelona -> data/surrogate/atom/
+py -m surrogate.catastro_atom index                # local index of the Poblenou box + 200 m (about 30 s)
+py -m surrogate.poblenou compare-local             # local copy vs the live searches -> local_vs_live.csv
+py -m surrogate.poblenou estimate --redo-estimated --find-guests --catastro auto --wait-hours 2
 py -m surrogate.poblenou write                     # -> UI/data/ai_estimates.json
 py -m pytest tests/test_surrogate.py               # offline tests: variants/train/predict, sharing inputs, ai_estimates.json
 

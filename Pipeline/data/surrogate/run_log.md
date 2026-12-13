@@ -1,5 +1,34 @@
 # AI surrogate run log
 
+## Report: Catastro bulk download (INSPIRE ATOM) for the AI beta (13 Dec 2026, night)
+1. **Download:** both from Catastro's ATOM feeds (top feed, then province 08, then the BARCELONA entry, municipality code 08900). Feeds updated 21 Aug 2026; downloaded 13 Dec 2026.
+   - `A.ES.SDGC.BU.08900.zip` (buildings): 49.7 MB, 8 s.
+   - `A.ES.SDGC.CP.08900.zip` (cadastral parcels): 16.9 MB, 2 s.
+   - Unzipped GML: buildings 338 MB, building parts 815 MB, parcels 176 MB.
+2. **Index** (Poblenou box + 200 m, built in 31 s, 9.9 MB): 5,131 buildings, 22,965 building parts and 5,691 parcels.
+3. **Local vs live**, on the 164 buildings whose neighbours were searched live, rerun with `--catastro local` (no request at all):
+   - same option: 164 of 164 (100%)
+   - same guest count: 92% (median difference 0)
+   - guest demand: median difference 0.1%
+   - shared kWh: median difference 0.4 kWh (median shared 29,818 kWh)
+4. **The 236 "guests estimated" buildings:** 234 now have searched neighbours (`--find-guests --catastro auto`). The other 2 failed, because their building is missing from the 21 Aug extract, and keep "Neighbours estimated, not searched".
+   - Live requests: 235 Consulta_DNPRC requests for the hosts' floor area by use (1 was already cached), plus 1 building/parcel call outside the box. 9 "is Catastro open again?" probes and 1 refused request were also sent.
+   - Time: 44 minutes in all, of which about 40 were waiting out Catastro's hourly limit (it reopened after 8 five-minute waits). About 0.7 s per building after that.
+5. **Final map:** 400 roofs, best option **A 171, B 229**.
+   - 164 searched live: A 67, B 97.
+   - 234 searched on the bulk data: A 102, B 132.
+   - 2 estimated: A 2.
+   - Before the re-search, the map was A 177, B 223.
+
+Choices:
+- `predict`'s new option is `--catastro-data`, because `--catastro` already takes the reference. Part B has `--catastro` as asked.
+- Guests need no Consulta_DNPRC request: step 07 takes a guest's floor area from its Catastro building parts, which the bulk files have. So the `"guest_area": "inspire_estimate"` flag was never needed and no guest uses it.
+- A plot inside the box with no building in the extract counts as empty. 2 of the 488 candidate plots have a building live but not in the extract.
+- `compare-local` gives step 07 an empty neighbour cache (`_local_compare/`), so every neighbour really comes from the local copy and not from the earlier live searches.
+- The re-search puts the buildings whose host reply is already cached first, so they are not held up behind one that waits for Catastro.
+- Tests: `tests/test_surrogate.py` 7 passed, including a tiny hand-made GML of 3 buildings -> index -> the 100 m query returns the right 2. Browser check: no console errors, and both card wordings and the source line are shown.
+
+
 ## Report: AI beta, more data + Poblenou estimates + beta page (13 Dec 2026, evening)
 1. **Variants:** 20,000 in total (5,000 from before, plus 15,000 new ones with seed 1; 0 failed, 0.23 s each). Part A took about 71 minutes: 59 for the new variants, 9 for the learning curve and 3 for the final training.
 2. **Learning curve** (leave one building out on the 702 real runs; % within 10% for surplus / NPV A / NPV B / payback B, then % right for the option):
