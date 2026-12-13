@@ -1697,6 +1697,7 @@
     const activeTab = document.querySelector('[data-view][aria-selected="true"]')?.dataset.view;
     const detailView = activeTab === 'sharing' || activeTab === 'investment';
     if (detailView && neighbourGeoJSON && neighbourGeoJSON.features.length) {
+      if (activeTab === 'investment' && MultipointClass) { investCamera(b); return; }
       sceneView.goTo({center:[b.lon,b.lat], zoom:16.2, tilt:54, heading:350}, {duration:reducedMotion ? 0 : 1400}).catch(() => {});
       return;
     }
@@ -1728,8 +1729,9 @@
     if (was === 'sharing') savedCamera = null;
   }
   // ---------- Sharing tab radar ----------
-  // top-down (tilt 0, north up) on the host, framed so the 500 m ring fits the map panel with room for its label
-  const RADAR_FIT_M = 560;    // 500 m ring plus room for its label and the range chips
+  // top-down (tilt 0, north up) on the host, framed so the 150 m ring fits the map panel with room for its label
+  // (13 Dec 2026: was the 500 m ring at 560 m, which looked far out; 500 m is now a locked chip like 1 km and 2 km)
+  const RADAR_FIT_M = 185;    // 150 m ring plus room for its label
   function radarCamera(b, ms = 1300) {
     if (!sceneView || !Number.isFinite(b.lon) || !Number.isFinite(b.lat)) return Promise.resolve();
     const host = new Point({longitude:b.lon, latitude:b.lat, spatialReference:{wkid:4326}});
@@ -1811,7 +1813,7 @@
         if (radarTargets && mapTab === 'sharing') highlightSharingBuildings(radarTargets.host, radarTargets.neighbours);
       }});
   }
-  // the map changes size (spare-solar chart opened or closed, window resized): frame the 500 m ring again
+  // the map changes size (spare-solar chart opened or closed, window resized): frame the 150 m ring again
   let radarFitTimer = 0;
   window.addEventListener('resize', () => {
     clearTimeout(radarFitTimer);
@@ -2097,6 +2099,30 @@
     const {lon, lat} = feature.properties || {};
     return Number.isFinite(lon) && Number.isFinite(lat) ? [lon, lat] : null;
   }
+  // the clickable partner at (lon, lat) on the Sharing map: inside its footprint, else the nearest marker within 30 m
+  function partnerAt(lon, lat) {
+    if (!Number.isFinite(lon) || !Number.isFinite(lat)) return null;
+    const inside = sharingFootprints && sharingFootprints.graphics.find(g => g.attributes?.partnerId && lonLatInPolygon(lon, lat, g.geometry));
+    if (inside) return inside.attributes.partnerId;
+    let best = null, bestM = 30;
+    for (const g of (sharingGraphics ? sharingGraphics.graphics.toArray() : [])) {
+      const id = g.attributes?.partnerId, p = g.geometry;
+      if (!id || !p || p.type !== 'point') continue;
+      const m = Math.hypot((p.longitude - lon) * 111320 * Math.cos(lat * Math.PI / 180), (p.latitude - lat) * 110574);
+      if (m < bestM) { best = id; bestM = m; }
+    }
+    return best;
+  }
+  // is (lon, lat) inside a lon/lat polygon (even-odd rule over its rings)
+  function lonLatInPolygon(lon, lat, polygon) {
+    if (!polygon || !polygon.rings || !Number.isFinite(lon) || !Number.isFinite(lat)) return false;
+    let inside = false;
+    for (const ring of polygon.rings) for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+      const [xi, yi] = ring[i], [xj, yj] = ring[j];
+      if ((yi > lat) !== (yj > lat) && lon < (xj - xi) * (lat - yi) / (yj - yi) + xi) inside = !inside;
+    }
+    return inside;
+  }
   function sharingFeaturePolygon(feature) {
     const rings = feature.geometry?.type === 'Polygon' ? feature.geometry.coordinates : null;
     return rings?.length ? new Polygon({rings,spatialReference:{wkid:4326}}) : null;
@@ -2147,16 +2173,7 @@
     // labelled with its building type in the same colour. No straight links, triangles or other labels on this tab.
     const featId = f => f.properties.building_id ?? f.properties.id;    // CEP9's GeoJSON uses `id`
     const ranked = topPartners(RV);
-    let investChosen = [];
-    if (invest) {
-      const byId = new Map(neighbourFeatures.map(f => [featId(f), f]));
-      let ids = clickablePartners() ? partnersInPlay(RV).filter(i => !state.removedPartners.has(i)) : [];
-      // CEP9 (not clickable): its real members (those with a position); a worked example with no partners left: no arcs
-      if (!clickablePartners() && members) ids = members;
-      investChosen = ids.filter(i => byId.has(i)).map(i => byId.get(i));
-      if (!investChosen.length && !clickablePartners()) investChosen = neighbourFeatures;
-      investChosen = investChosen.slice(0, 5);
-    }
+    const investChosen = invest ? investPartnerFeatures(RV, neighbourFeatures) : [];
     // 9 Dec 2026 (Daria): a partner with a link has its building (3D highlight and footprint) in the link's colour;
     // a removed one is not highlighted (grey dashed footprint only)
     sharingPartnerColors = new Map();
@@ -2225,10 +2242,43 @@
     $('map').dataset.partnerLabels = labelTexts.join('|');
     $('map').dataset.removed = top.filter(i => state.removedPartners.has(i)).join('|');
     $('legend-sharing').hidden = false;
-    $('legend-sharing').classList.toggle('investment', invest);     // no 500 m ring or straight links drawn there
+    $('legend-sharing').classList.toggle('investment', invest);     // no range ring or straight links drawn there
     // while the radar scans, only the host is highlighted; the guests follow when the scan ends
     radarTargets = {host, neighbours: shownFeatures};
     highlightSharingBuildings(host, window.SharingRadar && window.SharingRadar.scanning() ? [] : shownFeatures);
+  }
+  // the Investment map's partners: the partners in play still kept (first 5, ranking order); CEP9 (not clickable): its
+  // real members with a position; a worked example with no partners left: none. Also framed by flyTo (13 Dec 2026)
+  function investPartnerFeatures(RV, neighbourFeatures) {
+    const featId = f => f.properties.building_id ?? f.properties.id;    // CEP9's GeoJSON uses `id`
+    const byId = new Map(neighbourFeatures.map(f => [featId(f), f]));
+    const members = RV && RV.agreed && RV.agreed.per_building ? Object.keys(RV.agreed.per_building).filter(k => k !== 'host') : null;
+    let ids = clickablePartners() ? partnersInPlay(RV).filter(i => !state.removedPartners.has(i)) : [];
+    if (!clickablePartners() && members) ids = members;
+    let chosen = ids.filter(i => byId.has(i)).map(i => byId.get(i));
+    if (!chosen.length && !clickablePartners()) chosen = neighbourFeatures;
+    return chosen.slice(0, 5);
+  }
+  // 13 Dec 2026: the Investment map opens on the host and the partners in play (not a fixed zoom 16.2, which looked far
+  // out): their extent, at least 220 m x 220 m around the host, x 1.3, tilted 50 degrees
+  const INVEST_MIN_BOX_M = 220;
+  function investCamera(b, ms = 1400) {
+    const feats = (neighbourGeoJSON?.features || []).filter(f => sharingFeaturePoint(f) && f.properties?.role !== 'host');
+    let RV = null; try { RV = siteData && siteData.scenarios && layoutRun() ? routeView() : null; } catch (e) { RV = null; }
+    const pts = [[b.lon, b.lat], ...investPartnerFeatures(RV, feats).map(f => sharingFeaturePoint(f))];
+    const half = INVEST_MIN_BOX_M / 2, dLat = half / 110574, dLon = half / (111320 * Math.cos(b.lat * Math.PI / 180));
+    pts.push([b.lon - dLon, b.lat - dLat], [b.lon + dLon, b.lat + dLat]);
+    const extent = new MultipointClass({points: pts, spatialReference: {wkid: 4326}}).extent.clone().expand(1.3);
+    // the options card covers the top of the map (the far side at heading 350) and the partner list and legend its
+    // bottom: the box reaches further north and south by those shares, so the host and its partners sit between them
+    const map = $('map'), mapBox = map && map.getBoundingClientRect(), h = mapBox ? Math.max(1, mapBox.height) : 1;
+    const shown = id => { const e = $(id); return e && !e.hidden && e.offsetParent ? e.getBoundingClientRect() : null; };
+    const card = shown('map-investment'), dock = shown('map-partners') || shown('map-legend');
+    const top = card ? Math.min(0.45, (card.bottom - mapBox.top) / h) : 0, bottom = dock ? Math.min(0.4, (mapBox.bottom - dock.top) / h) : 0;
+    const dy = extent.ymax - extent.ymin;
+    extent.ymax += dy * top * 1.3;
+    extent.ymin -= dy * bottom * 1.1;
+    return sceneView.goTo({target: extent, tilt: 50, heading: 350}, {duration: reducedMotion ? 0 : ms}).catch(() => {});
   }
   async function highlightSharingBuildings(host, neighbours) {
     const token = ++sharingRenderToken;
@@ -2712,7 +2762,13 @@
                 const partner = results.find(item => item.graphic?.attributes?.partnerId);
                 if (partner && mapTab === 'sharing') { togglePartner(partner.graphic.attributes.partnerId); return; }   // Sharing tab only
                 const hit = results.find(item => item.graphic?.attributes?.buildingId && buildings.some(b => b.id === item.graphic.attributes.buildingId));
-                if (hit) select(hit.graphic.attributes.buildingId);
+                if (hit) { select(hit.graphic.attributes.buildingId); return; }
+                // 13 Dec 2026: a click on a partner's 3D building also toggles it (its footprint, else its marker within
+                // 30 m). With the closer Sharing frame a removed partner's grey marker sits inside its building and no
+                // link is left to click, so it could not be added back from the map
+                const at = (results[0] && results[0].mapPoint) || event.mapPoint;
+                const owner = mapTab === 'sharing' && at ? partnerAt(at.longitude, at.latitude) : null;
+                if (owner) { togglePartner(owner); return; }
               });
             });
             if (current) {
