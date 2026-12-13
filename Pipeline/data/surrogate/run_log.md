@@ -1,5 +1,31 @@
 # AI surrogate run log
 
+## Report (13 Dec 2026)
+1. **Rows:** `real_runs.csv` 702 (13 buildings; CEP9 and the 87 `*_legal_fee0` runs left out). `variants.csv` 5,000 (0 failed).
+2. **Seconds per variant:** 0.24 mean (0.23 median, 0.37 max); step 04 0.09, step 07 0.06, step 08 0.06. 5,000 variants took about 20 minutes.
+3. **Metrics** (real rows; MAE / share within 10%):
+
+   | Target | GroupKFold (5 folds by building) | Leave one building out |
+   |---|---|---|
+   | self_use_share | 0.01 / 100% | 0.01 / 100% |
+   | surplus_kwh | 1,371 / 87% | 1,601 / 87% |
+   | shared_kwh | 4,950 / 57% | 4,500 / 66% |
+   | grid_kwh | 5,640 / 45% | 5,430 / 43% |
+   | npv_a (EUR) | 5,821 / 58% | 5,391 / 65% |
+   | npv_b (EUR) | 16,323 / 46% | 15,614 / 51% |
+   | payback_a (y) | 0.36 / 97% | 0.32 / 98% |
+   | payback_b (y) | 1.31 / 71% | 1.34 / 69% |
+   | recommended | 72% right | 76% right (always-B baseline 52%) |
+
+   On all 5,702 rows (real + variants), GroupKFold: option 63% right; surplus 98% and payback B 90% within 10%.
+4. **P180 and Pere IV** (estimate from Catastro inputs + median guests vs the pipeline's main layout, base, open weekends, legal run):
+   - P180: kWp 110.1 vs 97.2; self-use 1.00 vs 1.00; surplus 514 vs 137 kWh; NPV A EUR 92,128 vs 95,616; payback A 6.7 vs 6.2 y; option A vs A. The real run has no guests, so B has nothing to compare against (estimate NPV B 90,956, payback 6.8).
+   - Escola Pere IV: kWp 99.0 vs 108.0; self-use 0.47 vs 0.43; surplus 66,567 vs 78,475 kWh; NPV A 22,760 vs 20,505; NPV B 59,573 vs 60,917; payback B 7.8 vs 7.9 y; **option C vs B**. With `--find-guests` (real 100 m neighbours) the option becomes B (97.5%), matching the pipeline.
+5. **predict.py run time:** 1.3-1.6 s (Catastro footprint + uses + models); about 9 s with `--find-guests`.
+
+Tests: `tests/test_surrogate.py` 1 passed. Existing tests (none import `surrogate`): 490 passed, 6 failed. The 6 failures are all `test_export_hourly.py::test_partners_demand_is_the_sum_of_the_default_partners`: they need `data/neighbours/*_legal/demand_hourly.csv`, which `.gitignore` (line 32) keeps out of git, so a fresh worktree lacks them. They are not caused by this branch.
+
+
 ## Setup (13 Dec 2026)
 - The checkout named in the task (`OneDrive\Desktop\Rooftops_RePowered_OperableFutures2026_Team1`) does not exist. Used `C:\Users\breno\rooftops_repowered_v2` (same `origin`), worktree at `C:\Users\breno\Rooftops_surrogate` on branch `ai-surrogate` from `origin/main` (50f0bd56).
 - Interpreter: `py` (Python 3.14, scikit-learn 1.9.1, pandas 3.1.1). No new venv. Run with `PYTHONUTF8=1` because `status.json` has non-ASCII names and Windows defaults to cp1252.
@@ -28,3 +54,31 @@
   - Guests are sampled from the base run's step 07 candidate folder that has `demand_hourly.csv` (the wired-route list, up to 5 candidates), so draws above 5 are capped (variant 0 drew 7 and got 5) and buildings with no candidates get 0 (variant 1, one_parc). Widening the pool (e.g. the legal lists that carry hourly demand) is a later choice.
   - Keeping the base building's step 06 battery result lets step 08 still pick option C (variant 1 did). Step 3 will train A vs B only, as the task says.
 - Stopped here on request; the full variant run and steps 3-5 are not done yet.
+
+## Step 2: full variant run (13 Dec 2026, second session)
+- Changes asked for: guests 0-5 (was 0-8), drawn from every building's `shortlist.csv` pooled; option C kept as a label and counted.
+- Pool: 449 distinct guests (home 216, shop 182, office 35, school 16), first copy of each `building_id` across all `data/neighbours/*/shortlist.csv`. The legal lists' `demand_hourly.csv` files are git-ignored (`.gitignore` line 32) and so absent from this worktree, so each guest's hourly use is rebuilt with step 07's own `candidates.demand_for` (yearly kWh x step 05 shape). Check: rebuilt vs the on-disk file for guest 2636211DF3823F differs by at most 0.00005 kWh an hour. Typical-week guests only; the closed-at-weekends guest schedule is not applied (ASSUMPTION). A pooled guest keeps the distance it had to its own host (ASSUMPTION; only the wired cable uses it, and the variants use the legal route).
+- A first 5,000 run with the 42 guests that had hourly files was stopped at 1,200 variants and thrown away when the bigger pool was found.
+- Command: `PYTHONUTF8=1 py -u -m surrogate.make_variants --max-variants 5000 --max-hours 4 --seed 0 --timing`
+- Result: 5,000 variants, 0 failed, mean 0.24 s per variant (median 0.23, max 0.37), about 20 minutes in all.
+- Guests per variant: 0: 850, 1: 840, 2: 826, 3: 800, 4: 831, 5: 853. Kind: office 1,704, sports 1,672, school 1,624. Weekend: closed 2,520, open 2,480.
+- **Recommended option in the variants: A 2,527, C 1,624, B 849.** C comes from keeping the base building's step 06 battery result (its battery size and price) while the host demand and PV change; real runs never pick C. The classifier is trained on all three labels.
+- Pipeline behaviour seen and kept as it is: with one fixed yearly share (`host_first`), a variant with a large roof and a single guest can have option B well below A, because the host gets a smaller fixed share than it would use alone (variant test: own use EUR 17.9k -> 13.2k a year, grid income 10.5k -> 1.0k).
+
+## Step 3: train.py (13 Dec 2026)
+- Features: kind, weekend, route, kWp, kWh/kWp, floor m2, demand/production ratio, guests by kind (office, shop, school, home, other), guests' yearly demand. Route was added to the brief's list: real runs cover three routes with the same building inputs, and the route is the user's own choice.
+- Each numeric target is learnt on a size-free scale (kWh as a share of the yearly PV kWh, NPV per kWp) and turned back afterwards.
+- Leave one building out also drops that building's variants from training (they carry its PV profile).
+- matplotlib (optional in requirements.txt) is not installed in this Python, so the charts are drawn with Pillow (already used by the pipeline) instead of installing anything.
+- Payback is capped at 25 years (the panel life step 08 uses). Uncapped, the variants' simple payback B ran to 26,000 years (478 variants above 25), giving a payback B MAE of 23.6 years on all rows; capped, 0.52.
+- Model settings are hand-picked, not tuned (ASSUMPTION). About 3 minutes.
+
+## Step 4: predict.py (13 Dec 2026)
+- Footprint from step 01 `catastro.buildings_for_refcat`; floor area and uses from `run_all_properties.demand_floor` (the floor rules run_all uses for step 05); kind guessed from the Catastro uses unless `--kind`.
+- Medians of the real buildings (ASSUMPTIONS, printed): usable/footprint 0.721, kWp per usable m2 0.0966, kWh/kWp 1,265 (LiDAR runs). Real footprints fetched once into `real_footprints.json`.
+- `--find-guests` uses step 07 `candidates.from_catastro` (every candidate within 100 m counted) with its own copy of the Catastro cache (`data/surrogate/catastro_cache.json`, not committed), so step 07's tracked cache is not changed.
+- +/- range: 80th percentile of the GroupKFold error on each model's scale.
+
+## Step 5: README and test (13 Dec 2026)
+- `Pipeline/surrogate/README.md` for teammates; `Pipeline/tests/test_surrogate.py` builds 20 variants from Escola Pere IV, trains in a temp folder and checks predict returns every target (offline, about 13 s).
+- Not committed: `_make_variants.log`, `_train.log` (console logs) and the Catastro cache copy.
