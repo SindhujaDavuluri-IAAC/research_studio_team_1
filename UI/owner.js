@@ -2388,7 +2388,10 @@
   // If the query fails, null: drawMap falls back to the old single-height overlay.
   // Since 12 Dec 2026 every building with an owner outline is drawn per section, worked examples and screening alike
   // (before, only the worked examples were and the screening roofs floated on the old single-height overlay).
-  const ROOF_LIFT = {outline: 0.15, panel: 0.30};   // m above the roof, only to avoid z-fighting with the mesh
+  // osm (13 Dec 2026): extra lift for an OpenStreetMap section when its mesh roof cannot be hit-tested. ASSUMPTION: the
+  // gap measured at ONE PARC (mesh 18.91 m above sea level, lowest ground + OSM height 18.40 m: 0.51 m, rounded up)
+  const ROOF_LIFT = {outline: 0.15, panel: 0.30, osm: 0.6};   // m above the roof, only to avoid z-fighting with the mesh
+  const OSM_MESH_CHECK_M = 1.5;  // a mesh hit further than this from lowest ground + OSM height is another building
   const ROOF_SLIVER_M2 = 5, FALLBACK_ROOF_M = 24;
   const withTimeout = (promise, ms, what) => Promise.race([promise,
     new Promise((_, reject) => setTimeout(() => reject(new Error(`${what} timeout`)), ms))]);
@@ -2438,9 +2441,17 @@
       // loading some dipped under it (2-7 panels hidden on 4 of A160's 8 layouts, seen from straight above). So the
       // section is drawn in absolute height, flat like the roof: the lowest ground under the outline + the OSM height
       // (19.40 m at A160, against the 19.43 m measured on the mesh). `height` keeps the height above the ground.
+      // 13 Dec 2026: at ONE PARC that roof (18.40 m) is 0.51 m under OpenStreetMap's drawn mesh (18.91 m), so the panels
+      // were hidden. The mesh roof is hit-tested at the outline's centre and the higher of the two is used (A160: mesh
+      // 19.35 m, lowest ground + OSM height 19.40 m, kept); if the hit test cannot be read, ROOF_LIFT.osm is added.
       const base = await outlineGround(area).catch(() => null);
-      if (Number.isFinite(base)) return {source:'osm', sections:[{polygon:area, roofZ:base + osmHeight, height:osmHeight}], elevation:{mode:'absolute-height'}};
-      return {source:'osm', sections:[{polygon:area, roofZ:osmHeight, height:osmHeight}], elevation:{mode:'relative-to-ground'}};
+      if (Number.isFinite(base)) {
+        const z = base + osmHeight, mesh = await osmMeshZ(area).catch(() => null);
+        const ok = Number.isFinite(mesh) && Math.abs(mesh - z) <= OSM_MESH_CHECK_M;
+        return {source:'osm', sections:[{polygon:area, roofZ:ok ? Math.max(z, mesh) : z + ROOF_LIFT.osm, height:osmHeight,
+          mesh: ok ? mesh : null}], elevation:{mode:'absolute-height'}};
+      }
+      return {source:'osm', sections:[{polygon:area, roofZ:osmHeight + ROOF_LIFT.osm, height:osmHeight}], elevation:{mode:'relative-to-ground'}};
     }
     console.warn('Roof sections: no building geometry under this outline; showing the single-height overlay');
     return null;
@@ -2471,6 +2482,16 @@
     const hits = result.features.filter(feature => Number(feature.attributes.height) > 0 && feature.geometry?.extent?.contains(centre))
       .sort((a, b) => a.geometry.extent.width * a.geometry.extent.height - b.geometry.extent.width * b.geometry.extent.height);
     return hits.length ? Number(hits[0].attributes.height) : null;
+  }
+  // the height above sea level of OpenStreetMap's drawn roof at an outline's centre (13 Dec 2026): a hit test on the OSM
+  // layer only, at the centre's place on screen; null when it is off screen or nothing is hit
+  async function osmMeshZ(area) {
+    if (!sceneView || !osmBuildings || !osmBuildings.visible) return null;
+    const screen = sceneView.toScreen(area.centroid);
+    if (!screen || screen.x < 0 || screen.y < 0 || screen.x > sceneView.width || screen.y > sceneView.height) return null;
+    const hit = await withTimeout(sceneView.hitTest(screen, {include: [osmBuildings]}), 3000, 'OpenStreetMap roof hit test');
+    const r = hit.results.find(x => x.mapPoint && Number.isFinite(x.mapPoint.z));
+    return r ? r.mapPoint.z : null;
   }
   // the old single height: the tallest Barcelona 3D part at the building's point (24 m if none)
   async function roofHeight(b) {
@@ -2509,7 +2530,8 @@
     if (!mapReady || !current || !current.owner) return;
     const selected = current, o = selected.owner, v = layout();
     const roof = o.outline ? await roofSections(selected.b, o.outline) : null;
-    console.info(`Roof sections: ${selected.b.id} drawn from ${roof ? roof.source : 'the fallback (single-height overlay)'}`);
+    console.info(`Roof sections: ${selected.b.id} drawn from ${roof ? roof.source : 'the fallback (single-height overlay)'}` +
+      (roof ? ` (roof z ${roof.sections.map(s => s.roofZ.toFixed(2) + (s.mesh != null ? ` (mesh ${s.mesh.toFixed(2)})` : '')).join(', ')} m, ${roof.elevation.mode})` : ''));
     const height = roof ? null : await roofHeight(selected.b);
     if (!current || current.b.id !== selected.b.id) return;
     ownerGraphics.removeAll();
