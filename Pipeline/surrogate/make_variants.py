@@ -5,7 +5,7 @@ Each variant re-runs only the fast steps, in this process (no subprocess):
   step 07 fixed_shares.main    fixed shares on the legal route (host_first) with 0-8 sampled guests
   step 08 roi.main             options A / B (and C from the base building's step 06 result)
 
-    py -m surrogate.make_variants [--max-variants 2000] [--max-hours 4] [--seed 0]
+    py -m surrogate.make_variants [--max-variants 2000] [--max-hours 4] [--seed 0] [--start 0]
 
 Writes data/surrogate/variants.csv (saved every 100 variants; a restart skips saved ones).
 """
@@ -46,7 +46,7 @@ MAX_GUESTS = 5              # ASSUMPTION: 0-5 guests per variant, drawn from eve
 # ASSUMPTION: a pooled guest keeps the distance it had to its own host (it only matters for option B's
 # wired cable, and the variants use the legal route).
 
-VARIANT_FIELDS = FIELDS + ["variant", "pv_scale", "base_run", "shape_from", "seconds"]
+VARIANT_FIELDS = FIELDS + ["variant", "pv_scale", "base_run", "shape_from", "seconds", "guest_ids"]
 
 
 def _read_csv_col(path: Path, col: str) -> np.ndarray:
@@ -251,7 +251,7 @@ def build(pool: Pool, v: dict, timings: dict | None = None) -> dict:
         "npv_a": a.get("npv_eur"), "npv_b": bb.get("npv_eur"),
         "payback_a": a.get("simple_payback_y"), "payback_b": bb.get("simple_payback_y"),
         "variant": v["variant"], "pv_scale": v["scale"], "base_run": base["run"], "shape_from": v["shape_tag"],
-        "seconds": round(time.perf_counter() - t0, 3),
+        "seconds": round(time.perf_counter() - t0, 3), "guest_ids": "|".join(ids),
     }
     shutil.rmtree(work, ignore_errors=True)
     tick("cleanup")
@@ -278,6 +278,7 @@ def main(argv=None):
     ap.add_argument("--max-variants", type=int, default=2000)
     ap.add_argument("--max-hours", type=float, default=4.0)
     ap.add_argument("--seed", type=int, default=0)
+    ap.add_argument("--start", type=int, default=0, help="first variant number (to append a batch with a new seed)")
     ap.add_argument("--out", default=str(OUT_DIR / "variants.csv"))
     ap.add_argument("--timing", action="store_true", help="print the seconds spent per step")
     args = ap.parse_args(argv)
@@ -286,7 +287,7 @@ def main(argv=None):
     out = Path(args.out)
     pool = Pool()
     rng = random.Random(args.seed)
-    plan = [draw(pool, rng, i) for i in range(args.max_variants)]   # same seed -> same plan, so restarts line up
+    plan = [draw(pool, rng, i) for i in range(args.start, args.start + args.max_variants)]   # same seed -> same plan, so restarts line up
     rows = _saved(out)
     done = {int(r["variant"]) for r in rows}
     deadline = time.time() + args.max_hours * 3600

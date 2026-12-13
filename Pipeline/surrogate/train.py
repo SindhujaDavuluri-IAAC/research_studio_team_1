@@ -31,7 +31,16 @@ MODELS = OUT / "models"
 CATEGORICAL = ["kind", "weekend", "route"]
 NUMERIC = ["kwp", "kwh_per_kwp", "floor_m2", "demand_ratio",
            "guests_office", "guests_shop", "guests_school", "guests_home", "guests_other", "guest_demand_kwh"]
+# The three extra inputs for the sharing route (surrogate/features.py), switched on by set_features(True)
+EXTRA = ["pv_offday_share", "est_surplus_share", "guest_daytime_share"]
 FEATURES = CATEGORICAL + NUMERIC
+
+
+def set_features(extra: bool):
+    """Use the base inputs, or the base inputs plus EXTRA (module-wide, read by X, fit_final and the charts)."""
+    global FEATURES
+    FEATURES = CATEGORICAL + NUMERIC + (EXTRA if extra else [])
+    return FEATURES
 CATEGORIES = {"kind": ["office", "school", "sports"], "weekend": ["open", "closed"],
               "route": ["legal", "legal_hourly", "wired"]}
 
@@ -61,9 +70,14 @@ HGB = dict(max_iter=400, learning_rate=0.06, max_leaf_nodes=31, min_samples_leaf
            random_state=SEED)   # ASSUMPTION: hand-picked settings, not tuned
 
 
-def load() -> pd.DataFrame:
+def load(n_variants: int | None = None) -> pd.DataFrame:
+    """Real runs + variants. n_variants: the first n of the variants in a fixed shuffled order (seed SEED), so the
+    learning curve's smaller sets are nested inside the bigger ones."""
     real = pd.read_csv(OUT / "real_runs.csv")
-    var = pd.read_csv(OUT / "variants.csv")
+    var = pd.read_csv(OUT / "variants.csv", low_memory=False)
+    var = var.sample(frac=1.0, random_state=SEED)
+    if n_variants is not None:
+        var = var.head(n_variants)
     d = pd.concat([real, var], ignore_index=True, sort=False)
     d["yearly_kwh"] = d["kwp"] * d["kwh_per_kwp"]
     d[OPTION] = option_label(d)
@@ -124,10 +138,10 @@ def classifier():
     return HistGradientBoostingClassifier(categorical_features="from_dtype", **HGB)
 
 
-def fit_predict(train: pd.DataFrame, test: pd.DataFrame) -> pd.DataFrame:
-    """Fit every model on train and predict test (original units)."""
+def fit_predict(train: pd.DataFrame, test: pd.DataFrame, targets=None) -> pd.DataFrame:
+    """Fit every model (or only `targets`, plus the option) on train and predict test (original units)."""
     out = pd.DataFrame(index=test.index)
-    for t in TARGETS:
+    for t in targets or TARGETS:
         tr = train[train[t].notna()]
         m = regressor().fit(X(tr), to_scale(tr, t, tr[t]))
         out[t] = from_scale(test, t, m.predict(X(test)))
@@ -141,6 +155,8 @@ def fit_predict(train: pd.DataFrame, test: pd.DataFrame) -> pd.DataFrame:
 def scores(d: pd.DataFrame, pred: pd.DataFrame) -> dict:
     res = {}
     for t in TARGETS:
+        if t not in pred:
+            continue
         m = d[t].notna() & pred[t].notna()
         if not m.any():
             continue
@@ -165,23 +181,25 @@ def group_kfold(d: pd.DataFrame, n_splits: int = 5):
     return pred
 
 
-def leave_one_building_out(d: pd.DataFrame):
+def leave_one_building_out(d: pd.DataFrame, targets=None):
     """For each real building: train on every other building's real runs and variants, test on its real runs.
     Its own variants are left out of training too (they carry its PV profile)."""
+    targets = list(targets or TARGETS)
     real = d[d["source"] == "real"]
-    pred = pd.DataFrame(index=real.index, columns=list(TARGETS) + [OPTION], dtype=object)
+    pred = pd.DataFrame(index=real.index, columns=targets + [OPTION], dtype=object)
     for b in sorted(real["base_building"].unique()):
         train = d[d["base_building"] != b]
         test = real[real["base_building"] == b]
-        p = fit_predict(train, test)
+        p = fit_predict(train, test, targets)
         pred.loc[p.index, p.columns] = p
-    for t in TARGETS:
+    for t in targets:
         pred[t] = pred[t].astype(float)
     return real, pred
 
 
 def error_bands(d: pd.DataFrame, pred: pd.DataFrame) -> dict:
-    """80th percentile of the GroupKFold absolute error on each model's size-free scale, for predict's +/-."""
+    """80th percentile of the absolute error on each model's size-free scale, for predict's +/- (the final run
+    passes the leave-one-building-out errors on the real runs)."""
     bands = {}
     for t in TARGETS:
         m = d[t].notna() & pred[t].notna()
@@ -346,18 +364,23 @@ def chart_importance(d, path, n_rows=1500):
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--folds", type=int, default=5)
+    ap.add_argument("--variants", type=int, help="use only the first N variants (learning-curve order)")
+    ap.add_argument("--extra", action=argparse.BooleanOptionalAction, default=True,
+                    help="add the three sharing inputs of surrogate/features.py")
     args = ap.parse_args(argv)
     t0 = time.time()
-    d = load()
+    set_features(args.extra)
+    d = load(args.variants)
     print(f"{len(d)} rows: {(d.source == 'real').sum()} real, {(d.source == 'variant').sum()} variants; "
           f"{d.base_building.nunique()} buildings")
 
     gk = group_kfold(d, args.folds)
     real, lobo = leave_one_building_out(d)
-    bands = error_bands(d, gk)
+    bands = error_bands(real, lobo)
     metrics = {
         "rows": {"real": int((d.source == "real").sum()), "variant": int((d.source == "variant").sum())},
-        "features": FEATURES,
+        "features": FEATURES, "setting": {"variants": int((d.source == "variant").sum()), "extra_features": args.extra},
+        "error_bands_from": "leave-one-building-out errors on the real runs (80th percentile)",
         "within_10pct_rule": "|estimate - pipeline| <= max(10% of |pipeline|, floor); floors (ASSUMPTION): "
                              "1% of yearly PV kWh, EUR 1,000, 0.5 years, 0.01 share",
         "group_kfold": {"folds": args.folds, "all_rows": scores(d, gk),
