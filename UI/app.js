@@ -133,7 +133,21 @@
       reviewBox = el("details", { class: "review-list" });
       el("summary", { text: `${toReview.length} CHECK boxes for the team to review (added ${toReview[0].date || ""})`.replace(" ()", "") }, reviewBox);
     }
+    // 13 Dec 2026: every "Limitation" (not under review) in ONE box, a list with its "next" in a smaller line under it
+    const limits = (D.warnings || []).filter((w) => w.chip === "Limitation" && !w.review);
+    if (limits.length) {
+      const box = el("div", { class: "banner banner-limitation limitations-box" }, wbox);
+      el("b", { text: "Limitations" }, box);
+      const ul = el("ul", {}, box);
+      for (const w of limits) {
+        const li = el("li", {}, ul);
+        li.appendChild(document.createTextNode(w.text));
+        const next = (w.next || "").replace(/^Limitation:\s*/, "");
+        if (next) el("small", { text: next.charAt(0).toUpperCase() + next.slice(1) }, li);
+      }
+    }
     for (const w of D.warnings || []) {
+      if (limits.includes(w)) continue;
       const kind = (w.chip || "Check").toLowerCase();
       const b = el("div", { class: "banner banner-" + kind, "data-review": w.review ? "true" : "false" }, w.review ? reviewBox : wbox);
       el("b", { text: w.chip || "Check" }, b);
