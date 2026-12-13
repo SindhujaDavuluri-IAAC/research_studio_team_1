@@ -1805,8 +1805,8 @@
         const card = shown('map-investment'), dock = shown('map-partners') || shown('map-legend');
         const top = card ? Math.min(0.45, (card.bottom - mapBox.top) / h) : 0, bottom = dock ? Math.min(0.4, (mapBox.bottom - dock.top) / h) : 0;
         const dy = target.ymax - target.ymin;
-        target.ymax += dy * top * 1.3;
-        target.ymin -= dy * bottom * 1.1;
+        target.ymax += dy * top * 0.7;
+        target.ymin -= dy * bottom * 0.5;
       }
       if (mapTab !== 'investment' && document.querySelector('[data-view][aria-selected="true"]')?.dataset.view !== 'investment') return;
       return sceneView.goTo({target, tilt:INVEST_TILT, heading:INVEST_HEADING}, {duration:reducedMotion ? 0 : ms});
