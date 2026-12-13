@@ -42,7 +42,9 @@ KWH_PER_M2 = {"office": dict(OFFICE_KWH_PER_M2),
               "sports": dict(USES["sports"]["kwh_m2"])}
 
 SCALE_RANGE = (0.5, 2.0)    # ASSUMPTION: PV scaled linearly, so a bigger roof keeps the same shading
-MAX_GUESTS = 8              # ASSUMPTION: 0-8 guests per variant (task brief)
+MAX_GUESTS = 5              # ASSUMPTION: 0-5 guests per variant, drawn from every building's shortlist pooled
+# ASSUMPTION: a pooled guest keeps the distance it had to its own host (it only matters for option B's
+# wired cable, and the variants use the legal route).
 
 VARIANT_FIELDS = FIELDS + ["variant", "pv_scale", "base_run", "shape_from", "seconds"]
 
@@ -84,6 +86,42 @@ class Pool:
         if not self.shapes:
             raise SystemExit("no hourly demand shapes found under data/host/*_base")
         self._roi_cache = {}
+        self._load_guests()
+
+    def _load_guests(self):
+        """Every step 07 candidate in every building's shortlist.csv, pooled (first copy of each building_id).
+        Their hourly use is rebuilt with step 07's own demand_for (yearly kWh x step 05 shape), because the legal
+        lists' demand_hourly.csv files are git-ignored and absent from a fresh checkout. Typical-week guests only:
+        the closed-at-weekends guest schedule is not applied (ASSUMPTION)."""
+        from step05_forecast_demand import baseline_profiles as dm
+        from step07_share_energy.candidates import demand_for
+        clock = host_table.read_host_table(PIPELINE / self.roi_inputs(self.base_runs[0]["run"])["host_dir"])["times"]
+        self.stamps = [str(t) + ":00Z" for t in clock]
+        if self.stamps[0][:16] != CLOCK_START:
+            raise SystemExit(f"unexpected host clock {self.stamps[0]}")
+        shapes = dm.profile_shapes(clock)
+        self.guests = {}        # building_id -> (shortlist row, hourly kWh, source label, geojson feature or None)
+        self.guest_fields = []
+        for d in sorted((DATA / "neighbours").iterdir()):
+            sl = d / "shortlist.csv"
+            if not sl.is_file():
+                continue
+            feats = None
+            with open(sl, newline="", encoding="utf-8") as f:
+                for r in csv.DictReader(f):
+                    gid = r["building_id"]
+                    if gid in self.guests:
+                        continue
+                    if feats is None:
+                        geo = d / "candidate_buildings.geojson"
+                        feats = {ft["properties"].get("building_id"): ft for ft in _load(geo)["features"]} \
+                            if geo.exists() else {}
+                    use, src = demand_for(r, clock, shapes)
+                    for k in r:
+                        if k not in self.guest_fields:
+                            self.guest_fields.append(k)
+                    self.guests[gid] = (r, np.asarray(use, dtype=float), src, feats.get(gid))
+        self.guest_ids = sorted(self.guests)
 
     def roi_inputs(self, run: str) -> dict:
         if run not in self._roi_cache:
@@ -157,34 +195,23 @@ def build(pool: Pool, v: dict, timings: dict | None = None) -> dict:
                         building_id=f"variant_{v['variant']}")
     tick("step04_host_table")
 
-    # guests: a sample of the base building's step 07 candidates
-    nb_src = PIPELINE / inp["match_dir"]
-    if not (nb_src / "demand_hourly.csv").exists():
-        nb_src = nb_src.with_name(nb_src.name.removesuffix("_legal"))
+    # guests: a sample of every building's step 07 candidates, pooled
     nb_dir = work / "neighbours"
     nb_dir.mkdir()
-    with open(nb_src / "shortlist.csv", newline="", encoding="utf-8") as f:
-        sl = list(csv.DictReader(f))
-        sl_fields = list(sl[0].keys()) if sl else []
     grng = random.Random(v["guest_seed"])
-    picked = grng.sample(sl, min(v["n_guests"], len(sl)))
-    ids = {r["building_id"] for r in picked}
+    ids = grng.sample(pool.guest_ids, min(v["n_guests"], len(pool.guest_ids)))
     with open(nb_dir / "shortlist.csv", "w", newline="", encoding="utf-8") as f:
-        w = csv.DictWriter(f, fieldnames=sl_fields or ["building_id"])
+        w = csv.DictWriter(f, fieldnames=pool.guest_fields, restval="")
         w.writeheader()
-        w.writerows(picked)
-    with open(nb_src / "demand_hourly.csv", newline="", encoding="utf-8") as fi, \
-            open(nb_dir / "demand_hourly.csv", "w", newline="", encoding="utf-8") as fo:
-        head = fi.readline()
-        fo.write(head)
-        for line in fi:
-            if line.split(",", 1)[0] in ids:
-                fo.write(line)
-    geo = nb_src / "candidate_buildings.geojson"
-    if geo.exists():
-        g = _load(geo)
-        g["features"] = [ft for ft in g["features"] if ft["properties"].get("building_id") in ids]
-        (nb_dir / "candidate_buildings.geojson").write_text(json.dumps(g), encoding="utf-8")
+        w.writerows(pool.guests[i][0] for i in ids)
+    with open(nb_dir / "demand_hourly.csv", "w", newline="", encoding="utf-8") as f:
+        f.write("building_id,timestamp_utc,consumed_kwh,source_type,quality_flag\n")
+        for i in ids:
+            _, use, src, _ = pool.guests[i]
+            f.writelines(f"{i},{t},{k:.4f},{src},assumed\n" for t, k in zip(pool.stamps, use))
+    feats = [pool.guests[i][3] for i in ids if pool.guests[i][3] is not None]
+    (nb_dir / "candidate_buildings.geojson").write_text(
+        json.dumps({"type": "FeatureCollection", "features": feats}), encoding="utf-8")
     tick("guests")
 
     sharing_dir = work / "sharing"
