@@ -4,8 +4,8 @@
   "shares_label": "agreed shares [CEP9]",
   "sharing_copy": "The reported fixed shares are applied to modelled solar and estimated demand for {members} participant groups. {guest_terms}",
   "members_note": "Each member gets a fixed share of every hour's solar [CEP9, 27 Nov 2026]. Savings at the regulated price, with taxes.",
-  "small_print": "Building use is the 2018 average for each type of Barcelona municipal building, not each meter. With the best possible matching (our tool, step 07) {shared_used_share} of the solar would be used nearby. These figures come from the earlier {kwp} kWp run.",
-  "invest_note": "Based on the {kwp} kWp plant; the ROI has not been rerun with the block-first layouts yet.",
+  "small_print": "Building use is the 2018 average for each type of Barcelona municipal building, not each meter. With the best possible matching (our tool, step 07) {shared_used_share} of the solar would be used nearby.",
+  "invest_note": "Based on the {kwp} kWp plant (the real 108 panels; ROI rerun on 8 Dec 2026).",
   "warnings": [
     {
       "chip": "Limitation",
@@ -16,135 +16,91 @@
       "chip": "Limitation",
       "text": "Building use is the 2018 average for each type of Barcelona municipal building (homes: our step 05 rule), not each building's own meter.",
       "next": "Limitation: no building's own meter data was available. Low / base / high scenarios show how much the answer depends on it."
-    },
-    {
-      "chip": "Check",
-      "text": "\"Which neighbours should share?\" still uses the old 85-panel run (77,405 kWh a year), while the rest of the page and the owner tabs use the real 108 panels (72,398 kWh a year).",
-      "where": "UI/data/site_data.json match.wired.generated_kwh and match.legal.generated_kwh = 77,405 (step 07 export, not rerun); Pipeline/data/roi/cep9_*/roi_summary.json and UI/data/hourly/cep9.json = 72,398. Updating it needs a step 07 + step 09 rerun, which this task did not do.",
-      "next": "Next: team to confirm which is right.",
-      "review": true,
-      "date": "12 Dec 2026"
-    },
-    {
-      "chip": "Check",
-      "text": "The prompt for the pipeline graphic says step 07 (partner search) uses AI, but step 07 is an optimiser with no trained model. Step 05 tested trained models, but the active demand method is the GoiEner type average. The graphic tags step 05 only (with that caveat) and not step 07.",
-      "where": "Research tab fixes prompt, task 4; Pipeline/step07_share_energy/README.md and the Evidence section of UI/research.html (optimiser); Pipeline/step05_forecast_demand/README.md (GoiEner type average in use).",
-      "next": "Next: team to confirm which is right.",
-      "review": true,
-      "date": "12 Dec 2026"
-    },
-    {
-      "chip": "Check",
-      "text": "Two usable roof areas for Institut Quatre Cantons (CEP9): 577.2 m² and 896.8 m².",
-      "where": "UI/data/site_data.json facts.usable_m2 = 577.2 (step 02, ICGC LiDAR); site_data.json roof.usable_m2 = 896.8 (current layouts).",
-      "next": "Next: team to confirm which is right.",
-      "review": true,
-      "date": "12 Dec 2026"
-    },
-    {
-      "chip": "Check",
-      "text": "Two answers for what each of the 30 homes gets under CEP9's split: 681 kWh, €80 (€102 with taxes) in the reality-check sentence, and 654 kWh, €77 (€97 with taxes) in the table above it.",
-      "where": "UI/data/site_data.json compare_note (export_site_data.py --compare-note, older run); site_data.json agreed.per_building.homes_30 per_dwelling_used_kwh / per_dwelling_saving_eur / per_dwelling_saving_with_taxes_eur.",
-      "next": "Next: team to confirm which is right.",
-      "review": true,
-      "date": "12 Dec 2026"
-    },
-    {
-      "chip": "Check",
-      "text": "The owner page still says the figures come from \"the earlier {kwp} kWp run\" and that \"the ROI has not been rerun with the block-first layouts yet\", but the money now uses the 8 Dec 2026 East-West rerun on the real 108 panels.",
-      "where": "Pipeline/examples/cep9_site_text.json text.small_print and text.invest_note (shown by UI/owner.js); Pipeline/data/roi/cep9_*/roi_summary.json (rerun 8 Dec 2026).",
-      "next": "Next: team to confirm which is right.",
-      "review": true,
-      "date": "12 Dec 2026"
-    },
-    {
-      "chip": "Check",
-      "text": "The step 08 README says 9,600 of 77,405 kWh (12.4%) goes to the grid under CEP9's split; the Overview box above says 7,925 of 72,398 kWh (10.9%).",
-      "where": "Pipeline/step08_compare_investment/README.md line 173; Pipeline/examples/cep9_site_text.json warnings[0] (from roi_summary.json).",
-      "next": "Next: team to confirm which is right.",
-      "review": true,
-      "date": "12 Dec 2026"
-    },
-    {
-      "chip": "Check",
-      "text": "The Llevant fire station is stored with building type \"shop\".",
-      "where": "UI/data/site_data.json buildings[3].kind, candidates[2].use_type, match.wired.candidates[2].use_type, match.legal.candidates[0].use_type.",
-      "next": "Next: team to confirm which is right.",
-      "review": true,
-      "date": "12 Dec 2026"
-    },
-    {
-      "chip": "Check",
-      "text": "The \"Neat blocks\" option text says blocks of at least 6 m² with each panel at least 75% of the roof's best, but the rule the layouts use is a smallest block of 31 m² (the \"Layout rules we use\" table follows the code that runs).",
-      "where": "Pipeline/step03_simulate_generation/options.py OPTIONS[1] (min_area_m2 6, min_share 0.75, NEAT_MIN_AREA_M2); options.py NEAT_RULES (line 197, min_area_m2=31.0).",
-      "next": "Next: team to confirm which is right.",
-      "review": true,
-      "date": "12 Dec 2026"
-    },
-    {
-      "chip": "Check",
-      "text": "A160 (Almogàvers 160) is a worked example on the owner tabs, but its property card says the roof does not look flat and is outside the tool's scope.",
-      "where": "UI/data/site_data.json step01.properties[1] flat_roof = false and its warning; UI/data/buildings.json a160 showcase = true.",
-      "next": "Next: team to confirm which is right.",
-      "review": true,
-      "date": "12 Dec 2026"
-    },
-    {
-      "chip": "Check",
-      "text": "The A160 (Almogàvers 160) case on the map \"Where the buildings are\" shows guests (NH hotel, 18 social homes, Institut ITAEB) that are not in A160's partner ranking on the Sharing tab.",
-      "where": "UI/data/site_data.json step01.cases (a160) map features; UI/data/a160_case.json scenarios.base.agreed_hourly.community.ranking.",
-      "next": "Next: team to confirm which is right.",
-      "review": true,
-      "date": "12 Dec 2026"
-    },
-    {
-      "chip": "Check",
-      "text": "The A160 (Almogàvers 160) demand test uses a 200.88 kWp plant (233,865 kWh a year); the A160 owner tabs use 196.56 kWp (223,113 kWh a year).",
-      "where": "UI/data/research_experiment.json capacity_kwp; SOURCES.md assumption row \"A160 plant size 200.88 kWp, 233,865 kWh\"; UI/data/a160_case.json layout 540_neat.",
-      "next": "Next: team to confirm which is right.",
-      "review": true,
-      "date": "12 Dec 2026"
-    },
-    {
-      "chip": "Check",
-      "text": "The Research page no longer shows battery options (task 16, \"so it matches the Investment tab\"), but the owner Investment tab still shows option C (battery).",
-      "where": "UI/owner.js NAMES / LC_OPTIONS and UI/index.html \"C · battery\"; some roi sensitivity rows may still name C (site_data.json roi.*.sensitivity recommended_low/high).",
-      "next": "Next: team to confirm which is right.",
-      "review": true,
-      "date": "12 Dec 2026"
-    },
-    {
-      "chip": "Check",
-      "text": "The source row for the old demand experiment (Models/model_02_demand/daily_demand_gradient_boosted/) was on the list to remove, but the page still cites it, so it is kept.",
-      "where": "Research tab fixes prompt, task 17; UI/research.html \"earlier demand experiment\" card links its report.json; SOURCES.md \"Hotel demand\" assumption row cites it.",
-      "next": "Next: team to confirm which is right.",
-      "review": true,
-      "date": "12 Dec 2026"
-    },
-    {
-      "chip": "Check",
-      "text": "Sources: ICGC Territorial LiDAR has no link in SOURCES.md, so key source 7 is shown without one; and the sources on this page (8 Dec export) miss three newer SOURCES.md rows (fire station outline 1,222.1 m², neighbour floor area per Catastro building part, neighbour offices EMAS 79/97/115 kWh/m²).",
-      "where": "Project Notes/references/SOURCES.md; UI/data/site_data.json sources (written by step 09 export, not rerun).",
-      "next": "Next: team to confirm which is right.",
-      "review": true,
-      "date": "12 Dec 2026"
-    },
-    {
-      "chip": "Check",
-      "text": "The \"five public roofs\" card says \"LATEST MODEL RUN · 3 DEC 2026\", but it reads the current case files, rerun on 11 Dec 2026.",
-      "where": "UI/research.html latest-host-runs card eyebrow; UI/data/<id>_case.json (PR #21, 11 Dec 2026).",
-      "next": "Next: team to confirm which is right.",
-      "review": true,
-      "date": "12 Dec 2026"
-    },
-    {
-      "chip": "Check",
-      "text": "Pallars 180 is called \"P180\" in the Research tab fixes prompt and \"Pallars 180 (P180)\" in buildings.json; the page uses the buildings.json name.",
-      "where": "Research tab fixes prompt, task 6; UI/data/buildings.json p180 name.",
-      "next": "Next: team to confirm which is right.",
-      "review": true,
-      "date": "12 Dec 2026"
     }
   ],
-  "_comment_warnings": "The boxes at the top of the Research page's Overview (site_data.json warnings), written by step09 cep9_real_blocks.py from here (12 Dec 2026). chip: Limitation or Check; review: true and date mark a box the team still has to confirm; where says which file and field each value comes from (shown in a drop-down)."
+  "_comment_warnings": "The boxes at the top of the Research page's Overview (site_data.json warnings), written by step09 cep9_real_blocks.py from here (12 Dec 2026). chip: Limitation or Check; review: true and date mark a box the team still has to confirm; where says which file and field each value comes from (shown in a drop-down).",
+  "compare_note": "Reality check: CEP9 says each home gets 400-700 kWh a year and saves EUR 120-140 [CEP9 presentation], and gets its 500 W (about 1% of the plant) free in exchange for community work [CEP9, 27 Nov 2026]. Under CEP9's real split (the 30 homes share 30%) our model gives each home about {homes_kwh} kWh, close to that, but only about EUR {homes_eur} (EUR {homes_eur_taxes} with taxes), because we value a kWh at the PVPC, which is cheap at midday. Homes on market tariffs pay more, which would explain most of the gap.",
+  "_comment_compare_note": "compare_note: the Research page's reality-check sentence under \"Two ways to share\" (site_data.json compare_note). {homes_kwh}, {homes_eur} and {homes_eur_taxes} are filled from agreed.per_building.homes_30 by step 09 (12 Dec 2026).",
+  "kind_labels": {
+    "bombers_llevant": {
+      "kind_label": "Fire station",
+      "kind_note": "day shape: shop (ASSUMPTION)"
+    }
+  },
+  "_comment_kind_labels": "kind_labels: what the website shows as a member's building type, and a grey note, without changing its use_type in examples/cep9_members.csv (\"shop\" picks the fire station's day shape and so its demand). Written by step 09 cep9_real_blocks.py into site_data.json buildings, candidates and match.*.candidates (12 Dec 2026).",
+  "reported": {
+    "rows": [
+      {
+        "id": "plant",
+        "label": "The plant",
+        "reported": "108 panels, 540 W, 58.32 kWp, about 73,750 kWh a year",
+        "source": "CEP9 presentation, elpoblenou.cat, Oct 2024",
+        "kwh": 73750
+      },
+      {
+        "id": "split",
+        "label": "Members and fixed split, same every hour",
+        "reported": "Institut Quatre Cantons 30%, Institut Maria Espinalt 13%, Can Felipa (social services) 13%, Llevant fire station 14%, 30 homes 30% (1% each, about 500 W)",
+        "source": "CEP9, email from César Ochoa, 27 Nov 2026",
+        "shares": {
+          "host": 0.3,
+          "maria_espinalt": 0.13,
+          "can_felipa": 0.13,
+          "bombers_llevant": 0.14,
+          "homes_30": 0.3
+        }
+      },
+      {
+        "id": "roof",
+        "label": "Where the panels are",
+        "reported": "All 108 panels are on the Institut Quatre Cantons roof; Escola Pere IV is not a member",
+        "source": "CEP9, 27 Nov 2026"
+      },
+      {
+        "id": "homes",
+        "label": "Each of the 30 homes",
+        "reported": "400-700 kWh a year, saves EUR 120-140",
+        "source": "CEP9 presentation",
+        "kwh": [
+          400,
+          700
+        ],
+        "eur": [
+          120,
+          140
+        ]
+      },
+      {
+        "id": "surplus",
+        "label": "Solar going to the grid",
+        "reported": "CEP9 reports little surplus (no figure given)",
+        "source": "CEP9, 27 Nov 2026"
+      }
+    ],
+    "not_reported": "Hourly use, solar used per member and money per building are not in CEP9's sources, so they stay modelled: CEP9 has monitoring data but did not share it.",
+    "sections": {
+      "overview": [
+        "plant",
+        "surplus"
+      ],
+      "roof": [
+        "plant",
+        "roof"
+      ],
+      "surplus": [
+        "surplus"
+      ],
+      "neighbours": [
+        "split",
+        "homes"
+      ],
+      "money": [
+        "homes"
+      ],
+      "roi": [
+        "homes"
+      ]
+    }
+  },
+  "_comment_reported": "reported: CEP9's own figures, shown first in every CEP9 section of the Research page with our modelled figure beside them (site_data.json reported, written by step 09 cep9_real_blocks.py, 12 Dec 2026). The modelled side is read from the data by UI/app.js."
 }

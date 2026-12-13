@@ -167,6 +167,7 @@
       ["Solar generated each year", F.solar_kwh, fmt(F.solar_kwh.v), "kWh"],
       ["Used by the host alone", F.host_self_share, pct(F.host_self_share.v), ""],
       ["Used with neighbours", F.shared_used_share, pct(F.shared_used_share.v), ""],
+      ["Usable roof for panels", F.usable_m2, fmt(F.usable_m2.v), "m²"],
     ];
     const host = $("hero-stats");
     for (const [label, f, value, unit] of stats) {
@@ -280,7 +281,9 @@
       field(f, "Building height", r.building_height_m != null ? fmt(r.building_height_m, 1) + " m" : null, r.height_source ? "from " + r.height_source.replace("lidar", "LiDAR") : "");
       field(f, "Roof area", r.footprint_area_m2 != null ? fmt(r.footprint_area_m2, 0) + " m²" : null, r.footprint_source === "lidar" ? "traced from LiDAR (no building in Catastro)" : "Catastro");
       field(fd, "LiDAR sheets", (r.lidar_tiles || []).map((t) => (t.match(/1km(\d+)/) || [, t])[1]).join(", "), "ICGC Territorial LiDAR");
-      field(f, "Roof shape", r.flat_roof == null ? null : (r.flat_roof ? "flat" : "sloped") + (rf.flat_share != null ? `: ${pct(rf.flat_share)} of cells under 5°, median slope ${fmt(rf.median_slope_deg, 1)}°` : ""), "modelled from LiDAR");
+      // 12 Dec 2026: roof_check = the flat-roof check passed in a later run (A160's worked example): its numbers, not "sloped"
+      const cells = rf.flat_share != null ? `${pct(rf.flat_share)} of cells under 5°, median slope ${fmt(rf.median_slope_deg, 1)}°` : "";
+      field(f, "Roof shape", r.roof_check ? `${cells}: ${r.roof_check}` : r.flat_roof == null ? null : (r.flat_roof ? "flat" : "sloped") + (cells ? ": " + cells : ""), "modelled from LiDAR");
       field(f, "Sources", "Catastro INSPIRE, ICGC LiDAR" + (r.heritage_source ? ", Open Data BCN heritage catalogue" : ""), "step 01 record in site_data.json");
       field(fd, "Roof height range", rf.roof_height_min != null ? `${fmt(rf.roof_height_min, 1)} to ${fmt(rf.roof_height_max, 1)} m` : null, "LiDAR");
       field(fd, "Heritage protected", r.heritage_protected == null ? (r.heritage_level ? `no, but ${r.heritage_level}` : null)
@@ -407,10 +410,10 @@
       map.fitBounds(bounds, { padding: [24, 24] });
       const rows = [["", HOST_MAP, PROJECT[c.case] + " (host)"]];
       if (c.case === "cep9") for (const f of c.map.features) { const m = MEMBER[f.properties.id]; if (m) rows.push(["", m.color, m.name + " (member)"]); }
-      else rows.push(["", NOT_PARTNER, "candidate guest in the step 1 case (not one of the Sharing tab's partners)"]);
+      else rows.push(["", NOT_PARTNER, c.group_note ? "member of the A160 research group (fixed member list, Nov 2026)" : "candidate guest in the step 1 case (not one of the Sharing tab's partners)"]);
       rows.push(["dash", "", "dashed outline: footprint traced from LiDAR (no building in Catastro)"], ["ring", "", "100 m: the tool's default reach"]);
       mapLegend($("s1-map-legend"), rows);
-      $("s1-map-note").textContent = PROJECT[c.case] + ". Click a building for its cadastral reference." +
+      $("s1-map-note").textContent = PROJECT[c.case] + ". " + (c.group_note ? c.group_note + ". " : "") + "Click a building for its cadastral reference." +
         (c.unlocated.length ? ` Not on the map (location private or unknown): ${c.unlocated.join(", ")}.` : "");
       const t = $("s1-case-table");
       t.replaceChildren();
@@ -1048,7 +1051,9 @@
       el("span", { class: "dot", style: "background:" + (b.id === "host" ? HOST_MAP : colors[i]) }, r);
       const t = el("div", {}, r);
       el("div", { text: labelOf(b) }, t);
-      el("div", { class: "meta", text: (b.id === "host" ? "Host · " : (b.distance_label === "location private" ? "location private · " : b.distance_label + " away · ")) + b.kind + " · " + (b.source.startsWith("proxy") ? "estimated use" : b.source) }, t);
+      el("div", { class: "meta", text: (b.id === "host" ? "Host · " : (b.distance_label === "location private" ? "location private · " : b.distance_label + " away · ")) + (b.kind_label || b.kind) + " · " + (b.source.startsWith("proxy") ? "estimated use" : b.source) }, t);
+      // 12 Dec 2026: the type the site shows (kind_label), with the day-shape assumption in grey when it differs
+      if (b.kind_note) el("small", { class: "kind-note", text: b.kind_note }, t);
       el("div", { class: "num", text: fmt(b.yearly_kwh) + " kWh/yr" }, r);
     });
     reachMap();
@@ -1104,7 +1109,7 @@
     legend($("price-legend"), years.map((y) => ({ label: y + " average", color: cols[y], line: true })));
     const t = P.typical;
     const lo = t.indexOf(Math.min(...t)), hi = t.indexOf(Math.max(...t));
-    $("prices-lede").textContent = `On an average day the regulated price is lowest around ${String(lo).padStart(2, "0")}:00 (€${fmt(t[lo], 3)}/kWh) and highest around ${String(hi).padStart(2, "0")}:00 (€${fmt(t[hi], 3)}/kWh). In 2025 the evening was dearer than midday on ${F.evening_days.v} of 365 days.`;
+    $("prices-lede").textContent = `On an average day the regulated price is lowest around ${String(lo).padStart(2, "0")}:00 (€${fmt(t[lo], 3)}/kWh) and highest around ${String(hi).padStart(2, "0")}:00 (€${fmt(t[hi], 3)}/kWh). In 2025 the evening was dearer than midday on ${F.evening_days.v} of 365 days. That gap is what a battery can earn from.`;
     const horizons = Object.entries(D.prices.model.horizons);
     const series = [
       {key:"model",label:"Gradient boosting",color:css("--s1")},
@@ -1187,10 +1192,10 @@
     sel.value = years[0];
     const slider = $("discount");
     slider.value = Math.round(M.default_discount * 100);
-    // 12 Dec 2026: no battery options on this page (task 16)
-    const scen = "without_battery";
-    const capex = M.capex.direct_no_battery;
-    const om = M.om.direct_no_battery;
+    // 12 Dec 2026 (Breno): option C (battery) stays on this page, as on the Investment tab
+    const scen = D.battery.chosen_with_guests > 0 ? "with_battery" : "without_battery";
+    const capex = M.capex[scen === "with_battery" ? "direct_with_battery" : "direct_no_battery"];
+    const om = M.om[scen === "with_battery" ? "direct_with_battery" : "direct_no_battery"];
     function draw() {
       const d = slider.value / 100;
       $("discount-out").textContent = slider.value + "%";
@@ -1213,7 +1218,7 @@
         el("span", { class: "value", text: value }, s);
         s.appendChild(chip({ kind, src }));
       }
-      $("money-note").textContent = `Host savings €${fmt(b.host_saving)}, sales to guests €${fmt((1 - d) * b.guests_value)}, export €${fmt(b.export)}. Grid prices are the real hourly PVPC of the chosen year; export earns the wholesale price (assumption).`;
+      $("money-note").textContent = `Host savings €${fmt(b.host_saving)}, sales to guests €${fmt((1 - d) * b.guests_value)}, export €${fmt(b.export)}. Grid prices are the real hourly PVPC of the chosen year; export earns the wholesale price (assumption). ${scen === "with_battery" ? "Includes the battery." : "No battery, as the agent chose."}`;
     }
     slider.addEventListener("input", draw);
     sel.addEventListener("change", draw);
@@ -1282,14 +1287,13 @@
       $("roi-sens-card").hidden = true;
       return;
     }
-    // 12 Dec 2026: options A and B only; the battery options C and B+C are left out (task 16)
-    const NAMES = { A: "A · sell to the grid", B: "B · share with neighbours", REF: "CEP9 real terms" };
-    const COLOR = { A: "--ink-3", B: "--s1", REF: "--s7" };
-    const noBattery = (t) => String(t || "").replace(/\s*A battery pays only below[^.]*\./g, "");
+    // 12 Dec 2026 (Breno): every option of the Investment tab, with its names (owner.js NAMES)
+    const NAMES = { A: "A · Sell the surplus to the grid", B: "B · Share with neighbours", C: "C · Add a battery", "B+C": "B+C · Neighbours and a battery", REF: "CEP9 real terms" };
+    const COLOR = { A: "--ink-3", B: "--s1", C: "--s2", "B+C": "--s3", REF: "--s7" };
     const LABEL = {
       panel_capex_eur_per_kwp: "Panel price, €/kWp", panel_degradation_per_yr: "Panel ageing a year", grid_compensation_eur_per_kwh: "Grid compensation, €/kWh",
       trench_and_repave_eur_per_m: "Trench and repaving, €/m", legal_manager_eur_per_member_yr: "Manager fee, € per member a year",
-discount_rate: "Discount rate", price_escalation_per_yr: "Price change a year",
+      battery_installed_eur_per_kwh: "Battery price, €/kWh installed", discount_rate: "Discount rate", price_escalation_per_yr: "Price change a year",
     };
     const runLabel = (k) => {
       const r = R[k];
@@ -1323,8 +1327,8 @@ discount_rate: "Discount rate", price_escalation_per_yr: "Price change a year",
       const choices = opts.filter(([k, o]) => !o.reference);
       const best = choices.reduce((a, b) => (S[b[0]].npv > S[a[0]].npv ? b : a))[0];
       const atBase = Math.abs(r - baseRate) < 1e-9;
-      $("roi-sentence").textContent = atBase ? noBattery(run.recommendation)
-        : `At ${fmt(rate.value, 1)}% a year the best option is ${NAMES[best]} (NPV ${money(S[best].npv)}). At the pipeline's ${fmt(baseRate * 100)}%: ${noBattery(run.recommendation)}`;
+      $("roi-sentence").textContent = atBase ? run.recommendation
+        : `At ${fmt(rate.value, 1)}% a year the best option is ${NAMES[best]} (NPV ${money(S[best].npv)}). At the pipeline's ${fmt(baseRate * 100)}%: ${run.recommendation}`;
 
       // chart: one line per option, year 0..N, zero line, discounted-payback circles
       const n = S.A.cum.length - 1;
@@ -1358,7 +1362,7 @@ discount_rate: "Discount rate", price_escalation_per_yr: "Price change a year",
       hit.addEventListener("pointerleave", () => { hideTip(); hair.setAttribute("opacity", 0); });
       legend($("roi-legend"), opts.map(([k, o]) => ({ color: css(COLOR[k]), line: true,
         label: `${NAMES[k]}${o.battery_kwh ? " " + fmt(o.battery_kwh) + " kWh" : ""}: NPV ${money(S[k].npv)}${S[k].pb != null ? ", pays back in year " + S[k].pb : ", never pays back"}` })));
-      $("roi-chart-note").textContent = `Each line starts below zero at the cost on day one and climbs as the yearly money comes in, discounted at ${fmt(rate.value, 1)}% a year. Where a line crosses zero the option has paid back (circle). The end of each line, year ${n}, is its NPV. Dips are replacements: the inverter in year 13. Thick line: the best option at this rate. Dashed: CEP9's real terms, for comparison only.`;
+      $("roi-chart-note").textContent = `Each line starts below zero at the cost on day one and climbs as the yearly money comes in, discounted at ${fmt(rate.value, 1)}% a year. Where a line crosses zero the option has paid back (circle). The end of each line, year ${n}, is its NPV. Dips are replacements: the inverter in year 13, a battery every few years. Thick line: the best option at this rate. Dashed: CEP9's real terms, for comparison only.`;
 
       // table
       const t = $("roi-table");
@@ -1378,6 +1382,7 @@ discount_rate: "Discount rate", price_escalation_per_yr: "Price change a year",
       const cp = (run.options.B || {}).connection_parts || {};
       $("roi-breakeven").textContent = `*ROI over 25 years is not discounted; NPV and the discounted payback are. ` +
         `Lost to the cap: up to 100 kW, exports earn €${fmt(run.costs.grid_compensation_eur_per_kwh.value, 2)} per kWh, but never more in a month than the host's own grid bill; the rest is lost. ` +
+        (be.battery_eur_per_kwh == null ? "A battery doesn't pay even if free. " : `A battery pays only below €${fmt(be.battery_eur_per_kwh)} per kWh installed (today €${fmt(run.costs.battery_installed_eur_per_kwh.value)}). `) +
         (be.max_cable_m == null ? "" : be.max_cable_m <= 0 ? "Wires never beat selling to the grid. " : `Wires pay only with less than ${fmt(be.max_cable_m)} m of cable in total`) +
         (run.connection === "wired" ? ` (this run assumes ${fmt(run.cable_m)} m: ${run.cable_m_source}; ${fmt(cp.guest_buildings)} connection kits, one per building).` : ".") +
         (run.connection === "legal" && cp.members ? ` Legal route: a net meter (€${fmt(cp.net_meter_eur)}) and a manager fee for ${fmt(cp.members)} members (each home is a member): €${fmt(cp.manager_eur_per_year)} a year.` : "");
@@ -1388,7 +1393,7 @@ discount_rate: "Discount rate", price_escalation_per_yr: "Price change a year",
       const sh = el("tr", {}, el("thead", {}, st));
       for (const h of ["Cost", "Low → high", `Lead of ${run.recommended} at low`, "at high", "Best at low / high"]) el("th", { text: h, class: h === "Cost" ? "" : "n" }, sh);
       const sb = el("tbody", {}, st);
-      const sens = run.sensitivity.filter((x) => x.key !== "battery_installed_eur_per_kwh");
+      const sens = run.sensitivity;
       for (const s of sens) {
         const tr = el("tr", { class: s.flips ? "pick" : "" }, sb);
         el("td", { text: (LABEL[s.key] || s.key) + (s.flips ? " · changes the answer" : "") }, tr);
@@ -1422,8 +1427,9 @@ discount_rate: "Discount rate", price_escalation_per_yr: "Price change a year",
       backs: "Collective self-consumption needs a net generation meter.", match: /^\[IDAE Guía Autoconsumo Colectivo\]/ },
     { name: "PVGIS non-interactive API", org: "European Commission, Joint Research Centre", date: "n.d.", url: "https://joint-research-centre.ec.europa.eu/photovoltaic-geographical-information-system-pvgis/getting-started-pvgis/api-non-interactive-service_en",
       backs: "Hour-by-hour solar for a typical year.", match: /^PVGIS non-interactive API/ },
-    { name: "ICGC Territorial LiDAR, 3rd coverage 2021-2023", org: "Institut Cartogràfic i Geològic de Catalunya", date: "2021-2023", url: null,
-      backs: "Roof shape, obstacles and shade from nearby buildings.", match: null },
+    { name: "Territorial LiDAR, 3rd coverage 2021-2023", org: "Institut Cartogràfic i Geològic de Catalunya", date: "2021-2023",
+      url: "https://www.icgc.cat/en/Geoinformation-and-Maps/Data-and-products/Digital-twins-Elevations/Territorial-LiDAR",
+      backs: "Roof shape, obstacles and shade from nearby buildings.", match: /^Territorial LiDAR, 3rd coverage 2021-2023, Institut Cartogr/ },
     { name: "Catastro INSPIRE Buildings WFS", org: "Dirección General del Catastro", date: "n.d.", url: "https://ovc.catastro.meh.es/INSPIRE/wfsBU.aspx",
       backs: "Building outlines, building parts and floors.", match: /^Catastro Consulta_DNPRC/ },
     { name: "Consums Energètics Edificis 2008-2018", org: "Ajuntament de Barcelona", date: "Feb 2020", url: null,
@@ -1544,11 +1550,73 @@ discount_rate: "Discount rate", price_escalation_per_yr: "Price change a year",
     document.querySelectorAll("main section[id]").forEach((s) => io.observe(s));
   }
 
+  // 12 Dec 2026: every CEP9 section opens with CEP9's own figures (chip "reported", from site_data.json reported, written
+  // by step 09 from examples/cep9_site_text.json) and our modelled figure beside them (read from the data), with the
+  // difference. Hourly use, solar per member and money per building are not in CEP9's sources: modelled only.
+  function reported(D) {
+    const R = D.reported;
+    if (!R) return;
+    const A = D.agreed || {}, per = A.per_building || {}, h = per.homes_30 || {};
+    const real = (D.roof.variants || []).find((v) => v.actual) || {};
+    const kwh = D.facts.solar_kwh.v;
+    const signed = (x, d = 1) => (x > 0 ? "+" : x < 0 ? "−" : "") + fmt(Math.abs(x), d);
+    const range = (v, [lo, hi], f) => v >= lo && v <= hi ? "within the reported range"
+      : `${f(Math.abs(v < lo ? lo - v : v - hi))} ${v < lo ? "below" : "above"} the reported range`;
+    const kwhF = (x) => fmt(x) + " kWh", eurF = (x) => "€" + fmt(x);
+    const SHARE_NAME = { host: "Institut Quatre Cantons", maria_espinalt: "Institut Maria Espinalt", can_felipa: "Can Felipa",
+      bombers_llevant: "Llevant fire station", homes_30: "30 homes" };
+    const model = {
+      plant: (r) => [`${fmt(kwh)} kWh a year: East-West, the real ${fmt(real.panels || 108)} panels in blocks B, C and D (${fmt(real.kwp || 58.32, 2)} kWp)`,
+        `${signed(((kwh - r.kwh) / r.kwh) * 100)}% vs. reported`],
+      split: (r) => {
+        const same = Object.entries(r.shares).every(([k, v]) => per[k] && Math.abs(per[k].share - v) < 1e-6);
+        return [Object.keys(r.shares).map((k) => `${SHARE_NAME[k] || k} ${per[k] ? pct(per[k].share) : "—"}`).join(", ") + " (Legal, fixed route)",
+          same ? "same split" : "differs: see the table in Two ways to share"];
+      },
+      roof: () => [`the ${fmt(real.panels || 108)} panels drawn on blocks B, C and D of the Institut Quatre Cantons roof; Escola Pere IV not included`, "same"],
+      homes: (r) => h.per_dwelling_used_kwh == null ? ["—", "not analysed"] : [
+        `${fmt(h.per_dwelling_used_kwh)} kWh, €${fmt(h.per_dwelling_saving_eur)} (€${fmt(h.per_dwelling_saving_with_taxes_eur)} with taxes)`,
+        `kWh: ${range(h.per_dwelling_used_kwh, r.kwh, kwhF)}. Savings: ${range(h.per_dwelling_saving_eur, r.eur, eurF)} (with taxes: ${range(h.per_dwelling_saving_with_taxes_eur, r.eur, eurF)})`],
+      surplus: () => [`${fmt((A.to_grid_kwh / A.generated_kwh) * 100, 1)}% to the grid (${fmt(A.to_grid_kwh)} kWh a year) under CEP9's fixed split`,
+        "no reported figure to compare"],
+    };
+    for (const slot of document.querySelectorAll(".reported-slot")) {
+      const ids = (R.sections || {})[slot.dataset.section] || [];
+      if (!ids.length) continue;
+      slot.replaceChildren();
+      const card = el("div", { class: "card reported-card" }, slot);
+      const head = el("div", { class: "card-head" }, card);
+      const hd = el("div", {}, head);
+      el("span", { class: "eyebrow", text: "Institut Quatre Cantons (CEP9)" }, hd);
+      el("h3", { text: "What CEP9 reports, and our model beside it" }, hd);
+      const wrap = el("div", { class: "table-wrap" }, card);
+      const t = el("table", { class: "reported-table" }, wrap);
+      const hr = el("tr", {}, el("thead", {}, t));
+      for (const x of ["", "Reported", "Modelled", "Difference"]) el("th", { text: x }, hr);
+      const tb = el("tbody", {}, t);
+      for (const id of ids) {
+        const r = R.rows.find((x) => x.id === id);
+        if (!r) continue;
+        const [m, diff] = model[id] ? model[id](r) : ["—", ""];
+        const tr = el("tr", {}, tb);
+        el("th", { text: r.label, scope: "row" }, tr);
+        const c1 = el("td", {}, tr);
+        el("span", { class: "rep-v", text: r.reported }, c1);
+        c1.appendChild(chip({ kind: "reported", src: r.source }));
+        const c2 = el("td", {}, tr);
+        el("span", { class: "rep-v", text: m }, c2);
+        c2.appendChild(chip({ kind: "modelled", src: "our pipeline" }));
+        el("td", { class: "rep-diff", text: diff }, tr);
+      }
+      el("p", { class: "small", text: R.not_reported }, card);
+    }
+  }
+
   function start(D) {
     // the project names in the page text come from PROJECT, so they match every chart
     document.querySelectorAll("[data-project]").forEach((n) => { if (PROJECT[n.dataset.project]) n.textContent = PROJECT[n.dataset.project]; });
     const sectionIds = {property:"search",siteMap:"s1-map-card",roof:"layoutpick",surplus:"heatmap",hourlyComparison:"production-demand-chart",neighbours:"profiles",match:"match-card",prices:"pricechart",demandBenchmark:"demand-shape-benchmark",money:"money-stats",agreed:"agreed-chart",roi:"roi-chart",sources:"sources-body"};
-    for (const fn of [overview, property, siteMap, roof, surplus, hourlyComparison, neighbours, match, prices, demandBenchmark, money, agreed, roi, sources]) {
+    for (const fn of [overview, reported, property, siteMap, roof, surplus, hourlyComparison, neighbours, match, prices, demandBenchmark, money, agreed, roi, sources]) {
       try { fn(D); } catch (err) {
         console.error(fn.name, err);
         const target = $(sectionIds[fn.name]);

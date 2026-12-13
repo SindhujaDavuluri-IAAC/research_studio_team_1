@@ -28,6 +28,9 @@
 
   let map = null, sceneView = null, bcnBuildings = null, osmBuildings = null, orthophotoLayer = null, ownerGraphics = null, sharingGraphics = null, sharingFootprints = null, sharingLabels = null, investmentArcs = null, buildingMarkers = null;
   let sharingSceneLayerView = null, sharingHighlightHandles = [], sharingRenderToken = 0;
+  let investTargets = null, investTargetsFor = null;
+  let partnerColorById = new Map();   // 12 Dec 2026: partner id -> its building's and arc's colour on the map (drawSharingMap)
+  const HOST_RED = '#a7192b';         // the host's marker on the Sharing and Investment maps   // 12 Dec 2026: host and partner outlines the Investment camera fits (drawSharingMap)
   let sharingPartnerColors = new Map();   // neighbour feature -> its link's colour, 'removed' or null (drawSharingMap)
   // Sharing tab radar (sharing-radar.js, 6 Dec 2026): the tab the map last showed, the camera to restore, the 3D links
   let mapTab = null, savedCamera = null, radarTargets = null;
@@ -65,13 +68,22 @@
   // schedule only: with South picked, those are forced and the others locked ("East-West only"); the owner's own
   // East-West route and schedule come back with East-West. CEP9's South is a roof what-if with no sharing run.
   const SOUTH_CONN = 'legal_hourly', SOUTH_SCHEDULE = 'closed_weekends', EW_ONLY = 'East-West only';
-  // 8 Dec 2026 (follow-up): Sharing and Investment always read the East-West results (moneyKey); South is a what-if on
-  // Roof potential and Energy to spare only, to show East-West is the preferred layout. The shared orientation state is
-  // kept, so the roof tabs still show the owner's pick; the South route forcing below no longer applies.
-  const moneyKey = () => `${state.wp}_${state.option}`;
+  // 8 Dec 2026 (follow-up): Sharing and Investment read the East-West results (moneyKey); South is a what-if on Roof
+  // potential and Energy to spare only, to show East-West is the preferred layout. The shared orientation state is
+  // kept, so the roof tabs still show the owner's pick.
+  // 13 Dec 2026 (Breno): a building flagged "south_money" (UI/data/buildings.json, from examples/properties.json; CEM
+  // Bogatell) also shows South on Sharing and Investment: moneyKey reads its "_south" layouts, and the South route
+  // forcing below applies again (hourly route, closed at weekends). Every other building keeps the 8 Dec rule.
+  const southMoney = () => !!(current && current.b && current.b.south_money);
+  // South sharing and money are shown: South picked, a south_money building, and the case has South layouts with results
+  const southSharing = () => orient() === 'south' && southMoney() && !!(siteData && siteData.layouts &&
+    Object.entries(siteData.layouts).some(([k, e]) => k.endsWith('_south') && e && e.scenarios));
+  const moneyKey = () => `${state.wp}_${state.option}${southSharing() ? '_south' : ''}`;
   const EW_ONLY_NOTE = 'East-West only: South is a what-if on Roof potential and Energy to spare';
   const EW_MONEY_NOTE = 'Sharing and money use East-West, the preferred layout. South is a what-if on the roof tabs only.';
-  const southSharing = () => false;
+  const SOUTH_MONEY_NOTE = 'South: hourly shares, closed at weekends (the only route run for South).';
+  // removing partners on South (13 Dec 2026): only where the South layout has partner subsets; else shown, not clickable
+  const SOUTH_NO_SUBSETS = 'Removing partners is East-West only';
   function southRoute() {
     if (southSharing()) {
       if (!state.ewRoute) state.ewRoute = {conn: state.conn, schedule: state.schedule};
@@ -150,7 +162,13 @@
     if (!C || C.min_gain_kwh == null || !Array.isArray(C.ranking)) return [];
     return C.ranking.map(r => r.building_id);
   }
-  const clickablePartners = () => !!(current && current.b.id !== 'cep9' && siteData && siteData.scenarios);
+  const clickablePartners = () => !!(current && current.b.id !== 'cep9' && siteData && siteData.scenarios) && !southNoSubsets();
+  function southNoSubsets() {
+    if (!southSharing()) return false;
+    const L = siteData.layouts[moneyKey()], V = L && L.scenarios && (L.scenarios[state.scenario] || Object.values(L.scenarios)[0]);
+    const A = V && (V.agreed_hourly || V.agreed);
+    return !(A && A.partner_subsets && A.partner_subsets.subsets);
+  }
   const onHourlyRoute = V => !!(state.conn === 'legal_hourly' && V && V.agreed_hourly && V.agreed_hourly.community);
   // the partners in play, which is also the default community: every listed partner on the hourly route; on the fixed
   // route, those that are members of its own (grown) community, which keeps its other members
@@ -314,7 +332,8 @@
         type: r.use_type ? typologyWord(r.use_type) || 'Building' : PLOT_ID.test(name) ? 'Building' : name,
         dist: r.distance_m != null ? `${fmt(r.distance_m)} m` : info.distance_label || 'location private',
         icon: ICONS.of(`${use} ${PLOT_ID.test(name) ? '' : name}`),
-        on: !clickable || P.kept.includes(id), toggle: listed.includes(id), locked: !(P && P.shown.includes(id))}];
+        on: !clickable || P.kept.includes(id), toggle: listed.includes(id), locked: !(P && P.shown.includes(id)),
+        note: info.kind_note || r.kind_note || ''}];   // 12 Dec 2026: e.g. the fire station's "day shape: shop (ASSUMPTION)"
     }));
     return {RV, C, P, clickable, listed, members, items};
   }
@@ -333,7 +352,7 @@
     const sharePct = s => s > 0 && s < 0.01 ? `${(s * 100).toFixed(1)}%` : pct(s);   // 0.4%, not 0%
     const maxShare = Math.max(1e-9, (per.host || {}).share || 0, ...ids.map(id => (data(id) || {}).share || 0));
     for (const id of ['host', ...ids]) {
-      const isHost = id === 'host', m = isHost ? per.host : data(id), {r = {}, type, dist, icon, locked} = items.get(id) || {};
+      const isHost = id === 'host', m = isHost ? per.host : data(id), {r = {}, type, dist, icon, locked, note} = items.get(id) || {};
       if (isHost && !m) continue;
       const label = (V.buildings.find(x => x.id === id) || {}).label || id;
       const row = el('div', {class: `neighbour-row${isHost ? ' is-host' : ''}${isHost || on(id) ? '' : ' off'}`, 'data-partner': id}, list);
@@ -347,7 +366,8 @@
         el('strong', {class: 'partner-text', text: `${type} · ${dist} · ${m ? `${fmt(m.used_kwh)}${S} kWh of solar used a year · saves ${saves} a year` : "not in this route's community"}`}, c);
         const plot = PLOT_ID.exec(id);
         if (plot) el('small', {class: 'plot-id', text: `Plot ${plot[0]}`}, c);
-        row.title = partnerDetail(r, m, C, on(id), S);
+        if (note) el('small', {class: 'kind-note', text: note}, c);
+        row.title = southNoSubsets() ? SOUTH_NO_SUBSETS : partnerDetail(r, m, C, on(id), S);
       }
       const bar = el('div', {class: 'share-bar', role: 'img'}, c);
       bar.setAttribute('aria-label', m ? `${isHost ? label : type}: ${sharePct(m.share)} of the solar on average, ${fmt(m.used_kwh)} kilowatt hours of solar used a year; estimated saving ${eur(withTaxes(m, 'saving'))} a year incl. taxes` : `${type}: no share`);
@@ -413,6 +433,8 @@
       add('host', ICONS.of(current.b.kind), 'Host').classList.add('is-host');
       for (const x of items) {
         const row = add(x.id, x.icon, `${x.word} · ${x.dist}`);
+        if (x.note) el('small', {class: 'kind-note', text: x.note}, row.querySelector('span'));
+        if (southNoSubsets()) row.title = SOUTH_NO_SUBSETS;
         if (!x.toggle || wired) continue;
         const t = el('button', {type: 'button', class: 'switch small', role: 'switch', 'data-partner-toggle': x.id, 'aria-label': `${x.word}, ${x.dist}: in the community`}, row);
         t.disabled = x.locked;
@@ -424,6 +446,17 @@
       const row = box.querySelector(`[data-partner="${x.id}"]`), t = row.querySelector('[role=switch]');
       row.classList.toggle('off', !x.on);
       if (t) t.setAttribute('aria-checked', String(x.on));
+    }
+    colourMapPartners();
+  }
+  // 12 Dec 2026: each "Partners found" row in its building's map colour (icon and the switch when on, ARC_COLORS in the
+  // same order as the map), the host in the host's red; a switched-off row is grey (.off in owner.css)
+  function colourMapPartners() {
+    const box = $('map-partners');
+    if (!box) return;
+    for (const row of box.querySelectorAll('.map-partner')) {
+      const id = row.dataset.partner, c = id === 'host' ? HOST_RED : partnerColorById.get(id);
+      if (c) row.style.setProperty('--pc', c); else row.style.removeProperty('--pc');
     }
   }
 
@@ -823,15 +856,25 @@
       : k === main;
     // East-West layouts only (follow-up, 8 Dec 2026); a pick keeps the roof tabs' orientation
     // Investment (follow-up, 8 Dec 2026): the same switches; a layout without money results is locked, "Not run yet"
+    // 13 Dec 2026: with South shown (south_money building), the switches read and pick the "_south" layouts
+    const sfx = southSharing() ? '_south' : '';
     const wrap = window.HourlyCharts.layoutPicker(slot, {id: `${tab}-layouts`, key: real ? 'as_installed' : moneyKey(), last: moneyKey(),
-      sfx: '', asInstalled: real, ready, lockNote: tab === 'sharing' ? NO_SHARING_RUN : COST_NOT_RUN, onPick: k => pickLayout(k + (orient() === 'south' ? '_south' : ''))});
+      sfx, asInstalled: real, ready, lockNote: tab === 'sharing' ? NO_SHARING_RUN : COST_NOT_RUN,
+      onPick: k => pickLayout(sfx ? k : k + (orient() === 'south' ? '_south' : ''))});
     ewNote(wrap, `${tab === 'sharing' ? 'sharing' : 'invest'}-ew-note`);
-    orientPicker(wrap, {id: `${tab === 'sharing' ? 'sharing' : 'invest'}-orient`, on: 'ew', southNote: EW_ONLY_NOTE});
+    // the orientation switch: open for a south_money building with South results (the roof tabs' pick, both ways);
+    // every other building: East-West only, South "what-if on the roof tabs"
+    const open = southMoney() && southData() && Object.keys(siteData.layouts || {}).some(k => k.endsWith('_south'));
+    orientPicker(wrap, {id: `${tab === 'sharing' ? 'sharing' : 'invest'}-orient`, on: open ? orient() : 'ew',
+      southNote: open ? null : EW_ONLY_NOTE,
+      onPick: open ? k => { state.orient = k; renderOrient(); layoutChanged(); } : null});
   }
-  // the one-line note above the orientation switch on Sharing / Investment when South is the roof tabs' pick
+  // the one-line note above the orientation switch on Sharing / Investment when South is the roof tabs' pick; a
+  // south_money building (13 Dec 2026) has no East-West note: with South shown it says which route South was run on
   function ewNote(parent, id) {
-    const p = el('p', {class: 'scen-note ew-note', id, text: EW_MONEY_NOTE}, parent);
-    p.hidden = orient() !== 'south';
+    const sm = southMoney();
+    const p = el('p', {class: 'scen-note ew-note', id, text: sm ? SOUTH_MONEY_NOTE : EW_MONEY_NOTE}, parent);
+    p.hidden = sm ? !southSharing() : orient() !== 'south';
     return p;
   }
   function layoutChanged() {
@@ -952,7 +995,7 @@
   function panelCosts(tab) {
     if (!siteData || !current || !current.owner) return null;
     const C = scheduleCase(), L = C && C.layouts;
-    const key = tab === 'roof' ? layoutKey() : moneyKey();     // Investment: East-West always (follow-up, 8 Dec 2026)
+    const key = tab === 'roof' ? layoutKey() : moneyKey();     // Investment: East-West, or South for a south_money building (13 Dec 2026)
     let asInstalled = false, V = null;
     if (L && Object.keys(L).length) {
       const e = L[key];
@@ -1456,7 +1499,9 @@
   const lcMissing = (roi, k) => k === 'C' && roi.not_useful && roi.not_useful.C ? 'not useful: no surplus to store' : k === 'B' ? (roi.shareNotRun ? 'not worked out for these partners' : 'no guests') : '—';
   function layoutMoney() {
     const o = current.owner;
-    const order = siteData.layout_order;     // East-West layouts only (follow-up, 8 Dec 2026)
+    // East-West layouts only (follow-up, 8 Dec 2026); the South ones with South shown (south_money, 13 Dec 2026)
+    const order = southSharing() ? (siteData.layout_order_south || Object.keys(siteData.layouts).filter(k => k.endsWith('_south')))
+      : siteData.layout_order;
     return (order || Object.keys(siteData.layouts)).map(key => {
       const L = siteData.layouts[key], R = o.layouts[key];
       const fill = LC_FILL[String(key).split('_')[1]];
@@ -1684,7 +1729,11 @@
       goHome();
       return;
     }
-    if (document.querySelector('[data-view][aria-selected="true"]')?.dataset.view === 'sharing') return radarCamera(b);
+    const tabNow = document.querySelector('[data-view][aria-selected="true"]')?.dataset.view;
+    if (tabNow === 'sharing') return radarCamera(b);
+    // 12 Dec 2026: Energy to spare hides the 3D map; a camera move on a hidden view left a broken camera (zoom 9 at
+    // 300 m, then zoom 25 at 8 m on the next tab), so it waits for the next tab, which moves the camera itself
+    if (tabNow === 'spare') return;
     if (!b.map) {
       sceneView.goTo({center:[b.lon, b.lat], zoom:17, tilt:58, heading:342}, {duration:reducedMotion ? 0 : 1500}).catch(() => {});
       return;
@@ -1696,8 +1745,8 @@
     const az = current && current.owner ? current.owner.azimuth_deg : 180;
     const activeTab = document.querySelector('[data-view][aria-selected="true"]')?.dataset.view;
     const detailView = activeTab === 'sharing' || activeTab === 'investment';
+    if (activeTab === 'investment') return investmentCamera(b);
     if (detailView && neighbourGeoJSON && neighbourGeoJSON.features.length) {
-      if (activeTab === 'investment' && MultipointClass) { investCamera(b); return; }
       sceneView.goTo({center:[b.lon,b.lat], zoom:16.2, tilt:54, heading:350}, {duration:reducedMotion ? 0 : 1400}).catch(() => {});
       return;
     }
@@ -1727,6 +1776,41 @@
       else flyTo(current.b);
     }
     if (was === 'sharing') savedCamera = null;
+  }
+  // 12 Dec 2026: the Investment camera, close on the host and its partners like the Sharing radar but tilted: fitted to
+  // the extent of the host outline, the partner outlines and the 150 m ring, with a small margin (the fixed zoom 16.2
+  // put the camera 1.4 km up and showed the whole district). It waits until the map is shown and has its size.
+  const INVEST_RING_M = 150, INVEST_TILT = 55, INVEST_HEADING = 350, INVEST_MARGIN = 1.2;
+  function whenMapShown() {
+    if (!reactiveUtils) return Promise.resolve();
+    return reactiveUtils.whenOnce(() => sceneView.ready && !sceneView.suspended && sceneView.width > 0 && sceneView.height > 0)
+      .then(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
+  }
+  function investmentCamera(b, ms = 1400) {
+    if (!sceneView || !Number.isFinite(b.lon) || !Number.isFinite(b.lat)) return Promise.resolve();
+    const host = new Point({longitude:b.lon, latitude:b.lat, spatialReference:{wkid:4326}});
+    const ring = geometryEngine ? geometryEngine.geodesicBuffer(host, INVEST_RING_M, 'meters') : null;
+    // only this building's outlines: right after a change of building they may still be the previous one's
+    const parts = [ring, ...(investTargetsFor === b.id && investTargets || [])].filter(Boolean);
+    let ext = null;
+    for (const g of parts) ext = ext ? ext.union(g.extent) : g.extent.clone();
+    const target = ext ? ext.expand(INVEST_MARGIN) : host;
+    return whenMapShown().then(() => {
+      // 13 Dec 2026: the options card covers the top of the map (the far side at heading 350) and the partner list and
+      // legend its bottom: the box reaches further north and south by those shares, so the host and its partners sit
+      // between them (A160's partners 1 and 2 were under the card)
+      if (ext) {
+        const map = $('map'), mapBox = map.getBoundingClientRect(), h = Math.max(1, mapBox.height);
+        const shown = id => { const e = $(id); return e && !e.hidden && e.offsetParent ? e.getBoundingClientRect() : null; };
+        const card = shown('map-investment'), dock = shown('map-partners') || shown('map-legend');
+        const top = card ? Math.min(0.45, (card.bottom - mapBox.top) / h) : 0, bottom = dock ? Math.min(0.4, (mapBox.bottom - dock.top) / h) : 0;
+        const dy = target.ymax - target.ymin;
+        target.ymax += dy * top * 1.3;
+        target.ymin -= dy * bottom * 1.1;
+      }
+      if (mapTab !== 'investment' && document.querySelector('[data-view][aria-selected="true"]')?.dataset.view !== 'investment') return;
+      return sceneView.goTo({target, tilt:INVEST_TILT, heading:INVEST_HEADING}, {duration:reducedMotion ? 0 : ms});
+    }).catch(() => {});
   }
   // ---------- Sharing tab radar ----------
   // top-down (tilt 0, north up) on the host, framed so the 150 m ring fits the map panel with room for its label
@@ -2174,9 +2258,17 @@
     const featId = f => f.properties.building_id ?? f.properties.id;    // CEP9's GeoJSON uses `id`
     const ranked = topPartners(RV);
     const investChosen = invest ? investPartnerFeatures(RV, neighbourFeatures) : [];
+    // 12 Dec 2026: the Investment camera fits the host outline, the partners' outlines and the 150 m ring (investmentCamera);
+    // 13 Dec 2026: and the partners' points, for a partner with no outline (CEP9's school, 258 m away)
+    investTargets = invest ? [hostPolygon, ...investChosen.map(sharingFeaturePolygon),
+      ...(MultipointClass && investChosen.length ? [new MultipointClass({points: investChosen.map(sharingFeaturePoint), spatialReference: {wkid: 4326}})] : [])].filter(Boolean) : null;
+    const refit = invest && investTargetsFor !== current.b.id;   // a new building on Investment: frame its own partners
+    investTargetsFor = invest ? current.b.id : null;
+    if (refit) investmentCamera(current.b);
     // 9 Dec 2026 (Daria): a partner with a link has its building (3D highlight and footprint) in the link's colour;
     // a removed one is not highlighted (grey dashed footprint only)
     sharingPartnerColors = new Map();
+    partnerColorById = new Map();
     for (const feature of shownFeatures) {
       const [lon,lat] = sharingFeaturePoint(feature);
       const id = feature.properties.building_id;
@@ -2193,6 +2285,7 @@
       const coloured = !removed && (invest ? investChosen.includes(feature) : linked);
       const color = invest ? arcColor(ranked, featId(feature), feature) : arcColor(listed, id, feature);
       sharingPartnerColors.set(feature, removed ? 'removed' : coloured ? color : null);
+      partnerColorById.set(featId(feature), color);    // 12 Dec 2026: the "Partners found" row takes its building's colour
       if (cadastralPolygon) sharingFootprints.add(new Graphic({geometry:cadastralPolygon,
         symbol:removed ? {type:'simple-fill',color:[150,150,150,0.18],outline:{color:'#8a8a8a',width:2,style:'dash'}}
           : coloured ? {type:'simple-fill',color:rgba(color, 0.3),outline:{color,width:2.5,style:catastro ? 'solid' : 'dash'}}
@@ -2223,6 +2316,7 @@
         const [lon, lat] = sharingFeaturePoint(feature);
         const color = arcColor(ranked, id, feature);
         sharingPartnerColors.set(feature, color);
+        partnerColorById.set(id, color);
         const footprint = sharingFeaturePolygon(feature);
         arcs.push({lon, lat, color, attributes:{arc:id}, footprint, name:`${typologyLabel(feature)} (${id})`});
         const word = typologyLabel(feature);
@@ -2245,6 +2339,7 @@
     $('legend-sharing').classList.toggle('investment', invest);     // no range ring or straight links drawn there
     // while the radar scans, only the host is highlighted; the guests follow when the scan ends
     radarTargets = {host, neighbours: shownFeatures};
+    colourMapPartners();
     highlightSharingBuildings(host, window.SharingRadar && window.SharingRadar.scanning() ? [] : shownFeatures);
   }
   // the Investment map's partners: the partners in play still kept (first 5, ranking order); CEP9 (not clickable): its
@@ -2258,27 +2353,6 @@
     let chosen = ids.filter(i => byId.has(i)).map(i => byId.get(i));
     if (!chosen.length && !clickablePartners()) chosen = neighbourFeatures;
     return chosen.slice(0, 5);
-  }
-  // 13 Dec 2026: the Investment map opens on the host and the partners in play (not a fixed zoom 16.2, which looked far
-  // out): their extent, at least 220 m x 220 m around the host, x 1.3, tilted 50 degrees
-  const INVEST_MIN_BOX_M = 220;
-  function investCamera(b, ms = 1400) {
-    const feats = (neighbourGeoJSON?.features || []).filter(f => sharingFeaturePoint(f) && f.properties?.role !== 'host');
-    let RV = null; try { RV = siteData && siteData.scenarios && layoutRun() ? routeView() : null; } catch (e) { RV = null; }
-    const pts = [[b.lon, b.lat], ...investPartnerFeatures(RV, feats).map(f => sharingFeaturePoint(f))];
-    const half = INVEST_MIN_BOX_M / 2, dLat = half / 110574, dLon = half / (111320 * Math.cos(b.lat * Math.PI / 180));
-    pts.push([b.lon - dLon, b.lat - dLat], [b.lon + dLon, b.lat + dLat]);
-    const extent = new MultipointClass({points: pts, spatialReference: {wkid: 4326}}).extent.clone().expand(1.3);
-    // the options card covers the top of the map (the far side at heading 350) and the partner list and legend its
-    // bottom: the box reaches further north and south by those shares, so the host and its partners sit between them
-    const map = $('map'), mapBox = map && map.getBoundingClientRect(), h = mapBox ? Math.max(1, mapBox.height) : 1;
-    const shown = id => { const e = $(id); return e && !e.hidden && e.offsetParent ? e.getBoundingClientRect() : null; };
-    const card = shown('map-investment'), dock = shown('map-partners') || shown('map-legend');
-    const top = card ? Math.min(0.45, (card.bottom - mapBox.top) / h) : 0, bottom = dock ? Math.min(0.4, (mapBox.bottom - dock.top) / h) : 0;
-    const dy = extent.ymax - extent.ymin;
-    extent.ymax += dy * top * 1.3;
-    extent.ymin -= dy * bottom * 1.1;
-    return sceneView.goTo({target: extent, tilt: 50, heading: 350}, {duration: reducedMotion ? 0 : ms}).catch(() => {});
   }
   async function highlightSharingBuildings(host, neighbours) {
     const token = ++sharingRenderToken;

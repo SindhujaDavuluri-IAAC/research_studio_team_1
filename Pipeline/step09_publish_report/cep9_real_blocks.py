@@ -12,20 +12,25 @@ wording. The real numbers (108 panels, 58.32 kWp, 73,750 kWh/yr, the 30/13/13/14
 stay as they are. New fields only, nothing renamed or removed (the website is edited in parallel):
 
   site_data.json  roof.variants[actual]: blocks_not_in_use; traced[].in_use, traced[].block, traced[].note;
-                  warnings (from examples/cep9_site_text.json, 12 Dec 2026); roof.below_note removed (12 Dec 2026)
+                  warnings (from examples/cep9_site_text.json, 12 Dec 2026); roof.below_note removed (12 Dec 2026);
+                  facts.usable_m2 = roof.usable_m2 (12 Dec 2026); compare_note from cep9_site_text.json, per-home
+                  figures from agreed.per_building.homes_30 (12 Dec 2026); kind_label / kind_note on members whose
+                  shown type differs from their use_type (the fire station, 12 Dec 2026); reported (CEP9's own
+                  figures for the Research page, 12 Dec 2026)
   cep9_owner.json real.blocks_not_in_use; real.outline features: in_use, note
 """
 import json
 from pathlib import Path
 
 from .export_owner_data import owner_map
-from .export_site_data import actual_variant
+from .export_site_data import actual_variant, fill_compare_note
 
 HERE = Path(__file__).resolve().parents[1]
 ACTUAL = HERE / "examples" / "cep9_actual.json"
 WEB = HERE.parent / "UI" / "data"
 REAL_KEYS = ("blocks", "blocks_not_in_use", "traced", "traced_by", "model_panels_on_blocks", "model_kwh_per_kwp",
              "model_yearly_kwh")
+PROPERTY_FILES = ("a160_building.json",)   # step 01 records shown on the Research page (export_site_data --property)
 NOT_IN_USE_LABEL = "Not in use / not counted in the 108"
 
 # the old wording that read 130 as a possible installed count, or waited on CEP9 to confirm it -> the new wording
@@ -64,6 +69,33 @@ def refresh_site(site, actual):
     # gone: the money sections use the East-West rerun on the real 108 panels (8 Dec 2026).
     site["warnings"] = text["warnings"]
     site["roof"].pop("below_note", None)
+    # 12 Dec 2026: the Overview's usable roof is the current roof run's (roof.usable_m2, block-first LiDAR run), not
+    # the old step 02 south-row run (577.2 m2)
+    # 12 Dec 2026: the property records' check results, from the --property files export_site_data read (A160: its
+    # roof passed with the worked-example run, so the step 01 "not flat" warning is gone and roof_check is shown)
+    for name in PROPERTY_FILES:
+        rec = json.loads((HERE / "examples" / name).read_text(encoding="utf-8"))
+        for prop in site.get("step01", {}).get("properties", []):
+            if prop.get("refcat") == rec.get("refcat"):
+                for k in ("warnings", "roof_check"):
+                    if k in rec:
+                        prop[k] = rec[k]
+    # 12 Dec 2026: a member's building type as the website shows it (the fire station's use_type "shop" stays: it
+    # picks the day shape), in every list that carries the member
+    labels = text.get("kind_labels", {})
+    lists = [site.get("buildings", []), site.get("candidates", [])] + \
+        [m.get("candidates", []) for m in (site.get("match") or {}).values()]
+    for rows in lists:
+        for r in rows:
+            extra = labels.get(r.get("id") or r.get("building_id"))
+            if extra:
+                r.update(extra)
+    # 12 Dec 2026: CEP9's reported figures, shown first in every CEP9 section of the Research page
+    site["reported"] = text["reported"]
+    # 12 Dec 2026: the reality-check sentence, its per-home figures read from agreed.per_building.homes_30
+    site["compare_note"] = fill_compare_note(text["compare_note"], site.get("agreed"))
+    site["facts"]["usable_m2"] = {**site["facts"]["usable_m2"], "v": site["roof"]["usable_m2"],
+                                  "note": "step 02, block-first East-West rules"}
     for path, value in TEXT.items():
         if path[0] == "sources_row":
             for sec in site.get("sources", []):

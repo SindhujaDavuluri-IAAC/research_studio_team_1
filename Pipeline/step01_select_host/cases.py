@@ -122,6 +122,8 @@ def site_cases():
             "case": name, "name": case["name"], "role": case["role"],
             "host": {"lat": roof["lat"], "lon": roof["lon"]},
             "map": json.loads(map_path(name).read_text(encoding="utf-8")),
+            # 12 Dec 2026: what the map's group is (A160: the research-phase fixed member list), shown under the map
+            "group_note": case.get("group_note"),
             "unlocated": [p["name"] for p in case["participants"] if p.get("lat") is None and p.get("refcat") is None],
             "participants": [{k: p.get(k) for k in ("id", "name", "role", "address", "refcat", "distance_m", "footprint_m2")}
                              for p in case["participants"]],

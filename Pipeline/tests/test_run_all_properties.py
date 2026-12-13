@@ -135,7 +135,7 @@ def test_layout_folders_keep_the_main_layout_under_the_building_id():
 def test_the_worked_examples_are_flagged_and_marked_on_the_website(tmp_path):
     """4 Dec 2026: CEP9, Escola Pere IV, Escola Bogatell, P180 and A160 are the worked examples; 12 Dec 2026: CEM Bogatell,
     CEM Mar Bella and Incubadora 165 added. CEP9 is never rerun.
-    The website lists only get two new fields (nothing renamed or removed)."""
+    The website lists only get new fields (nothing renamed or removed); 13 Dec 2026: south_money (CEM Bogatell only)."""
     import json
     from step09_publish_report import showcase
     assert sorted(showcase.showcase_ids()) == ["a160", "cem_bogatell", "cem_marbella", "cep9", "esc_bogatell", "esc_pereiv",
@@ -143,8 +143,12 @@ def test_the_worked_examples_are_flagged_and_marked_on_the_website(tmp_path):
     props = {p["id"]: p for p in json.loads(showcase.CONFIG.read_text(encoding="utf-8"))["properties"]}
     assert props["cep9"].get("real_case") and not any(p.get("real_case") for k, p in props.items() if k != "cep9")
     (tmp_path / "buildings.json").write_text(json.dumps({"buildings": [{"id": "p180", "kind": "Office", "full": "x.json"},
-                                                                        {"id": "sa65", "kind": "Office"}]}), encoding="utf-8")
+                                                                        {"id": "sa65", "kind": "Office"},
+                                                                        {"id": "cem_bogatell"}]}), encoding="utf-8")
     showcase.main(web=tmp_path)
     b = {x["id"]: x for x in json.loads((tmp_path / "buildings.json").read_text(encoding="utf-8"))["buildings"]}
-    assert b["p180"] == {"id": "p180", "kind": "Office", "full": "x.json", "showcase": True, "example_label": "Worked example"}
+    assert b["p180"] == {"id": "p180", "kind": "Office", "full": "x.json", "showcase": True, "example_label": "Worked example",
+                        "south_money": False}
     assert b["sa65"]["showcase"] is False and b["sa65"]["example_label"] == "Screening only, not a worked example"
+    assert showcase.south_money_ids() == ["cem_bogatell"]
+    assert b["cem_bogatell"]["south_money"] is True and b["sa65"]["south_money"] is False
