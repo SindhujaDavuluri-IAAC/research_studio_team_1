@@ -40,3 +40,28 @@
 .ai-curve figcaption { font-size: 11px; color: #819388; margin-top: 6px; }
 .esri-view .esri-view-surface--inset-outline:focus::after { outline: none; }
 @media (max-width: 900px) { .ai-legend { left: 23px; bottom: 18px; font-size: 10px; } .ai-values { grid-template-columns: 1fr; } }
+/* all-Barcelona view: switch, district filter, card notes, cluster legend */
+.ai-scope { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 18px; margin: 0 0 18px; }
+.ai-switch { display: inline-flex; align-items: center; gap: 10px; font-size: 13px; color: #20483d; cursor: pointer; }
+.ai-switch input { appearance: none; width: 38px; height: 22px; border-radius: 11px; background: #cfdcd2; position: relative; cursor: pointer;
+  transition: background .15s; margin: 0; flex: none; }
+.ai-switch input::after { content: ""; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: #fff;
+  box-shadow: 0 1px 3px #0003; transition: left .15s; }
+.ai-switch input:checked { background: var(--ai-b); }
+.ai-switch input:checked::after { left: 19px; }
+.ai-switch input:focus-visible { outline: 2px solid #b0832f; outline-offset: 2px; }
+.ai-scope .ai-pick { flex: 1 1 180px; }
+.ai-scope .ai-pick select { height: 38px; margin-top: 6px; }
+.ai-scope .ai-pick select:disabled { color: #9aaba1; background: #f4f7f4; }
+.ai-notes { list-style: none; padding: 0; margin: 10px 0 0; display: flex; flex-direction: column; gap: 6px; }
+.ai-notes li { font-size: 12px; color: #4d5f55; background: #eef3ef; border-radius: 6px; padding: 7px 10px; }
+.ai-notes li::before { content: "i"; display: inline-block; width: 16px; height: 16px; margin-right: 8px; border-radius: 50%; background: #5f7a6c;
+  color: #fff; font: 700 10px/16px "DM Serif Display", serif; text-align: center; font-style: italic; }
+.ai-notes li.ai-note-warn { background: #f8f1e1; color: #6e5019; }
+.ai-notes li.ai-note-warn::before { content: "!"; background: #b0832f; font-style: normal; font-family: inherit; }
+.ai-legend .ai-cluster-note { color: #6f8679; font-size: 10px; }
+.ai-legend .ai-cluster-note[hidden] { display: none; }
+.ai-acc-table thead th { font-size: 10px; letter-spacing: .06em; color: #86998e; font-weight: 700; }
+.ai-acc-table.ai-acc-bulk td { font-weight: 400; }
+.ai-acc-table.ai-acc-bulk td.ai-kept { font-weight: 700; }
+.ai-acc-sub { font-size: 15px; color: #173d35; margin: 22px 0 0; font-weight: 700; }

@@ -1,5 +1,75 @@
 # AI surrogate run log
 
+## Report: fully offline AI estimate + all of Barcelona (13 Dec 2026, night)
+1. **Bulk files vs Consulta_DNPRC** (411 buildings with both: 398 Poblenou roofs + 13 studied):
+
+   | Public services read as | Kind match | Floor area diff, median / p90 | Option match |
+   |---|---|---|---|
+   | school (kept) | 88.3% | 0.1% / 371% | 90.3% (studied: 13 of 13) |
+   | office | 87.3% | 0.1% / 371% | 89.8% (studied: 12 of 13) |
+
+2. **City index:** 69,911 buildings (one per plot), 319,559 building parts and 78,062 parcels, built in 97 s (140 MB). District and barri tagging from Open Data BCN: 73 barris; 2 hosts are outside every barri.
+3. **Hosts estimated city-wide:** 3,962 of 3,962 (0 failed), **A 1,455, B 2,507**. 3,204 are outside Sant Martí and marked extrapolated. Floor area: 3,565 from the bulk files, 397 from a cached Consulta_DNPRC reply. 1,544 have an estimated building type (industrial or retail).
+
+   | District | Hosts | A | B |
+   |---|---|---|---|
+   | Ciutat Vella | 374 | 195 | 179 |
+   | Eixample | 621 | 439 | 182 |
+   | Gràcia | 195 | 67 | 128 |
+   | Horta-Guinardó | 180 | 34 | 146 |
+   | Les Corts | 188 | 82 | 106 |
+   | Nou Barris | 148 | 19 | 129 |
+   | Sant Andreu | 479 | 82 | 397 |
+   | Sant Martí | 758 | 263 | 495 |
+   | Sants-Montjuïc | 666 | 133 | 533 |
+   | Sarrià-Sant Gervasi | 351 | 141 | 210 |
+   | no district | 2 | 0 | 2 |
+
+4. **Run time:** the estimates took 7.6 min (456 s for 3,957 hosts, plus 5 in a first test), **0.12 s per host** (0.12 s after the first 200). Catastro requests sent: 0 (794 replies read from the cache, 0 fetched). The whole prompt took about 46 min.
+5. **JSON:** `UI/data/ai_estimates_bcn.json` is 3.5 MB, under 8 MB, so every building keeps its own ranges. Page check (headless Chrome): no console errors. The Poblenou view opens with 400 roofs. "Show all Barcelona" loads 3,962 roofs in clusters, and the district filter works (Sants-Montjuïc: 666). The card notes show, and switching back returns to Poblenou. **Passed.**
+
+Choices:
+- Both public-services mappings were tried, although school already matched in more than 85% of buildings; school was kept.
+- Plots with no use in the bulk file (169 of at least 400 m²) are left out. The 14 plots of the studied buildings are skipped.
+- Results are saved after every host (not every 200), so a restart loses nothing; progress is printed every 200.
+- Step 07's neighbour answers are kept in memory for the whole city run, instead of its JSON file being read and rewritten for every host. That is why it runs at 0.12 s instead of 0.7 s.
+- The no-network guard blocks every socket connection with an error that step 07's `except Exception` can't swallow. A Catastro reply that isn't on disk also stops the run. Neither happened.
+- The page's city view draws pins at one size: clusters with a size-by-roof variable lost their coloured circle.
+- An earlier README edit (61a9f5e7) had dropped the "## Limits" heading; it is back.
+- Known oddity: footprints are added up per plot, and 13 hosts sit on plots over 100,000 m² (port, campuses, industrial estates). Their estimates are far outside the training data; this is noted in the README limits.
+- Tests: `tests/test_surrogate.py` 9 passed (new: host floor area from a hand-made GML with an official area and one with parts only; the no-live-request guard).
+
+## Part 3: every large non-residential roof in Barcelona (13 Dec 2026, night)
+- `bcn.py hosts`: of 69,911 plots, 14,043 have at least 400 m² of footprint. Of those, 9,898 are residential or agricultural, 169 have no use and 14 are studied plots, which leaves 3,962 hosts: 1,383 public services, 1,013 industrial, 808 office and 758 retail.
+- `bcn.py estimate`: `predict(find=True, catastro="local", host_area="auto")` on the city index. 3,962 estimated, 0 failed, 0 requests.
+- `bcn.py write`: `UI/data/ai_estimates_bcn.json`, with the same entries as `ai_estimates.json` plus `district`, `barri`, `host_area`, `kind_estimated` and `extrapolated`; also `UI/data/ai_bulk_check.json` for the page's accuracy panel.
+
+## Part 4: beta page (13 Dec 2026, night)
+- `ai-beta.html` still opens on Poblenou. A "Show all Barcelona" switch loads the city file, and a district filter (with counts) narrows the map, list and summary.
+- Pins are client-side FeatureLayers; the city layer uses FeatureReductionCluster. Clusters take the colour of their most common option, are labelled with their count, and zoom in on click.
+- Card notes: "Outside the area the model was trained on", "Building type estimated" and "Floor area estimated from Catastro bulk data". The card also shows the barri and district.
+- The "How accurate is it?" panel has a new table comparing the bulk files and Consulta_DNPRC for both mappings.
+
+## Part 1: host floor area by use from the bulk files (13 Dec 2026, night)
+- `local_catastro.host_use_area_estimate(refcat)` / `host_bulk(refcat)`: m² per use from the bulk Buildings file. The area is the official area (`value`) of the plot's buildings, or, when one is missing, building parts' footprint × floors above ground.
+- Use mapping (ASSUMPTION): 4_1_office → office; 4_3_publicServices → school; 3_industrial and 4_2_retail → office shape with `kind_estimated`; 1_residential and 2_agriculture → not a host. Any other or missing use → office, `kind_estimated`.
+- `--host-area live|bulk|auto` in `predict` (auto: the cached Consulta_DNPRC reply if there is one, else bulk; never a request). Each estimate records `host_area` and `kind_estimated`.
+- Check (`bulk_check.py`, 3 min) on the 411 buildings with a cached Consulta_DNPRC reply (398 Poblenou roofs + 13 studied buildings; 2 Poblenou roofs are missing from the extract):
+
+  | Public services → | Kind match | Floor diff median / p90 | Demand diff median / p90 | Option match | Studied buildings |
+  |---|---|---|---|---|---|
+  | school (kept) | 88.3% | 0.1% / 371% | 15.1% / 370% | 90.3% | 13 of 13 |
+  | office | 87.3% | 0.1% / 371% | 16.7% / 418% | 89.8% | 12 of 13 |
+
+- Choice: both mappings were run although school was already above 85% (simpler to log both than branch); school matched better and was kept.
+- Why the p90 is so large: the bulk official area is the gross area of every use in the building, while Consulta_DNPRC gives each use separately and our demand rule counts only the kind's own uses. A school with flats above it, for example, gets the whole building as school floor.
+
+## Part 2: city-wide index and districts (13 Dec 2026, night)
+- `catastro_atom.py index --city`: the whole municipality from the two zips already on disk, in 97 s: 69,911 buildings on 69,911 plots, 319,559 building parts, 78,062 parcels (`atom/barcelona_city_index.pkl`, 140 MB, git-ignored). The Poblenou index file is unchanged.
+- Districts and barris: Open Data BCN dataset `20170706-districtes-barris`, found through the CKAN `package_show` API. The resource `BarcelonaCiutat_Barris.json` (73 barris, last modified 12 Nov 2024) has polygons in ETRS89 / UTM 31N, the same CRS as the index, so no reprojection is needed. Saved to `atom/` (git-ignored).
+- `districts.tag(x, y)`: point in polygon on each host's footprint centroid. ASSUMPTION: a point up to 50 m outside every barri (coast line) takes the nearest one. 2 of the 3,962 hosts are farther out (port / Zona Franca) and stay untagged.
+- Speed fix in `local_catastro.py`: a plot with no building was found by scanning every parcel; it is now a lookup by reference (78,062 parcels in the city index).
+
 ## Report: Catastro bulk download (INSPIRE ATOM) for the AI beta (13 Dec 2026, night)
 1. **Download:** both from Catastro's ATOM feeds (top feed, then province 08, then the BARCELONA entry, municipality code 08900). Feeds updated 21 Aug 2026; downloaded 13 Dec 2026.
    - `A.ES.SDGC.BU.08900.zip` (buildings): 49.7 MB, 8 s.

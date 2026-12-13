@@ -127,16 +127,28 @@ Catastro's web services allow only so many requests per hour, and a neighbour se
 - `catastro_atom.py download` follows the ATOM feeds (top feed, then province 08, then the BARCELONA entry) and saves the zips to `data/surrogate/atom/` (git-ignored).
 - `catastro_atom.py index` streams the GML and keeps the Poblenou box + 200 m (# ASSUMPTION: lat 41.390-41.414, lon 2.182-2.218), parsed with step 01's own parsers: 5,131 buildings, 22,965 building parts and 5,691 parcels, in about 30 s.
 - `local_catastro.py` answers step 01's `buildings_for_refcat` and `download_parcels` from that index, through a context-managed patch inside `surrogate/`. Step 07's 100 m neighbour search then runs unchanged on local data. `--catastro auto` (Part B) or `--catastro-data auto` (`predict`, where `--catastro` is already the reference) uses the local copy first and the web only for what the bulk files lack.
-- What the bulk files lack: the floor area per use (Consulta_DNPRC). The host still needs that one request (cache first). Guests need none: step 07 works out a guest's floor area from its building parts, which the bulk files have.
+- What the bulk files lack: the floor area per use (Consulta_DNPRC). With `--host-area live` the host still needs that one request (cache first); `--host-area auto` needs none (next section). Guests need none: step 07 works out a guest's floor area from its building parts, which the bulk files have.
 - **Check against the live searches:** on the 164 buildings searched live, the local copy gives the same option for all 164, the same guest count for 92%, a median guest-demand difference of 0.1% and a median shared-kWh difference of 0.4 kWh.
 - **Known gap:** 2 of the 488 candidate plots have a building in the live service but none in the 21 Aug 2026 extract (probably newer). A plot inside the box with no building in the extract counts as empty (choice: otherwise every empty plot costs a live request).
 
+## No network at all, and every large roof in Barcelona (`local_catastro.py`, `bcn.py`, `districts.py`)
 
+The last live request was the host's floor area by use (Consulta_DNPRC). `local_catastro.host_use_area_estimate(refcat)` now builds it from the bulk Buildings file: the building's official area (`value`), or, when that is missing, its building parts' footprint × floors above ground. `--host-area auto` (in `predict` and the city run) uses the cached Consulta_DNPRC reply when there is one, otherwise the bulk estimate, and never sends a request. Each estimate says which one it used (`"host_area": "dnprc"` or `"bulk_estimate"`).
+
+- **Building type from the INSPIRE use** (# ASSUMPTION): office → office; public services → school (sports halls, health centres and other public services can't be told apart in the bulk file); industrial and retail → the office shape, marked `kind_estimated`; residential and agricultural are not hosts.
+- **Check against Consulta_DNPRC** on the 411 buildings where we have both (`bulk_check.py`, `data/surrogate/bulk_vs_dnprc.csv`): same building type for 88%, a typical (median) floor-area difference of 0.1%, but over 371% for the worst 10%, because the bulk area counts every use in the building while Consulta_DNPRC counts only the kind's own uses. The best option matched for 90% (13 of 13 studied buildings). Reading public services as offices instead matched slightly worse (87% type, 90% option, 12 of 13), so school was kept.
+- **City-wide index:** `catastro_atom.py index --city` keeps the whole municipality: 69,911 buildings, 319,559 building parts and 78,062 parcels, in about 100 s (`atom/barcelona_city_index.pkl`, 140 MB, git-ignored). The Poblenou index is kept as it is.
+- **District and barri:** `districts.py` takes the Ajuntament's boundaries from Open Data BCN (dataset `20170706-districtes-barris`, file found through the CKAN API) and tags each roof by point in polygon. A point up to 50 m outside every barri (on the coast line) takes the nearest one (# ASSUMPTION).
+- **The city run** (`bcn.py`): every plot with at least 400 m² of footprint (# ASSUMPTION) whose main building is not residential or agricultural, the studied buildings left out. Each gets `predict --find-guests --catastro-data local --host-area auto`. Every socket connection is blocked while it runs, and a Catastro reply that isn't on disk stops the whole run at once, so nothing is quietly skipped. Step 07's neighbour answers are kept in memory for the whole run, so a neighbour found for one roof is reused for the next.
+- **Extrapolated:** every studied building is in Sant Martí, so a roof in any other district is marked `"extrapolated": true`, and the page says "Outside the area the model was trained on".
+
+## Limits
 
 - **It copies the pipeline, so it cannot be more accurate than the pipeline.** Every assumption in steps 02-08 (synthetic demand, PVPC prices, costs.csv, the host-first share rule) is inside it.
 - **No option C.** The model only chooses between A and B. Whether a battery pays needs the full run (step 06).
 - **Linear PV scaling.** A roof twice as big gets exactly twice the hourly PV, with the same shading. Orientation and shade of a new roof are not seen. `predict` uses median kWh/kWp (1,265) for every new roof.
 - **Roof size from the footprint.** usable m2 = footprint × 0.721 and kWp = usable m2 × 0.0966 (# ASSUMPTION: medians of the 13 real buildings). Heritage, roof plant and odd shapes are not seen.
+- **A Catastro plot is not always one roof.** Footprints are added up per plot, and some plots hold a whole campus, port area or industrial estate: 57 of the 3,962 Barcelona hosts are over 20,000 m² and 13 over 100,000 m² (the largest, 531,770 m² in la Marina del Prat Vermell). Their kWp and kWh are far outside anything the model learnt from.
 - **Only 13 real buildings**, all in Poblenou, and only 3 kinds (office, school, sports). Anything else is extrapolation.
 - **Variants use the legal route only**, so estimates for `--route wired` or `legal_hourly` rest on the real runs alone.
 - **Guests in the variants follow a typical week** (no closed-at-weekends guest schedule), and pooled guests keep their old distance.
@@ -164,7 +176,15 @@ py -m surrogate.catastro_atom index                # local index of the Poblenou
 py -m surrogate.poblenou compare-local             # local copy vs the live searches -> local_vs_live.csv
 py -m surrogate.poblenou estimate --redo-estimated --find-guests --catastro auto --wait-hours 2
 py -m surrogate.poblenou write                     # -> UI/data/ai_estimates.json
-py -m pytest tests/test_surrogate.py               # offline tests: variants/train/predict, sharing inputs, ai_estimates.json
+py -m surrogate.bulk_check                         # floor area by use: bulk files vs Consulta_DNPRC -> bulk_vs_dnprc.csv
+py -m surrogate.catastro_atom index --city         # the whole municipality (about 100 s)
+py -m surrogate.districts                          # district / barri boundaries from Open Data BCN (once)
+py -m surrogate.bcn hosts                          # large non-residential roofs in Barcelona -> bcn_hosts.json
+py -m surrogate.bcn estimate                       # each one, no network at all (restarts skip the saved ones)
+py -m surrogate.bcn write                          # -> UI/data/ai_estimates_bcn.json and ai_bulk_check.json
+py -m surrogate.predict --catastro 2646101DF3824F --catastro-data local --host-area auto --find-guests   # no request
+py -m pytest tests/test_surrogate.py               # offline tests: variants/train/predict, sharing inputs, ai_estimates.json,
+                                                   # the bulk index, host floor area from the bulk files, the no-network guard
 
 # the beta page, from UI/:  py -m http.server 8000   then open http://localhost:8000/ai-beta.html
 ```
