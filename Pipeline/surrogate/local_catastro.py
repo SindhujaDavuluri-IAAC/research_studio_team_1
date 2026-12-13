@@ -124,3 +124,49 @@ def use(mode: str = "auto"):
         yield
     finally:
         catastro.buildings_for_refcat, parcels.download_parcels = live_b, live_p
+
+
+# ---- the host's floor area by use, from the bulk files (no Consulta_DNPRC request) ----
+class NotAHost(LookupError):
+    """Residential or agricultural main use: not a host for the AI estimate."""
+
+
+# INSPIRE currentUse -> (our kind, kind_estimated, the Consulta_DNPRC-style use label our kind rules read).
+# ASSUMPTION: public services -> school by default (sports, health and other public services cannot be told apart in
+# the bulk file); industrial and retail have no kind of their own and take the office shape (kind_estimated).
+PUBLIC_SERVICES_KIND = "school"
+SKIP_USES = {"1_residential", "2_agriculture"}
+
+
+def kind_of_use(current_use: str) -> tuple[str, bool]:
+    if current_use in SKIP_USES:
+        raise NotAHost(current_use)
+    return {"4_1_office": ("office", False), "4_3_publicServices": (PUBLIC_SERVICES_KIND, False),
+            "3_industrial": ("office", True), "4_2_retail": ("office", True)}.get(current_use, ("office", True))
+
+
+USE_LABEL = {"office": "OFICINA", "school": "ENSENANZA", "sports": "DEPORTIVO"}
+
+
+def host_bulk(refcat: str) -> dict:
+    """Kind, floor area and m2 per use of a host plot from the bulk Buildings data: the official area (value) of its
+    buildings, or, when value is missing, its building parts' footprint x floors above ground."""
+    buildings, parts = buildings_for_refcat(refcat)
+    main = max(buildings, key=lambda b: b["footprint"].area)
+    kind, estimated = kind_of_use(main["current_use"] or "")
+    official = [b.get("official_area_m2") for b in buildings]
+    if all(official):
+        area, how = sum(official), "official area (value) of the Catastro bulk Buildings"
+    else:
+        area = sum(p["footprint"].area * (p["floors_above_ground"] or 0) for p in parts if p["footprint"] is not None)
+        how = "Catastro bulk building parts: footprint x floors above ground (no official area)"
+    label = USE_LABEL[kind] if not estimated else {"3_industrial": "INDUSTRIAL", "4_2_retail": "COMERCIO"}.get(
+        main["current_use"], "OTROS")
+    return {"kind": kind, "kind_estimated": estimated, "current_use": main["current_use"], "floor_m2": round(area),
+            "uses": {label: round(area)}, "floor_source": how}
+
+
+def host_use_area_estimate(refcat: str) -> dict:
+    """m2 per Catastro use, the same structure as the live Consulta_DNPRC call (run_all_properties.use_floor's uses),
+    built from the bulk files: {use label: m2}."""
+    return host_bulk(refcat)["uses"]

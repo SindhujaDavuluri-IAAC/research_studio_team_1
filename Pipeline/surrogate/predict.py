@@ -80,6 +80,14 @@ def size_ranges(kwp: float, yearly: float, ratios: dict) -> dict:
                    "error when each studied building's kWp and kWh come from the other buildings' medians"}
 
 
+def dnprc_cached(refcat: str) -> bool:
+    """Is the host's Consulta_DNPRC reply already in the Catastro reply cache (no request needed)?"""
+    import run_all_properties as rap
+    from surrogate import catastro_cache
+    params = {"Provincia": "", "Municipio": "", "RefCat": refcat[:14]}
+    return (catastro_cache.CACHE / f"{catastro_cache._key(rap.DNPRC, params)}.txt").exists()
+
+
 def guess_kind(uses: dict) -> str:
     plain = {k.upper(): v for k, v in uses.items()}
     best = {"office": sum(v for k, v in plain.items() if k.startswith("OFICINA")),
@@ -140,6 +148,17 @@ def find_guests(refcat: str) -> dict:
     return out
 
 
+_MODELS = {}
+
+
+def _model(name: str):
+    """A saved model, loaded once per process (and per models folder)."""
+    key = (str(MODELS), name)
+    if key not in _MODELS:
+        _MODELS[key] = joblib.load(MODELS / f"{name}.joblib")
+    return _MODELS[key]
+
+
 def estimate(features: dict) -> dict:
     """Run every saved model on one row of features; ranges from the cross-validation error."""
     meta = _load(MODELS / "meta.json")
@@ -149,7 +168,7 @@ def estimate(features: dict) -> dict:
     x = X(row)
     out = {}
     for t, how in meta["targets"].items():
-        z = float(joblib.load(MODELS / f"{t}.joblib").predict(x)[0])
+        z = float(_model(t).predict(x)[0])
         band = meta["error_bands"][t]["p80_abs_error"]
         lo, mid, hi = (float(from_scale(row, t, pd.Series([v])).iloc[0]) for v in (z - band, z, z + band))
         if t.startswith("payback") or t.endswith("_kwh"):
@@ -159,7 +178,7 @@ def estimate(features: dict) -> dict:
         lo, hi = min(lo, mid), max(hi, mid)
         out[t] = {"estimate": round(mid, 4 if t == "self_use_share" else 1), "low": round(lo, 4 if t == "self_use_share" else 1),
                   "high": round(hi, 4 if t == "self_use_share" else 1)}
-    clf = joblib.load(MODELS / f"{OPTION}.joblib")
+    clf = _model(OPTION)
     p = clf.predict_proba(x)[0]
     out[OPTION] = {"estimate": str(clf.classes_[int(np.argmax(p))]),
                    "probabilities": {str(c): round(float(v), 3) for c, v in zip(clf.classes_, p)}}
@@ -182,16 +201,30 @@ def predict(*args, catastro: str = "auto", **kw) -> dict:
 
 def _predict(refcat: str, kind: str | None = None, closed_weekends: bool = False, guests: int | None = None,
              guest_demand_kwh: float | None = None, find: bool = False, route: str = "legal", save: bool = True,
-             known: dict | None = None) -> dict:
+             known: dict | None = None, host_area: str = "live") -> dict:
     """known: Catastro values already on disk for a studied building (footprint_m2, floor_m2, uses, floor_source),
-    used instead of asking Catastro (the check's fallback when Catastro refuses)."""
+    used instead of asking Catastro (the check's fallback when Catastro refuses).
+    host_area: the host's floor area by use from Consulta_DNPRC ("live", one request, cache first), from the bulk
+    files ("bulk", local_catastro.host_bulk), or "auto": the cached Consulta_DNPRC reply if there is one, otherwise
+    the bulk files; auto never sends a request."""
     t0 = time.time()
     from run_all_properties import demand_floor   # the same floor-area rules run_all uses for step 05
     status = _load(DATA / "run_all" / "status.json")
     ratios = real_ratios(status)
+    kind_estimated, area_from = False, "dnprc"
+    if host_area == "auto":
+        host_area = "live" if dnprc_cached(refcat) else "bulk"
     if known:
         fp, floor, uses, floor_source = known["footprint_m2"], known["floor_m2"], known["uses"], known["floor_source"]
         kind = kind or guess_kind(uses)
+    elif host_area == "bulk":
+        from surrogate import local_catastro
+        fp = footprint_m2(refcat)
+        hb = local_catastro.host_bulk(refcat)
+        kind_estimated = hb["kind_estimated"] and not kind
+        kind = kind or hb["kind"]
+        floor, uses, floor_source = hb["floor_m2"], hb["uses"], hb["floor_source"] + " (ASSUMPTION: kind from the INSPIRE use)"
+        area_from = "bulk_estimate"
     else:
         fp = footprint_m2(refcat)
         _, uses, _, _ = demand_floor({"plots": [refcat]}, "office")
@@ -235,7 +268,7 @@ def _predict(refcat: str, kind: str | None = None, closed_weekends: bool = False
                 "kwp": kwp, "kwh_per_kwp": ratios["kwh_per_kwp"], "floor_m2": floor, "demand_ratio": demand / yearly,
                 **{f"guests_{k}": g[f"guests_{k}"] for k in GUEST_KINDS}, "guest_demand_kwh": g["guest_demand_kwh"]}
     result = {
-        "catastro": refcat, "kind": kind, "note": NOTE,
+        "catastro": refcat, "kind": kind, "note": NOTE, "host_area": area_from, "kind_estimated": kind_estimated,
         "inputs": {"footprint_m2": round(fp, 1), "usable_m2": round(usable, 1), "kwp": round(kwp, 2),
                    "yearly_kwh": round(yearly), "est_surplus_kwh": pvf["est_surplus_kwh"], "floor_m2": floor,
                    "n_guests": g.get("n_guests"), "lat": g.get("lat"), "lon": g.get("lon"), "host_demand_kwh": round(demand),
@@ -309,6 +342,9 @@ def main(argv=None):
     ap.add_argument("--find-guests", action="store_true", help="step 07's Catastro search within 100 m (about 30 s)")
     ap.add_argument("--route", default="legal", choices=["legal", "legal_hourly", "wired"])
     ap.add_argument("--check", action="store_true", help="P180 and Escola Pere IV vs their real results")
+    ap.add_argument("--host-area", default="live", choices=["live", "bulk", "auto"],
+                    help="host floor area by use: Consulta_DNPRC (live, cache first), the bulk files, or auto "
+                         "(cached Consulta_DNPRC, else bulk; never a request)")
     ap.add_argument("--catastro-data", default="auto", choices=["auto", "local", "live"],
                     help="building data: local INSPIRE ATOM copy first (auto), only local, or live web services "
                          "(named --catastro-data because --catastro is the reference)")
@@ -318,7 +354,7 @@ def main(argv=None):
     if not a.catastro or len(a.catastro) < 14:
         ap.error("--catastro needs a 14-character reference")
     res = predict(a.catastro[:14], a.kind, a.closed_weekends, a.guests, a.guest_demand_kwh, a.find_guests, a.route,
-                  catastro=a.catastro_data)
+                  catastro=a.catastro_data, host_area=a.host_area)
     show(res)
     print(f"-> {OUT / ('predict_' + a.catastro[:14] + '.json')}")
     return res
