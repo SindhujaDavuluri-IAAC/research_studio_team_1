@@ -170,9 +170,19 @@ def estimate(features: dict) -> dict:
     return out
 
 
-def predict(refcat: str, kind: str | None = None, closed_weekends: bool = False, guests: int | None = None,
-            guest_demand_kwh: float | None = None, find: bool = False, route: str = "legal", save: bool = True,
-            known: dict | None = None) -> dict:
+def predict(*args, catastro: str = "auto", **kw) -> dict:
+    """catastro: where step 01's building and parcel answers come from: the local INSPIRE ATOM copy first ("auto"),
+    only the local copy ("local"), or Catastro's web services ("live"). See surrogate/local_catastro.py."""
+    from surrogate import local_catastro
+    with local_catastro.use(catastro):
+        res = _predict(*args, **kw)
+    res["catastro_source"] = catastro
+    return res
+
+
+def _predict(refcat: str, kind: str | None = None, closed_weekends: bool = False, guests: int | None = None,
+             guest_demand_kwh: float | None = None, find: bool = False, route: str = "legal", save: bool = True,
+             known: dict | None = None) -> dict:
     """known: Catastro values already on disk for a studied building (footprint_m2, floor_m2, uses, floor_source),
     used instead of asking Catastro (the check's fallback when Catastro refuses)."""
     t0 = time.time()
@@ -299,12 +309,16 @@ def main(argv=None):
     ap.add_argument("--find-guests", action="store_true", help="step 07's Catastro search within 100 m (about 30 s)")
     ap.add_argument("--route", default="legal", choices=["legal", "legal_hourly", "wired"])
     ap.add_argument("--check", action="store_true", help="P180 and Escola Pere IV vs their real results")
+    ap.add_argument("--catastro-data", default="auto", choices=["auto", "local", "live"],
+                    help="building data: local INSPIRE ATOM copy first (auto), only local, or live web services "
+                         "(named --catastro-data because --catastro is the reference)")
     a = ap.parse_args(argv)
     if a.check:
         return check()
     if not a.catastro or len(a.catastro) < 14:
         ap.error("--catastro needs a 14-character reference")
-    res = predict(a.catastro[:14], a.kind, a.closed_weekends, a.guests, a.guest_demand_kwh, a.find_guests, a.route)
+    res = predict(a.catastro[:14], a.kind, a.closed_weekends, a.guests, a.guest_demand_kwh, a.find_guests, a.route,
+                  catastro=a.catastro_data)
     show(res)
     print(f"-> {OUT / ('predict_' + a.catastro[:14] + '.json')}")
     return res

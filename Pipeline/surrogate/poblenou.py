@@ -152,9 +152,12 @@ def _wait_for_catastro(deadline: float) -> bool:
     return False
 
 
-def estimate(limit: int = MAX_BUILDINGS, wait_hours: float = 0.0, half: str | None = None):
+def estimate(limit: int = MAX_BUILDINGS, wait_hours: float = 0.0, half: str | None = None, catastro: str = "live",
+             redo_estimated: bool = False):
     """wait_hours: on Catastro's hourly limit, pause and retry the same building until this much time has passed.
-    half: only the buildings of that half of prefetch_todo.csv (the other half comes from a teammate's cache zip)."""
+    half: only the buildings of that half of prefetch_todo.csv (the other half comes from a teammate's cache zip).
+    catastro: building data from the local INSPIRE ATOM copy first ("auto"), only local, or live (local_catastro.py).
+    redo_estimated: only the buildings whose neighbours were estimated, not searched, searched again now."""
     import os
     from surrogate import predict as pr
     os.chdir(PIPELINE)
@@ -170,6 +173,9 @@ def estimate(limit: int = MAX_BUILDINGS, wait_hours: float = 0.0, half: str | No
             r = json.loads(line)
             if r["ok"] or r["refcat"] not in done:
                 done[r["refcat"]] = r          # a later success replaces an earlier failure
+    if redo_estimated:
+        cands = [c for c in cands if done.get(c["refcat"], {}).get("guests_estimated")]
+        done = {}
     t_all = time.time()
     deadline = t_all + wait_hours * 3600
     with open(ESTIMATES, "a", encoding="utf-8") as f:
@@ -177,7 +183,7 @@ def estimate(limit: int = MAX_BUILDINGS, wait_hours: float = 0.0, half: str | No
             if c["refcat"] in done and done[c["refcat"]]["ok"]:
                 continue                         # failures are tried again on a restart
             for attempt in range(50):
-                rec = _one(pr, c)
+                rec = _one(pr, c, catastro)
                 if rec["ok"] or not rec["error"].startswith("LimitReached") or not wait_hours:
                     break
                 if not _wait_for_catastro(deadline):
@@ -195,20 +201,25 @@ def estimate(limit: int = MAX_BUILDINGS, wait_hours: float = 0.0, half: str | No
     return done
 
 
-def _one(pr, c) -> dict:
+def _one(pr, c, catastro: str = "live") -> dict:
     """predict --find-guests for one candidate -> a record (ok or failed with the reason)."""
     t0 = time.time()
     refused = catastro_cache.stats.get("refused", 0)
     missed = catastro_cache.stats.get("missed", 0)
     try:
-        res = pr.predict(c["refcat"], find=True, save=False)
+        from surrogate import local_catastro
+        live_before = local_catastro.stats["live"]
+        res = pr.predict(c["refcat"], find=True, save=False, catastro=catastro)
         if catastro_cache.stats.get("refused", 0) > refused:
             # step 07 skips a plot whose request fails, so a refusal would quietly drop guests: not kept
             raise catastro_cache.LimitReached("Catastro hourly request limit reached during the guest search")
         if catastro_cache.stats.get("missed", 0) > missed:
             raise catastro_cache.CacheMiss("some replies of the guest search are not in the cache (offline)")
         rec = {"refcat": c["refcat"], "ok": True, "candidate": c, "address": address(c["refcat"]),
-               "result": res}
+               "result": res, "catastro": catastro,
+               "live_building_calls": local_catastro.stats["live"] - live_before}
+        if catastro != "live":
+            rec["guests_source"] = "searched_local"
     except BaseException as e:  # noqa: BLE001 - SystemExit from a step counts as a failure of this item
         if isinstance(e, KeyboardInterrupt):
             raise
@@ -281,6 +292,64 @@ def estimate_without_search(limit: int = MAX_BUILDINGS):
     return made, left_out
 
 
+def compare_local(limit: int = MAX_BUILDINGS):
+    """Accuracy of the local copy: the buildings already estimated with live requests (their neighbour search done
+    live), again with --catastro local (host DNPRC from the reply cache, nothing sent). Writes local_vs_live.csv."""
+    import csv
+    import os
+    from surrogate import predict as pr
+    os.chdir(PIPELINE)
+    catastro_cache.install()
+    catastro_cache.OFFLINE = True
+    # step 07 reads its own JSON cache of neighbour info (filled by the live searches) before asking Catastro: give
+    # it an empty one, so every neighbour comes from the local copy
+    scratch = OUT / "_local_compare"
+    scratch.mkdir(exist_ok=True)
+    (scratch / "catastro_cache.json").write_text("{}", encoding="utf-8")
+    pr.OUT = scratch
+    live = {}
+    for line in ESTIMATES.read_text(encoding="utf-8").splitlines():
+        r = json.loads(line)
+        if r["ok"] and not r.get("guests_estimated") and not r.get("guests_source"):
+            live[r["refcat"]] = r
+    rows = []
+    for ref, r in live.items():
+        a = r["result"]
+        try:
+            b = pr.predict(ref, find=True, save=False, catastro="local")
+        except BaseException as e:  # noqa: BLE001
+            if isinstance(e, KeyboardInterrupt):
+                raise
+            rows.append({"refcat": ref, "error": f"{type(e).__name__}: {str(e)[:120]}"})
+            continue
+        ea, eb = a["estimate"], b["estimate"]
+        rows.append({"refcat": ref, "guests_live": a["inputs"]["n_guests"], "guests_local": b["inputs"]["n_guests"],
+                     "guest_kwh_live": round(a["inputs"]["guest_demand_kwh"]),
+                     "guest_kwh_local": round(b["inputs"]["guest_demand_kwh"]),
+                     "shared_kwh_live": ea["shared_kwh"]["estimate"], "shared_kwh_local": eb["shared_kwh"]["estimate"],
+                     "option_live": ea["recommended"]["estimate"], "option_local": eb["recommended"]["estimate"],
+                     "kwp_live": a["inputs"]["kwp"], "kwp_local": b["inputs"]["kwp"]})
+    out = OUT / "local_vs_live.csv"
+    keys = sorted({k for r in rows for k in r}, key=lambda k: (k != "refcat", k))
+    with open(out, "w", newline="", encoding="utf-8") as f:
+        w = csv.DictWriter(f, fieldnames=keys)
+        w.writeheader()
+        w.writerows(rows)
+    ok = [r for r in rows if "error" not in r]
+    shared = np.array([abs(r["shared_kwh_local"] - r["shared_kwh_live"]) for r in ok])
+    summary = {"buildings": len(rows), "compared": len(ok), "errors": len(rows) - len(ok),
+               "same_option_pct": round(100 * np.mean([r["option_live"] == r["option_local"] for r in ok]), 1),
+               "same_guest_count_pct": round(100 * np.mean([r["guests_live"] == r["guests_local"] for r in ok]), 1),
+               "median_abs_guest_count_diff": float(np.median([abs(r["guests_local"] - r["guests_live"]) for r in ok])),
+               "median_abs_guest_kwh_diff_pct": round(100 * float(np.median(
+                   [abs(r["guest_kwh_local"] - r["guest_kwh_live"]) / max(r["guest_kwh_live"], 1) for r in ok])), 1),
+               "median_abs_shared_kwh_diff": float(np.median(shared)),
+               "median_shared_kwh_live": float(np.median([r["shared_kwh_live"] for r in ok]))}
+    (OUT / "local_vs_live.json").write_text(json.dumps(summary, indent=2), encoding="utf-8")
+    print(json.dumps(summary), f"-> {out}")
+    return summary
+
+
 def _r(v, step):
     return None if v is None or v != v else int(round(v / step) * step)
 
@@ -299,7 +368,7 @@ def write():
     for l in ESTIMATES.read_text(encoding="utf-8").splitlines():
         r = json.loads(l)
         if r["ok"] or not last.get(r["refcat"], {}).get("ok"):
-            last[r["refcat"]] = r
+            last[r["refcat"]] = r          # the latest good record wins (a local search replaces an estimate)
     recs = list(last.values())
     from surrogate import predict as pr
     ratios = pr.real_ratios(_load(DATA / "run_all" / "status.json"))
@@ -328,11 +397,14 @@ def write():
             "option_probability": e["recommended"]["probabilities"],
             "npv_a_eur": {"estimate": _r(e["npv_a"]["estimate"], 100), "low": _rng(e["npv_a"], 100)[0],
                           "high": _rng(e["npv_a"], 100)[1]},
-            "npv_b_eur": None if not r.get("guests_estimated") and i["n_guests"] == 0 else
+            "npv_b_eur": None if (not r.get("guests_estimated") or r.get("guests_source")) and i["n_guests"] == 0 else
             {"estimate": _r(e["npv_b"]["estimate"], 100), "low": _rng(e["npv_b"], 100)[0], "high": _rng(e["npv_b"], 100)[1]},
             "payback_years": {"estimate": round(pay["estimate"], 1), "low": round(pay["low"], 1),
                               "high": round(pay["high"], 1), "option": opt},
-            "guests": "estimated" if r.get("guests_estimated") else i["n_guests"],
+            "guests": ("searched_local" if r.get("guests_source") == "searched_local"
+                       else "estimated" if r.get("guests_estimated") else i["n_guests"]),
+            "guest_count": None if r.get("guests_estimated") and r.get("guests_source") != "searched_local"
+            else i["n_guests"],
             "model_version": version,
         })
     out = {"note": "AI estimate. Instant estimate, not a study. Run the full study to confirm.",
@@ -341,7 +413,8 @@ def write():
            "ranges": "80th percentile of the error with each studied building left out of training",
            "rounding": "euros to the nearest 100, kWh to the nearest 100",
            "box": BOX, "counts": {**cands["counts"], "estimated": len(entries),
-                                  "guests_searched": sum(e["guests"] != "estimated" for e in entries),
+                                  "guests_searched": sum(isinstance(e["guests"], int) for e in entries),
+                                  "guests_searched_local": sum(e["guests"] == "searched_local" for e in entries),
                                   "guests_estimated": sum(e["guests"] == "estimated" for e in entries),
                                   "left_out": [[r["refcat"], r["error"]] for r in recs if not r["ok"]]},
            "guests_estimated_note": "Neighbours estimated, not searched: the median guest count and demand of the "
@@ -372,7 +445,13 @@ def write():
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("what", choices=["find", "estimate", "estimate-without-search", "write"])
+    ap.add_argument("what", choices=["find", "estimate", "estimate-without-search", "compare-local", "write"])
+    ap.add_argument("--find-guests", action="store_true", help="kept for the command line of the brief: estimate "
+                    "always runs predict --find-guests")
+    ap.add_argument("--catastro", default="live", choices=["auto", "local", "live"],
+                    help="building data for estimate: local INSPIRE ATOM copy first (auto), only local, or live")
+    ap.add_argument("--redo-estimated", action="store_true",
+                    help="estimate: only the buildings whose neighbours were estimated, searched again")
     ap.add_argument("--offline", action="store_true", help="no Catastro request: cached replies only")
     ap.add_argument("--limit", type=int, default=MAX_BUILDINGS)
     ap.add_argument("--half", choices=["a", "b"], help="estimate only this half of prefetch_todo.csv")
@@ -387,7 +466,9 @@ def main(argv=None):
         if a.offline:
             catastro_cache.install()
             catastro_cache.OFFLINE = True
-        return estimate(a.limit, a.wait_hours, a.half)
+        return estimate(a.limit, a.wait_hours, a.half, a.catastro, a.redo_estimated)
+    if a.what == "compare-local":
+        return compare_local(a.limit)
     if a.what == "estimate-without-search":
         return estimate_without_search(a.limit)
     return write()
