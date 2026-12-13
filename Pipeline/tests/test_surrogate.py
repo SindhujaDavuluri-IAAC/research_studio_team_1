@@ -170,7 +170,12 @@ def _building_gml(features):
             'xmlns:bu-ext2d="http://inspire.jrc.ec.europa.eu/schemas/bu-ext2d/2.0" '
             'xmlns:base="http://inspire.ec.europa.eu/schemas/base/3.3">')
     body = ""
-    for ref, x, y, use in features:
+    for f in features:
+        ref, x, y, use = f[:4]
+        area = f[4] if len(f) > 4 else 800          # None: no official area in the file
+        official = "" if area is None else f"""
+    <bu-ext2d:officialArea><bu-ext2d:OfficialArea><bu-ext2d:officialAreaReference>grossFloorArea</bu-ext2d:officialAreaReference>
+      <bu-ext2d:value uom="m2">{area}</bu-ext2d:value></bu-ext2d:OfficialArea></bu-ext2d:officialArea>"""
         ring = f"{x} {y} {x + 20} {y} {x + 20} {y + 20} {x} {y + 20} {x} {y}"
         body += f"""
   <gml:featureMember><bu-ext2d:Building gml:id="ES.SDGC.BU.{ref}">
@@ -185,9 +190,7 @@ def _building_gml(features):
       </gml:Surface></bu-core2d:geometry></bu-core2d:BuildingGeometry></bu-ext2d:geometry>
     <bu-ext2d:currentUse>{use}</bu-ext2d:currentUse>
     <bu-ext2d:numberOfBuildingUnits>1</bu-ext2d:numberOfBuildingUnits>
-    <bu-ext2d:numberOfDwellings>0</bu-ext2d:numberOfDwellings>
-    <bu-ext2d:officialArea><bu-ext2d:OfficialArea><bu-ext2d:officialAreaReference>grossFloorArea</bu-ext2d:officialAreaReference>
-      <bu-ext2d:value uom="m2">800</bu-ext2d:value></bu-ext2d:OfficialArea></bu-ext2d:officialArea>
+    <bu-ext2d:numberOfDwellings>0</bu-ext2d:numberOfDwellings>{official}
   </bu-ext2d:Building></gml:featureMember>"""
     return head + body + "\n</gml:FeatureCollection>\n"
 
@@ -224,3 +227,77 @@ def test_local_catastro_index_and_100m_query(tmp_path, monkeypatch):
         assert others[0][1] == pytest.approx(60) and others[1][1] == pytest.approx(95)
     finally:
         lc.index.cache_clear()
+
+
+def _part_gml(parts):
+    """Hand-made INSPIRE BuildingPart GML: (ref, part no, x, y, width, depth, floors above ground)."""
+    head = ('<?xml version="1.0" encoding="UTF-8"?>\n<gml:FeatureCollection xmlns:gml="http://www.opengis.net/gml/3.2" '
+            'xmlns:bu-core2d="http://inspire.jrc.ec.europa.eu/schemas/bu-core2d/2.0" '
+            'xmlns:bu-ext2d="http://inspire.jrc.ec.europa.eu/schemas/bu-ext2d/2.0" '
+            'xmlns:base="http://inspire.ec.europa.eu/schemas/base/3.3">')
+    body = ""
+    for ref, n, x, y, w, h, floors in parts:
+        ring = f"{x} {y} {x + w} {y} {x + w} {y + h} {x} {y + h} {x} {y}"
+        body += f"""
+  <gml:featureMember><bu-ext2d:BuildingPart gml:id="ES.SDGC.BU.{ref}_part{n}">
+    <bu-core2d:inspireId><base:Identifier><base:localId>{ref}_part{n}</base:localId></base:Identifier></bu-core2d:inspireId>
+    <bu-ext2d:geometry><bu-core2d:BuildingGeometry><bu-core2d:geometry>
+      <gml:Surface gml:id="P{ref}{n}"><gml:patches><gml:PolygonPatch><gml:exterior><gml:LinearRing>
+        <gml:posList srsDimension="2">{ring}</gml:posList></gml:LinearRing></gml:exterior></gml:PolygonPatch></gml:patches>
+      </gml:Surface></bu-core2d:geometry></bu-core2d:BuildingGeometry></bu-ext2d:geometry>
+    <bu-ext2d:numberOfFloorsAboveGround>{floors}</bu-ext2d:numberOfFloorsAboveGround>
+  </bu-ext2d:BuildingPart></gml:featureMember>"""
+    return head + body + "\n</gml:FeatureCollection>\n"
+
+
+def test_host_use_area_estimate_from_bulk_files(tmp_path, monkeypatch):
+    import zipfile
+    from surrogate import catastro_atom as ca
+    from surrogate import local_catastro as lc
+    x0, y0, _, _ = ca.clip_bounds_utm()
+    x, y = x0 + 1000, y0 + 1000
+    with_value = ("0000011DF0000A", x, y, "4_1_office", 1234)          # official area set
+    parts_only = ("0000012DF0000A", x + 200, y, "4_1_office", None)    # no official area: parts x floors
+    home = ("0000013DF0000A", x + 400, y, "1_residential", 900)
+    empty = '<?xml version="1.0" encoding="UTF-8"?><gml:FeatureCollection xmlns:gml="http://www.opengis.net/gml/3.2"/>'
+    with zipfile.ZipFile(tmp_path / "A.ES.SDGC.BU.08900.zip", "w") as z:
+        z.writestr("A.ES.SDGC.BU.08900.building.gml", _building_gml([with_value, parts_only, home]))
+        z.writestr("A.ES.SDGC.BU.08900.buildingpart.gml", _part_gml([
+            (parts_only[0], 1, x + 200, y, 20, 10, 3),        # 200 m2 x 3 floors
+            (parts_only[0], 2, x + 200, y + 10, 20, 10, 5)]))  # 200 m2 x 5 floors
+    with zipfile.ZipFile(tmp_path / "A.ES.SDGC.CP.08900.zip", "w") as z:
+        z.writestr("A.ES.SDGC.CP.08900.cadastralparcel.gml", empty)
+    out = tmp_path / "index.pkl"
+    ca.build_index(tmp_path, out)
+    monkeypatch.setattr(lc, "INDEX", out)
+    lc.index.cache_clear()
+    try:
+        assert lc.host_use_area_estimate(with_value[0]) == {"OFICINA": 1234}
+        hb = lc.host_bulk(with_value[0])
+        assert hb["kind"] == "office" and not hb["kind_estimated"] and hb["floor_m2"] == 1234
+        assert lc.host_use_area_estimate(parts_only[0]) == {"OFICINA": 200 * 3 + 200 * 5}
+        assert "parts" in lc.host_bulk(parts_only[0])["floor_source"]
+        with pytest.raises(lc.NotAHost):
+            lc.host_bulk(home[0])
+        assert lc.kind_of_use("3_industrial") == ("office", True)
+        assert lc.kind_of_use("4_3_publicServices") == (lc.PUBLIC_SERVICES_KIND, False)
+    finally:
+        lc.index.cache_clear()
+
+
+def test_no_live_request_guard(monkeypatch):
+    import socket
+    import requests
+    from surrogate import bcn, catastro_cache
+    monkeypatch.setattr(catastro_cache, "install", lambda: None)     # the guard alone, no cache patching
+    connect = socket.socket.connect
+    caught_by_except_exception = False
+    with pytest.raises(bcn.LiveRequestBlocked):
+        with bcn.no_network():
+            assert catastro_cache.OFFLINE
+            try:
+                requests.get("http://127.0.0.1:9/", timeout=1)        # never reaches the network
+            except Exception:  # noqa: BLE001 - what step 07 does around each plot: must NOT swallow the guard
+                caught_by_except_exception = True
+    assert not caught_by_except_exception
+    assert socket.socket.connect is connect and not catastro_cache.OFFLINE    # restored after the block
