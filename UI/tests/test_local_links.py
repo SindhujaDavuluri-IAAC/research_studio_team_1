@@ -49,3 +49,13 @@ def test_local_page_links_and_anchors_resolve(page_name):
         assert target.is_file(), f"{page_name}: missing local target {raw_url}"
         if url.fragment and target.suffix.lower() == ".html":
             assert url.fragment in parse(target).ids, f"{page_name}: missing anchor {raw_url}"
+
+
+def test_research_is_a_header_link_not_a_tab():
+    """13 Dec 2026: the Research tab is gone; the owner view's header links to research.html as a separate page."""
+    html = (UI / "index.html").read_text(encoding="utf-8")
+    parsed = parse(UI / "index.html")
+    assert '<div class="top-right"><span class="project-label">BARCELONA RESEARCH PROJECT</span><a href="research.html">' in html
+    assert not {"tab-research", "view-research", "research-left", "research-frame"} & parsed.ids
+    assert "in the Research tab" not in html and "data-research" not in html
+    assert "tab=research" not in (UI / "ai-models.html").read_text(encoding="utf-8")

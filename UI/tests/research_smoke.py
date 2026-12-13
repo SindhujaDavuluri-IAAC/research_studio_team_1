@@ -78,7 +78,7 @@ def main():
                 page.locator('#steps a[href="#ai-models"]').click()
                 expect(page.locator('#ai-models')).to_be_visible()
                 expect(page.get_by_role('heading', name='Hourly building demand')).to_be_visible()
-                expect(page.get_by_text('There is no neural network in the current pipeline.', exact=False)).to_be_visible()
+                expect(page.get_by_text('They were not trained on meters from these buildings.', exact=False)).to_be_visible()   # 13 Dec 2026
                 assert page.evaluate('document.documentElement.scrollWidth <= window.innerWidth')
                 page.close()
             page = browser.new_page()

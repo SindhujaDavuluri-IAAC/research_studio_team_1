@@ -225,7 +225,7 @@
     if (!siteData || !siteData.scenarios || !siteData.scenarios[k]) return;
     state.scenario = k;
     document.querySelectorAll('[data-scen-seg] button').forEach(x => x.setAttribute('aria-pressed', String(x.dataset.scen === k)));
-    renderSharing(); renderInvestment(); renderResearch();
+    renderSharing(); renderInvestment();
   }
   // ranked neighbours (hourly route, 4 Dec 2026): direct hourly absorption, not a prediction model
   // Neighbour range (team decision, 4 Dec 2026): only 100 m is searched; wider ranges are locked, a service on request
@@ -465,14 +465,14 @@
       return at ? {x: at.x, y: at.y} : null;
     }};
   function partnersChanged() {
-    renderSharing(); renderInvestment(); renderResearch();
+    renderSharing(); renderInvestment();
     if (mapTab === 'sharing' || mapTab === 'investment') drawSharingMap();
     window.SharingRadar && window.SharingRadar.mark && window.SharingRadar.mark([...state.removedPartners]);
   }
   function setSchedule(k) {
     state.schedule = k;
     document.querySelectorAll('[data-sched-seg] button').forEach(x => x.setAttribute('aria-pressed', String(x.dataset.sched === k)));
-    renderSharing(); renderInvestment(); renderResearch();
+    renderSharing(); renderInvestment();
   }
   // "Typical (synthetic shape as is)" / "Closed at weekends" (step05 owner_schedule.py), next to the demand scenario
   function scheduleSwitch() {
@@ -515,38 +515,8 @@
 
   // ---------- tabs (keyboard as in web2) ----------
   const tabs = [...document.querySelectorAll('[data-view]')];
-  // Research tab (8 Dec 2026): the whole project research (research.html, steps 0-7 with its EXPLORE menu) in place of
-  // the map, the same page as the separate view (embedded, loaded the first time the tab opens); phone: in the tab
-  const PHONE_RESEARCH = window.matchMedia('(max-width: 900px)');
-  function researchPanel() {
-    const s = $('research-left'), parent = PHONE_RESEARCH.matches ? $('research-stage-slot') : document.querySelector('.map-stage');
-    if (s && parent && s.parentElement !== parent) parent.append(s);
-    return s;
-  }
-  PHONE_RESEARCH.addEventListener('change', researchPanel);
-  function showResearch(open) {
-    const s = researchPanel();
-    if (!s) return;
-    const was = document.body.classList.contains('research-view');
-    document.body.classList.toggle('research-view', open);
-    s.hidden = !open;
-    if (open && !$('research-frame').getAttribute('src')) $('research-frame').setAttribute('src', 'research.html?embed=1');
-    if (open !== was) requestAnimationFrame(() => requestAnimationFrame(() => window.dispatchEvent(new Event('resize'))));
-  }
-  // 12 Dec 2026: one way into the research. A link to research.html#<anchor> opens the Research tab and scrolls the
-  // embedded page to that anchor (a message to the frame once it is loaded, else the anchor in its first address).
-  function openResearchAt(anchor) {
-    const frame = $('research-frame');
-    if (frame && anchor && !frame.getAttribute('src')) frame.setAttribute('src', 'research.html?embed=1#' + anchor);
-    showView('research');
-    if (frame && anchor && frame.contentWindow) frame.contentWindow.postMessage({researchAnchor: anchor}, location.origin);
-  }
-  document.addEventListener('click', e => {
-    const a = e.target.closest && e.target.closest('a[href^="research.html"]');
-    if (!a || e.ctrlKey || e.metaKey || e.shiftKey) return;
-    e.preventDefault();
-    openResearchAt(a.dataset.research || (a.getAttribute('href').split('#')[1] || ''));
-  });
+  // 13 Dec 2026: the Research tab is gone; every research link (the header's "Project research" and the evidence
+  // links in the Roof, Sharing and Investment tabs) opens research.html#<anchor> as a normal page.
   function showView(name, focus = false) {
     document.body.dataset.mapView = name;
     tabs.forEach(tab => {
@@ -564,7 +534,6 @@
     // Energy to spare (7 Dec 2026): a scrolling panel with the panel plan and the charts takes the map's place (the 3D
     // map is only hidden); leaving the tab brings the map back and syncMapView frames it again
     if (window.HourlyCharts) { window.HourlyCharts.show(name === 'spare'); if (name === 'spare') renderSpareTab(); }
-    showResearch(name === 'research');
     syncMapView(name);
     renderMapPartners();
   }
@@ -753,7 +722,7 @@
       if (!Number.isFinite(b.lat) || !Number.isFinite(b.lon)) $('map-caption').textContent = `${b.name.toUpperCase()} · LOCATION TO CONFIRM`;
       $('candidate-source').hidden = !b.source_url;
       if (b.source_url) $('candidate-source').href = b.source_url;
-      renderSharing(); renderInvestment(); renderResearch(); flyTo(b);
+      renderSharing(); renderInvestment(); flyTo(b);
       return;
     }
     try {
@@ -791,7 +760,6 @@
     renderRoof();
     renderSharing();
     renderInvestment();
-    renderResearch();
     flyTo(b);
     drawMap();
     // the Sharing tab was opened before this building's data arrived: the radar waited for it (see startRadar)
@@ -870,7 +838,7 @@
     renderRoof(); drawMap();
     if (!current || !current.owner) return;
     neighbourGeoJSON = layoutRun() ? caseNeighbours(layoutCase()) : null;
-    renderSharing(); renderInvestment(); renderResearch();
+    renderSharing(); renderInvestment();
   }
   segment('seg-option', 'option', v => { state.option = v; layoutChanged(); });
   segment('seg-wp', 'wp', v => { state.wp = Number(v); layoutChanged(); });
@@ -1308,7 +1276,7 @@
         const b = el('button', {type: 'button', 'data-conn': k, 'aria-pressed': String(k === state.conn), text: label}, seg);
         b.addEventListener('click', () => {
           seg.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
-          state.conn = k; renderSharing(); renderInvestment(); renderResearch();
+          state.conn = k; renderSharing(); renderInvestment();
           if (mapTab === 'sharing' || mapTab === 'investment') drawSharingMap();   // the route's own partners and links
         });
       }
@@ -1477,54 +1445,6 @@
       bar.style.width = `${Math.max(3, Math.abs(option.npv_eur || 0) / scale * 100)}%`;
       el('b', {text:eur(option.npv_eur)}, row);
     }
-  }
-
-  // Case evidence panel is a read-only summary of the already-published model outputs.
-  function renderResearch() {
-    if (!current) return;
-    const owner = current.owner || {};
-    const V = view();
-    const roof = layout();
-    $('research-case-name').textContent = current.b.name;
-    $('research-case-status').textContent = current.b.full ? 'STUDIED CASE' : 'SCREENING CANDIDATE';
-    $('research-case-note').textContent = shownRange(owner.note) || (current.b.pending ? `Roof result pending: ${current.b.pending}.` : 'This location is listed for screening; detailed case data is not available yet.');
-
-    const layoutResult = roof && roof.panels ? `${fmt(roof.kwp, 1)} kWp · ${fmt(roof.yearly_kwh)} kWh/year` : 'Not available';
-    $('research-roof-value').textContent = layoutResult;
-    $('research-roof-source').textContent = owner.roof_source === 'pvgis_only' ? 'PVGIS-only roof estimate' : roof ? 'Modelled from LiDAR layout + PVGIS' : 'No published layout result';
-
-    const demand = V && V.facts && V.facts.host_use_kwh;
-    $('research-demand-value').textContent = demand ? `${fmt(demand.v)} kWh/year` : 'Not available';
-    $('research-demand-source').textContent = demand ? `${(demand.kind || 'source').toUpperCase()} · ${demand.src || 'source recorded'}${demand.note ? ` · ${demand.note}` : ''}` : current.b.pending || 'No published demand case';
-
-    const agreed = V && V.agreed;
-    const guestCount = agreed && agreed.per_building ? Object.keys(agreed.per_building).filter(id => id !== 'host').length : 0;
-    $('research-sharing-value').textContent = agreed ? (guestCount ? `${guestCount} participant groups · ${pct(agreed.used_share)} used` : 'No solar left to share') : 'Pending';
-    const shareLabel = V && V.text && V.text.shares_label || (agreed && agreed.shares_source) || 'Modelled allocation';
-    $('research-sharing-source').textContent = agreed ? `${shareLabel} · consent and eligibility are not inferred` : 'No sharing result for this case';
-
-    const R = V && V.roi && (V.roi[state.conn] || V.roi[Object.keys(V.roi)[0]]);
-    const verified = !!(R && V.roi_allocation_verified === true);
-    $('research-invest-value').textContent = verified && R.options[R.recommended] ? `${NAMES[R.recommended][0]} · ${eur(R.options[R.recommended].npv_eur)}` : 'Comparison not verified';
-    $('research-invest-source').textContent = R ? `25-year scenario · ${state.conn.replace('_', ' ')} · ${SCEN[state.scenario] || 'base'} demand` : 'No published investment case';
-
-    const coverage = $('research-coverage');
-    const solar = roof && roof.yearly_kwh, annualUse = demand && demand.v;
-    coverage.hidden = !(Number.isFinite(solar) && Number.isFinite(annualUse) && annualUse > 0);
-    if (!coverage.hidden) {
-      const share = solar / annualUse;
-      $('research-coverage-label').textContent = `${fmt(share * 100, 1)}% of estimated annual use`;
-      $('research-coverage-bar').querySelector('i').style.width = `${Math.min(100, Math.max(0, share * 100))}%`;
-    }
-
-    const limits = $('research-limit-list');
-    limits.replaceChildren();
-    const notes = [shownRange(owner.note), owner.roof_assumption, demand && demand.note,
-      V && V.text && V.text.invest_note, R && R.roi_note,
-      current.b.full ? null : current.b.pending ? `Screening only: ${current.b.pending}.` : 'Screening candidate; detailed demand and investment evidence may be incomplete.',
-      V && V.agreed && V.shares_same_in_every_scenario ? 'Participant shares are reported inputs; participation and legal terms still require confirmation.' : null,
-      R && R.warnings ? R.warnings.join(' ') : null].filter(Boolean);
-    [...new Set(notes)].forEach(note => el('li', {text:note}, limits));
   }
 
   // one row per layout: what it makes, how much the building uses itself, and A / B / C money on the chosen route
@@ -2818,6 +2738,12 @@
   }
 
   // ---------- start ----------
+  // ?tab=research&at=roi (ai-models.html and old links): the Research tab is gone (13 Dec 2026), so go to the page
+  const startParams = new URLSearchParams(location.search);
+  if (startParams.get('tab') === 'research') {
+    location.replace('research.html' + (startParams.get('at') ? '#' + startParams.get('at') : ''));
+    return;
+  }
   Promise.all([loadJSON('data/buildings.json'), loadJSON('data/candidate_offices.json').catch(() => ({buildings:[]}))]).then(([d, candidates]) => {
     const studied = new Set(d.buildings.map(b => b.id));
     buildings = d.buildings.concat(candidates.buildings.filter(b => !studied.has(b.id)));
@@ -2834,11 +2760,8 @@
     const wanted = params.get('building');
     if (wanted) select(wanted).then(() => {
       if (params.get('scenario')) setScenario(params.get('scenario'));
-      if (['roof', 'spare', 'sharing', 'investment', 'research'].includes(params.get('tab'))) showView(params.get('tab'));
-      if (params.get('tab') === 'research' && params.get('at')) openResearchAt(params.get('at'));
+      if (['roof', 'spare', 'sharing', 'investment'].includes(params.get('tab'))) showView(params.get('tab'));
     });
-    // ?tab=research&at=sources (ai-models.html and old research links): the Research tab needs no building
-    else if (params.get('tab') === 'research') { try { openResearchAt(params.get('at') || ''); } catch (err) { console.warn(err); } }
   }).catch(() => {
     $('building-list').textContent = 'The list of studied buildings could not be loaded. Open the page through a web server (see README).';
   });
