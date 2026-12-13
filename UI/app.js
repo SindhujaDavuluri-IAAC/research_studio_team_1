@@ -1547,8 +1547,18 @@ discount_rate: "Discount rate", price_escalation_per_yr: "Price change a year",
     }
     trackSteps();
     // the charts above change the page's height: go to the asked-for section again once they are drawn
+    // 13 Dec 2026: some (the building comparisons) arrive later with their own data and pushed #roi about 2,000 px
+    // down after the jump, so for 6 s the section is put back in view each time the page's height changes, until the
+    // reader scrolls themselves (the owner view's evidence links now open this page directly)
     const asked = location.hash && document.getElementById(location.hash.slice(1));
-    if (asked) requestAnimationFrame(() => asked.scrollIntoView());
+    if (asked) {
+      requestAnimationFrame(() => asked.scrollIntoView());
+      const keep = new ResizeObserver(() => asked.scrollIntoView());
+      const stop = () => { keep.disconnect(); ["wheel", "touchstart", "keydown", "mousedown"].forEach((t) => removeEventListener(t, stop)); };
+      keep.observe(document.body);
+      ["wheel", "touchstart", "keydown", "mousedown"].forEach((t) => addEventListener(t, stop, { passive: true }));
+      setTimeout(stop, 6000);
+    }
   }
 
   if (window.SITE_DATA) start(window.SITE_DATA);

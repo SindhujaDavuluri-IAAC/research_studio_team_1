@@ -292,27 +292,36 @@ def orientation_checks(p, port, example='esc_pereiv', screening='sa65'):
     print('Panel orientation: South on a worked example, locked on a screening building passed')
 
 
-def research_close_checks(p, port):
-    """10 Dec 2026: "Change building" and the browser's Back button both leave the Research tab for the home list."""
+def project_research_link_checks(p, port):
+    """13 Dec 2026: no Research tab. The header's "Project research" link and the evidence links open research.html
+    (at their section) as a normal page, and an old ?tab=research&at=roi address lands on research.html#roi."""
     browser = p.chromium.launch(channel='chrome', headless=True)
     page = browser.new_page(viewport={'width': 1440, 'height': 900})
     page.route('https://**/*', lambda route: route.abort())
     errors = []
     page.on('pageerror', lambda error: errors.append(str(error)))
     page.goto(f'http://127.0.0.1:{port}/', wait_until='domcontentloaded')
-    for leave in ('button', 'back', 'button', 'back'):
-        page.locator('[data-id="esc_pereiv"]').click()
-        page.get_by_role('tab', name='Research').click()
-        expect(page.locator('#research-left')).to_be_visible()
-        page.frame_locator('#research-frame').locator('a[href="#roof"]').first.evaluate('a => a.click()')   # adds no history
-        page.get_by_role('button', name='Change building').click() if leave == 'button' else page.go_back()
-        expect(page.locator('#welcome')).to_be_visible()
-        expect(page.locator('#study')).to_be_hidden()
-        expect(page.locator('#research-left')).to_be_hidden()
-        assert not page.evaluate("document.body.classList.contains('research-view')"), leave
+    expect(page.locator('#tab-research')).to_have_count(0)
+    expect(page.locator('#research-frame')).to_have_count(0)
+    link = page.locator('.top-right a[href="research.html"]')
+    expect(link).to_have_text('Project research ↗')
+    link.click()
+    page.wait_for_url(re.compile(r'/research\.html$'))
+    expect(page.locator('#overview')).to_be_attached()
+    page.goto(f'http://127.0.0.1:{port}/', wait_until='domcontentloaded')
+    page.locator('[data-id="esc_pereiv"]').click()
+    expect(page.get_by_role('tab', name='Research')).to_have_count(0)
+    page.get_by_role('tab', name='Investment').click()
+    page.locator('#view-investment .evidence-link a[href="research.html#roi"]').click()
+    page.wait_for_url(re.compile(r'/research\.html#roi$'))
+    expect(page.locator('#roi')).to_be_in_viewport()
+    page.goto(f'http://127.0.0.1:{port}/index.html?tab=research&at=roi', wait_until='domcontentloaded')
+    page.wait_for_url(re.compile(r'/research\.html#roi$'))
+    page.goto(f'http://127.0.0.1:{port}/ai-models.html', wait_until='domcontentloaded')
+    page.wait_for_url(re.compile(r'/research\.html#ai-models$'))
     assert not errors, errors
     browser.close()
-    print('Research tab: Change building and Back go home')
+    print('Project research: header link, evidence link and old ?tab=research address open research.html')
 
 
 def install_today_checks(p, port):
@@ -382,10 +391,6 @@ def main():
                     expect(page.locator('#case-kind')).to_contain_text('SURPLUS HOST CANDIDATE')
                     expect(page.locator('#m-panels')).to_have_text(re.compile(r'^[\d,]+'))
                     expect(page.locator('#roof-hypo')).to_contain_text('Screening estimate: synthetic demand, roof treated as empty, not measured')
-                    page.get_by_role('tab', name='Research').click()
-                    expect(page.locator('#research-case-name')).not_to_be_empty()
-                    expect(page.locator('#research-roof-value')).to_contain_text('kWp')
-                    expect(page.locator('#research-demand-source')).not_to_be_empty()
                     if sports:
                         expect(page.locator('#roof-hypo')).to_contain_text('Sports electricity use per m² unconfirmed (ASSUMPTION)')
                     assert page.locator('#roof-pvgis').is_hidden()          # all 5 on LiDAR now
@@ -504,15 +509,9 @@ def main():
                 page.locator('[data-id="a160"]').click()
                 expect(page.locator('#m-panels')).to_have_text(re.compile(r'^[\d,]+'))
                 assert page.locator('#roof-pending').is_hidden()
-                page.get_by_role('tab', name='Research').click()
-                expect(page.locator('#research-case-name')).to_have_text('A160')
-                # 6 Dec 2026: same method as the other offices (Catastro 8,168 m2 office x 97 kWh/m2, examples/properties.json)
-                expect(page.locator('#research-demand-value')).to_have_text('792,296 kWh/year')
                 page.get_by_role('button', name='Change building').click()
                 page.get_by_label('START WITH A BUILDING').fill('Quatre Cantons')
                 page.locator('[data-id="cep9"]').click()
-                page.get_by_role('tab', name='Research').click()
-                expect(page.locator('#research-case-name')).to_have_text('Institut Quatre Cantons')
                 page.get_by_role('tab', name='Sharing').click()
                 expect(page.locator('#sharing-profile')).to_be_visible()
                 expect(page.locator('#sharing-profile-chart svg')).to_have_count(1)
@@ -827,7 +826,7 @@ def main():
             partner_list_checks(p, server.server_port)
             orientation_checks(p, server.server_port)
             legal_fee0_button_checks(p, server.server_port)
-            research_close_checks(p, server.server_port)
+            project_research_link_checks(p, server.server_port)
             install_today_checks(p, server.server_port)
             radar_checks(p, server.server_port)
     finally:

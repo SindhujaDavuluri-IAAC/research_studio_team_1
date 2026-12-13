@@ -22,7 +22,7 @@
   <header class="topbar">
     <a class="brand" href="./" aria-label="Rooftops (Re)Powered home"><img class="brand-logo" src="assets/logo-rooftops-repowered.png" alt=""><span>ROOFTOPS<small>(RE)POWERED</small></span></a>
     <span class="brand-divider"></span><span class="header-copy">A clearer way to explore solar.</span>
-    <div class="top-right"><span class="project-label">BARCELONA RESEARCH PROJECT</span></div>
+    <div class="top-right"><span class="project-label">BARCELONA RESEARCH PROJECT</span><a href="research.html">Project research <span aria-hidden="true">↗</span></a></div>
   </header>
   <main id="main" class="workspace">
     <section class="map-stage loading" aria-label="Barcelona map">
@@ -56,7 +56,6 @@
       </aside>
       <!-- Energy to spare tab (7 Dec 2026): in place of the 3D map (hidden, not destroyed), a scrolling panel with the
            panel-layout plan, the 8,760-hour chart and the day chart (hourly-charts.js; on a phone it moves into the tab) -->
-      <section id="research-left" class="research-left" aria-label="Project research" hidden><iframe id="research-frame" title="Project research: the whole pipeline, steps 0 to 7"></iframe></section>
       <section id="spare-left" class="spare-left" aria-label="Energy to spare: panel placement and spare solar" hidden>
         <section id="spare-plan" class="spare-plan" aria-labelledby="spare-plan-title"></section>
         <div id="spare-charts" class="spare-charts"></div>
@@ -89,7 +88,6 @@
             <button type="button" id="tab-spare" role="tab" aria-selected="false" aria-controls="view-spare" data-view="spare" tabindex="-1">Energy to spare</button>
             <button type="button" id="tab-sharing" role="tab" aria-selected="false" aria-controls="view-sharing" data-view="sharing" tabindex="-1">Sharing</button>
             <button type="button" id="tab-investment" role="tab" aria-selected="false" aria-controls="view-investment" data-view="investment" tabindex="-1">Investment</button>
-            <button type="button" id="tab-research" role="tab" aria-selected="false" aria-controls="view-research" data-view="research" tabindex="-1">Research</button>
           </div>
 
           <section id="view-roof" role="tabpanel" aria-labelledby="tab-roof" class="topic">
@@ -125,13 +123,13 @@
             <div class="months-axis" aria-hidden="true"><span>J</span><span>F</span><span>M</span><span>A</span><span>M</span><span>J</span><span>J</span><span>A</span><span>S</span><span>O</span><span>N</span><span>D</span></div>
             <div class="months-legend" id="months-legend" hidden><span><i class="bar-key ours"></i>Our layout</span><span><i class="bar-key real"></i>Real plant (CEP9)</span></div>
             <div class="facts cost-facts" id="rc-costs"><div><span>Estimated upfront cost</span><strong id="rc-capex">—</strong></div><div><span>Estimated yearly maintenance</span><strong id="rc-upkeep">—</strong></div></div><p class="smallprint cost-note" id="rc-cost-note">*Battery and sharing cables not included in this estimate.</p>
-            <p class="evidence-link"><span>Estimate method</span><a href="research.html#roof" data-research="roof">LiDAR roof geometry + PVGIS solar simulation, in the Research tab</a></p>
+            <p class="evidence-link"><span>Estimate method</span><a href="research.html#roof">LiDAR roof geometry + PVGIS solar simulation, in Project research ↗</a></p>
             <div id="real-box" hidden>
               <label class="real-toggle"><input type="checkbox" id="show-real" checked> Show the real plant on the map</label>
               <div class="compare-real"><table><thead><tr><th></th><th>PANELS</th><th>kWp</th><th>kWh A YEAR</th></tr></thead><tbody id="real-table"></tbody></table></div>
             </div>
             <details class="details" id="roof-screening"><summary id="roof-screening-title">How is the screening estimate made?</summary><p id="roof-hypo" hidden></p><p id="roof-note"></p></details>
-            <details class="details"><summary>How was this layout made?</summary><p id="roof-rule"></p><p id="roof-method">Panels are 10° East-West pairs, back to back, 0.40 m between pairs, on one shared grid along the building's long axis. Sunlight comes from a PVGIS typical year with shade from the LiDAR surface. Structural, electrical and access checks are still needed.</p><a href="research.html#roof" data-research="roof">See every step in the Research tab</a></details>
+            <details class="details"><summary>How was this layout made?</summary><p id="roof-rule"></p><p id="roof-method">Panels are 10° East-West pairs, back to back, 0.40 m between pairs, on one shared grid along the building's long axis. Sunlight comes from a PVGIS typical year with shade from the LiDAR surface. Structural, electrical and access checks are still needed.</p><a href="research.html#roof">See every step in Project research ↗</a></details>
             </div>
           </section>
 
@@ -153,7 +151,7 @@
               <p class="hypo-note pvgis-note" id="s-pvgis" hidden></p>
               <div class="metric-card"><div><span class="metric-label">SOLAR USED NEARBY · WITH NEIGHBOURS</span><div class="metric"><strong id="s-used">—</strong><span>%</span></div><span class="metric-foot" id="s-foot"></span></div><div class="metric-symbol" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
               <div id="sharing-flow" class="sharing-flow" role="img" aria-label="Solar use split between the host, neighbours, and grid export"></div>
-              <p class="evidence-link"><span>Scenario evidence</span><a href="research.html#synthetic-replay" data-research="synthetic-replay">Compare host-only and sharing cases in the Research tab</a></p>
+              <p class="evidence-link"><span>Scenario evidence</span><a href="research.html#synthetic-replay">Compare host-only and sharing cases in Project research ↗</a></p>
               <div class="facts"><div><span>Used by the host alone</span><strong id="s-host">—</strong></div><div><span>Spare solar a year</span><strong id="s-spare">—</strong></div><div><span>Spare at weekends</span><strong id="s-weekend">—</strong></div></div>
               <section id="sharing-profile" class="profile-comparison" hidden aria-labelledby="sharing-profile-title">
                 <div class="profile-heading"><div><span class="tag">HOURLY MATCH</span><h3 id="sharing-profile-title">Production vs consumption</h3></div></div>
@@ -182,7 +180,7 @@
             <div id="sharing-pending" hidden>
               <p class="hypo-note" id="sharing-reason" hidden></p>
               <p class="topic-copy">Could solar this building does not use help nearby buildings? That needs the building's own demand and its neighbours'.</p>
-              <p class="evidence-link"><span>How candidates are screened</span><a href="research.html#neighbours" data-research="neighbours">See demand profiles and matching method in the Research tab</a></p>
+              <p class="evidence-link"><span>How candidates are screened</span><a href="research.html#neighbours">See demand profiles and matching method in Project research ↗</a></p>
               <div id="cand-box" hidden>
                 <div class="neighbour-heading"><span id="cand-case">THE CASE STUDY</span><strong>Potential sharing community</strong><p id="cand-note"></p></div>
                 <div id="cand-list" class="neighbour-list"></div>
@@ -220,8 +218,8 @@
                 <button type="button" class="link-button lc-toggle" id="lc-toggle" aria-controls="lc-chart lc-table" aria-pressed="false">Show as table</button>
                 <p class="smallprint">Pick a layout on the Roof tab to see its sharing and money here. NPV over 25 years, payback in years below. No layout is recommended: the owner chooses.</p>
               </div>
-              <p class="evidence-link"><span>Assumptions behind this comparison</span><a href="research.html#roi" data-research="roi">Review costs, tariffs and sensitivities in the Research tab</a></p>
-              <details class="details"><summary>Why this recommendation?</summary><p id="i-why"></p><p id="i-capex"></p><a href="research.html#roi" data-research="roi">Open the 25-year return in the Research tab</a></details>
+              <p class="evidence-link"><span>Assumptions behind this comparison</span><a href="research.html#roi">Review costs, tariffs and sensitivities in Project research ↗</a></p>
+              <details class="details"><summary>Why this recommendation?</summary><p id="i-why"></p><p id="i-capex"></p><a href="research.html#roi">Open the 25-year return in Project research ↗</a></details>
               <details class="details" id="link-how"><summary>How linking to neighbours works</summary>
                 <p><strong>Legal, hourly coefficients:</strong> shared self-consumption through the public grid, allowed by RD 244/2019 and Orden TED/1247/2021. Each member gets a share of the solar that can change hour by hour, from a table set in advance: one coefficient per member for each hour, on open and closed days, and each hour adds up to 1.</p>
                 <p><strong>Legal, fixed:</strong> the same legal route, but each member's share is the same in every hour of the year. A neighbour's unused share goes to the grid on its own bill.</p>
@@ -236,29 +234,6 @@
             </div>
           </section>
 
-          <section id="view-research" role="tabpanel" aria-labelledby="tab-research" class="topic" hidden>
-            <div class="topic-header"><div><span class="tag">CASE EVIDENCE</span><h2>What is this estimate<br>based on?</h2></div><div class="sun-mark" aria-hidden="true">◉</div></div>
-            <p class="topic-copy">A short evidence card for this building. Open the project research for methods, tests and source details.</p>
-            <div class="research-case-card">
-              <span class="tag" id="research-case-status">SELECTED CASE</span>
-              <h3 id="research-case-name">Choose a building to review its evidence</h3>
-              <p id="research-case-note"></p>
-            </div>
-            <div class="research-evidence-grid">
-              <article><span>ROOF + SOLAR</span><strong id="research-roof-value">—</strong><small id="research-roof-source"></small></article>
-              <article><span>BUILDING USE</span><strong id="research-demand-value">—</strong><small id="research-demand-source"></small></article>
-              <article><span>SHARING</span><strong id="research-sharing-value">—</strong><small id="research-sharing-source"></small></article>
-              <article><span>INVESTMENT</span><strong id="research-invest-value">—</strong><small id="research-invest-source"></small></article>
-            </div>
-            <div class="research-coverage" id="research-coverage" hidden>
-              <div class="research-coverage-head"><strong>Solar compared with annual use</strong><span id="research-coverage-label"></span></div>
-              <div class="research-coverage-track" role="img" id="research-coverage-bar" aria-label="Modelled annual solar compared with estimated annual building use"><i></i></div>
-              <div class="research-coverage-legend"><span>Annual solar</span><span>Estimated annual use</span></div>
-            </div>
-            <details class="details research-limits"><summary>Sources, assumptions and limits</summary><ul id="research-limit-list"></ul></details>
-            <p class="evidence-link"><span>More detail</span><a href="research.html#sources" data-research="sources">Open the tests and sources in the Research tab</a></p>
-            <div id="research-stage-slot"></div>
-          </section>
         </div>
       </div>
       <footer class="panel-footer"><span>AN IAAC RESEARCH PROJECT</span><span>PROTOTYPE · NOT AN INSTALLATION DESIGN</span></footer>
