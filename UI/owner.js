@@ -1347,7 +1347,7 @@
     const split = R.sharing_allocation_method === 'verified_fixed_coefficients'
       ? `Legal route: neighbours get fixed shares every hour (${R.sharing_shares_source}); ${unused}`
       : R.sharing_allocation_method === 'assumed_fixed_coefficients'
-        ? `Legal route: neighbours get fixed shares every hour, the ${T.shares_label || 'assumed shares'}: an ASSUMPTION, not an agreement; ${unused}`
+        ? `Legal route: neighbours get fixed shares every hour, ${T.shares_label || 'shares set by the host-first rule'} (not yet a signed agreement); ${unused}`
         : R.sharing_allocation_method === 'hourly_coefficients'
           ? `Legal route: ${R.sharing_allocation_label || 'hourly coefficients set in advance'}; ${unused}`
           : 'Own cables: the split between host and neighbours can change every hour. ';

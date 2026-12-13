@@ -1,4 +1,4 @@
-"""A160 chain (2 Dec 2026): host-first shares (ASSUMPTION), frozen shares across demand scenarios, the price
+"""A160 chain (2 Dec 2026): host-first shares (a rule), frozen shares across demand scenarios, the price
 clock check and price replay, every member kept, the generic website case file (update_roi --case)."""
 import csv
 import json
@@ -32,7 +32,7 @@ def _case(scale=1.0, start="2025-06-02T00:30"):
     return gen, np.vstack([host, guests]), times
 
 
-# ---------- host-first rule (ASSUMPTION) ----------
+# ---------- host-first rule ----------
 def test_host_first_shares_sum_to_one_and_follow_the_rule():
     gen, demands, _ = _case()
     s = fs.host_first(gen, demands)
@@ -254,12 +254,12 @@ def _site_case(tmp_path, scenarios=("low", "base"), wired_method="dynamic_wired_
 
 def test_update_roi_writes_a_case_file_per_scenario_and_points_the_building_at_it(tmp_path):
     d, web = _site_case(tmp_path)
-    text = {"shares_label": "assumed shares (host-first rule)", "host_label": "X (host)"}
+    text = {"shares_label": "shares set by the host-first rule", "host_label": "X (host)"}
     path, ok = ur.write_case("x", ["low", "base"], "base", text, d, web, building="x")
     case = json.loads(path.read_text(encoding="utf-8"))
     assert ok == {"low": True, "base": True}
     assert case["default_scenario"] == "base" and case["scenario_order"] == ["low", "base"]
-    assert case["text"]["shares_label"] == "assumed shares (host-first rule)"
+    assert case["text"]["shares_label"] == "shares set by the host-first rule"
     assert [b["id"] for b in case["buildings"]] == ["host", "g1"]          # only members, host first
     assert case["buildings"][1]["dwellings"] == 18
     assert case["shares_same_in_every_scenario"] is True

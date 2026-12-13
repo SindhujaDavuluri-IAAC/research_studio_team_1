@@ -45,7 +45,7 @@ WHERE THE SHARES COME FROM (exactly one of):
                             split among the guests in proportion to their use in sunny hours,
                             sum_h min(D_guest, G) (night use can't take solar).
                             allocation_method "assumed_fixed_coefficients" (accepted by roi.py on
-                            the legal route; the website says "assumed shares (host-first rule)").
+                            the legal route; the website says "shares set by the host-first rule"; a rule, not an assumption, 13 Dec 2026).
   --shares-from <summary>   reuse the shares of another run's fixed_share_summary.json (same
                             members), with its method and source: real shares are agreed BEFORE
                             the demand is known, so A160's low and high scenarios reuse the
