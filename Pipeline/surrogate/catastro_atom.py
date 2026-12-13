@@ -134,16 +134,18 @@ def _stream(zip_path, member, feature_tag, box):
             root.clear()       # drop the finished features: the files are hundreds of MB
 
 
-def build_index():
-    """Buildings, building parts and parcels of the clip box, parsed with step 01's own parsers."""
+def build_index(atom_dir: Path | None = None, out: Path | None = None):
+    """Buildings, building parts and parcels of the clip box, parsed with step 01's own parsers.
+    atom_dir / out: other folders (the offline test builds an index from a tiny hand-made GML)."""
+    atom_dir, out = atom_dir or ATOM_DIR, out or INDEX
     import pickle
     from shapely.geometry import box as shp_box
     from step01_select_host import catastro, parcels
     t0 = time.time()
     x0, y0, x1, y1 = bounds = clip_bounds_utm()
     clip = shp_box(x0, y0, x1, y1)
-    bu = ATOM_DIR / "A.ES.SDGC.BU.08900.zip"
-    cp = ATOM_DIR / "A.ES.SDGC.CP.08900.zip"
+    bu = atom_dir / "A.ES.SDGC.BU.08900.zip"
+    cp = atom_dir / "A.ES.SDGC.CP.08900.zip"
     buildings = {}
     for g in _stream(bu, "A.ES.SDGC.BU.08900.building.gml", "Building", bounds):
         root = ET.fromstring(g)
@@ -171,13 +173,14 @@ def build_index():
         for b in bs:
             b["floors_max"] = max(floors) if floors else None
     meta = {"clip_latlon": CLIP, "clip_utm": bounds, "made": time.strftime("%Y-%m-%d %H:%M"),
-            "sources": json.loads((ATOM_DIR / "download.json").read_text(encoding="utf-8")),
+            "sources": json.loads((atom_dir / "download.json").read_text(encoding="utf-8"))
+            if (atom_dir / "download.json").exists() else [],
             "counts": {"plots_with_buildings": len(buildings), "buildings": sum(map(len, buildings.values())),
                        "building_parts": sum(map(len, parts.values())), "parcels": len(plots)},
             "seconds": round(time.time() - t0)}
-    with open(INDEX, "wb") as f:
+    with open(out, "wb") as f:
         pickle.dump({"meta": meta, "buildings": buildings, "parts": parts, "parcels": list(plots.values())}, f)
-    print(json.dumps(meta["counts"]), f"-> {INDEX} ({INDEX.stat().st_size / 1e6:.1f} MB, {meta['seconds']} s)")
+    print(json.dumps(meta["counts"]), f"-> {out} ({out.stat().st_size / 1e6:.1f} MB, {meta['seconds']} s)")
     return meta
 
 

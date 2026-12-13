@@ -141,7 +141,9 @@ def test_ai_estimates_schema():
         assert b["footprint_m2"] >= 400
         assert b["recommended"] in {"A", "B"}
         assert b["model_version"] == d["model_version"]
-        assert b["guests"] == "estimated" or (isinstance(b["guests"], int) and b["guests"] >= 0)
+        assert b["guests"] in ("estimated", "searched_local") or (isinstance(b["guests"], int) and b["guests"] >= 0)
+        if b["guests"] == "searched_local":
+            assert isinstance(b["guest_count"], int) and b["guest_count"] >= 0
         for k in RANGE_KEYS + (("npv_b_eur",) if b["npv_b_eur"] else ()):
             r = b[k]
             assert r["low"] <= r["estimate"] <= r["high"], (b["id"], k)
@@ -152,8 +154,73 @@ def test_ai_estimates_schema():
         if b["guests"] == "estimated":          # median guests of the real searches (more than 0)
             assert b["npv_b_eur"] is not None and b["kind"] == "office"
         else:
-            assert (b["npv_b_eur"] is None) == (b["guests"] == 0)
-        if b["guests"] == 0:
+            n = b["guest_count"] if b["guests"] == "searched_local" else b["guests"]
+            assert (b["npv_b_eur"] is None) == (n == 0)
+        if b["guests"] == 0 or (b["guests"] == "searched_local" and b["guest_count"] == 0):
             assert b["recommended"] == "A"
     c = d["counts"]
-    assert c["guests_searched"] + c["guests_estimated"] == len(d["buildings"])
+    assert c["guests_searched"] + c["guests_searched_local"] + c["guests_estimated"] == len(d["buildings"])
+
+
+# ---- the local Catastro copy (INSPIRE ATOM): a tiny hand-made GML -> index -> the 100 m query ----
+
+def _building_gml(features):
+    head = ('<?xml version="1.0" encoding="UTF-8"?>\n<gml:FeatureCollection xmlns:gml="http://www.opengis.net/gml/3.2" '
+            'xmlns:bu-core2d="http://inspire.jrc.ec.europa.eu/schemas/bu-core2d/2.0" '
+            'xmlns:bu-ext2d="http://inspire.jrc.ec.europa.eu/schemas/bu-ext2d/2.0" '
+            'xmlns:base="http://inspire.ec.europa.eu/schemas/base/3.3">')
+    body = ""
+    for ref, x, y, use in features:
+        ring = f"{x} {y} {x + 20} {y} {x + 20} {y + 20} {x} {y + 20} {x} {y}"
+        body += f"""
+  <gml:featureMember><bu-ext2d:Building gml:id="ES.SDGC.BU.{ref}">
+    <gml:boundedBy><gml:Envelope srsName="urn:ogc:def:crs:EPSG::25831"><gml:lowerCorner>{x} {y}</gml:lowerCorner>
+      <gml:upperCorner>{x + 20} {y + 20}</gml:upperCorner></gml:Envelope></gml:boundedBy>
+    <bu-core2d:dateOfConstruction><bu-core2d:DateOfEvent><bu-core2d:beginning>1990-01-01T00:00:00</bu-core2d:beginning>
+      </bu-core2d:DateOfEvent></bu-core2d:dateOfConstruction>
+    <bu-core2d:inspireId><base:Identifier><base:localId>{ref}</base:localId></base:Identifier></bu-core2d:inspireId>
+    <bu-ext2d:geometry><bu-core2d:BuildingGeometry><bu-core2d:geometry>
+      <gml:Surface gml:id="S{ref}"><gml:patches><gml:PolygonPatch><gml:exterior><gml:LinearRing>
+        <gml:posList srsDimension="2">{ring}</gml:posList></gml:LinearRing></gml:exterior></gml:PolygonPatch></gml:patches>
+      </gml:Surface></bu-core2d:geometry></bu-core2d:BuildingGeometry></bu-ext2d:geometry>
+    <bu-ext2d:currentUse>{use}</bu-ext2d:currentUse>
+    <bu-ext2d:numberOfBuildingUnits>1</bu-ext2d:numberOfBuildingUnits>
+    <bu-ext2d:numberOfDwellings>0</bu-ext2d:numberOfDwellings>
+    <bu-ext2d:officialArea><bu-ext2d:OfficialArea><bu-ext2d:officialAreaReference>grossFloorArea</bu-ext2d:officialAreaReference>
+      <bu-ext2d:value uom="m2">800</bu-ext2d:value></bu-ext2d:OfficialArea></bu-ext2d:officialArea>
+  </bu-ext2d:Building></gml:featureMember>"""
+    return head + body + "\n</gml:FeatureCollection>\n"
+
+
+def test_local_catastro_index_and_100m_query(tmp_path, monkeypatch):
+    import zipfile
+    from shapely.geometry import box
+    from surrogate import catastro_atom as ca
+    from surrogate import local_catastro as lc
+    x0, y0, _, _ = ca.clip_bounds_utm()
+    x, y = x0 + 1000, y0 + 1000                       # well inside the Poblenou box
+    host = ("0000001DF0000A", x, y, "4_1_office")
+    near = ("0000002DF0000A", x + 20 + 60, y, "4_2_retail")       # 60 m from the host's east edge
+    edge = ("0000003DF0000A", x, y + 20 + 95, "1_residential")    # 95 m from the host's north edge
+    far = ("0000004DF0000A", x + 20 + 150, y, "3_industrial")     # 150 m away
+    empty = '<?xml version="1.0" encoding="UTF-8"?><gml:FeatureCollection xmlns:gml="http://www.opengis.net/gml/3.2"/>'
+    with zipfile.ZipFile(tmp_path / "A.ES.SDGC.BU.08900.zip", "w") as z:
+        z.writestr("A.ES.SDGC.BU.08900.building.gml", _building_gml([host, near, edge, far]))
+        z.writestr("A.ES.SDGC.BU.08900.buildingpart.gml", empty)
+    with zipfile.ZipFile(tmp_path / "A.ES.SDGC.CP.08900.zip", "w") as z:
+        z.writestr("A.ES.SDGC.CP.08900.cadastralparcel.gml", empty)
+    out = tmp_path / "index.pkl"
+    meta = ca.build_index(tmp_path, out)
+    assert meta["counts"]["buildings"] == 4
+    monkeypatch.setattr(lc, "INDEX", out)
+    lc.index.cache_clear()
+    try:
+        buildings, parts = lc.buildings_for_refcat(host[0])
+        assert buildings[0]["current_use"] == "4_1_office" and buildings[0]["official_area_m2"] == 800
+        assert buildings[0]["footprint"].area == pytest.approx(400)
+        found = lc.buildings_within(box(x, y, x + 20, y + 20), 100)
+        others = [(r, d) for r, d in found if r != host[0]]
+        assert [r for r, _ in others] == [near[0], edge[0]]          # the right 2, nearest first; far is out
+        assert others[0][1] == pytest.approx(60) and others[1][1] == pytest.approx(95)
+    finally:
+        lc.index.cache_clear()

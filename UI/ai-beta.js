@@ -36,7 +36,10 @@
 
   // how the neighbours were found: a search within 100 m, or the median of the studied buildings' searches
   const NEIGHBOURS_ESTIMATED = 'Neighbours estimated, not searched';
-  const guestsText = b => b.guests === 'estimated' ? NEIGHBOURS_ESTIMATED : `${b.guests} possible partners within 100 m`;
+  const NEIGHBOURS_LOCAL = 'Neighbours found from Catastro bulk data';
+  const guestsText = b => b.guests === 'estimated' ? NEIGHBOURS_ESTIMATED
+    : b.guests === 'searched_local' ? `${NEIGHBOURS_LOCAL}: ${b.guest_count} possible partners within 100 m`
+    : `${b.guests} possible partners within 100 m`;
 
   function show(b) {
     $('ai-card').hidden = false;
@@ -73,13 +76,17 @@
     $('ai-acc-note').textContent = a.note || '';
   }
 
+  const roofs = n => `${n} roof${n === 1 ? '' : 's'}`;
+
   function fill(d) {
     data = d;
     const t = d.trained_on, n = d.buildings.length;
     const nA = d.buildings.filter(b => b.recommended === 'A').length;
     const nEst = d.buildings.filter(b => b.guests === 'estimated').length;
+    const nLocal = d.buildings.filter(b => b.guests === 'searched_local').length;
     $('ai-summary').textContent = `${n} roofs of at least 400 m² with a non-residential main use. Best option: A for ${nA}, B for ${n - nA}. Grey squares are the buildings we studied in full.`
-      + (nEst ? ` For ${nEst} roofs the neighbours were estimated, not searched (Catastro limited our requests); they are taken as offices.` : '');
+      + (nLocal ? ` For ${roofs(nLocal)} the neighbours were found from Catastro's bulk data.` : '')
+      + (nEst ? ` For ${roofs(nEst)} the neighbours were estimated, not searched (Catastro limited our requests); ${nEst === 1 ? 'it is' : 'they are'} taken as offices.` : '');
     $('ai-footer').textContent = `Trained on ${nf.format(t.real_runs)} runs of ${t.real_buildings} studied buildings and ${nf.format(t.variants)} simulated variants. Instant estimate, not a study. Run the full study to confirm.`;
     $('ai-version').textContent = `MODEL ${d.model_version} · ${d.made}`;
     const sel = $('ai-select');
@@ -93,6 +100,7 @@
       if (b) { show(b); if (view) view.goTo({center: [b.lon, b.lat], zoom: 17}, {duration: 600}).catch(() => {}); }
     });
     if (d.accuracy) accuracy(d.accuracy);
+    if (d.catastro_download) $('ai-source').textContent = `Building data: Dirección General del Catastro, INSPIRE download service (ATOM), downloaded ${d.catastro_download}.`;
   }
 
   function initMap() {

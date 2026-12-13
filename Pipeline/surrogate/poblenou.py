@@ -132,6 +132,12 @@ def address(ref: str) -> str | None:
     return " ".join(a.replace("BARCELONA (BARCELONA)", "").split()) if a else None
 
 
+def _dnprc_cached(ref: str) -> bool:
+    import run_all_properties as rap
+    params = {"Provincia": "", "Municipio": "", "RefCat": ref}
+    return (catastro_cache.CACHE / f"{catastro_cache._key(rap.DNPRC, params)}.txt").exists()
+
+
 def _catastro_open() -> bool:
     """One uncached request: does Catastro answer again (the hourly limit lifted)?"""
     import requests
@@ -176,6 +182,11 @@ def estimate(limit: int = MAX_BUILDINGS, wait_hours: float = 0.0, half: str | No
     if redo_estimated:
         cands = [c for c in cands if done.get(c["refcat"], {}).get("guests_estimated")]
         done = {}
+        # the buildings whose host Consulta_DNPRC reply is already cached first: they need no live request, so they
+        # are not held up behind one that waits for Catastro's hourly limit
+        cands.sort(key=lambda c: not _dnprc_cached(c["refcat"]))
+        print(f"{len(cands)} to search again; host Consulta_DNPRC already cached for "
+              f"{sum(_dnprc_cached(c['refcat']) for c in cands)}", flush=True)
     t_all = time.time()
     deadline = t_all + wait_hours * 3600
     with open(ESTIMATES, "a", encoding="utf-8") as f:
@@ -358,6 +369,15 @@ def _rng(e, step):
     return [_r(e["low"], step), _r(e["high"], step)]
 
 
+def _atom_date():
+    """The day the INSPIRE ATOM bulk files were downloaded (surrogate/catastro_atom.py), or None."""
+    p = DATA / "surrogate" / "atom" / "download.json"
+    if not p.exists():
+        return None
+    days = sorted({x["downloaded"] for x in json.loads(p.read_text(encoding="utf-8"))})
+    return days[-1] if days else None
+
+
 def write():
     meta = _load(OUT / "models" / "meta.json")
     # the commit that holds the saved models (not HEAD, which moves on with every later commit)
@@ -420,6 +440,7 @@ def write():
            "guests_estimated_note": "Neighbours estimated, not searched: the median guest count and demand of the "
                                     "real 100 m searches, because Catastro refused new requests (hourly limit). "
                                     "Kind taken as office (ASSUMPTION).",
+           "catastro_download": _atom_date(),
            "studied_from": "UI/data/buildings.json (grey pins, linked to index.html?building=<id>)",
            "buildings": entries}
     m = _load(OUT / "metrics.json")["leave_one_building_out"]["real_rows"]
