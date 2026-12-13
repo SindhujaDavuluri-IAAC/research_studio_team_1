@@ -85,7 +85,7 @@
           <li><span class="pipe-n" aria-hidden="true">8</span><b>Investment</b><span class="pipe-d">25-year NPV, options A and B</span><code class="pipe-f">step08_compare_investment</code></li>
           <li><span class="pipe-n" aria-hidden="true">9</span><b>Website</b><span class="pipe-d">Every number with its source</span><code class="pipe-f">step09_publish_report</code></li>
           </ol>
-          <p class="small"><span class="pipe-ai">AI</span> marks a step where trained models were built and tested; <span class="pipe-opt">optimiser</span> marks a step that searches for the best group with stated rules. Every other step is a calculation with stated rules.</p>
+          <p class="small"><span class="pipe-ai">AI</span> marks a step where trained models were built and tested; <span class="pipe-opt">optimiser</span> marks a step that searches for the best group with stated rules. Every other step is a calculation with stated rules. They were trained on synthetic data; real meter data is the next step.</p>
           <details class="model-details arch-details"><summary>How the program is built (system architecture)</summary>
             <div class="arch" role="img" aria-label="System architecture: open data sources feed the Python pipeline, which writes data files that the website reads">
               <div class="arch-col arch-src"><h4>Open data sources</h4><ul>
@@ -155,8 +155,8 @@
             <div class="project-box"><div class="project-head"><h4 data-project="cep9">Institut Quatre Cantons (CEP9)</h4><span class="chip" data-kind="reported">reported</span></div>
               <p class="small">Carrer de Batista 1, Poblenou</p>
               <p>An energy-sharing community that already exists. 108 panels of 540 W (58.32 kWp) on the Institut roof share their solar with 5 members (Institut Quatre Cantons, Institut Maria Espinalt, Can Felipa (social services), Llevant fire station, 30 homes) under fixed shares.</p></div>
-            <div class="project-box"><div class="project-head"><h4 data-project="a160">A160 (Almogàvers 160)</h4><span class="chip" data-kind="modelled">modelled</span></div>
-              <p>An office building with no panels today. It is our test of a new host: what the roof could produce and who nearby could use the surplus.</p></div>
+            <div class="project-box"><div class="project-head"><h4 data-project="a160">A160 (Almogàvers 160)</h4><span class="chip" data-kind="modelled">test case</span></div>
+              <p>An office building that already has panels. We model its roof as if it were empty, on purpose, to test the tool on a new host: what the roof could produce and who nearby could use the surplus. No metered data from the building was available to compare against.</p></div>
           </div>
           <p class="note">Every chart and table in the rest of this Research tab is based on one or both of these properties. Each one is labelled with the project it comes from.</p>
         </div>
@@ -484,9 +484,9 @@
           <p class="small"><a href="https://github.com/SindhujaDavuluri-IAAC/rooftops_repowered_v2/blob/main/Pipeline/step06_prices_and_battery/price_model.py" target="_blank" rel="noopener noreferrer">Training code</a> · <a href="https://github.com/SindhujaDavuluri-IAAC/rooftops_repowered_v2/blob/main/Pipeline/data/prices/price_model_report.json" target="_blank" rel="noopener noreferrer">Held-out report</a></p>
         </div>
         <div class="card">
-          <div class="card-head"><h3>Roof, sharing and investment</h3><span class="chip" data-kind="modelled">simulation + rules · no trained AI</span></div>
-          <p class="note"><b>Roof and solar:</b> Catastro/ICGC geometry, panel-layout rules and weather simulation produce feasible layouts and hourly solar kWh. <b>Sharing:</b> hourly solar and demand are matched with explicit eligibility and allocation rules; an optimiser compares candidate groups. <b>Investment:</b> NPV, payback and cost sensitivities compare grid export, sharing and batteries. These modules do not predict a single best investment using a trained model.</p>
-          <p class="small">There is no neural network in the current pipeline. Review the <a href="https://github.com/SindhujaDavuluri-IAAC/rooftops_repowered_v2/tree/main/Models" target="_blank" rel="noopener noreferrer">model files</a> and <a href="https://github.com/SindhujaDavuluri-IAAC/rooftops_repowered_v2/tree/main/Pipeline" target="_blank" rel="noopener noreferrer">pipeline source</a>.</p>
+          <div class="card-head"><h3>Roof, sharing and investment</h3><span class="chip" data-kind="modelled">simulation + rules · AI trained on synthetic data</span></div>
+          <p class="note"><b>Roof and solar:</b> Catastro/ICGC geometry, panel-layout rules and weather simulation produce feasible layouts and hourly solar kWh. <b>Sharing:</b> hourly solar and demand are matched with explicit eligibility and allocation rules; an optimiser compares candidate groups. <b>Investment:</b> NPV, payback and cost sensitivities compare grid export and sharing. These modules do not use a trained model to pick the best investment.</p>
+          <p class="small"><b>Where AI is used:</b> the demand and price models (step 5 and step 6) were trained and tested on synthetic and proxy data: GoiEner smart-meter shapes from other buildings, scaled to Barcelona's 2025 city consumption (Open Data BCN). They were not trained on meters from these buildings. <b>Next step:</b> refine the models with real meter data from hosts and neighbours. Review the <a href="https://github.com/SindhujaDavuluri-IAAC/rooftops_repowered_v2/tree/main/Models" target="_blank" rel="noopener noreferrer">model files</a> and <a href="https://github.com/SindhujaDavuluri-IAAC/rooftops_repowered_v2/tree/main/Pipeline" target="_blank" rel="noopener noreferrer">pipeline source</a>.</p>
         </div>
       </section>
 
