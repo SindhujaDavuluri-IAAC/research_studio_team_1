@@ -59,17 +59,25 @@ def real_ratios(status: dict) -> dict:
             "kwh_per_kwp": float(np.median([s["kwh_per_kwp"] for s in r.values() if s.get("roof_source") == "lidar"])),
         }
     out = medians(set(real))
-    # +/- for kWp and yearly kWh: each real building's kWp and kWh from the medians of the OTHER buildings
-    # (leave one building out), 80th percentile of the relative error
+    # range for kWp and yearly kWh: each real building's kWp and kWh from the medians of the OTHER buildings
+    # (leave one building out); 80th percentile of |log(estimate / real)|, used as a factor (estimate / f .. x f),
+    # because the rule is off several-fold for some roofs (SA65, Escola La Mar Bella) and a +/- % would go below 0
     kwp_err, kwh_err = [], []
     for b, s in real.items():
         m = medians(set(real) - {b})
         kwp = cache[b] * m["usable_per_footprint"] * m["kwp_per_usable_m2"]
-        kwp_err.append(abs(kwp / s["kwp"] - 1))
-        kwh_err.append(abs(kwp * m["kwh_per_kwp"] / (s["kwp"] * s["kwh_per_kwp"]) - 1))
-    out["kwp_rel_error_p80"] = float(np.quantile(kwp_err, 0.8))
-    out["yearly_kwh_rel_error_p80"] = float(np.quantile(kwh_err, 0.8))
+        kwp_err.append(abs(np.log(kwp / s["kwp"])))
+        kwh_err.append(abs(np.log(kwp * m["kwh_per_kwp"] / (s["kwp"] * s["kwh_per_kwp"]))))
+    out["kwp_factor_p80"] = float(np.exp(np.quantile(kwp_err, 0.8)))
+    out["yearly_kwh_factor_p80"] = float(np.exp(np.quantile(kwh_err, 0.8)))
     return out
+
+
+def size_ranges(kwp: float, yearly: float, ratios: dict) -> dict:
+    fk, fy = ratios["kwp_factor_p80"], ratios["yearly_kwh_factor_p80"]
+    return {"kwp": [round(kwp / fk, 2), round(kwp * fk, 2)], "yearly_kwh": [round(yearly / fy), round(yearly * fy)],
+            "how": f"estimate / {fk:.2f} to x {fk:.2f} (kWp) and / {fy:.2f} to x {fy:.2f} (kWh): 80th percentile of the "
+                   "error when each studied building's kWp and kWh come from the other buildings' medians"}
 
 
 def guess_kind(uses: dict) -> str:
@@ -163,15 +171,22 @@ def estimate(features: dict) -> dict:
 
 
 def predict(refcat: str, kind: str | None = None, closed_weekends: bool = False, guests: int | None = None,
-            guest_demand_kwh: float | None = None, find: bool = False, route: str = "legal", save: bool = True) -> dict:
+            guest_demand_kwh: float | None = None, find: bool = False, route: str = "legal", save: bool = True,
+            known: dict | None = None) -> dict:
+    """known: Catastro values already on disk for a studied building (footprint_m2, floor_m2, uses, floor_source),
+    used instead of asking Catastro (the check's fallback when Catastro refuses)."""
     t0 = time.time()
     from run_all_properties import demand_floor   # the same floor-area rules run_all uses for step 05
     status = _load(DATA / "run_all" / "status.json")
     ratios = real_ratios(status)
-    fp = footprint_m2(refcat)
-    _, uses, _, _ = demand_floor({"plots": [refcat]}, "office")
-    kind = kind or guess_kind(uses)
-    floor, uses, floor_source, _ = demand_floor({"plots": [refcat]}, kind)
+    if known:
+        fp, floor, uses, floor_source = known["footprint_m2"], known["floor_m2"], known["uses"], known["floor_source"]
+        kind = kind or guess_kind(uses)
+    else:
+        fp = footprint_m2(refcat)
+        _, uses, _, _ = demand_floor({"plots": [refcat]}, "office")
+        kind = kind or guess_kind(uses)
+        floor, uses, floor_source, _ = demand_floor({"plots": [refcat]}, kind)
     if not floor:
         floor = round(sum(uses.values()))
         floor_source = "every Catastro use added up (the kind's own uses are 0 m2): ASSUMPTION"
@@ -216,11 +231,7 @@ def predict(refcat: str, kind: str | None = None, closed_weekends: bool = False,
                    "n_guests": g.get("n_guests"), "lat": g.get("lat"), "lon": g.get("lon"), "host_demand_kwh": round(demand),
                    "catastro_uses_m2": uses, **{k: v for k, v in features.items() if k not in ("kwp",)}},
         "assumptions": assumptions,
-        "input_ranges": {"kwp": [round(kwp * (1 - ratios["kwp_rel_error_p80"]), 2), round(kwp * (1 + ratios["kwp_rel_error_p80"]), 2)],
-                         "yearly_kwh": [round(yearly * (1 - ratios["yearly_kwh_rel_error_p80"])),
-                                        round(yearly * (1 + ratios["yearly_kwh_rel_error_p80"]))],
-                         "how": "80th percentile of the error when each studied building's kWp and kWh come from the "
-                                "other buildings' medians (leave one building out)"},
+        "input_ranges": size_ranges(kwp, yearly, ratios),
         "estimate": estimate(features),
     }
     result["seconds"] = round(time.time() - t0, 2)
@@ -259,7 +270,14 @@ def check():
     out = {}
     for b, ref in CHECK.items():
         r = real[(real.run == f"{b}_base_legal")].iloc[0].to_dict()
-        res = predict(ref, kind=status[b]["kind"])
+        try:
+            res = predict(ref, kind=status[b]["kind"])
+        except Exception as e:  # noqa: BLE001 - Catastro refusing (hourly limit): use its values already on disk
+            print(f"{b}: Catastro not available ({type(e).__name__}); using the Catastro values stored on disk")
+            fps = json.loads(FOOTPRINTS.read_text(encoding="utf-8"))
+            res = predict(ref, kind=status[b]["kind"], known={
+                "footprint_m2": fps[b], "floor_m2": status[b]["floor_m2"], "uses": status[b].get("catastro_uses_m2") or {},
+                "floor_source": "Catastro values stored in status.json / real_footprints.json (Catastro refused new requests)"})
         show(res, r)
         out[b] = {"catastro": ref, "seconds": res["seconds"], "inputs": res["inputs"],
                   "estimate": res["estimate"], "pipeline": {k: r[k] for k in list(res["estimate"]) if k in r},

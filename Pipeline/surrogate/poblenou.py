@@ -234,12 +234,15 @@ def write():
         if r["ok"] or not last.get(r["refcat"], {}).get("ok"):
             last[r["refcat"]] = r
     recs = list(last.values())
+    from surrogate import predict as pr
+    ratios = pr.real_ratios(_load(DATA / "run_all" / "status.json"))
     entries = []
     for r in recs:
         if not r["ok"]:
             continue
         res, c, e = r["result"], r["candidate"], r["result"]["estimate"]
-        i, ir = res["inputs"], res["input_ranges"]
+        i = res["inputs"]
+        ir = pr.size_ranges(i["kwp"], i["yearly_kwh"], ratios)      # recomputed: the range rule changed after some runs
         opt = e["recommended"]["estimate"]
         pay = e["payback_b"] if opt == "B" else e["payback_a"]
         entries.append({
