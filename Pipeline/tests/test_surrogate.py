@@ -37,6 +37,7 @@ def test_variants_train_predict(isolated):
     real = pd.read_csv(tr.OUT / "real_runs.csv")
     d = pd.concat([real[real.base_building == BUILDING], pd.DataFrame(rows)], ignore_index=True, sort=False)
     d["yearly_kwh"] = d["kwp"] * d["kwh_per_kwp"]
+    d[tr.OPTION] = tr.option_label(d)
     for c in tr.NUMERIC:
         d[c] = pd.to_numeric(d[c]).fillna(0)
     tr.fit_final(d, tr.error_bands(d, tr.fit_predict(d, d)))
@@ -47,4 +48,4 @@ def test_variants_train_predict(isolated):
     assert set(out) == set(tr.TARGETS) | {tr.OPTION}
     for t in tr.TARGETS:
         assert out[t]["low"] <= out[t]["estimate"] <= out[t]["high"], t
-    assert out[tr.OPTION]["estimate"] in {"A", "B", "C"}
+    assert out[tr.OPTION]["estimate"] in {"A", "B"}

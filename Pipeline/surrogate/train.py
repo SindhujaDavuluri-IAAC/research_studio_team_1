@@ -66,11 +66,19 @@ def load() -> pd.DataFrame:
     var = pd.read_csv(OUT / "variants.csv")
     d = pd.concat([real, var], ignore_index=True, sort=False)
     d["yearly_kwh"] = d["kwp"] * d["kwh_per_kwp"]
+    d[OPTION] = option_label(d)
     for c in ("payback_a", "payback_b"):     # 25 = does not pay back within the panels' life (see PAYBACK_CAP)
         d[c] = d[c].clip(upper=PAYBACK_CAP)
     for c in ["guests_office", "guests_shop", "guests_school", "guests_home", "guests_other", "guest_demand_kwh"]:
         d[c] = d[c].fillna(0)
     return d
+
+
+def option_label(d: pd.DataFrame) -> pd.Series:
+    """The option to learn: B if its NPV beats A's, else A (no guests = no B = A). Option C is dropped: real runs
+    never pick it, and in the variants it only came from reusing the base building's battery result. On the real
+    runs this label equals the pipeline's own recommendation in all 702 rows."""
+    return pd.Series(np.where(d["npv_b"].notna() & (d["npv_b"] > d["npv_a"]), "B", "A"), index=d.index)
 
 
 def X(d: pd.DataFrame) -> pd.DataFrame:

@@ -15,12 +15,12 @@
    | npv_b (EUR) | 16,323 / 46% | 15,614 / 51% |
    | payback_a (y) | 0.36 / 97% | 0.32 / 98% |
    | payback_b (y) | 1.31 / 71% | 1.34 / 69% |
-   | recommended | 72% right | 76% right (always-B baseline 52%) |
+   | recommended (A or B, argmax NPV) | 87% right | 86% right (always-B baseline 52%) |
 
-   On all 5,702 rows (real + variants), GroupKFold: option 63% right; surplus 98% and payback B 90% within 10%.
+   On all 5,702 rows (real + variants), GroupKFold: option 96% right; surplus 98% and payback B 90% within 10%. Before the relabelling (A/B/C labels from step 08) the option was 72% / 76% right on the real rows and 63% on all rows; see "Rerun: option = argmax NPV" below.
 4. **P180 and Pere IV** (estimate from Catastro inputs + median guests vs the pipeline's main layout, base, open weekends, legal run):
    - P180: kWp 110.1 vs 97.2; self-use 1.00 vs 1.00; surplus 514 vs 137 kWh; NPV A EUR 92,128 vs 95,616; payback A 6.7 vs 6.2 y; option A vs A. The real run has no guests, so B has nothing to compare against (estimate NPV B 90,956, payback 6.8).
-   - Escola Pere IV: kWp 99.0 vs 108.0; self-use 0.47 vs 0.43; surplus 66,567 vs 78,475 kWh; NPV A 22,760 vs 20,505; NPV B 59,573 vs 60,917; payback B 7.8 vs 7.9 y; **option C vs B**. With `--find-guests` (real 100 m neighbours) the option becomes B (97.5%), matching the pipeline.
+   - Escola Pere IV: kWp 99.0 vs 108.0; self-use 0.47 vs 0.43; surplus 66,567 vs 78,475 kWh; NPV A 22,760 vs 20,505; NPV B 59,573 vs 60,917; payback B 7.8 vs 7.9 y; option B vs B (was C before the relabelling). With `--find-guests` (real 100 m neighbours) it is also B.
 5. **predict.py run time:** 1.3-1.6 s (Catastro footprint + uses + models); about 9 s with `--find-guests`.
 
 Tests: `tests/test_surrogate.py` 1 passed. Existing tests (none import `surrogate`): 490 passed, 6 failed. The 6 failures are all `test_export_hourly.py::test_partners_demand_is_the_sum_of_the_default_partners`: they need `data/neighbours/*_legal/demand_hourly.csv`, which `.gitignore` (line 32) keeps out of git, so a fresh worktree lacks them. They are not caused by this branch.
@@ -82,3 +82,33 @@ Tests: `tests/test_surrogate.py` 1 passed. Existing tests (none import `surrogat
 ## Step 5: README and test (13 Dec 2026)
 - `Pipeline/surrogate/README.md` for teammates; `Pipeline/tests/test_surrogate.py` builds 20 variants from Escola Pere IV, trains in a temp folder and checks predict returns every target (offline, about 13 s).
 - Not committed: `_make_variants.log`, `_train.log` (console logs) and the Catastro cache copy.
+
+## Rerun: option = argmax NPV, steps 3-5 only (13 Dec 2026)
+- Asked for: (1) the recommended option relabelled as argmax(NPV A, NPV B) for every row, C dropped; (2) NPV A, NPV B and shared kWh trained as ratios (NPV per kWp; shared and surplus kWh as a share of the yearly kWh) and multiplied back in predict.py.
+- (2) was already how step 3 worked (`train.TARGETS`: surplus, shared and grid kWh per yearly kWh, NPV A and B per kWp; `predict.estimate` multiplies back with `from_scale`). No change was needed, and the numeric models are byte-for-byte the same (only `recommended.joblib` changed).
+- (1) `train.option_label`: B if NPV B > NPV A, else A (no guests means A; a tie means A). On the 702 real runs this equals the pipeline's own recommendation in every row (A 338, B 364). In the variants only the 1,624 C rows change: 1,180 become A, 444 become B (A 3,707, B 1,293). `predict` now says A outright when there are no guests.
+- No new variants. Training took about 3 minutes.
+
+| Option accuracy | Before (A/B/C) | After (argmax NPV, A/B) |
+|---|---|---|
+| GroupKFold, all 5,702 rows | 63.2% | 95.7% |
+| GroupKFold, real rows | 72.4% | 86.6% |
+| Leave one building out, real rows | 75.9% | 86.5% |
+
+| Leave one building out, by building | Before | After |
+|---|---|---|
+| a160 | 79.8% | 75.0% |
+| atrium_22 | 94.4% | 94.4% |
+| cem_bogatell | 44.0% | 79.8% |
+| cem_marbella | 100% | 100% |
+| esc_bogatell | 71.4% | 71.4% |
+| esc_marbella | 41.7% | 75.0% |
+| esc_pereiv | 92.9% | 100% |
+| incubadora_165 | 71.4% | 76.2% |
+| mediatic, one_parc, sa65, smart22 | 100% | 100% |
+| p180 | 57.1% | 92.9% |
+
+- The numeric targets are unchanged (same MAE and within-10% values in both blocks, checked against the previous `metrics.json`).
+- The inputs that matter most for the option are now the guests' total demand (0.27), the demand ratio (0.23) and kWp (0.10). Before, they were kWp, the demand ratio and kWh/kWp.
+- Predict check: P180 A (pipeline A); Escola Pere IV B (pipeline B; it was C before). Run time 1.3-1.6 s, or 8.7 s with `--find-guests`.
+- Tests: `test_surrogate.py` 1 passed; existing tests 490 passed, 6 failed (the same git-ignored `demand_hourly.csv` files as before).

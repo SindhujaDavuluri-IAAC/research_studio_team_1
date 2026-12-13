@@ -134,6 +134,7 @@ def estimate(features: dict) -> dict:
     if features["guests_office"] + features["guests_shop"] + features["guests_school"] + features["guests_home"] \
             + features["guests_other"] == 0:
         out["npv_b"]["note"] = out["payback_b"]["note"] = "no guests: option B does not exist"
+        out[OPTION] = {"estimate": "A", "probabilities": {"A": 1.0, "B": 0.0}, "note": "no guests: only option A"}
     return out
 
 

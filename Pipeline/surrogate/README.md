@@ -8,7 +8,7 @@ The full pipeline (steps 01 to 09) takes minutes to hours for a new building: Li
 
 - host self-use share, surplus kWh, kWh shared with guests, kWh left to the grid
 - NPV and simple payback for option A (own use + grid) and option B (share with neighbours)
-- the recommended option (A, B or C)
+- the recommended option, A or B: whichever has the higher NPV (no guests means A)
 
 Each number comes with a ± range. The output always says: **"AI estimate. Run the full pipeline to confirm."**
 
@@ -24,7 +24,8 @@ How a variant is made (`make_variants.py`):
 - **Host:** office, school or sports, with floor m2 drawn from the real buildings' range for that kind. Demand = a real host's hourly shape on disk × floor m2 × the step 05 kWh/m2 (office 79/97/115, school 19.54/40.69/50.84, sports 40/50/60 for low/base/high), open or closed at weekends.
 - **Guests:** 0-5, drawn from all 449 guests in every building's step 07 shortlist pooled. Their hourly use is rebuilt with step 07's own `demand_for`. # ASSUMPTION: a pooled guest keeps the distance it had to its own host.
 - **Route:** legal, fixed shares (`host_first`).
-- **Battery:** the base building's step 06 result is kept. Step 08 therefore still picks option C in 1,624 of the 5,000 variants (A 2,527, B 849). Real runs never pick C. C is kept as a label, but treat a C from this model with suspicion (see Limits).
+- **Battery:** the base building's step 06 result is kept, so step 08 picks option C in 1,624 variants. Real runs never pick C.
+- **Option label used for training:** for every row, real or variant, the label is whichever of A and B has the higher NPV (no guests means A). C is dropped. On the 702 real runs this equals the pipeline's own pick in every row. In the variants, the 1,624 C rows become A (1,180) or B (444), giving A 3,707 and B 1,293.
 
 ## How accurate it is
 
@@ -44,21 +45,21 @@ There are two checks:
 | NPV B (EUR) | 16,323 | 46% | 15,614 | 51% |
 | Payback A (years) | 0.36 | 97% | 0.32 | 98% |
 | Payback B (years) | 1.31 | 71% | 1.34 | 69% |
-| Recommended option | 72% right | | 76% right | |
+| Recommended option (A or B) | 87% right | | 86% right | |
 
-For comparison, always guessing B would be right 52% of the time on the real runs.
+For comparison, always guessing B would be right 52% of the time on the real runs. The option was 72% / 76% right when C was still a label (see `data/surrogate/run_log.md`).
 
 How to read this:
 - **Reliable:** self-use share, surplus kWh, payback A, and NPV A for offices.
 - **Rough:** shared kWh, kWh to the grid, NPV B and payback B. These depend on the guests, and the model only sees the guests' count by kind and their total demand, not their hourly shapes.
-- **Worst on buildings unlike the rest.** The schools and the small sports centre are the clearest case: with Escola del Bogatell left out, its NPV B is underestimated, and CEM Bogatell's option is right only 44% of the time. See `pred_vs_pipeline.png`.
+- **Worst on buildings unlike the rest.** The schools and the small sports centre are the clearest case: with Escola del Bogatell left out, its NPV B is underestimated, and the option is right only 71% of the time for Escola del Bogatell and 75% for Escola del Mar Bella and A160. See `pred_vs_pipeline.png`.
 
 The ± range in `predict` is the 80th percentile of the GroupKFold error on each model's own scale (share of the yearly kWh, EUR per kWp, or years). It covers about 4 in 5 cases overall and is too narrow for unusual buildings.
 
 What drives the answers (`feature_importance.png`, permutation importance):
 - the demand/production ratio drives self-use, surplus, NPV A and payback A;
 - the guests' total demand and the route drive NPV B and payback B;
-- kWp, the demand ratio and kWh/kWp drive the recommended option.
+- the guests' total demand, the demand ratio and kWp drive the recommended option.
 
 Payback is capped at 25 years, the panel life in step 08. The pipeline's simple payback reaches thousands of years when an option barely earns, so 25 means "does not pay back within the life".
 
@@ -74,14 +75,14 @@ Payback is capped at 25 years, the panel life in step 08. The pipeline's simple 
 | NPV A (EUR) | 92,128 | 95,616 | 22,760 | 20,505 |
 | NPV B (EUR) | 90,956 | no guests | 59,573 | 60,917 |
 | Payback A / B (years) | 6.7 / 6.8 | 6.2 / – | 10.1 / 7.8 | 10.5 / 7.9 |
-| Option | A | A | C | B |
+| Option | A | A | B | B |
 
-With `--find-guests`, Pere IV gets its real 100 m neighbours from step 07's Catastro search and the option becomes B (97.5%), matching the pipeline. The run time is 1.2-1.7 s, or about 9 s with `--find-guests`.
+With `--find-guests`, Pere IV gets its real 100 m neighbours from step 07's Catastro search and still comes out as B. The run time is 1.2-1.7 s, or about 9 s with `--find-guests`.
 
 ## Limits
 
 - **It copies the pipeline, so it cannot be more accurate than the pipeline.** Every assumption in steps 02-08 (synthetic demand, PVPC prices, costs.csv, the host-first share rule) is inside it.
-- **Option C is not to be trusted.** Real runs never pick C. In the variants C only appears because a building's battery result is reused for a different host. Read a C as "A or B, look at the battery in the full run".
+- **No option C.** The model only chooses between A and B. Whether a battery pays needs the full run (step 06).
 - **Linear PV scaling.** A roof twice as big gets exactly twice the hourly PV, with the same shading. Orientation and shade of a new roof are not seen. `predict` uses median kWh/kWp (1,265) for every new roof.
 - **Roof size from the footprint.** usable m2 = footprint × 0.721 and kWp = usable m2 × 0.0966 (# ASSUMPTION: medians of the 13 real buildings). Heritage, roof plant and odd shapes are not seen.
 - **Only 13 real buildings**, all in Poblenou, and only 3 kinds (office, school, sports). Anything else is extrapolation.
