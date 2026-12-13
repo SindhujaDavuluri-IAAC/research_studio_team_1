@@ -301,3 +301,29 @@ def test_no_live_request_guard(monkeypatch):
                 caught_by_except_exception = True
     assert not caught_by_except_exception
     assert socket.socket.connect is connect and not catastro_cache.OFFLINE    # restored after the block
+
+
+def test_roof_features_square_and_l_shape():
+    import math
+    from shapely import affinity
+    from shapely.geometry import Polygon, box
+    from surrogate import roof_shape as rs
+    sq = box(0, 0, 20, 20)
+    f = rs.shape_of(sq, [(sq, 3)])
+    assert f["footprint_m2"] == pytest.approx(400) and f["perimeter_m"] == pytest.approx(80)
+    assert f["compactness"] == pytest.approx(math.pi / 4, abs=1e-3)      # a square: pi/4
+    assert f["rect_fill"] == pytest.approx(1.0)
+    assert f["floors_max"] == 3 and f["n_parts"] == 1 and f["tallest_share"] == pytest.approx(1.0)
+    # a 40 x 20 rectangle turned 30 deg: long axis at 30 deg; turned 150 deg folds to 30 too
+    assert rs.axis_angle(affinity.rotate(box(0, 0, 40, 20), 30, origin=(0, 0))) == pytest.approx(30, abs=0.1)
+    assert rs.axis_angle(affinity.rotate(box(0, 0, 40, 20), 150, origin=(0, 0))) == pytest.approx(30, abs=0.1)
+    assert rs.axis_angle(box(0, 0, 20, 40)) == pytest.approx(90, abs=0.1)      # long axis north-south
+    # an L: a 40 x 20 block with a 20 x 10 corner cut away; two parts, the taller one 400 of the 600 m2
+    ell = Polygon([(0, 0), (40, 0), (40, 10), (20, 10), (20, 20), (0, 20)])
+    f = rs.shape_of(ell, [(box(0, 0, 20, 20), 5), (box(20, 0, 40, 10), 2)])
+    assert f["footprint_m2"] == pytest.approx(600) and f["perimeter_m"] == pytest.approx(120)
+    assert f["compactness"] == pytest.approx(4 * math.pi * 600 / 120 ** 2, abs=1e-3)   # less compact than the square
+    assert f["compactness"] < math.pi / 4
+    assert f["rect_fill"] == pytest.approx(0.75)
+    assert f["axis_angle_deg"] == pytest.approx(0, abs=0.1)                  # long side east-west
+    assert f["floors_max"] == 5 and f["n_parts"] == 2 and f["tallest_share"] == pytest.approx(400 / 600, abs=1e-3)

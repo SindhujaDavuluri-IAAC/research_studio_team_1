@@ -36,10 +36,15 @@ EXTRA = ["pv_offday_share", "est_surplus_share", "guest_daytime_share"]
 FEATURES = CATEGORICAL + NUMERIC
 
 
-def set_features(extra: bool):
-    """Use the base inputs, or the base inputs plus EXTRA (module-wide, read by X, fit_final and the charts)."""
+# Roof shape inputs from the Catastro bulk index (surrogate/roof_shape.py), per base building, switched on by shape=True.
+# Size-free, so a variant takes its base roof's shape whatever its scale factor.
+SHAPE = ["compactness", "axis_angle_deg", "rect_fill", "floors_max", "n_parts", "tallest_share"]
+
+
+def set_features(extra: bool, shape: bool = False):
+    """Use the base inputs, plus EXTRA and / or SHAPE (module-wide, read by X, fit_final and the charts)."""
     global FEATURES
-    FEATURES = CATEGORICAL + NUMERIC + (EXTRA if extra else [])
+    FEATURES = CATEGORICAL + NUMERIC + (EXTRA if extra else []) + (SHAPE if shape else [])
     return FEATURES
 CATEGORIES = {"kind": ["office", "school", "sports"], "weekend": ["open", "closed"],
               "route": ["legal", "legal_hourly", "wired"]}
@@ -85,6 +90,10 @@ def load(n_variants: int | None = None) -> pd.DataFrame:
         d[c] = d[c].clip(upper=PAYBACK_CAP)
     for c in ["guests_office", "guests_shop", "guests_school", "guests_home", "guests_other", "guest_demand_kwh"]:
         d[c] = d[c].fillna(0)
+    shapes = OUT / "roof_shapes.csv"
+    if shapes.exists():      # the base roof's shape (missing for a building not in roof_shapes.csv: NaN, HGB copes)
+        s = pd.read_csv(shapes).set_index("building")[SHAPE]
+        d = d.drop(columns=[c for c in SHAPE if c in d.columns]).join(s, on="base_building")
     return d
 
 
@@ -367,9 +376,11 @@ def main(argv=None):
     ap.add_argument("--variants", type=int, help="use only the first N variants (learning-curve order)")
     ap.add_argument("--extra", action=argparse.BooleanOptionalAction, default=True,
                     help="add the three sharing inputs of surrogate/features.py")
+    ap.add_argument("--shape", action=argparse.BooleanOptionalAction, default=False,
+                    help="add the roof shape inputs of surrogate/roof_shape.py (roof_shapes.csv)")
     args = ap.parse_args(argv)
     t0 = time.time()
-    set_features(args.extra)
+    set_features(args.extra, args.shape)
     d = load(args.variants)
     print(f"{len(d)} rows: {(d.source == 'real').sum()} real, {(d.source == 'variant').sum()} variants; "
           f"{d.base_building.nunique()} buildings")
@@ -379,7 +390,8 @@ def main(argv=None):
     bands = error_bands(real, lobo)
     metrics = {
         "rows": {"real": int((d.source == "real").sum()), "variant": int((d.source == "variant").sum())},
-        "features": FEATURES, "setting": {"variants": int((d.source == "variant").sum()), "extra_features": args.extra},
+        "features": FEATURES, "setting": {"variants": int((d.source == "variant").sum()), "extra_features": args.extra,
+                                                "shape_features": args.shape},
         "error_bands_from": "leave-one-building-out errors on the real runs (80th percentile)",
         "within_10pct_rule": "|estimate - pipeline| <= max(10% of |pipeline|, floor); floors (ASSUMPTION): "
                              "1% of yearly PV kWh, EUR 1,000, 0.5 years, 0.01 share",

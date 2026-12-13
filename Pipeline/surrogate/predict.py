@@ -162,7 +162,8 @@ def _model(name: str):
 def estimate(features: dict) -> dict:
     """Run every saved model on one row of features; ranges from the cross-validation error."""
     meta = _load(MODELS / "meta.json")
-    tr.set_features(set(tr.EXTRA) <= set(meta["features"]))     # the inputs the saved models were trained with
+    tr.set_features(set(tr.EXTRA) <= set(meta["features"]),     # the inputs the saved models were trained with
+                    set(tr.SHAPE) <= set(meta["features"]))
     row = pd.DataFrame([features])
     row["yearly_kwh"] = row["kwp"] * row["kwh_per_kwp"]
     x = X(row)
@@ -233,6 +234,14 @@ def _predict(refcat: str, kind: str | None = None, closed_weekends: bool = False
     if not floor:
         floor = round(sum(uses.values()))
         floor_source = "every Catastro use added up (the kind's own uses are 0 m2): ASSUMPTION"
+    # roof shape from the local Catastro bulk index; the kept roof sub-models replace the medians (roof_shape.py)
+    from surrogate import roof_shape
+    try:
+        shape = roof_shape.roof_features(refcat)
+    except LookupError:
+        shape = {}
+    medians = ratios
+    ratios, roof_how = roof_shape.roof_ratios({**shape, "footprint_m2": fp}, medians)
     usable = fp * ratios["usable_per_footprint"]
     kwp = usable * ratios["kwp_per_usable_m2"]
     yearly = kwp * ratios["kwh_per_kwp"]
@@ -240,10 +249,10 @@ def _predict(refcat: str, kind: str | None = None, closed_weekends: bool = False
     weekend = "closed" if closed_weekends else "open"
     pvf = F.pv_features(F.median_pv_shape(), yearly, kind, weekend, demand)
     assumptions = {
-        "usable_m2": f"footprint {fp:,.0f} m2 x {ratios['usable_per_footprint']:.3f} (median usable/footprint of the "
-                     "real buildings) (ASSUMPTION)",
-        "kwp": f"usable m2 x {ratios['kwp_per_usable_m2']:.4f} kWp/m2 (median of the real buildings) (ASSUMPTION)",
-        "kwh_per_kwp": f"{ratios['kwh_per_kwp']:.0f} (median of the LiDAR runs) (ASSUMPTION)",
+        "usable_m2": f"footprint {fp:,.0f} m2 x {ratios['usable_per_footprint']:.3f} ({roof_how['usable_per_footprint']}; "
+                     f"median of the real buildings {medians['usable_per_footprint']:.3f})",
+        "kwp": f"usable m2 x {ratios['kwp_per_usable_m2']:.4f} kWp/m2 ({roof_how['kwp_per_usable_m2']})",
+        "kwh_per_kwp": f"{ratios['kwh_per_kwp']:.0f} ({roof_how['kwh_per_kwp']}; LiDAR runs)",
         "pv_profile": "hour-by-hour median of the studied roofs' normalised PV profiles, scaled to the yearly kWh "
                       "(ASSUMPTION); it gives pv_offday_share and est_surplus_kwh",
         "demand_kwh": f"{floor:,.0f} m2 ({floor_source}) x {KWH_PER_M2[kind]['base']:g} kWh/m2 ({kind}, base, step 05)",
@@ -266,7 +275,8 @@ def _predict(refcat: str, kind: str | None = None, closed_weekends: bool = False
                 "pv_offday_share": pvf["pv_offday_share"], "est_surplus_share": pvf["est_surplus_share"],
                 "guest_daytime_share": g.get("guest_daytime_share", np.nan),
                 "kwp": kwp, "kwh_per_kwp": ratios["kwh_per_kwp"], "floor_m2": floor, "demand_ratio": demand / yearly,
-                **{f"guests_{k}": g[f"guests_{k}"] for k in GUEST_KINDS}, "guest_demand_kwh": g["guest_demand_kwh"]}
+                **{f"guests_{k}": g[f"guests_{k}"] for k in GUEST_KINDS}, "guest_demand_kwh": g["guest_demand_kwh"],
+                **{k: shape.get(k, np.nan) for k in tr.SHAPE}}
     result = {
         "catastro": refcat, "kind": kind, "note": NOTE, "host_area": area_from, "kind_estimated": kind_estimated,
         "inputs": {"footprint_m2": round(fp, 1), "usable_m2": round(usable, 1), "kwp": round(kwp, 2),
