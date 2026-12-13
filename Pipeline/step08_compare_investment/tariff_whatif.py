@@ -1,4 +1,4 @@
-"""3.0TD tariff what-if for the 5 showcase buildings (8 Dec 2026, research-checks Task 7).
+"""3.0TD tariff what-if for the worked examples (8 Dec 2026, research-checks Task 7).
 
 For each building's website default run (base demand, default schedule and route), reruns step 08 roi.py with the
 inputs that run recorded, twice, both with each building's taxes (step06 prices.tax_factor):
@@ -29,7 +29,10 @@ SHOWCASE = [("CEP9 (Institut Quatre Cantons)", "cep9_legal_fee0", "school"),
             ("A160", "a160__closed_base_legal_hourly", "office"),
             ("P180", "p180__closed_base_legal_hourly", "office"),
             ("Escola Pere IV", "esc_pereiv__closed_base_legal_hourly", "school"),
-            ("Escola Bogatell", "esc_bogatell__closed_base_legal_hourly", "school")]
+            ("Escola Bogatell", "esc_bogatell__closed_base_legal_hourly", "school"),
+            ("CEM Bogatell", "cem_bogatell__closed_base_legal_hourly", "sports"),
+            ("CEM Mar Bella", "cem_marbella__closed_base_legal_hourly", "sports"),
+            ("Incubadora 165", "incubadora_165__closed_base_legal_hourly", "office")]
 
 
 def command(run, out, extra):

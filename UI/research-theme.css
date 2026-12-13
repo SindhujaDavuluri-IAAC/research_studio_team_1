@@ -118,3 +118,23 @@ body{font-size:16px;line-height:1.65}h1,h2{font-weight:400;letter-spacing:-.025e
 .reported-table tbody th{font-weight:700;width:18%}.reported-table .rep-v{display:block;margin-bottom:4px}
 .reported-table .rep-diff{color:#3f5a4e;width:20%}
 @media(max-width:700px){.reported-table thead{display:none}.reported-table tr{display:block;border-top:1px solid #e1eae1;padding:6px 0}.reported-table th,.reported-table td{display:block;width:auto;border:0;padding:4px 0}}
+
+/* 12 Dec 2026 part 2: system architecture drop-down in Overview, four columns joined by arrows; one column under 700 px */
+.arch{display:grid;grid-template-columns:1fr 18px 1fr 18px 1fr 18px 1fr;gap:6px;align-items:stretch;margin:12px 0 8px}
+.arch-col{border:1px solid #d4e2d5;border-radius:9px;padding:10px 12px;min-width:0}
+.arch-col h4{margin:0 0 6px;font-size:12.5px;color:#fff;font-weight:700;line-height:1.3}.arch-col h4 code{background:none;color:inherit;opacity:.8;font-size:10.5px}
+.arch-col ul,.arch-col ol{margin:0;padding-left:16px;font-size:11.5px;line-height:1.45}.arch-col li{margin:2px 0;overflow-wrap:anywhere}
+.arch-src{background:#173e34;color:#e6efe8}.arch-pipe{background:#e3ece4;color:#244a3b}.arch-pipe h4{color:#173e34}
+.arch-data{background:#4c6470;color:#eef3f5}.arch-web{background:#f7f1df;color:#3b3a2c}.arch-web h4{color:#5a4a1c}
+.arch-run{margin:6px 0 0;font-size:11px}.arch-arrow{align-self:center;text-align:center;color:#c99e4a;font-weight:700}.arch-arrow::before{content:"→"}
+@media(max-width:700px){.arch{grid-template-columns:1fr}.arch-arrow::before{content:"↓"}}
+/* 12 Dec 2026 part 2: the two projects behind the research, side by side; stacked on phones */
+.projects-duo{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:12px 0 8px}
+.project-box{border:1px solid var(--rule);border-radius:9px;padding:14px 16px;background:#f7faf6}
+.project-head{display:flex;justify-content:space-between;align-items:baseline;gap:10px}.project-box h4{margin:0;font-size:1rem;color:#173e34}
+.project-box p{margin:6px 0 0;font-size:.88rem;line-height:1.5}@media(max-width:700px){.projects-duo{grid-template-columns:1fr}}
+/* 12 Dec 2026 part 2: the three sharing buttons wrap on phones instead of running off the card */
+@media(max-width:700px){#matchmode{flex-wrap:wrap;width:100%;max-width:100%}#matchmode button{flex:1 1 100%}}
+.arch-pipe ol{list-style:none;padding-left:0}
+/* follow-up 12 Dec: Owner earns under Actual shows the free-share figure with the paid figure under it */
+.stat .stat-alt{display:block;margin-top:6px;color:#637c6c;font-size:.75rem}.stat .stat-note{margin:8px 0 0;font-size:.72rem;line-height:1.4}

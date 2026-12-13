@@ -68,13 +68,22 @@
   // schedule only: with South picked, those are forced and the others locked ("East-West only"); the owner's own
   // East-West route and schedule come back with East-West. CEP9's South is a roof what-if with no sharing run.
   const SOUTH_CONN = 'legal_hourly', SOUTH_SCHEDULE = 'closed_weekends', EW_ONLY = 'East-West only';
-  // 8 Dec 2026 (follow-up): Sharing and Investment always read the East-West results (moneyKey); South is a what-if on
-  // Roof potential and Energy to spare only, to show East-West is the preferred layout. The shared orientation state is
-  // kept, so the roof tabs still show the owner's pick; the South route forcing below no longer applies.
-  const moneyKey = () => `${state.wp}_${state.option}`;
+  // 8 Dec 2026 (follow-up): Sharing and Investment read the East-West results (moneyKey); South is a what-if on Roof
+  // potential and Energy to spare only, to show East-West is the preferred layout. The shared orientation state is
+  // kept, so the roof tabs still show the owner's pick.
+  // 13 Dec 2026 (Breno): a building flagged "south_money" (UI/data/buildings.json, from examples/properties.json; CEM
+  // Bogatell) also shows South on Sharing and Investment: moneyKey reads its "_south" layouts, and the South route
+  // forcing below applies again (hourly route, closed at weekends). Every other building keeps the 8 Dec rule.
+  const southMoney = () => !!(current && current.b && current.b.south_money);
+  // South sharing and money are shown: South picked, a south_money building, and the case has South layouts with results
+  const southSharing = () => orient() === 'south' && southMoney() && !!(siteData && siteData.layouts &&
+    Object.entries(siteData.layouts).some(([k, e]) => k.endsWith('_south') && e && e.scenarios));
+  const moneyKey = () => `${state.wp}_${state.option}${southSharing() ? '_south' : ''}`;
   const EW_ONLY_NOTE = 'East-West only: South is a what-if on Roof potential and Energy to spare';
   const EW_MONEY_NOTE = 'Sharing and money use East-West, the preferred layout. South is a what-if on the roof tabs only.';
-  const southSharing = () => false;
+  const SOUTH_MONEY_NOTE = 'South: hourly shares, closed at weekends (the only route run for South).';
+  // removing partners on South (13 Dec 2026): only where the South layout has partner subsets; else shown, not clickable
+  const SOUTH_NO_SUBSETS = 'Removing partners is East-West only';
   function southRoute() {
     if (southSharing()) {
       if (!state.ewRoute) state.ewRoute = {conn: state.conn, schedule: state.schedule};
@@ -153,7 +162,13 @@
     if (!C || C.min_gain_kwh == null || !Array.isArray(C.ranking)) return [];
     return C.ranking.map(r => r.building_id);
   }
-  const clickablePartners = () => !!(current && current.b.id !== 'cep9' && siteData && siteData.scenarios);
+  const clickablePartners = () => !!(current && current.b.id !== 'cep9' && siteData && siteData.scenarios) && !southNoSubsets();
+  function southNoSubsets() {
+    if (!southSharing()) return false;
+    const L = siteData.layouts[moneyKey()], V = L && L.scenarios && (L.scenarios[state.scenario] || Object.values(L.scenarios)[0]);
+    const A = V && (V.agreed_hourly || V.agreed);
+    return !(A && A.partner_subsets && A.partner_subsets.subsets);
+  }
   const onHourlyRoute = V => !!(state.conn === 'legal_hourly' && V && V.agreed_hourly && V.agreed_hourly.community);
   // the partners in play, which is also the default community: every listed partner on the hourly route; on the fixed
   // route, those that are members of its own (grown) community, which keeps its other members
@@ -352,7 +367,7 @@
         const plot = PLOT_ID.exec(id);
         if (plot) el('small', {class: 'plot-id', text: `Plot ${plot[0]}`}, c);
         if (note) el('small', {class: 'kind-note', text: note}, c);
-        row.title = partnerDetail(r, m, C, on(id), S);
+        row.title = southNoSubsets() ? SOUTH_NO_SUBSETS : partnerDetail(r, m, C, on(id), S);
       }
       const bar = el('div', {class: 'share-bar', role: 'img'}, c);
       bar.setAttribute('aria-label', m ? `${isHost ? label : type}: ${sharePct(m.share)} of the solar on average, ${fmt(m.used_kwh)} kilowatt hours of solar used a year; estimated saving ${eur(withTaxes(m, 'saving'))} a year incl. taxes` : `${type}: no share`);
@@ -419,6 +434,7 @@
       for (const x of items) {
         const row = add(x.id, x.icon, `${x.word} · ${x.dist}`);
         if (x.note) el('small', {class: 'kind-note', text: x.note}, row.querySelector('span'));
+        if (southNoSubsets()) row.title = SOUTH_NO_SUBSETS;
         if (!x.toggle || wired) continue;
         const t = el('button', {type: 'button', class: 'switch small', role: 'switch', 'data-partner-toggle': x.id, 'aria-label': `${x.word}, ${x.dist}: in the community`}, row);
         t.disabled = x.locked;
@@ -872,15 +888,25 @@
       : k === main;
     // East-West layouts only (follow-up, 8 Dec 2026); a pick keeps the roof tabs' orientation
     // Investment (follow-up, 8 Dec 2026): the same switches; a layout without money results is locked, "Not run yet"
+    // 13 Dec 2026: with South shown (south_money building), the switches read and pick the "_south" layouts
+    const sfx = southSharing() ? '_south' : '';
     const wrap = window.HourlyCharts.layoutPicker(slot, {id: `${tab}-layouts`, key: real ? 'as_installed' : moneyKey(), last: moneyKey(),
-      sfx: '', asInstalled: real, ready, lockNote: tab === 'sharing' ? NO_SHARING_RUN : COST_NOT_RUN, onPick: k => pickLayout(k + (orient() === 'south' ? '_south' : ''))});
+      sfx, asInstalled: real, ready, lockNote: tab === 'sharing' ? NO_SHARING_RUN : COST_NOT_RUN,
+      onPick: k => pickLayout(sfx ? k : k + (orient() === 'south' ? '_south' : ''))});
     ewNote(wrap, `${tab === 'sharing' ? 'sharing' : 'invest'}-ew-note`);
-    orientPicker(wrap, {id: `${tab === 'sharing' ? 'sharing' : 'invest'}-orient`, on: 'ew', southNote: EW_ONLY_NOTE});
+    // the orientation switch: open for a south_money building with South results (the roof tabs' pick, both ways);
+    // every other building: East-West only, South "what-if on the roof tabs"
+    const open = southMoney() && southData() && Object.keys(siteData.layouts || {}).some(k => k.endsWith('_south'));
+    orientPicker(wrap, {id: `${tab === 'sharing' ? 'sharing' : 'invest'}-orient`, on: open ? orient() : 'ew',
+      southNote: open ? null : EW_ONLY_NOTE,
+      onPick: open ? k => { state.orient = k; renderOrient(); layoutChanged(); } : null});
   }
-  // the one-line note above the orientation switch on Sharing / Investment when South is the roof tabs' pick
+  // the one-line note above the orientation switch on Sharing / Investment when South is the roof tabs' pick; a
+  // south_money building (13 Dec 2026) has no East-West note: with South shown it says which route South was run on
   function ewNote(parent, id) {
-    const p = el('p', {class: 'scen-note ew-note', id, text: EW_MONEY_NOTE}, parent);
-    p.hidden = orient() !== 'south';
+    const sm = southMoney();
+    const p = el('p', {class: 'scen-note ew-note', id, text: sm ? SOUTH_MONEY_NOTE : EW_MONEY_NOTE}, parent);
+    p.hidden = sm ? !southSharing() : orient() !== 'south';
     return p;
   }
   function layoutChanged() {
@@ -1001,7 +1027,7 @@
   function panelCosts(tab) {
     if (!siteData || !current || !current.owner) return null;
     const C = scheduleCase(), L = C && C.layouts;
-    const key = tab === 'roof' ? layoutKey() : moneyKey();     // Investment: East-West always (follow-up, 8 Dec 2026)
+    const key = tab === 'roof' ? layoutKey() : moneyKey();     // Investment: East-West, or South for a south_money building (13 Dec 2026)
     let asInstalled = false, V = null;
     if (L && Object.keys(L).length) {
       const e = L[key];
@@ -1553,7 +1579,9 @@
   const lcMissing = (roi, k) => k === 'C' && roi.not_useful && roi.not_useful.C ? 'not useful: no surplus to store' : k === 'B' ? (roi.shareNotRun ? 'not worked out for these partners' : 'no guests') : '—';
   function layoutMoney() {
     const o = current.owner;
-    const order = siteData.layout_order;     // East-West layouts only (follow-up, 8 Dec 2026)
+    // East-West layouts only (follow-up, 8 Dec 2026); the South ones with South shown (south_money, 13 Dec 2026)
+    const order = southSharing() ? (siteData.layout_order_south || Object.keys(siteData.layouts).filter(k => k.endsWith('_south')))
+      : siteData.layout_order;
     return (order || Object.keys(siteData.layouts)).map(key => {
       const L = siteData.layouts[key], R = o.layouts[key];
       const fill = LC_FILL[String(key).split('_')[1]];
@@ -2440,8 +2468,12 @@
   // OpenStreetMap's 3D layer has no feature layer to query and one height per whole building, so it is only used
   // where Barcelona's layer has no building under the outline (A160): its height above ground, for the whole outline.
   // If the query fails, null: drawMap falls back to the old single-height overlay.
-  // Only the worked examples (showcase) are drawn per section; every other roof keeps the old overlay (7 Dec 2026).
-  const ROOF_LIFT = {outline: 0.15, panel: 0.30};   // m above the roof, only to avoid z-fighting with the mesh
+  // Since 12 Dec 2026 every building with an owner outline is drawn per section, worked examples and screening alike
+  // (before, only the worked examples were and the screening roofs floated on the old single-height overlay).
+  // osm (13 Dec 2026): extra lift for an OpenStreetMap section when its mesh roof cannot be hit-tested. ASSUMPTION: the
+  // gap measured at ONE PARC (mesh 18.91 m above sea level, lowest ground + OSM height 18.40 m: 0.51 m, rounded up)
+  const ROOF_LIFT = {outline: 0.15, panel: 0.30, osm: 0.6};   // m above the roof, only to avoid z-fighting with the mesh
+  const OSM_MESH_CHECK_M = 1.5;  // a mesh hit further than this from lowest ground + OSM height is another building
   const ROOF_SLIVER_M2 = 5, FALLBACK_ROOF_M = 24;
   const withTimeout = (promise, ms, what) => Promise.race([promise,
     new Promise((_, reject) => setTimeout(() => reject(new Error(`${what} timeout`)), ms))]);
@@ -2491,9 +2523,17 @@
       // loading some dipped under it (2-7 panels hidden on 4 of A160's 8 layouts, seen from straight above). So the
       // section is drawn in absolute height, flat like the roof: the lowest ground under the outline + the OSM height
       // (19.40 m at A160, against the 19.43 m measured on the mesh). `height` keeps the height above the ground.
+      // 13 Dec 2026: at ONE PARC that roof (18.40 m) is 0.51 m under OpenStreetMap's drawn mesh (18.91 m), so the panels
+      // were hidden. The mesh roof is hit-tested at the outline's centre and the higher of the two is used (A160: mesh
+      // 19.35 m, lowest ground + OSM height 19.40 m, kept); if the hit test cannot be read, ROOF_LIFT.osm is added.
       const base = await outlineGround(area).catch(() => null);
-      if (Number.isFinite(base)) return {source:'osm', sections:[{polygon:area, roofZ:base + osmHeight, height:osmHeight}], elevation:{mode:'absolute-height'}};
-      return {source:'osm', sections:[{polygon:area, roofZ:osmHeight, height:osmHeight}], elevation:{mode:'relative-to-ground'}};
+      if (Number.isFinite(base)) {
+        const z = base + osmHeight, mesh = await osmMeshZ(area).catch(() => null);
+        const ok = Number.isFinite(mesh) && Math.abs(mesh - z) <= OSM_MESH_CHECK_M;
+        return {source:'osm', sections:[{polygon:area, roofZ:ok ? Math.max(z, mesh) : z + ROOF_LIFT.osm, height:osmHeight,
+          mesh: ok ? mesh : null}], elevation:{mode:'absolute-height'}};
+      }
+      return {source:'osm', sections:[{polygon:area, roofZ:osmHeight + ROOF_LIFT.osm, height:osmHeight}], elevation:{mode:'relative-to-ground'}};
     }
     console.warn('Roof sections: no building geometry under this outline; showing the single-height overlay');
     return null;
@@ -2524,6 +2564,16 @@
     const hits = result.features.filter(feature => Number(feature.attributes.height) > 0 && feature.geometry?.extent?.contains(centre))
       .sort((a, b) => a.geometry.extent.width * a.geometry.extent.height - b.geometry.extent.width * b.geometry.extent.height);
     return hits.length ? Number(hits[0].attributes.height) : null;
+  }
+  // the height above sea level of OpenStreetMap's drawn roof at an outline's centre (13 Dec 2026): a hit test on the OSM
+  // layer only, at the centre's place on screen; null when it is off screen or nothing is hit
+  async function osmMeshZ(area) {
+    if (!sceneView || !osmBuildings || !osmBuildings.visible) return null;
+    const screen = sceneView.toScreen(area.centroid);
+    if (!screen || screen.x < 0 || screen.y < 0 || screen.x > sceneView.width || screen.y > sceneView.height) return null;
+    const hit = await withTimeout(sceneView.hitTest(screen, {include: [osmBuildings]}), 3000, 'OpenStreetMap roof hit test');
+    const r = hit.results.find(x => x.mapPoint && Number.isFinite(x.mapPoint.z));
+    return r ? r.mapPoint.z : null;
   }
   // the old single height: the tallest Barcelona 3D part at the building's point (24 m if none)
   async function roofHeight(b) {
@@ -2561,7 +2611,9 @@
   async function drawMap() {
     if (!mapReady || !current || !current.owner) return;
     const selected = current, o = selected.owner, v = layout();
-    const roof = selected.b.showcase ? await roofSections(selected.b, o.outline) : null;
+    const roof = o.outline ? await roofSections(selected.b, o.outline) : null;
+    console.info(`Roof sections: ${selected.b.id} drawn from ${roof ? roof.source : 'the fallback (single-height overlay)'}` +
+      (roof ? ` (roof z ${roof.sections.map(s => s.roofZ.toFixed(2) + (s.mesh != null ? ` (mesh ${s.mesh.toFixed(2)})` : '')).join(', ')} m, ${roof.elevation.mode})` : ''));
     const height = roof ? null : await roofHeight(selected.b);
     if (!current || current.b.id !== selected.b.id) return;
     ownerGraphics.removeAll();
@@ -2595,13 +2647,13 @@
     else ownerGraphics.addMany(polygonGraphics(o.outline, () => outlineSymbol));
     ownerGraphics.addMany(polygonGraphics(v?.geojson, feature => ({type:'simple-fill',
       color:feature.properties?.half === 0 ? [244,112,32,1] : [255,202,45,1],outline:{color:'#173f34',width:1.25}})));
-    // real blocks with in_use false (CEP9 block A, 4 Dec 2026) are greyed out: visible on the photo, not counted in the 108
+    // real blocks with in_use false (CEP9 block A, 4 Dec 2026) are greyed out: real panels, assumed to be a separate system, not in CEP9's 108
     const pink = realPlantRGB();
     if (o.real && state.showReal) ownerGraphics.addMany(polygonGraphics(o.real.outline, feature => feature.properties?.in_use === false
       ? {type:'simple-fill',color:[140,140,140,70],outline:{color:'#8c8c8c',width:2,style:'dash'}}
       : {type:'simple-fill',color:[...pink,0.18],outline:{color:[...pink,1],width:2}},
       feature => feature.properties?.in_use === false
-        ? {attributes:{name:'Not in use / not counted in the 108'},popupTemplate:{title:'{name}',content:feature.properties.note || ''}}
+        ? {attributes:{name:'Separate system, not in CEP9 108 panels'},popupTemplate:{title:'{name}',content:feature.properties.note || ''}}
         : {attributes:{name:'Real panel block'},popupTemplate:{title:'{name}',content:'Part of the 108-panel installation reported by CEP9.'}}));
     // the hatch on the blocks in use, at the height of the block it is on
     if (o.real && state.showReal) for (const feature of (o.real.outline?.features || [])) {
@@ -2663,7 +2715,7 @@
     else facts.textContent = v ? 'Does not fit: no block of this layout fits on this roof.' : 'This layout has not been run for this building.';
     // the roof sections the map uses, when the Barcelona 3D query has them (else the outline)
     let rings = null;
-    if (sel.b.showcase && mapReady && bcnBuildings && geometryEngine) {
+    if (o.outline && mapReady && bcnBuildings && geometryEngine) {
       const roof = await roofSections(sel.b, o.outline).catch(() => null);
       if (mine !== planToken) return;
       if (roof && roof.sections.length) rings = roof.sections.map(sec => sec.polygon.rings);
@@ -2707,7 +2759,7 @@
     outlineRings.forEach(r => svgNode('path', {d: path(r)}, gOut));
     ex.forEach(f => svgNode('path', {d: path(f.geometry.coordinates)}, gEx));
     blocks.forEach(f => svgNode('path', {d: path(f.geometry.coordinates), class: f.properties?.in_use === false ? 'off' : 'on'}, gReal)
-      .append(Object.assign(svgNode('title', {}), {textContent: f.properties?.in_use === false ? 'Not in use / not counted in the 108' : 'Real panel block'})));
+      .append(Object.assign(svgNode('title', {}), {textContent: f.properties?.in_use === false ? 'Separate system, not in CEP9 108 panels' : 'Real panel block'})));
     panels.forEach(f => svgNode('path', {d: path(f.geometry.coordinates), class: f.properties?.half === 0 ? 'sun' : 'other'}, gPanels));
     svg.dataset.panelShapes = String(panels.length);
     svg.dataset.realBlocks = String(blocks.length);
@@ -2721,7 +2773,7 @@
     const key2 = (cls, text) => { const s2 = el('span', {}, lg); el('i', {class: `plan-key ${cls}`}, s2); s2.append(document.createTextNode(text)); };
     if (panels.length) { const [half0, half1] = panelHalfLabels(o, v); key2('sun', half0); if (half1) key2('other', half1); }
     if (blocks.some(f => f.properties?.in_use !== false)) key2('on', 'Real plant (CEP9)');
-    if (blocks.some(f => f.properties?.in_use === false)) key2('off', 'Not in use / not counted');
+    if (blocks.some(f => f.properties?.in_use === false)) key2('off', 'Separate system, not in CEP9 108 panels');
     if (ex.length) key2('existing', 'Panels already on the roof (not ours)');
     key2('outline', rings ? 'Roof sections' : 'Building outline');
   }

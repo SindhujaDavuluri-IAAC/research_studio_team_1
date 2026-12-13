@@ -45,20 +45,21 @@ def refresh_actual_blocks(actual_json, existing_geojson, roof="yellow", roof_nam
     fc = json.loads(Path(existing_geojson).read_text(encoding="utf-8"))
     from shapely.geometry import shape as _shape
     a["blocks"] = []
+    # 12 Dec 2026: display names carry the building only, no roof colour; the "roof" field keeps the key
     for i, f in enumerate(fc["features"], 1):
         g = _shape(f["geometry"])
         parts = list(getattr(g, "geoms", [g]))       # a block with a separate extra pair is a MultiPolygon
         n = f["properties"].get("panels_estimate", f["properties"].get("panels"))
         for k, part in enumerate(parts):
             share = round(n * part.area / g.area) if n is not None else None
-            a["blocks"].append({"name": f"{roof_name} ({roof}) rectangle {i}" + (f" part {k + 1}" if len(parts) > 1 else ""),
-                                "group": f"{roof_name} ({roof}) rectangle {i}", "roof": roof,
+            a["blocks"].append({"name": f"{roof_name} rectangle {i}" + (f" part {k + 1}" if len(parts) > 1 else ""),
+                                "group": f"{roof_name} rectangle {i}", "roof": roof,
                                 "corners": [list(c) for c in part.exterior.coords],
                                 "panels_estimate": share, "angle_deg": f["properties"].get("angle_deg"),
                                 **({"checked": f["properties"]["manual"]} if f["properties"].get("manual") else {})})
     if obstacles_geojson:
         ob = json.loads(Path(obstacles_geojson).read_text(encoding="utf-8"))["features"]
-        a["obstacles"] = [{"name": f"{roof_name} ({roof}) {f['properties'].get('kind', 'obstacle')} {f['properties'].get('name', '')}".strip(),
+        a["obstacles"] = [{"name": f"{roof_name} {f['properties'].get('kind', 'obstacle')} {f['properties'].get('name', '')}".strip(),
                            "kind": f["properties"].get("kind", "obstacle"), "roof": roof,
                            "corners": f["geometry"]["coordinates"][0], "what": f["properties"].get("what"),
                            "source": f["properties"].get("source")} for f in ob]

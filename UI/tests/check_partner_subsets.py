@@ -16,7 +16,7 @@ import sys
 from pathlib import Path
 
 DATA = Path(__file__).resolve().parents[1] / 'data'
-BUILDINGS = ['esc_pereiv', 'p180', 'esc_bogatell', 'a160']
+BUILDINGS = ['esc_pereiv', 'p180', 'esc_bogatell', 'a160', 'cem_bogatell', 'cem_marbella', 'incubadora_165']
 ROUTES = {'agreed': 'legal', 'agreed_hourly': 'legal_hourly'}   # sharing block -> its ROI connection
 TOP_N = 5
 WARN_RISE = 0.01         # a single removal raising shared kWh by 1-2%: expected hourly-coefficient effect, a warning

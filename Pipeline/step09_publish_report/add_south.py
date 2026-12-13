@@ -3,7 +3,7 @@
     python -m step09_publish_report.add_south --id esc_pereiv --south-yield data/pv/esc_pereiv_blocks_south_yield.json
     python -m step09_publish_report.add_south --id cep9 --south-yield data/pv/cep9_institut_blocks_south_yield.json --what-if
 
-The South option is worked out for the five worked examples only (step 03 shade_yield --south-tilts): rows facing the
+The South option is worked out for the worked examples only (step 03 shade_yield --south-tilts): rows facing the
 southern side of the building with more energy, at the tilt (5-35 deg) that gives the most energy. Its layouts are added next to the
 East-West ones under layouts["<W>_<option>_south"] (the same fields, plus orientation, tilt_deg and tilt_table), and a
 "south" block holds the chosen tilt per panel type. Nothing else in the file changes, so it runs after

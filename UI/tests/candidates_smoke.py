@@ -68,7 +68,9 @@ def radar_checks(p, port):
                 expect(radar).to_have_attribute('data-state', 'done', timeout=15000)
                 expect(page.locator('#radar-count')).to_contain_text(re.compile(r'eligible neighbours? within 150 m|Not run yet'))
                 expect(page.locator('#radar-replay')).to_be_visible()
-                page.wait_for_function("getComputedStyle(document.querySelector('#radar-overlay .radar-beam')).opacity === '0'", timeout=3000)
+                # 13 Dec 2026: 10 s, not 3 s. Headless Chrome draws the 3D map in software (swiftshader), and the beam's 0.6 s
+                # CSS fade sits at time 0 for about 4 s while those frames render, then ends at opacity 0 as it should
+                page.wait_for_function("getComputedStyle(document.querySelector('#radar-overlay .radar-beam')).opacity === '0'", timeout=10000)
                 if bid == 'esc_pereiv':   # the top-5 search now runs for Pere IV (7 Dec 2026): no "Not run yet"
                     expect(page.locator('#radar-count')).to_contain_text(re.compile(r'eligible neighbours? within 150 m'))
                     expect(page.locator('#radar-status')).not_to_contain_text('Not run yet')
@@ -99,7 +101,9 @@ def radar_checks(p, port):
                     assert partners == ''
                 elif partners and viewport['width'] > 1000:
                     first = partners.split('|')[0]
-                    page.wait_for_timeout(1500)       # the camera settles after the scan
+                    # the camera settles after the scan; 13 Dec 2026: 5 s, not 1.5 s, as the map's click test needs the
+                    # software-rendered (swiftshader) frames drawn first, which takes a few seconds on this machine
+                    page.wait_for_timeout(5000)
                     at = page.evaluate(f"window.OwnerPartners.screenOf('{first}')")
                     box = page.locator('#map').bounding_box()
                     if at and 0 < at['x'] < box['width'] and 0 < at['y'] < box['height']:
@@ -215,7 +219,9 @@ def legal_fee0_checks():
 
 
 def legal_fee0_button_checks(p, port, screening='sa65'):
-    """8 Dec 2026: a case file with legal and legal_fee0 shows ONE "Legal, fixed" route button, pressed by default."""
+    """8 Dec 2026: a case file with legal and legal_fee0 shows ONE "Legal, fixed" route button, pressed by default.
+    13 Dec 2026: no case file has legal_fee0 any more (SA65 was the last, until its 12 Dec rerun), and every case opens on
+    its default route (legal_hourly): still ONE "Legal, fixed" button, and the pressed one is the case's default route."""
     browser = p.chromium.launch(channel='chrome', headless=True)
     page = browser.new_page(viewport={'width': 1440, 'height': 900})
     page.route('https://**/*', lambda route: route.abort())
@@ -224,11 +230,13 @@ def legal_fee0_button_checks(p, port, screening='sa65'):
     page.goto(f'http://127.0.0.1:{port}/?building={screening}', wait_until='domcontentloaded')
     legal = page.locator('#seg-conn button', has_text='Legal, fixed')
     expect(legal).to_have_count(1, timeout=20000)
-    expect(legal).to_have_attribute('aria-pressed', 'true')
+    conn = json.loads((WEB / 'data' / f'{screening}_case.json').read_text(encoding='utf-8')).get('default_conn') or 'legal_fee0'
     expect(page.locator('#seg-conn button[aria-pressed=true]')).to_have_count(1)
+    expect(page.locator('#seg-conn button[aria-pressed=true]')).to_have_text(
+        {'legal_hourly': 'Legal, hourly coefficients', 'legal_fee0': 'Legal, fixed', 'legal': 'Legal, fixed'}[conn])
     assert not errors, errors
     browser.close()
-    print(f'Route buttons: one "Legal, fixed" on {screening}, pressed')
+    print(f'Route buttons: one "Legal, fixed" on {screening}, the default route pressed')
 
 
 def orientation_checks(p, port, example='esc_pereiv', screening='sa65'):
@@ -312,7 +320,7 @@ def install_today_checks(p, port):
     browser = p.chromium.launch(channel='chrome', headless=True)
     page = browser.new_page(viewport={'width': 1440, 'height': 900})
     page.route('https://**/*', lambda route: route.abort())
-    for bid in ('esc_pereiv', 'esc_bogatell', 'p180', 'a160', 'cep9'):
+    for bid in ('esc_pereiv', 'esc_bogatell', 'p180', 'a160', 'cem_bogatell', 'cem_marbella', 'incubadora_165', 'cep9'):
         page.goto(f'http://127.0.0.1:{port}/?building={bid}&tab=investment', wait_until='domcontentloaded')
         box = page.locator('#money-so-far')
         expect(box).to_be_visible(timeout=20000)
@@ -389,8 +397,9 @@ def main():
                     expect(page.locator('#s-range')).to_contain_text('Wider ranges available on request as a service (Spanish rules allow up to 5 km for solar up to 5 MW, RDL 7/2026)')
                     if beach:
                         expect(page.locator('#s-guests')).to_contain_text('No buildings within 150 m')
-                    elif bid == 'esc_marbella':     # under 5% to the grid with no guest (4 Dec 2026): none added
-                        expect(page.locator('#s-guests')).to_contain_text('none is added on the legal route')
+                    elif bid == 'esc_marbella':     # 13 Dec 2026: since the 12 Dec rerun (one panel axis per part) it has
+                        # 2,738 kWh of spare solar and partners share it (before: under 5% to the grid, no guest added)
+                        expect(page.locator('#s-guests')).to_contain_text('share the solar')
                     else:                           # fixed shares: why sharing can earn less (4 Dec 2026)
                         # 10 Dec 2026: in the drop-down "Why sharing can earn less, and how partners are picked", closed by default
                         expect(page.locator('#s-why > summary')).to_be_visible()
@@ -408,12 +417,16 @@ def main():
                     expect(page.locator('#seg-conn')).not_to_contain_text('€25')
                     if conn == 'legal_hourly':
                         expect(page.locator('#conn-note')).to_contain_text('our proposed table, not a signed agreement')
-                    expect(page.locator('#lc-body tr')).to_have_count(4)
+                    # 13 Dec 2026: one row per East-West layout listed in the case file (4, or fewer when a main-layout
+                    # rerun left a layout with only old results off the website: Escola La Mar Bella's 420 W Fill since 12 Dec)
+                    case_layouts = json.loads((WEB / 'data' / f'{bid}_case.json').read_text(encoding='utf-8')).get('layouts') or {}
+                    n_lay = len([k for k in case_layouts if not k.endswith('_south')]) or 4
+                    expect(page.locator('#lc-body tr')).to_have_count(n_lay)
                     expect(page.locator('#lc-body')).not_to_contain_text('ecommended')
                     # 7 Dec 2026: gain / loss bars grouped by layout (3 each: sell, share, battery), the table behind
                     # "Show as table"; a layout that does not fit shows one line for its group, no bars
-                    fit_rows = 3 * (4 - page.locator('#lc-body td.nofit[colspan]').count())
-                    expect(page.locator('#lc-chart .lc-group')).to_have_count(4)
+                    fit_rows = 3 * (n_lay - page.locator('#lc-body td.nofit[colspan]').count())
+                    expect(page.locator('#lc-chart .lc-group')).to_have_count(n_lay)
                     expect(page.locator('#lc-chart .lc-row')).to_have_count(fit_rows)
                     expect(page.locator('#lc-chart .lc-chart-title')).to_have_text('Total return over 25 years')
                     expect(page.locator('#lc-chart')).not_to_contain_text("doesn't pay back")
@@ -446,13 +459,15 @@ def main():
                 page.get_by_role('tab', name='Investment').click()
                 expect(page.locator('#invest-reason')).to_contain_text('Pending:')
                 page.get_by_role('tab', name='Roof potential').click()
-                # Incubadora: roof done, demand pending (no office floor in Catastro): the other tabs give the reason
+                # Incubadora: no office floor in Catastro; since 13 Dec 2026 its demand is the covered floor ('floor':
+                # 'covered'), so it is a full worked example: no pending reason, the Sharing tab's hourly chart
                 page.get_by_role('button', name='Change building').click()
                 page.get_by_label('START WITH A BUILDING').fill('Incubadora')
                 page.locator('[data-id="incubadora_165"]').click()
                 expect(page.locator('#m-panels')).to_have_text(re.compile(r'^[\d,]+'))
                 page.get_by_role('tab', name='Sharing').click()
-                expect(page.locator('#sharing-reason')).to_contain_text('Catastro lists no office floor area')
+                expect(page.locator('#sharing-reason')).not_to_contain_text('Catastro lists no office floor area')
+                expect(page.locator('#sharing-profile-title')).to_have_text('Production vs consumption')
                 page.get_by_role('tab', name='Roof potential').click()
                 # SA65: full building with no surplus: one line on the Sharing tab, A vs C on the Investment tab
                 page.get_by_role('button', name='Change building').click()
@@ -545,6 +560,11 @@ def main():
                         expect(page.locator('#sharing-profile-legend')).to_contain_text("Sharing partners' consumption")
                         expect(page.locator('#sharing-profile-legend')).to_contain_text('Shared nearby')
                         expect(page.locator('#sharing-profile-legend')).to_contain_text('Still to the grid')
+                    elif not any((hd.get('sharing_partners') or {}).values()):
+                        # 13 Dec 2026: a worked example with no guests within 100 m (CEM Mar Bella): the page says so,
+                        # the chart has production and host consumption only, and no error
+                        expect(page.locator('#sharing-profile-gap')).to_contain_text('No sharing partners on this route.')
+                        expect(page.locator('#sharing-profile-chart polyline[data-series="partners"]')).to_have_count(0)
                     else:
                         expect(page.locator('#sharing-profile-gap')).to_contain_text("Partners' hourly use not exported yet.")
                     expect(page.locator('#sharing-profile-chart polyline[stroke-dasharray]')).to_have_count(0)

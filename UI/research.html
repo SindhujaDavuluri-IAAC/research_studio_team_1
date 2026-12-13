@@ -49,7 +49,7 @@
       <li><a href="#property"><span>1</span>Choose a building</a></li>
       <li><a href="#roof"><span>2</span>Roof potential</a></li>
       <li><a href="#surplus"><span>3</span>Energy match</a></li>
-      <li><a href="#neighbours"><span>4</span>Sharing options</a></li>
+      <li><a href="#neighbours"><span>4</span>How is energy shared with neighbours</a></li>
       <li><a href="#prices"><span>5</span>Investment</a></li>
       <li><a href="#ai-models"><span>6</span>Evidence and tests</a></li>
       <li><a href="#sources"><span>7</span>Sources</a></li>
@@ -86,6 +86,35 @@
           <li><span class="pipe-n" aria-hidden="true">9</span><b>Website</b><span class="pipe-d">Every number with its source</span><code class="pipe-f">step09_publish_report</code></li>
           </ol>
           <p class="small"><span class="pipe-ai">AI</span> marks a step where trained models were built and tested; <span class="pipe-opt">optimiser</span> marks a step that searches for the best group with stated rules. Every other step is a calculation with stated rules.</p>
+          <details class="model-details arch-details"><summary>How the program is built (system architecture)</summary>
+            <div class="arch" role="img" aria-label="System architecture: open data sources feed the Python pipeline, which writes data files that the website reads">
+              <div class="arch-col arch-src"><h4>Open data sources</h4><ul>
+                <li><b>Catastro</b> outlines, building parts, floors, use</li>
+                <li><b>ICGC</b> LiDAR + orthophoto</li>
+                <li><b>PVGIS</b> hourly solar</li>
+                <li><b>REE REData</b> PVPC prices</li>
+                <li><b>GoiEner</b> hourly meter shapes</li>
+                <li><b>Barcelona</b> municipal building consumption 2008-2018</li>
+                <li><b>OpenStreetMap</b> Nominatim (address fallback)</li>
+              </ul></div>
+              <div class="arch-arrow" aria-hidden="true"></div>
+              <div class="arch-col arch-pipe"><h4>Python pipeline <code>Pipeline/</code></h4><ol>
+                <li>01 Choose a building</li><li>02 Roof potential</li><li>03 Solar output</li><li>04 Energy to spare</li>
+                <li>05 Building demand <span class="pipe-ai">AI</span></li><li>06 Prices</li><li>07 Sharing partners</li><li>08 Investment</li><li>09 Website</li>
+              </ol><p class="arch-run">runner: <code>run_all_properties.py</code></p></div>
+              <div class="arch-arrow" aria-hidden="true"></div>
+              <div class="arch-col arch-data"><h4>Data files <code>UI/data/</code></h4><ul>
+                <li><code>buildings.json</code></li><li><code>&lt;id&gt;_owner.json</code></li><li><code>&lt;id&gt;_case.json</code></li><li><code>site_data.json</code></li><li><code>cep9_sharing.geojson</code></li>
+              </ul></div>
+              <div class="arch-arrow" aria-hidden="true"></div>
+              <div class="arch-col arch-web"><h4>Website <code>UI/</code></h4><ul>
+                <li><code>index.html</code> + <code>owner.js</code>: owner tool (Roof potential, Energy to spare, Sharing, Investment)</li>
+                <li><code>research.html</code> + <code>app.js</code>: this Research tab</li>
+                <li>Published by GitHub Pages (<code>.github/workflows/pages.yml</code>) on every push to main</li>
+              </ul></div>
+            </div>
+            <p class="small">Data flows left to right; the website only reads the files in UI/data/, it never calls the sources directly.</p>
+          </details>
         </div>
         <div id="warnings"></div>
         <div class="reported-slot" data-section="overview"></div>
@@ -105,7 +134,7 @@
       <section id="property">
         <span class="eyebrow">1 - Choose a building</span>
         <h2>Explore a Barcelona case study</h2>
-        <p class="lede">Every property we studied: 5 worked examples with full results, and 9 screening buildings. Searching filters this list; it does not start a new assessment.</p>
+        <p class="lede">Every property we studied: 8 worked examples with full results, and 6 screening buildings. Searching filters this list; it does not start a new assessment.</p>
         <form class="card" id="search" autocomplete="off">
           <label class="field" for="addr">Find a studied building
             <span class="searchrow"><input type="search" id="addr" list="known-props" placeholder="Name or address, e.g. Carrer de Pallars 180"><button type="submit">Look up</button></span>
@@ -119,6 +148,17 @@
           <dl class="facts" id="prop-facts"></dl>
           <details class="model-details"><summary>Building records and source checks</summary><dl class="facts" id="prop-detail-facts"></dl></details>
           <div id="prop-warn"></div>
+        </div>
+        <div class="card projects-card" id="projects-card">
+          <div class="card-head"><div><span class="eyebrow">The two projects behind this research</span><h3>Our research is built on two real properties</h3></div></div>
+          <div class="projects-duo">
+            <div class="project-box"><div class="project-head"><h4 data-project="cep9">Institut Quatre Cantons (CEP9)</h4><span class="chip" data-kind="reported">reported</span></div>
+              <p class="small">Carrer de Batista 1, Poblenou</p>
+              <p>An energy-sharing community that already exists. 108 panels of 540 W (58.32 kWp) on the Institut roof share their solar with 5 members (Institut Quatre Cantons, Institut Maria Espinalt, Can Felipa (social services), Llevant fire station, 30 homes) under fixed shares.</p></div>
+            <div class="project-box"><div class="project-head"><h4 data-project="a160">A160 (Almogàvers 160)</h4><span class="chip" data-kind="modelled">modelled</span></div>
+              <p>An office building with no panels today. It is our test of a new host: what the roof could produce and who nearby could use the surplus.</p></div>
+          </div>
+          <p class="note">Every chart and table in the rest of this Research tab is based on one or both of these properties. Each one is labelled with the project it comes from.</p>
         </div>
         <div class="card" id="s1-map-card" hidden>
           <div class="card-head">
@@ -179,6 +219,7 @@
             <div class="card-head"><div><span class="eyebrow">Institut Quatre Cantons (CEP9)</span><h3>Panel layout</h3></div><span class="small" id="panels-key">darker = produces more</span></div>
             <div id="panels"></div>
             <p class="small" id="panel-note"></p>
+            <p class="small" id="block-a-note" hidden><span class="chip" data-kind="assumption">assumption</span> The grey block (block A, 22 panels) is visible on the aerial photo. CEP9's documents give 108 panels on this roof, which matches blocks B, C and D. We therefore treat block A as a separate installation. It is left out of the panel area, the 108-panel measurements, the layout validation and all money figures.</p>
           </div>
         </div>
         <div class="card" id="how-card">
@@ -255,13 +296,13 @@
 
 
       <section id="neighbours">
-        <span class="eyebrow" id="nb-eyebrow">4 - Sharing options</span>
-        <h2>See the potential sharing community</h2>
+        <span class="eyebrow" id="nb-eyebrow">4 - How is energy shared with neighbours</span>
+        <h2>How is energy shared with neighbours</h2>
         <p class="lede" id="nb-lede"></p>
         <div class="reported-slot" data-section="neighbours"></div>
         <div class="card">
           <div class="card-head">
-            <div><span class="eyebrow">4 - Sharing options · Institut Quatre Cantons (CEP9)</span><h3>Institut Quatre Cantons (CEP9): solar and members' use across a day</h3></div>
+            <div><span class="eyebrow">4 - How is energy shared with neighbours · Institut Quatre Cantons (CEP9)</span><h3>Institut Quatre Cantons (CEP9): solar and members' use across a day</h3></div>
             <div class="seg" role="group" aria-label="Representative day" id="memberday"></div>
           </div>
           <div id="profiles"></div>
@@ -270,16 +311,15 @@
         </div>
         <div class="card" id="match-card" hidden>
           <div class="card-head">
-            <div><span class="eyebrow">4 - Sharing options · Institut Quatre Cantons (CEP9)</span><h3>Which neighbours should share? Institut Quatre Cantons (CEP9)</h3></div>
+            <div><span class="eyebrow">4 - How is energy shared with neighbours · Institut Quatre Cantons (CEP9)</span><h3>Institut Quatre Cantons (CEP9): how the solar reaches its 5 members</h3></div>
             <div class="seg" role="group" aria-label="How the solar is shared" id="matchmode"></div>
           </div>
-          <p class="note">How much of the roof's solar each group of nearby buildings would use. Switch the route to see how the best group changes.</p>
-          <details class="model-details"><summary>How are groups selected?</summary><p class="note" id="match-what"></p></details>
+          <p class="note">Actual = what CEP9 does today. The two modelled routes keep the same 5 members and change only how the solar is split.</p>
+          <p class="small" id="match-what"></p>
           <div class="stats" id="match-stats"></div>
-          <div class="comparison-plot" id="match-comparison" role="group" aria-label="Solar used by the host, shared nearby and still to the grid, for the host alone and the best groups"></div>
+          <div id="match-shares"></div>
+          <div class="comparison-plot" id="match-comparison" role="group" aria-label="Solar each CEP9 member uses and what goes to the grid"></div>
           <div class="legend" id="match-legend"></div>
-          <details class="model-details"><summary>What each building adds</summary><div class="table-wrap"><table id="match-adds"></table></div></details>
-          <details class="model-details"><summary>View exact group comparison values</summary><div class="table-wrap"><table id="match-table"></table></div></details>
           <p class="small" id="match-note"></p>
         </div>
         <div class="grid2">
@@ -296,7 +336,7 @@
         </div>
       </section>
       <section id="synthetic-replay" data-rail="neighbours">
-        <span class="eyebrow">4 - Sharing options · A160 (Almogàvers 160)</span>
+        <span class="eyebrow">4 - How is energy shared with neighbours · A160 (Almogàvers 160)</span>
         <h2>A160: does sharing still help when demand changes?</h2>
         <p class="lede">Compare A160 (Almogàvers 160) using its solar alone with a proposed sharing group, under low, base and high demand.</p>
         <div class="research-caution"><strong>Repeated-year demonstration · not a real-world prediction</strong>

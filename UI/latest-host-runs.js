@@ -86,7 +86,8 @@
       return { ...row, selected, roof, npv: optionData && optionData.npv_eur };
     });
     const positive = prepared.filter((r) => Number.isFinite(r.npv) && r.npv > 0).length;
-    $("host-run-summary").textContent = `${positive} of 5 cases show a positive modelled NPV for this selection. Solar output is independent of demand scenario; demand changes self-use, sharing and financial results.`;
+    const optionName = $("host-option").selectedOptions[0] ? $("host-option").selectedOptions[0].textContent : option;
+    $("host-run-summary").textContent = `${positive} of 5 cases show a positive modelled NPV for ${optionName}. Solar output is independent of demand scenario; demand changes self-use, sharing and financial results.`;
     drawChart($("host-generation-chart"), prepared, (r) => r.selected.fit && r.roof ? r.roof.yearly_kwh : null,
       (v, row) => row.selected.fit ? `${fmt(v)} kWh` : "No fit", "generation");
     drawChart($("host-npv-chart"), prepared, (r) => Number.isFinite(r.npv) ? r.npv : null,

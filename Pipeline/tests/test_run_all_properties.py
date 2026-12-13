@@ -79,6 +79,27 @@ def test_school_and_sports_floor_count_their_own_uses(monkeypatch):
     assert rap.office_floor(["S"])[0] == 0
 
 
+STORE_PLOT = {"consulta_dnprcResult": {"bico": {"lcons": [
+    {"lcd": "ALMACEN", "dfcons": {"stl": "3381"}}, {"lcd": "APARCAMIENTO", "dfcons": {"stl": "1080"}}]}}}
+
+
+def test_covered_floor_option_replaces_an_out_of_date_dnprc_use(monkeypatch):
+    """13 Dec 2026: 'floor': 'covered' (Incubadora 165, whose DNPRC lists only storage and parking) takes the covered
+    floor above ground from Catastro's INSPIRE building parts for any kind; without it an office keeps DNPRC's area."""
+    from step01_select_host import catastro
+    monkeypatch.setattr(rap.requests, "get", lambda url, params, timeout: _Reply(STORE_PLOT))
+    parts = [{"footprint": box(0, 0, 20, 30), "floors_above_ground": 4}, {"footprint": box(20, 0, 30, 10),
+                                                                          "floors_above_ground": 1}]
+    monkeypatch.setattr(catastro, "buildings_for_refcat", lambda ref: ([], parts))
+    m2, uses, source, extra = rap.demand_floor({"plots": ["2636210DF3823F"], "floor": "covered"}, "office")
+    assert m2 == 20 * 30 * 4 + 10 * 10 == rap.covered_floor(["2636210DF3823F"])
+    assert extra == {"dnprc_use_m2": 0, "dnprc_total_m2": 3381 + 1080}
+    assert "covered floor above ground" in source and "(13 Dec 2026)" in source and "2636210DF3823F" in source
+    assert rap.demand_floor({"plots": ["2636210DF3823F"]}, "office")[0] == 0          # the DNPRC office area
+    props = {p["id"]: p for p in json.loads(rap.CONFIG.read_text(encoding="utf-8"))["properties"]}
+    assert props["incubadora_165"]["floor"] == "covered" and "barcelonactiva" in props["incubadora_165"]["note"]
+
+
 def test_site_text_names_the_kind_and_its_benchmark():
     s = rap.site_text("Escola X", 3424, "school")
     assert "synthetic 2025 school profile" in s["small_print"] and "40.69" in s["small_print"] and s["host_kind"] == "school"
@@ -111,17 +132,23 @@ def test_layout_folders_keep_the_main_layout_under_the_building_id():
     assert rap.LAYOUTS == ["540_neat", "540_max", "420_neat", "420_max"]
 
 
-def test_the_five_worked_examples_are_flagged_and_marked_on_the_website(tmp_path):
-    """4 Dec 2026: CEP9, Escola Pere IV, Escola Bogatell, P180 and A160 are the worked examples; CEP9 is never rerun.
-    The website lists only get two new fields (nothing renamed or removed)."""
+def test_the_worked_examples_are_flagged_and_marked_on_the_website(tmp_path):
+    """4 Dec 2026: CEP9, Escola Pere IV, Escola Bogatell, P180 and A160 are the worked examples; 12 Dec 2026: CEM Bogatell,
+    CEM Mar Bella and Incubadora 165 added. CEP9 is never rerun.
+    The website lists only get new fields (nothing renamed or removed); 13 Dec 2026: south_money (CEM Bogatell only)."""
     import json
     from step09_publish_report import showcase
-    assert sorted(showcase.showcase_ids()) == ["a160", "cep9", "esc_bogatell", "esc_pereiv", "p180"]
+    assert sorted(showcase.showcase_ids()) == ["a160", "cem_bogatell", "cem_marbella", "cep9", "esc_bogatell", "esc_pereiv",
+                                             "incubadora_165", "p180"]
     props = {p["id"]: p for p in json.loads(showcase.CONFIG.read_text(encoding="utf-8"))["properties"]}
     assert props["cep9"].get("real_case") and not any(p.get("real_case") for k, p in props.items() if k != "cep9")
     (tmp_path / "buildings.json").write_text(json.dumps({"buildings": [{"id": "p180", "kind": "Office", "full": "x.json"},
-                                                                        {"id": "sa65", "kind": "Office"}]}), encoding="utf-8")
+                                                                        {"id": "sa65", "kind": "Office"},
+                                                                        {"id": "cem_bogatell"}]}), encoding="utf-8")
     showcase.main(web=tmp_path)
     b = {x["id"]: x for x in json.loads((tmp_path / "buildings.json").read_text(encoding="utf-8"))["buildings"]}
-    assert b["p180"] == {"id": "p180", "kind": "Office", "full": "x.json", "showcase": True, "example_label": "Worked example"}
+    assert b["p180"] == {"id": "p180", "kind": "Office", "full": "x.json", "showcase": True, "example_label": "Worked example",
+                        "south_money": False}
     assert b["sa65"]["showcase"] is False and b["sa65"]["example_label"] == "Screening only, not a worked example"
+    assert showcase.south_money_ids() == ["cem_bogatell"]
+    assert b["cem_bogatell"]["south_money"] is True and b["sa65"]["south_money"] is False
