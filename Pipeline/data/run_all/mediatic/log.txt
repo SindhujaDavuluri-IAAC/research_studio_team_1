@@ -1,5 +1,399 @@
 
-$ py -m step07_share_energy.candidates --host-dir data/host/mediatic_base --lat 41.4026799 --lon 2.1944666 --host-refcat 2739621DF3823H --host-footprint data/neighbours/mediatic_host_outline.geojson --catastro-cache data/neighbours/catastro_cache.json --dataset ../Datasets/synthetic/offices_pseudo_demand_bcn_2025/offices_hourly_demand_scenarios.csv --dataset-scenario base --allow-ineligible-demand --shortlist 0 --rank fit --out data/neighbours/mediatic_base_legal
+$ py -m step02_pv_capacity.read_roof --lat 41.402519 --lon 2.1943043 --footprint data/roof/mediatic_footprint.geojson --name mediatic --out data/roof/mediatic --panel-wp 540 --roof-state empty --no-existing-check
+# 3.3 s
+{
+  "building": {
+    "refcat": "2739621DF3823H",
+    "address": "CL ROC BORONAT 117 N2-127 BARCELONA (BARCELONA)",
+    "query": "41.402519,2.1943043",
+    "year_built": 2009,
+    "dwellings": 0
+  },
+  "roof": {
+    "method": "lidar only",
+    "usable_area_m2": 1365.8,
+    "free_area_m2": 1383.0,
+    "obstacle_area_m2": 367.8,
+    "existing_panels_m2": null,
+    "confidence": "medium",
+    "lower_roof_m2": 0.0,
+    "excluded": null,
+    "roof_source": "lidar",
+    "existing_pv_checked": false,
+    "roof_state": "empty",
+    "existing_pv_note": "not checked: study assumption, the roof is treated as empty (ASSUMPTION)",
+    "edge_setback_m": 0.0,
+    "obstacle_clearance_m": 0.0
+  },
+  "photo_error": null
+}
+
+
+
+$ py -m step03_simulate_generation.shade_yield --lat 41.402519 --lon 2.1943043 --footprint data/roof/mediatic_footprint.geojson --usable data/roof/mediatic_usable.geojson --panel cep9_540 --compare-wp 420,540 --layout neat --orient eastwest --name mediatic --out data/pv/mediatic_blocks
+# 37.0 s
+{
+  "building": {
+    "refcat": "2739621DF3823H",
+    "address": "CL ROC BORONAT 117 N2-127 BARCELONA (BARCELONA)",
+    "query": "41.402519,2.1943043"
+  },
+  "roof_source": "lidar",
+  "yield": {
+    "panels": 210,
+    "kwp": 113.4,
+    "tilt_deg": 10.0,
+    "azimuth_deg": 225.0,
+    "layout_kind": "ew",
+    "azimuths_deg": [
+      45.0,
+      225.0
+    ],
+    "yearly_kwh": 153001,
+    "kwh_per_kwp": 1349,
+    "mean_shade_loss": 0.016,
+    "monthly_kwh": [
+      6495,
+      8231,
+      12992,
+      16306,
+      18906,
+      19501,
+      19886,
+      18282,
+      12210,
+      6925,
+      6887,
+      6381
+    ],
+    "peak_hour_kw": 88.05,
+    "panels_left_out": 0,
+    "max_shade_loss": 0.4,
+    "panel_wp": 540,
+    "layout": "neat"
+  },
+  "usable_area_m2": 1365.8
+}
+
+Layout options (choose with --panel-wp and --layout):
+  420 W  max   Fill the roof   494 panels  207.48 kWp  277,801 kWh/yr   1339 kWh/kWp
+  420 W  neat  Neat blocks     294 panels  123.48 kWp  167,001 kWh/yr   1352 kWh/kWp
+  540 W  max   Fill the roof   354 panels  191.16 kWp  256,270 kWh/yr   1341 kWh/kWp
+  540 W  neat  Neat blocks     210 panels  113.40 kWp  153,001 kWh/yr   1349 kWh/kWp
+Pictures: data/pv/mediatic_blocks_options.png
+
+
+
+$ py -m step05_forecast_demand.office_demand
+# 0.6 s
+21 building-scenarios, 183960 rows -> ..\Datasets\synthetic\offices_pseudo_demand_bcn_2025\offices_hourly_demand_scenarios.csv
+scenario           low       base       high
+building_id                                 
+A160_EMAS     645272.0   792296.0   939320.0
+ATRIUM_22    2454451.0  3013693.0  3572935.0
+MEDIATIC      890251.0  1093093.0  1295935.0
+ONE_PARC     2196358.0  2696794.0  3197230.0
+P180          738729.0   907047.0  1075365.0
+SA65          483638.0   593834.0   704030.0
+SMART22      1408412.0  1729316.0  2050220.0
+
+
+
+$ py -m step05_forecast_demand.owner_schedule --dataset ../Datasets/synthetic/offices_pseudo_demand_bcn_2025/offices_hourly_demand_scenarios.csv --building-id MEDIATIC --kind office --out ../Datasets/synthetic/schedules_bcn_2025/MEDIATIC_closed_weekends.csv
+# 0.5 s
+MEDIATIC (office) closed at weekends: 26,280 rows -> ../Datasets/synthetic/schedules_bcn_2025/MEDIATIC_closed_weekends.csv
+
+
+
+$ py -m step04_read_host_demand.research_solar_replay --solar data/pv/mediatic_blocks_hourly_540_neat.csv --dataset ../Datasets/synthetic/offices_pseudo_demand_bcn_2025/offices_hourly_demand_scenarios.csv --building-id MEDIATIC --dest data/research/mediatic_2025_replay --case "MediaTIC screening office; synthetic demand, hypothetical panels"
+# 1.0 s
+Research-only replay: 8760 hours, 153,001.0 kWh -> data\research\mediatic_2025_replay\hypothetical_solar_2025_replay.csv
+
+
+
+$ py -m step04_read_host_demand.host_table --solar data/research/mediatic_2025_replay/hypothetical_solar_2025_replay.csv --host-kind office --building-id MEDIATIC --dataset ../Datasets/synthetic/offices_pseudo_demand_bcn_2025/offices_hourly_demand_scenarios.csv --dataset-id MEDIATIC --dataset-scenario low --allow-ineligible-demand --out data/host/mediatic_low
+# 1.0 s
+{
+  "building_id": "MEDIATIC",
+  "solar_file": "data/research/mediatic_2025_replay/hypothetical_solar_2025_replay.csv",
+  "demand_source": "dataset:SYNTHETIC_GOIENER_BCN2025_FIT:low",
+  "dataset_file": "../Datasets/synthetic/offices_pseudo_demand_bcn_2025/offices_hourly_demand_scenarios.csv",
+  "metered_file": null,
+  "roof_source": "lidar",
+  "generation_kwh": 153001,
+  "host_demand_kwh": 890251,
+  "self_consumed_kwh": 152425,
+  "self_consumption_ratio": 0.996,
+  "surplus_kwh": 576,
+  "surplus_share": 0.004,
+  "hours_with_surplus": 54,
+  "surplus_weekday_kwh": 107,
+  "surplus_weekend_kwh": 470,
+  "surplus_by_month_kwh": {
+    "Jan": 0,
+    "Feb": 0,
+    "Mar": 0,
+    "Apr": 308,
+    "May": 220,
+    "Jun": 27,
+    "Jul": 18,
+    "Aug": 3,
+    "Sep": 0,
+    "Oct": 0,
+    "Nov": 0,
+    "Dec": 0
+  }
+}
+-> data/host/mediatic_low
+
+
+
+$ py -m step04_read_host_demand.host_table --solar data/research/mediatic_2025_replay/hypothetical_solar_2025_replay.csv --host-kind office --building-id MEDIATIC --dataset ../Datasets/synthetic/offices_pseudo_demand_bcn_2025/offices_hourly_demand_scenarios.csv --dataset-id MEDIATIC --dataset-scenario base --allow-ineligible-demand --out data/host/mediatic_base
+# 1.0 s
+{
+  "building_id": "MEDIATIC",
+  "solar_file": "data/research/mediatic_2025_replay/hypothetical_solar_2025_replay.csv",
+  "demand_source": "dataset:SYNTHETIC_GOIENER_BCN2025_FIT:base",
+  "dataset_file": "../Datasets/synthetic/offices_pseudo_demand_bcn_2025/offices_hourly_demand_scenarios.csv",
+  "metered_file": null,
+  "roof_source": "lidar",
+  "generation_kwh": 153001,
+  "host_demand_kwh": 1093093,
+  "self_consumed_kwh": 152882,
+  "self_consumption_ratio": 0.999,
+  "surplus_kwh": 119,
+  "surplus_share": 0.001,
+  "hours_with_surplus": 18,
+  "surplus_weekday_kwh": 37,
+  "surplus_weekend_kwh": 82,
+  "surplus_by_month_kwh": {
+    "Jan": 0,
+    "Feb": 0,
+    "Mar": 0,
+    "Apr": 74,
+    "May": 45,
+    "Jun": 0,
+    "Jul": 0,
+    "Aug": 0,
+    "Sep": 0,
+    "Oct": 0,
+    "Nov": 0,
+    "Dec": 0
+  }
+}
+-> data/host/mediatic_base
+
+
+
+$ py -m step04_read_host_demand.host_table --solar data/research/mediatic_2025_replay/hypothetical_solar_2025_replay.csv --host-kind office --building-id MEDIATIC --dataset ../Datasets/synthetic/offices_pseudo_demand_bcn_2025/offices_hourly_demand_scenarios.csv --dataset-id MEDIATIC --dataset-scenario high --allow-ineligible-demand --out data/host/mediatic_high
+# 1.1 s
+{
+  "building_id": "MEDIATIC",
+  "solar_file": "data/research/mediatic_2025_replay/hypothetical_solar_2025_replay.csv",
+  "demand_source": "dataset:SYNTHETIC_GOIENER_BCN2025_FIT:high",
+  "dataset_file": "../Datasets/synthetic/offices_pseudo_demand_bcn_2025/offices_hourly_demand_scenarios.csv",
+  "metered_file": null,
+  "roof_source": "lidar",
+  "generation_kwh": 153001,
+  "host_demand_kwh": 1295935,
+  "self_consumed_kwh": 152990,
+  "self_consumption_ratio": 1.0,
+  "surplus_kwh": 11,
+  "surplus_share": 0.0,
+  "hours_with_surplus": 2,
+  "surplus_weekday_kwh": 11,
+  "surplus_weekend_kwh": 0,
+  "surplus_by_month_kwh": {
+    "Jan": 0,
+    "Feb": 0,
+    "Mar": 0,
+    "Apr": 11,
+    "May": 0,
+    "Jun": 0,
+    "Jul": 0,
+    "Aug": 0,
+    "Sep": 0,
+    "Oct": 0,
+    "Nov": 0,
+    "Dec": 0
+  }
+}
+-> data/host/mediatic_high
+
+
+
+$ py -m step06_prices_and_battery.replay_prices --host-dir data/host/mediatic_base --out data/prices/mediatic_2025
+# 1.1 s
+8760 hours from 2024-12-31T23:30 UTC, ree_rebuild_whole_week_shift:
+      2023: PVPC mean 0.146 EUR/kWh, spot mean 0.087
+      2024: PVPC mean 0.128 EUR/kWh, spot mean 0.063
+      2025: PVPC mean 0.136 EUR/kWh, spot mean 0.065
+   typical: PVPC mean 0.137 EUR/kWh, spot mean 0.072
+-> data/prices/mediatic_2025
+
+
+
+$ py -m step07_share_energy.candidates --host-dir data/host/mediatic_low --lat 41.4026799 --lon 2.1944666 --host-refcat 2739621DF3823H --host-footprint data/neighbours/mediatic_host_outline.geojson --catastro-cache data/neighbours/catastro_cache.json --dataset ../Datasets/synthetic/offices_pseudo_demand_bcn_2025/offices_hourly_demand_scenarios.csv --dataset-scenario low --allow-ineligible-demand --guest-schedule typical --out data/neighbours/mediatic_low
+# 15.8 s
+skip 2638219DF3823H: No building with a footprint found on plot 2638219DF3823H
+skip 2739618DF3823H: No building with a footprint found on plot 2739618DF3823H
+skip 2739624DF3823H: No building with a footprint found on plot 2739624DF3823H
+skip 2739627DF3823H: No building with a footprint found on plot 2739627DF3823H
+skip 2640207DF3824B: No building with a footprint found on plot 2640207DF3824B
+skip 2640208DF3824B: No building with a footprint found on plot 2640208DF3824B
+skip 2640209DF3824B: No building with a footprint found on plot 2640209DF3824B
+skip 2640210DF3824B: No building with a footprint found on plot 2640210DF3824B
+skip 2839404DF3823H: No building with a footprint found on plot 2839404DF3823H
+skip 2739625DF3823H: No building with a footprint found on plot 2739625DF3823H
+skip 2739628DF3823H: No building with a footprint found on plot 2739628DF3823H
+skip 2839403DF3823H: No building with a footprint found on plot 2839403DF3823H
+18 candidates, 5 shortlisted -> data/neighbours/mediatic_low
+  2739614DF3823H: office, 12 m, could take 576 kWh of surplus a year
+  2739612DF3823H: office, 12 m, could take 449 kWh of surplus a year
+  2739622DF3823H: office, 12 m, could take 439 kWh of surplus a year
+  2739601DF3823H: home, 34 m, could take 541 kWh of surplus a year
+  2839401DF3823H: school, 36 m, could take 338 kWh of surplus a year
+
+
+
+$ py -m step07_share_energy.candidates --host-dir data/host/mediatic_base --lat 41.4026799 --lon 2.1944666 --host-refcat 2739621DF3823H --host-footprint data/neighbours/mediatic_host_outline.geojson --catastro-cache data/neighbours/catastro_cache.json --dataset ../Datasets/synthetic/offices_pseudo_demand_bcn_2025/offices_hourly_demand_scenarios.csv --dataset-scenario base --allow-ineligible-demand --guest-schedule typical --out data/neighbours/mediatic_base
+# 7.7 s
+skip 2638219DF3823H: No building with a footprint found on plot 2638219DF3823H
+skip 2739618DF3823H: No building with a footprint found on plot 2739618DF3823H
+skip 2739624DF3823H: No building with a footprint found on plot 2739624DF3823H
+skip 2739627DF3823H: No building with a footprint found on plot 2739627DF3823H
+skip 2640207DF3824B: No building with a footprint found on plot 2640207DF3824B
+skip 2640208DF3824B: No building with a footprint found on plot 2640208DF3824B
+skip 2640209DF3824B: No building with a footprint found on plot 2640209DF3824B
+skip 2640210DF3824B: No building with a footprint found on plot 2640210DF3824B
+skip 2839404DF3823H: No building with a footprint found on plot 2839404DF3823H
+skip 2739625DF3823H: No building with a footprint found on plot 2739625DF3823H
+skip 2739628DF3823H: No building with a footprint found on plot 2739628DF3823H
+skip 2839403DF3823H: No building with a footprint found on plot 2839403DF3823H
+18 candidates, 5 shortlisted -> data/neighbours/mediatic_base
+  2739614DF3823H: office, 12 m, could take 119 kWh of surplus a year
+  2739622DF3823H: office, 12 m, could take 119 kWh of surplus a year
+  2739612DF3823H: office, 12 m, could take 119 kWh of surplus a year
+  2739601DF3823H: home, 34 m, could take 117 kWh of surplus a year
+  2839401DF3823H: school, 36 m, could take 98 kWh of surplus a year
+
+
+
+$ py -m step07_share_energy.candidates --host-dir data/host/mediatic_high --lat 41.4026799 --lon 2.1944666 --host-refcat 2739621DF3823H --host-footprint data/neighbours/mediatic_host_outline.geojson --catastro-cache data/neighbours/catastro_cache.json --dataset ../Datasets/synthetic/offices_pseudo_demand_bcn_2025/offices_hourly_demand_scenarios.csv --dataset-scenario high --allow-ineligible-demand --guest-schedule typical --out data/neighbours/mediatic_high
+# 7.6 s
+skip 2638219DF3823H: No building with a footprint found on plot 2638219DF3823H
+skip 2739618DF3823H: No building with a footprint found on plot 2739618DF3823H
+skip 2739624DF3823H: No building with a footprint found on plot 2739624DF3823H
+skip 2739627DF3823H: No building with a footprint found on plot 2739627DF3823H
+skip 2640207DF3824B: No building with a footprint found on plot 2640207DF3824B
+skip 2640208DF3824B: No building with a footprint found on plot 2640208DF3824B
+skip 2640209DF3824B: No building with a footprint found on plot 2640209DF3824B
+skip 2640210DF3824B: No building with a footprint found on plot 2640210DF3824B
+skip 2839404DF3823H: No building with a footprint found on plot 2839404DF3823H
+skip 2739625DF3823H: No building with a footprint found on plot 2739625DF3823H
+skip 2739628DF3823H: No building with a footprint found on plot 2739628DF3823H
+skip 2839403DF3823H: No building with a footprint found on plot 2839403DF3823H
+18 candidates, 5 shortlisted -> data/neighbours/mediatic_high
+  2739614DF3823H: office, 12 m, could take 11 kWh of surplus a year
+  2739622DF3823H: office, 12 m, could take 11 kWh of surplus a year
+  2739612DF3823H: office, 12 m, could take 11 kWh of surplus a year
+  2739601DF3823H: home, 34 m, could take 11 kWh of surplus a year
+  2839401DF3823H: school, 36 m, could take 10 kWh of surplus a year
+
+
+
+$ py -m step06_prices_and_battery.battery_size --host-dir data/host/mediatic_low --prices-dir data/prices/mediatic_2025 --compare-types --out data/battery/mediatic_low
+# 14.2 s
+Screen: 576 kWh surplus a year; at most 576 kWh could be moved to the host's own later use (21 days with more than 1 kWh).
+  type             kWh  used  wasted kWh  cycles/yr  gain EUR/yr  cost EUR/yr  net EUR/yr  payback  break-even EUR/kWh
+  lfp                0  100%         576        0.0            0            0           0        -  -
+  lfp                5  100%         507       23.0           12          270        -258        -  26
+  lfp               10  100%         447       21.3           23          541        -518        -  25
+  lfp               20  100%         355       18.6           39        1,082      -1,043        -  21
+  lfp               30  100%         278       16.8           52        1,622      -1,570        -  19
+  lfp               50  100%         167       13.4           72        2,704      -2,632        -  16
+  lfp               75  100%          94        8.0           88        4,056      -3,968        -  13
+  lfp              100  100%          86        6.1           94        5,408      -5,314        -  10
+  lfp              150  100%          86        4.1           95        8,112      -8,018        -  7
+  lfp              200  100%          86        3.1           95       10,817     -10,722        -  5
+  nmc                0  100%         576        0.0            0            0           0        -  -
+  nmc                5  100%         507       23.0           12          340        -328        -  24
+  nmc               10  100%         447       21.3           23          679        -656        -  23
+  nmc               20  100%         355       18.6           39        1,359      -1,320        -  19
+  nmc               30  100%         278       16.8           52        2,038      -1,986        -  17
+  nmc               50  100%         167       13.4           72        3,397      -3,325        -  14
+  nmc               75  100%          94        8.0           88        5,096      -5,008        -  12
+  nmc              100  100%          86        6.1           94        6,794      -6,700        -  9
+  nmc              150  100%          86        4.1           95       10,192     -10,097        -  6
+  nmc              200  100%          86        3.1           95       13,589     -13,494        -  5
+lfp: no size pays for itself for the host alone (check again with guests in step 07)
+nmc: no size pays for itself for the host alone (check again with guests in step 07)
+-> data\battery\mediatic_low
+
+
+
+$ py -m step06_prices_and_battery.battery_size --host-dir data/host/mediatic_base --prices-dir data/prices/mediatic_2025 --compare-types --out data/battery/mediatic_base
+# 14.4 s
+Screen: 119 kWh surplus a year; at most 119 kWh could be moved to the host's own later use (10 days with more than 1 kWh).
+  type             kWh  used  wasted kWh  cycles/yr  gain EUR/yr  cost EUR/yr  net EUR/yr  payback  break-even EUR/kWh
+  lfp                0  100%         119        0.0            0            0           0        -  -
+  lfp                5  100%          89        9.3            6          270        -264        -  13
+  lfp               10  100%          63        8.4           11          541        -530        -  12
+  lfp               20  100%          32        5.5           16        1,082      -1,066        -  9
+  lfp               30  100%          24        4.0           18        1,622      -1,604        -  7
+  lfp               50  100%          18        2.5           20        2,704      -2,684        -  4
+  lfp               75  100%          18        1.7           20        4,056      -4,036        -  3
+  lfp              100  100%          18        1.3           20        5,408      -5,388        -  2
+  lfp              150  100%          18        0.8           20        8,112      -8,092        -  1
+  lfp              200  100%          18        0.6           20       10,817     -10,797        -  1
+  nmc                0  100%         119        0.0            0            0           0        -  -
+  nmc                5  100%          89        9.3            6          340        -334        -  12
+  nmc               10  100%          63        8.4           11          679        -668        -  11
+  nmc               20  100%          32        5.5           16        1,359      -1,343        -  8
+  nmc               30  100%          24        4.0           18        2,038      -2,020        -  6
+  nmc               50  100%          18        2.5           20        3,397      -3,377        -  4
+  nmc               75  100%          18        1.7           20        5,096      -5,076        -  3
+  nmc              100  100%          18        1.3           20        6,794      -6,774        -  2
+  nmc              150  100%          18        0.8           20       10,192     -10,172        -  1
+  nmc              200  100%          18        0.6           20       13,589     -13,569        -  1
+lfp: no size pays for itself for the host alone (check again with guests in step 07)
+nmc: no size pays for itself for the host alone (check again with guests in step 07)
+-> data\battery\mediatic_base
+
+
+
+$ py -m step06_prices_and_battery.battery_size --host-dir data/host/mediatic_high --prices-dir data/prices/mediatic_2025 --compare-types --out data/battery/mediatic_high
+# 13.9 s
+Screen: 11 kWh surplus a year; at most 11 kWh could be moved to the host's own later use (1 days with more than 1 kWh).
+  type             kWh  used  wasted kWh  cycles/yr  gain EUR/yr  cost EUR/yr  net EUR/yr  payback  break-even EUR/kWh
+  lfp                0  100%          11        0.0            0            0           0        -  -
+  lfp                5  100%           7        0.9            1          270        -269        -  2
+  lfp               10  100%           5        0.7            1          541        -540        -  1
+  lfp               20  100%           2        0.6            2        1,082      -1,080        -  1
+  lfp               30  100%           2        0.4            2        1,622      -1,620        -  1
+  lfp               50  100%           2        0.2            2        2,704      -2,702        -  -
+  lfp               75  100%           2        0.2            2        4,056      -4,054        -  -
+  lfp              100  100%           2        0.1            2        5,408      -5,406        -  -
+  lfp              150  100%           2        0.1            2        8,112      -8,110        -  -
+  lfp              200  100%           2        0.1            2       10,817     -10,815        -  -
+  nmc                0  100%          11        0.0            0            0           0        -  -
+  nmc                5  100%           7        0.9            1          340        -339        -  2
+  nmc               10  100%           5        0.7            1          679        -678        -  1
+  nmc               20  100%           2        0.6            2        1,359      -1,357        -  1
+  nmc               30  100%           2        0.4            2        2,038      -2,036        -  1
+  nmc               50  100%           2        0.2            2        3,397      -3,395        -  -
+  nmc               75  100%           2        0.2            2        5,096      -5,094        -  -
+  nmc              100  100%           2        0.1            2        6,794      -6,792        -  -
+  nmc              150  100%           2        0.1            2       10,192     -10,190        -  -
+  nmc              200  100%           2        0.1            2       13,589     -13,587        -  -
+lfp: no size pays for itself for the host alone (check again with guests in step 07)
+nmc: no size pays for itself for the host alone (check again with guests in step 07)
+-> data\battery\mediatic_high
+
+
+
+$ py -m step07_share_energy.candidates --host-dir data/host/mediatic_base --lat 41.4026799 --lon 2.1944666 --host-refcat 2739621DF3823H --host-footprint data/neighbours/mediatic_host_outline.geojson --catastro-cache data/neighbours/catastro_cache.json --dataset ../Datasets/synthetic/offices_pseudo_demand_bcn_2025/offices_hourly_demand_scenarios.csv --dataset-scenario base --allow-ineligible-demand --shortlist 0 --guest-schedule typical --rank fit --out data/neighbours/mediatic_base_legal
+# 8.2 s
 skip 2638219DF3823H: No building with a footprint found on plot 2638219DF3823H
 skip 2739618DF3823H: No building with a footprint found on plot 2739618DF3823H
 skip 2739624DF3823H: No building with a footprint found on plot 2739624DF3823H
@@ -13,134 +407,834 @@ skip 2739625DF3823H: No building with a footprint found on plot 2739625DF3823H
 skip 2739628DF3823H: No building with a footprint found on plot 2739628DF3823H
 skip 2839403DF3823H: No building with a footprint found on plot 2839403DF3823H
 18 candidates, 18 shortlisted -> data/neighbours/mediatic_base_legal
-  2638205DF3823H: office, 90 m, could take 18 kWh of surplus a year
-  2638216DF3823H: office, 89 m, could take 18 kWh of surplus a year
-  2638218DF3823H: home, 89 m, could take 18 kWh of surplus a year
-  2739614DF3823H: office, 12 m, could take 18 kWh of surplus a year
-  2739617DF3823H: home, 40 m, could take 18 kWh of surplus a year
-  2739622DF3823H: office, 12 m, could take 18 kWh of surplus a year
-  2739626DF3823H: school, 68 m, could take 18 kWh of surplus a year
-  2640212DF3824B: office, 90 m, could take 18 kWh of surplus a year
-  2739612DF3823H: office, 12 m, could take 18 kWh of surplus a year
-  2739613DF3823H: office, 39 m, could take 18 kWh of surplus a year
-  2741205DF3824B: school, 82 m, could take 18 kWh of surplus a year
-  2839405DF3823H: school, 44 m, could take 18 kWh of surplus a year
-  2739603DF3823H: home, 74 m, could take 18 kWh of surplus a year
-  2739616DF3823H: shop, 46 m, could take 18 kWh of surplus a year
-  2839402DF3823H: home, 49 m, could take 18 kWh of surplus a year
-  2739601DF3823H: home, 34 m, could take 17 kWh of surplus a year
-  2839401DF3823H: school, 36 m, could take 17 kWh of surplus a year
-  2839411DF3823H: school, 48 m, could take 1 kWh of surplus a year
+  2638205DF3823H: office, 90 m, could take 119 kWh of surplus a year
+  2638216DF3823H: office, 89 m, could take 119 kWh of surplus a year
+  2638218DF3823H: home, 89 m, could take 119 kWh of surplus a year
+  2739614DF3823H: office, 12 m, could take 119 kWh of surplus a year
+  2739617DF3823H: home, 40 m, could take 119 kWh of surplus a year
+  2739622DF3823H: office, 12 m, could take 119 kWh of surplus a year
+  2739626DF3823H: school, 68 m, could take 119 kWh of surplus a year
+  2640212DF3824B: office, 90 m, could take 119 kWh of surplus a year
+  2739612DF3823H: office, 12 m, could take 119 kWh of surplus a year
+  2739613DF3823H: office, 39 m, could take 119 kWh of surplus a year
+  2739603DF3823H: home, 74 m, could take 119 kWh of surplus a year
+  2739616DF3823H: shop, 46 m, could take 119 kWh of surplus a year
+  2839402DF3823H: home, 49 m, could take 119 kWh of surplus a year
+  2739601DF3823H: home, 34 m, could take 117 kWh of surplus a year
+  2839405DF3823H: school, 44 m, could take 114 kWh of surplus a year
+  2741205DF3824B: school, 82 m, could take 107 kWh of surplus a year
+  2839401DF3823H: school, 36 m, could take 98 kWh of surplus a year
+  2839411DF3823H: school, 48 m, could take 2 kWh of surplus a year
 
 
 
-$ py -m step07_share_energy.fixed_shares --host-dir data/host/mediatic_base --neighbours-dir data/neighbours/mediatic_base_legal --prices-dir data/prices/mediatic_2025 --rule host_first --grow-until 0.05 --out data/sharing/mediatic_base_fixed
+$ py -m step07_share_energy.fixed_shares --host-dir data/host/mediatic_base --neighbours-dir data/neighbours/mediatic_base_legal --prices-dir data/prices/mediatic_2025 --rule host_first_hourly --host-kind office --communities --partner-subsets self --out data/sharing/mediatic_base_hourly
+# 1.7 s
+18 found within 100 m � top 5 listed � 0 in the default community
+  1. 2739614DF3823H (office), 12 m: 47 kWh used, owner sells EUR 3, guest saves EUR 0 a year
+  2. 2739622DF3823H (office), 12 m: 15 kWh used, owner sells EUR 1, guest saves EUR 0 a year
+  3. 2739612DF3823H (office), 12 m: 16 kWh used, owner sells EUR 1, guest saves EUR 0 a year
+  4. 2839401DF3823H (school), 36 m: 10 kWh used, owner sells EUR 1, guest saves EUR 0 a year
+  5. 2739613DF3823H (office), 39 m: 31 kWh used, owner sells EUR 2, guest saves EUR 0 a year
 Shares: host 1.0000
-Kept 0 of 18 guests; 0.0% of the solar goes to the grid
-Fixed shares (assumed_fixed_coefficients): 100% of the solar used; host excess 18 kWh, guests' excess 0 kWh
-  owner, typical-year prices: own use EUR 16,005, guest sales EUR 0
+Partner subsets: 32 of top 5 -> data\sharing\mediatic_base_hourly\partner_subsets.json
+Fixed shares (hourly_coefficients): 100% of the solar used; host excess 119 kWh, guests' excess 0 kWh
+  owner, typical-year prices: own use EUR 18,087, guest sales EUR 0
+-> data\sharing\mediatic_base_hourly
+
+
+
+$ py -m step07_share_energy.fixed_shares --host-dir data/host/mediatic_low --neighbours-dir data/neighbours/mediatic_base_legal --prices-dir data/prices/mediatic_2025 --host-kind office --shares-from data/sharing/mediatic_base_hourly/fixed_share_summary.json --partner-subsets data/sharing/mediatic_base_hourly/fixed_share_summary.json --out data/sharing/mediatic_low_hourly
+# 1.1 s
+Shares: host 1.0000
+Partner subsets: 32 of top 5 -> data\sharing\mediatic_low_hourly\partner_subsets.json
+Fixed shares (hourly_coefficients): 100% of the solar used; host excess 576 kWh, guests' excess 0 kWh
+  owner, typical-year prices: own use EUR 18,058, guest sales EUR 0
+-> data\sharing\mediatic_low_hourly
+
+
+
+$ py -m step07_share_energy.fixed_shares --host-dir data/host/mediatic_high --neighbours-dir data/neighbours/mediatic_base_legal --prices-dir data/prices/mediatic_2025 --host-kind office --shares-from data/sharing/mediatic_base_hourly/fixed_share_summary.json --partner-subsets data/sharing/mediatic_base_hourly/fixed_share_summary.json --out data/sharing/mediatic_high_hourly
+# 1.1 s
+Shares: host 1.0000
+Partner subsets: 32 of top 5 -> data\sharing\mediatic_high_hourly\partner_subsets.json
+Fixed shares (hourly_coefficients): 100% of the solar used; host excess 11 kWh, guests' excess 0 kWh
+  owner, typical-year prices: own use EUR 18,095, guest sales EUR 0
+-> data\sharing\mediatic_high_hourly
+
+
+
+$ py -m step07_share_energy.fixed_shares --host-dir data/host/mediatic_base --neighbours-dir data/neighbours/mediatic_base_legal --prices-dir data/prices/mediatic_2025 --rule host_first --grow-until 0.05 --partner-subsets data/sharing/mediatic_base_hourly/fixed_share_summary.json --out data/sharing/mediatic_base_fixed
+# 1.0 s
+Shares: host 1.0000
+Kept 0 of 18 guests; 0.1% of the solar goes to the grid
+Partner subsets: 32 of top 5 -> data\sharing\mediatic_base_fixed\partner_subsets.json
+Fixed shares (assumed_fixed_coefficients): 100% of the solar used; host excess 119 kWh, guests' excess 0 kWh
+  owner, typical-year prices: own use EUR 18,087, guest sales EUR 0
 -> data\sharing\mediatic_base_fixed
 
 
 
-$ py -m step07_share_energy.fixed_shares --host-dir data/host/mediatic_low --neighbours-dir data/neighbours/mediatic_base_legal --prices-dir data/prices/mediatic_2025 --shares-from data/sharing/mediatic_base_fixed/fixed_share_summary.json --out data/sharing/mediatic_low_fixed
+$ py -m step07_share_energy.fixed_shares --host-dir data/host/mediatic_low --neighbours-dir data/neighbours/mediatic_base_legal --prices-dir data/prices/mediatic_2025 --shares-from data/sharing/mediatic_base_fixed/fixed_share_summary.json --partner-subsets data/sharing/mediatic_base_hourly/fixed_share_summary.json --out data/sharing/mediatic_low_fixed
+# 0.8 s
 Shares: host 1.0000
-Fixed shares (assumed_fixed_coefficients): 100% of the solar used; host excess 225 kWh, guests' excess 0 kWh
-  owner, typical-year prices: own use EUR 15,991, guest sales EUR 0
+Partner subsets: 32 of top 5 -> data\sharing\mediatic_low_fixed\partner_subsets.json
+Fixed shares (assumed_fixed_coefficients): 100% of the solar used; host excess 576 kWh, guests' excess 0 kWh
+  owner, typical-year prices: own use EUR 18,058, guest sales EUR 0
 -> data\sharing\mediatic_low_fixed
 
 
 
-$ py -m step07_share_energy.fixed_shares --host-dir data/host/mediatic_high --neighbours-dir data/neighbours/mediatic_base_legal --prices-dir data/prices/mediatic_2025 --shares-from data/sharing/mediatic_base_fixed/fixed_share_summary.json --out data/sharing/mediatic_high_fixed
+$ py -m step07_share_energy.fixed_shares --host-dir data/host/mediatic_high --neighbours-dir data/neighbours/mediatic_base_legal --prices-dir data/prices/mediatic_2025 --shares-from data/sharing/mediatic_base_fixed/fixed_share_summary.json --partner-subsets data/sharing/mediatic_base_hourly/fixed_share_summary.json --out data/sharing/mediatic_high_fixed
+# 0.8 s
 Shares: host 1.0000
-Fixed shares (assumed_fixed_coefficients): 100% of the solar used; host excess 0 kWh, guests' excess 0 kWh
-  owner, typical-year prices: own use EUR 16,007, guest sales EUR 0
+Partner subsets: 32 of top 5 -> data\sharing\mediatic_high_fixed\partner_subsets.json
+Fixed shares (assumed_fixed_coefficients): 100% of the solar used; host excess 11 kWh, guests' excess 0 kWh
+  owner, typical-year prices: own use EUR 18,095, guest sales EUR 0
 -> data\sharing\mediatic_high_fixed
 
 
 
-$ py -m step08_compare_investment.roi --host-dir data/host/mediatic_low --battery-dir data/battery/mediatic_low --prices-dir data/prices/mediatic_2025 --kwp 100.44 --match-dir data/neighbours/mediatic_base_legal --sharing-dir data/sharing/mediatic_low_fixed --connection legal --out data/roi/mediatic_low_legal
-Connection: legal, 100.44 kWp, prices: typical year, cable 0 m
+$ py -m step07_share_energy.battery_agent --host-dir data/host/mediatic_low --neighbours-dir data/neighbours/mediatic_low --prices-dir data/prices/mediatic_2025 --out data/sharing/mediatic_low
+# 17.2 s
+Re-checking the battery size with 5 guests ...
+Battery: 0 kWh lfp. Typical-year prices:
+  without battery: 100% of solar used, 0 kWh wasted, owner 18,093 EUR/yr, guests save 4 EUR/yr
+  with battery   : 100% of solar used, 0 kWh wasted, owner 18,093 EUR/yr, guests save 4 EUR/yr
+  battery gain per price year: typical +0 EUR, 2023 +0 EUR, 2024 +0 EUR, 2025 +0 EUR
+  with a 10 kWh battery, a perfect price forecast would add at most 0 EUR in 2025 over the typical-year forecast
+-> data\sharing\mediatic_low
+
+
+
+$ py -m step07_share_energy.battery_agent --host-dir data/host/mediatic_base --neighbours-dir data/neighbours/mediatic_base --prices-dir data/prices/mediatic_2025 --out data/sharing/mediatic_base
+# 17.4 s
+Re-checking the battery size with 5 guests ...
+Battery: 0 kWh lfp. Typical-year prices:
+  without battery: 100% of solar used, 0 kWh wasted, owner 18,095 EUR/yr, guests save 1 EUR/yr
+  with battery   : 100% of solar used, 0 kWh wasted, owner 18,095 EUR/yr, guests save 1 EUR/yr
+  battery gain per price year: typical +0 EUR, 2023 +0 EUR, 2024 +0 EUR, 2025 +0 EUR
+  with a 10 kWh battery, a perfect price forecast would add at most 0 EUR in 2025 over the typical-year forecast
+-> data\sharing\mediatic_base
+
+
+
+$ py -m step07_share_energy.battery_agent --host-dir data/host/mediatic_high --neighbours-dir data/neighbours/mediatic_high --prices-dir data/prices/mediatic_2025 --out data/sharing/mediatic_high
+# 16.9 s
+Re-checking the battery size with 5 guests ...
+Battery: 0 kWh lfp. Typical-year prices:
+  without battery: 100% of solar used, 0 kWh wasted, owner 18,096 EUR/yr, guests save 0 EUR/yr
+  with battery   : 100% of solar used, 0 kWh wasted, owner 18,096 EUR/yr, guests save 0 EUR/yr
+  battery gain per price year: typical +0 EUR, 2023 +0 EUR, 2024 +0 EUR, 2025 +0 EUR
+  with a 10 kWh battery, a perfect price forecast would add at most 0 EUR in 2025 over the typical-year forecast
+-> data\sharing\mediatic_high
+
+
+
+$ py -m step08_compare_investment.roi --host-dir data/host/mediatic_low --battery-dir data/battery/mediatic_low --prices-dir data/prices/mediatic_2025 --kwp 113.4 --match-dir data/neighbours/mediatic_base_legal --sharing-dir data/sharing/mediatic_low_fixed --connection legal --out data/roi/mediatic_low_legal
+# 0.5 s
+Connection: legal, 113.4 kWp, prices: typical year, cable 0 m
   option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
-  A        106,567    15,991        0        2         0     81,897   209%      7.4       10  
-  C        109,517    15,998        0        2         0     76,579   196%      7.6       11  5 kWh
+  A        102,060    18,058        0        5         0    110,803   264%      6.2        8  
+  C        105,010    18,071        0        4         0    105,570   250%      6.4        9  5 kWh
   EUR; own use, guests, grid and lost cap are year 1. *ROI over the life, NOT discounted.
-  Recommended: sell the surplus to the grid. Payback 7.4 years, NPV EUR 81,897, ROI 209% over 25 years. A battery pays only below EUR 10/kWh installed.
-  Moves the answer most: battery_installed_eur_per_kwh (margin swings EUR 2,384), discount_rate (margin swings EUR 1,419), price_escalation_per_yr (margin swings EUR 34)
+  Recommended: sell the surplus to the grid. Discounted payback 7.8 years, NPV EUR 110,803, ROI 264% over 25 years. A battery pays only below EUR 19/kWh installed.
+  Moves the answer most: battery_installed_eur_per_kwh (margin swings EUR 3,667), discount_rate (margin swings EUR 1,378), price_escalation_per_yr (margin swings EUR 66)
   NOTE: Prices are PVPC for every building; supplies over 15 kW really pay the 3.0TD tariff (step 06).
 -> data/roi/mediatic_low_legal
 
 
 
-$ py -m step08_compare_investment.roi --host-dir data/host/mediatic_low --battery-dir data/battery/mediatic_low --prices-dir data/prices/mediatic_2025 --kwp 100.44 --match-dir data/neighbours/mediatic_base_legal --sharing-dir data/sharing/mediatic_low_fixed --connection legal --manager-fee-eur-per-member 0 --out data/roi/mediatic_low_legal_fee0
-Connection: legal, 100.44 kWp, prices: typical year, cable 0 m
+$ py -m step08_compare_investment.roi --host-dir data/host/mediatic_low --battery-dir data/battery/mediatic_low --prices-dir data/prices/mediatic_2025 --kwp 113.4 --match-dir data/neighbours/mediatic_base_legal --sharing-dir data/sharing/mediatic_low_hourly --connection legal --manager-fee-eur-per-member 0 --out data/roi/mediatic_low_legal_hourly
+# 0.5 s
+Connection: legal, 113.4 kWp, prices: typical year, cable 0 m
   option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
-  A        106,567    15,991        0        2         0     81,897   209%      7.4       10  
-  C        109,517    15,998        0        2         0     76,579   196%      7.6       11  5 kWh
+  A        102,060    18,058        0        5         0    110,803   264%      6.2        8  
+  C        105,010    18,071        0        4         0    105,570   250%      6.4        9  5 kWh
   EUR; own use, guests, grid and lost cap are year 1. *ROI over the life, NOT discounted.
-  Recommended: sell the surplus to the grid. Payback 7.4 years, NPV EUR 81,897, ROI 209% over 25 years. A battery pays only below EUR 10/kWh installed.
-  Moves the answer most: battery_installed_eur_per_kwh (margin swings EUR 2,384), discount_rate (margin swings EUR 1,419), price_escalation_per_yr (margin swings EUR 34)
+  Recommended: sell the surplus to the grid. Discounted payback 7.8 years, NPV EUR 110,803, ROI 264% over 25 years. A battery pays only below EUR 19/kWh installed.
+  Moves the answer most: battery_installed_eur_per_kwh (margin swings EUR 3,667), discount_rate (margin swings EUR 1,378), price_escalation_per_yr (margin swings EUR 66)
   NOTE: Prices are PVPC for every building; supplies over 15 kW really pay the 3.0TD tariff (step 06).
--> data/roi/mediatic_low_legal_fee0
+-> data/roi/mediatic_low_legal_hourly
 
 
 
-$ py -m step08_compare_investment.roi --host-dir data/host/mediatic_base --battery-dir data/battery/mediatic_base --prices-dir data/prices/mediatic_2025 --kwp 100.44 --match-dir data/neighbours/mediatic_base_legal --sharing-dir data/sharing/mediatic_base_fixed --connection legal --out data/roi/mediatic_base_legal
-Connection: legal, 100.44 kWp, prices: typical year, cable 0 m
+$ py -m step08_compare_investment.roi --host-dir data/host/mediatic_low --battery-dir data/battery/mediatic_low --prices-dir data/prices/mediatic_2025 --kwp 113.4 --match-dir data/neighbours/mediatic_low --sharing-dir data/sharing/mediatic_low --connection wired --out data/roi/mediatic_low_wired
+# 0.5 s
+Connection: wired, 113.4 kWp, prices: typical year, cable 138 m
   option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
-  A        106,567    16,005        0        0         0     82,062   209%      7.4       10  
-  C        109,517    16,006        0        0         0     76,669   196%      7.6       11  5 kWh
+  A        102,060    18,058        0        5         0    110,803   264%      6.2        8  
+  B        133,601    18,058       35        0         0     79,673   179%      8.2       12  
+  C        105,010    18,071        0        4         0    105,570   250%      6.4        9  5 kWh
+  B+C      139,501    18,058       35        0         0     68,856   160%      8.6       12  10 kWh
   EUR; own use, guests, grid and lost cap are year 1. *ROI over the life, NOT discounted.
-  Recommended: sell the surplus to the grid. Payback 7.4 years, NPV EUR 82,062, ROI 209% over 25 years. A battery pays only below EUR 2/kWh installed.
-  Moves the answer most: battery_installed_eur_per_kwh (margin swings EUR 2,384), discount_rate (margin swings EUR 1,454), price_escalation_per_yr (margin swings EUR 6)
+  Recommended: sell the surplus to the grid. Discounted payback 7.8 years, NPV EUR 110,803, ROI 264% over 25 years. A battery pays only below EUR 19/kWh installed. Wires never beat selling to the grid.
+  Moves the answer most: battery_installed_eur_per_kwh (margin swings EUR 3,667), discount_rate (margin swings EUR 1,378), price_escalation_per_yr (margin swings EUR 66)
+  NOTE: Prices are PVPC for every building; supplies over 15 kW really pay the 3.0TD tariff (step 06).
+-> data/roi/mediatic_low_wired
+
+
+
+$ py -m step08_compare_investment.roi --host-dir data/host/mediatic_base --battery-dir data/battery/mediatic_base --prices-dir data/prices/mediatic_2025 --kwp 113.4 --match-dir data/neighbours/mediatic_base_legal --sharing-dir data/sharing/mediatic_base_fixed --connection legal --out data/roi/mediatic_base_legal
+# 0.5 s
+Connection: legal, 113.4 kWp, prices: typical year, cable 0 m
+  option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
+  A        102,060    18,087        0        1         0    111,150   265%      6.2        8  
+  C        105,010    18,093        0        1         0    105,816   250%      6.4        9  5 kWh
+  EUR; own use, guests, grid and lost cap are year 1. *ROI over the life, NOT discounted.
+  Recommended: sell the surplus to the grid. Discounted payback 7.8 years, NPV EUR 111,150, ROI 265% over 25 years. A battery pays only below EUR 8/kWh installed.
+  Moves the answer most: battery_installed_eur_per_kwh (margin swings EUR 3,667), discount_rate (margin swings EUR 1,425), price_escalation_per_yr (margin swings EUR 28)
   NOTE: Prices are PVPC for every building; supplies over 15 kW really pay the 3.0TD tariff (step 06).
 -> data/roi/mediatic_base_legal
 
 
 
-$ py -m step08_compare_investment.roi --host-dir data/host/mediatic_base --battery-dir data/battery/mediatic_base --prices-dir data/prices/mediatic_2025 --kwp 100.44 --match-dir data/neighbours/mediatic_base_legal --sharing-dir data/sharing/mediatic_base_fixed --connection legal --manager-fee-eur-per-member 0 --out data/roi/mediatic_base_legal_fee0
-Connection: legal, 100.44 kWp, prices: typical year, cable 0 m
+$ py -m step08_compare_investment.roi --host-dir data/host/mediatic_base --battery-dir data/battery/mediatic_base --prices-dir data/prices/mediatic_2025 --kwp 113.4 --match-dir data/neighbours/mediatic_base_legal --sharing-dir data/sharing/mediatic_base_hourly --connection legal --manager-fee-eur-per-member 0 --out data/roi/mediatic_base_legal_hourly
+# 0.5 s
+Connection: legal, 113.4 kWp, prices: typical year, cable 0 m
   option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
-  A        106,567    16,005        0        0         0     82,062   209%      7.4       10  
-  C        109,517    16,006        0        0         0     76,669   196%      7.6       11  5 kWh
+  A        102,060    18,087        0        1         0    111,150   265%      6.2        8  
+  C        105,010    18,093        0        1         0    105,816   250%      6.4        9  5 kWh
   EUR; own use, guests, grid and lost cap are year 1. *ROI over the life, NOT discounted.
-  Recommended: sell the surplus to the grid. Payback 7.4 years, NPV EUR 82,062, ROI 209% over 25 years. A battery pays only below EUR 2/kWh installed.
-  Moves the answer most: battery_installed_eur_per_kwh (margin swings EUR 2,384), discount_rate (margin swings EUR 1,454), price_escalation_per_yr (margin swings EUR 6)
+  Recommended: sell the surplus to the grid. Discounted payback 7.8 years, NPV EUR 111,150, ROI 265% over 25 years. A battery pays only below EUR 8/kWh installed.
+  Moves the answer most: battery_installed_eur_per_kwh (margin swings EUR 3,667), discount_rate (margin swings EUR 1,425), price_escalation_per_yr (margin swings EUR 28)
   NOTE: Prices are PVPC for every building; supplies over 15 kW really pay the 3.0TD tariff (step 06).
--> data/roi/mediatic_base_legal_fee0
+-> data/roi/mediatic_base_legal_hourly
 
 
 
-$ py -m step08_compare_investment.roi --host-dir data/host/mediatic_high --battery-dir data/battery/mediatic_high --prices-dir data/prices/mediatic_2025 --kwp 100.44 --match-dir data/neighbours/mediatic_base_legal --sharing-dir data/sharing/mediatic_high_fixed --connection legal --out data/roi/mediatic_high_legal
-Connection: legal, 100.44 kWp, prices: typical year, cable 0 m
+$ py -m step08_compare_investment.roi --host-dir data/host/mediatic_base --battery-dir data/battery/mediatic_base --prices-dir data/prices/mediatic_2025 --kwp 113.4 --match-dir data/neighbours/mediatic_base --sharing-dir data/sharing/mediatic_base --connection wired --out data/roi/mediatic_base_wired
+# 0.5 s
+Connection: wired, 113.4 kWp, prices: typical year, cable 138 m
   option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
-  A        106,567    16,007        0        0         0     82,089   209%      7.3       10  
+  A        102,060    18,087        0        1         0    111,150   265%      6.2        8  
+  B        133,601    18,087        8        0         0     79,700   179%      8.1       12  
+  C        105,010    18,093        0        1         0    105,816   250%      6.4        9  5 kWh
+  B+C      139,501    18,087        8        0         0     68,883   160%      8.6       12  10 kWh
   EUR; own use, guests, grid and lost cap are year 1. *ROI over the life, NOT discounted.
-  Recommended: sell the surplus to the grid. Payback 7.3 years, NPV EUR 82,089, ROI 209% over 25 years. A battery is not useful: there is no surplus to store.
-  Moves the answer most: panel_capex_eur_per_kwp (margin swings EUR 0), panel_degradation_per_yr (margin swings EUR 0), grid_compensation_eur_per_kwh (margin swings EUR 0)
+  Recommended: sell the surplus to the grid. Discounted payback 7.8 years, NPV EUR 111,150, ROI 265% over 25 years. A battery pays only below EUR 8/kWh installed. Wires never beat selling to the grid.
+  Moves the answer most: battery_installed_eur_per_kwh (margin swings EUR 3,667), discount_rate (margin swings EUR 1,425), price_escalation_per_yr (margin swings EUR 28)
+  NOTE: Prices are PVPC for every building; supplies over 15 kW really pay the 3.0TD tariff (step 06).
+-> data/roi/mediatic_base_wired
+
+
+
+$ py -m step08_compare_investment.roi --host-dir data/host/mediatic_high --battery-dir data/battery/mediatic_high --prices-dir data/prices/mediatic_2025 --kwp 113.4 --match-dir data/neighbours/mediatic_base_legal --sharing-dir data/sharing/mediatic_high_fixed --connection legal --out data/roi/mediatic_high_legal
+# 0.5 s
+Connection: legal, 113.4 kWp, prices: typical year, cable 0 m
+  option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
+  A        102,060    18,095        0        0         0    111,246   265%      6.2        8  
+  C        105,010    18,096        0        0         0    105,847   250%      6.4        9  5 kWh
+  EUR; own use, guests, grid and lost cap are year 1. *ROI over the life, NOT discounted.
+  Recommended: sell the surplus to the grid. Discounted payback 7.8 years, NPV EUR 111,246, ROI 265% over 25 years. A battery pays only below EUR 1/kWh installed.
+  Moves the answer most: battery_installed_eur_per_kwh (margin swings EUR 3,666), discount_rate (margin swings EUR 1,456), price_escalation_per_yr (margin swings EUR 3)
   NOTE: Prices are PVPC for every building; supplies over 15 kW really pay the 3.0TD tariff (step 06).
 -> data/roi/mediatic_high_legal
 
 
 
-$ py -m step08_compare_investment.roi --host-dir data/host/mediatic_high --battery-dir data/battery/mediatic_high --prices-dir data/prices/mediatic_2025 --kwp 100.44 --match-dir data/neighbours/mediatic_base_legal --sharing-dir data/sharing/mediatic_high_fixed --connection legal --manager-fee-eur-per-member 0 --out data/roi/mediatic_high_legal_fee0
-Connection: legal, 100.44 kWp, prices: typical year, cable 0 m
+$ py -m step08_compare_investment.roi --host-dir data/host/mediatic_high --battery-dir data/battery/mediatic_high --prices-dir data/prices/mediatic_2025 --kwp 113.4 --match-dir data/neighbours/mediatic_base_legal --sharing-dir data/sharing/mediatic_high_hourly --connection legal --manager-fee-eur-per-member 0 --out data/roi/mediatic_high_legal_hourly
+# 0.5 s
+Connection: legal, 113.4 kWp, prices: typical year, cable 0 m
   option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
-  A        106,567    16,007        0        0         0     82,089   209%      7.3       10  
+  A        102,060    18,095        0        0         0    111,246   265%      6.2        8  
+  C        105,010    18,096        0        0         0    105,847   250%      6.4        9  5 kWh
   EUR; own use, guests, grid and lost cap are year 1. *ROI over the life, NOT discounted.
-  Recommended: sell the surplus to the grid. Payback 7.3 years, NPV EUR 82,089, ROI 209% over 25 years. A battery is not useful: there is no surplus to store.
-  Moves the answer most: panel_capex_eur_per_kwp (margin swings EUR 0), panel_degradation_per_yr (margin swings EUR 0), grid_compensation_eur_per_kwh (margin swings EUR 0)
+  Recommended: sell the surplus to the grid. Discounted payback 7.8 years, NPV EUR 111,246, ROI 265% over 25 years. A battery pays only below EUR 1/kWh installed.
+  Moves the answer most: battery_installed_eur_per_kwh (margin swings EUR 3,666), discount_rate (margin swings EUR 1,456), price_escalation_per_yr (margin swings EUR 3)
   NOTE: Prices are PVPC for every building; supplies over 15 kW really pay the 3.0TD tariff (step 06).
--> data/roi/mediatic_high_legal_fee0
+-> data/roi/mediatic_high_legal_hourly
+
+
+
+$ py -m step08_compare_investment.roi --host-dir data/host/mediatic_high --battery-dir data/battery/mediatic_high --prices-dir data/prices/mediatic_2025 --kwp 113.4 --match-dir data/neighbours/mediatic_high --sharing-dir data/sharing/mediatic_high --connection wired --out data/roi/mediatic_high_wired
+# 0.5 s
+Connection: wired, 113.4 kWp, prices: typical year, cable 138 m
+  option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
+  A        102,060    18,095        0        0         0    111,246   265%      6.2        8  
+  B        133,601    18,095        1        0         0     79,713   179%      8.1       12  
+  C        105,010    18,096        0        0         0    105,847   250%      6.4        9  5 kWh
+  B+C      139,501    18,095        1        0         0     68,897   160%      8.6       12  10 kWh
+  EUR; own use, guests, grid and lost cap are year 1. *ROI over the life, NOT discounted.
+  Recommended: sell the surplus to the grid. Discounted payback 7.8 years, NPV EUR 111,246, ROI 265% over 25 years. A battery pays only below EUR 1/kWh installed. Wires never beat selling to the grid.
+  Moves the answer most: battery_installed_eur_per_kwh (margin swings EUR 3,666), discount_rate (margin swings EUR 1,456), price_escalation_per_yr (margin swings EUR 3)
+  NOTE: Prices are PVPC for every building; supplies over 15 kW really pay the 3.0TD tariff (step 06).
+-> data/roi/mediatic_high_wired
+
+
+
+$ py -m step04_read_host_demand.research_solar_replay --solar data/pv/mediatic_blocks_hourly_540_neat.csv --dataset ../Datasets/synthetic/schedules_bcn_2025/MEDIATIC_closed_weekends.csv --building-id MEDIATIC --dest data/research/mediatic__closed_2025_replay --case "MediaTIC screening office; synthetic demand, hypothetical panels"
+# 0.5 s
+Research-only replay: 8760 hours, 153,001.0 kWh -> data\research\mediatic__closed_2025_replay\hypothetical_solar_2025_replay.csv
+
+
+
+$ py -m step04_read_host_demand.host_table --solar data/research/mediatic__closed_2025_replay/hypothetical_solar_2025_replay.csv --host-kind office --building-id MEDIATIC --dataset ../Datasets/synthetic/schedules_bcn_2025/MEDIATIC_closed_weekends.csv --dataset-id MEDIATIC --dataset-scenario low --allow-ineligible-demand --out data/host/mediatic__closed_low
+# 0.6 s
+{
+  "building_id": "MEDIATIC",
+  "solar_file": "data/research/mediatic__closed_2025_replay/hypothetical_solar_2025_replay.csv",
+  "demand_source": "dataset:SYNTHETIC_GOIENER_BCN2025_FIT_CLOSED_WEEKENDS:low",
+  "dataset_file": "../Datasets/synthetic/schedules_bcn_2025/MEDIATIC_closed_weekends.csv",
+  "metered_file": null,
+  "roof_source": "lidar",
+  "generation_kwh": 153001,
+  "host_demand_kwh": 890251,
+  "self_consumed_kwh": 136376,
+  "self_consumption_ratio": 0.891,
+  "surplus_kwh": 16625,
+  "surplus_share": 0.109,
+  "hours_with_surplus": 691,
+  "surplus_weekday_kwh": 1892,
+  "surplus_weekend_kwh": 14734,
+  "surplus_by_month_kwh": {
+    "Jan": 64,
+    "Feb": 287,
+    "Mar": 1328,
+    "Apr": 2375,
+    "May": 2433,
+    "Jun": 3104,
+    "Jul": 2071,
+    "Aug": 3145,
+    "Sep": 1308,
+    "Oct": 291,
+    "Nov": 142,
+    "Dec": 77
+  }
+}
+-> data/host/mediatic__closed_low
+
+
+
+$ py -m step04_read_host_demand.host_table --solar data/research/mediatic__closed_2025_replay/hypothetical_solar_2025_replay.csv --host-kind office --building-id MEDIATIC --dataset ../Datasets/synthetic/schedules_bcn_2025/MEDIATIC_closed_weekends.csv --dataset-id MEDIATIC --dataset-scenario base --allow-ineligible-demand --out data/host/mediatic__closed_base
+# 0.6 s
+{
+  "building_id": "MEDIATIC",
+  "solar_file": "data/research/mediatic__closed_2025_replay/hypothetical_solar_2025_replay.csv",
+  "demand_source": "dataset:SYNTHETIC_GOIENER_BCN2025_FIT_CLOSED_WEEKENDS:base",
+  "dataset_file": "../Datasets/synthetic/schedules_bcn_2025/MEDIATIC_closed_weekends.csv",
+  "metered_file": null,
+  "roof_source": "lidar",
+  "generation_kwh": 153001,
+  "host_demand_kwh": 1093093,
+  "self_consumed_kwh": 146913,
+  "self_consumption_ratio": 0.96,
+  "surplus_kwh": 6088,
+  "surplus_share": 0.04,
+  "hours_with_surplus": 370,
+  "surplus_weekday_kwh": 739,
+  "surplus_weekend_kwh": 5349,
+  "surplus_by_month_kwh": {
+    "Jan": 0,
+    "Feb": 1,
+    "Mar": 282,
+    "Apr": 984,
+    "May": 1182,
+    "Jun": 1141,
+    "Jul": 689,
+    "Aug": 1518,
+    "Sep": 263,
+    "Oct": 28,
+    "Nov": 0,
+    "Dec": 0
+  }
+}
+-> data/host/mediatic__closed_base
+
+
+
+$ py -m step04_read_host_demand.host_table --solar data/research/mediatic__closed_2025_replay/hypothetical_solar_2025_replay.csv --host-kind office --building-id MEDIATIC --dataset ../Datasets/synthetic/schedules_bcn_2025/MEDIATIC_closed_weekends.csv --dataset-id MEDIATIC --dataset-scenario high --allow-ineligible-demand --out data/host/mediatic__closed_high
+# 0.5 s
+{
+  "building_id": "MEDIATIC",
+  "solar_file": "data/research/mediatic__closed_2025_replay/hypothetical_solar_2025_replay.csv",
+  "demand_source": "dataset:SYNTHETIC_GOIENER_BCN2025_FIT_CLOSED_WEEKENDS:high",
+  "dataset_file": "../Datasets/synthetic/schedules_bcn_2025/MEDIATIC_closed_weekends.csv",
+  "metered_file": null,
+  "roof_source": "lidar",
+  "generation_kwh": 153001,
+  "host_demand_kwh": 1295935,
+  "self_consumed_kwh": 152452,
+  "self_consumption_ratio": 0.996,
+  "surplus_kwh": 549,
+  "surplus_share": 0.004,
+  "hours_with_surplus": 94,
+  "surplus_weekday_kwh": 40,
+  "surplus_weekend_kwh": 508,
+  "surplus_by_month_kwh": {
+    "Jan": 0,
+    "Feb": 0,
+    "Mar": 0,
+    "Apr": 47,
+    "May": 231,
+    "Jun": 11,
+    "Jul": 0,
+    "Aug": 260,
+    "Sep": 0,
+    "Oct": 0,
+    "Nov": 0,
+    "Dec": 0
+  }
+}
+-> data/host/mediatic__closed_high
+
+
+
+$ py -m step06_prices_and_battery.replay_prices --host-dir data/host/mediatic__closed_base --out data/prices/mediatic__closed_2025
+# 1.0 s
+8760 hours from 2024-12-31T23:30 UTC, ree_rebuild_whole_week_shift:
+      2023: PVPC mean 0.146 EUR/kWh, spot mean 0.087
+      2024: PVPC mean 0.128 EUR/kWh, spot mean 0.063
+      2025: PVPC mean 0.136 EUR/kWh, spot mean 0.065
+   typical: PVPC mean 0.137 EUR/kWh, spot mean 0.072
+-> data/prices/mediatic__closed_2025
+
+
+
+$ py -m step07_share_energy.candidates --host-dir data/host/mediatic__closed_low --lat 41.4026799 --lon 2.1944666 --host-refcat 2739621DF3823H --host-footprint data/neighbours/mediatic_host_outline.geojson --catastro-cache data/neighbours/catastro_cache.json --dataset ../Datasets/synthetic/offices_pseudo_demand_bcn_2025/offices_hourly_demand_scenarios.csv --dataset-scenario low --allow-ineligible-demand --guest-schedule closed_weekends --out data/neighbours/mediatic__closed_low
+# 7.9 s
+skip 2638219DF3823H: No building with a footprint found on plot 2638219DF3823H
+skip 2739618DF3823H: No building with a footprint found on plot 2739618DF3823H
+skip 2739624DF3823H: No building with a footprint found on plot 2739624DF3823H
+skip 2739627DF3823H: No building with a footprint found on plot 2739627DF3823H
+skip 2640207DF3824B: No building with a footprint found on plot 2640207DF3824B
+skip 2640208DF3824B: No building with a footprint found on plot 2640208DF3824B
+skip 2640209DF3824B: No building with a footprint found on plot 2640209DF3824B
+skip 2640210DF3824B: No building with a footprint found on plot 2640210DF3824B
+skip 2839404DF3823H: No building with a footprint found on plot 2839404DF3823H
+skip 2739625DF3823H: No building with a footprint found on plot 2739625DF3823H
+skip 2739628DF3823H: No building with a footprint found on plot 2739628DF3823H
+skip 2839403DF3823H: No building with a footprint found on plot 2839403DF3823H
+18 candidates, 5 shortlisted -> data/neighbours/mediatic__closed_low
+  2739614DF3823H: office, 12 m, could take 16,225 kWh of surplus a year
+  2739612DF3823H: office, 12 m, could take 5,355 kWh of surplus a year
+  2739622DF3823H: office, 12 m, could take 5,132 kWh of surplus a year
+  2739601DF3823H: home, 34 m, could take 9,679 kWh of surplus a year
+  2839401DF3823H: school, 36 m, could take 5,106 kWh of surplus a year
+
+
+
+$ py -m step07_share_energy.candidates --host-dir data/host/mediatic__closed_base --lat 41.4026799 --lon 2.1944666 --host-refcat 2739621DF3823H --host-footprint data/neighbours/mediatic_host_outline.geojson --catastro-cache data/neighbours/catastro_cache.json --dataset ../Datasets/synthetic/offices_pseudo_demand_bcn_2025/offices_hourly_demand_scenarios.csv --dataset-scenario base --allow-ineligible-demand --guest-schedule closed_weekends --out data/neighbours/mediatic__closed_base
+# 7.6 s
+skip 2638219DF3823H: No building with a footprint found on plot 2638219DF3823H
+skip 2739618DF3823H: No building with a footprint found on plot 2739618DF3823H
+skip 2739624DF3823H: No building with a footprint found on plot 2739624DF3823H
+skip 2739627DF3823H: No building with a footprint found on plot 2739627DF3823H
+skip 2640207DF3824B: No building with a footprint found on plot 2640207DF3824B
+skip 2640208DF3824B: No building with a footprint found on plot 2640208DF3824B
+skip 2640209DF3824B: No building with a footprint found on plot 2640209DF3824B
+skip 2640210DF3824B: No building with a footprint found on plot 2640210DF3824B
+skip 2839404DF3823H: No building with a footprint found on plot 2839404DF3823H
+skip 2739625DF3823H: No building with a footprint found on plot 2739625DF3823H
+skip 2739628DF3823H: No building with a footprint found on plot 2739628DF3823H
+skip 2839403DF3823H: No building with a footprint found on plot 2839403DF3823H
+18 candidates, 5 shortlisted -> data/neighbours/mediatic__closed_base
+  2739614DF3823H: office, 12 m, could take 6,088 kWh of surplus a year
+  2739612DF3823H: office, 12 m, could take 3,798 kWh of surplus a year
+  2739622DF3823H: office, 12 m, could take 3,667 kWh of surplus a year
+  2739601DF3823H: home, 34 m, could take 4,843 kWh of surplus a year
+  2839401DF3823H: school, 36 m, could take 2,826 kWh of surplus a year
+
+
+
+$ py -m step07_share_energy.candidates --host-dir data/host/mediatic__closed_high --lat 41.4026799 --lon 2.1944666 --host-refcat 2739621DF3823H --host-footprint data/neighbours/mediatic_host_outline.geojson --catastro-cache data/neighbours/catastro_cache.json --dataset ../Datasets/synthetic/offices_pseudo_demand_bcn_2025/offices_hourly_demand_scenarios.csv --dataset-scenario high --allow-ineligible-demand --guest-schedule closed_weekends --out data/neighbours/mediatic__closed_high
+# 7.7 s
+skip 2638219DF3823H: No building with a footprint found on plot 2638219DF3823H
+skip 2739618DF3823H: No building with a footprint found on plot 2739618DF3823H
+skip 2739624DF3823H: No building with a footprint found on plot 2739624DF3823H
+skip 2739627DF3823H: No building with a footprint found on plot 2739627DF3823H
+skip 2640207DF3824B: No building with a footprint found on plot 2640207DF3824B
+skip 2640208DF3824B: No building with a footprint found on plot 2640208DF3824B
+skip 2640209DF3824B: No building with a footprint found on plot 2640209DF3824B
+skip 2640210DF3824B: No building with a footprint found on plot 2640210DF3824B
+skip 2839404DF3823H: No building with a footprint found on plot 2839404DF3823H
+skip 2739625DF3823H: No building with a footprint found on plot 2739625DF3823H
+skip 2739628DF3823H: No building with a footprint found on plot 2739628DF3823H
+skip 2839403DF3823H: No building with a footprint found on plot 2839403DF3823H
+18 candidates, 5 shortlisted -> data/neighbours/mediatic__closed_high
+  2739614DF3823H: office, 12 m, could take 549 kWh of surplus a year
+  2739612DF3823H: office, 12 m, could take 526 kWh of surplus a year
+  2739622DF3823H: office, 12 m, could take 520 kWh of surplus a year
+  2739601DF3823H: home, 34 m, could take 544 kWh of surplus a year
+  2839401DF3823H: school, 36 m, could take 459 kWh of surplus a year
+
+
+
+$ py -m step06_prices_and_battery.battery_size --host-dir data/host/mediatic__closed_low --prices-dir data/prices/mediatic__closed_2025 --compare-types --out data/battery/mediatic__closed_low
+# 14.2 s
+Screen: 16,625 kWh surplus a year; at most 16,578 kWh could be moved to the host's own later use (108 days with more than 1 kWh).
+  type             kWh  used  wasted kWh  cycles/yr  gain EUR/yr  cost EUR/yr  net EUR/yr  payback  break-even EUR/kWh
+  lfp                0  89%      16,625        0.0            0            0           0        -  -
+  lfp                5  89%      16,219      125.8           68          270        -202        -  148
+  lfp               10  90%      15,846      121.8          131          541        -410        -  143
+  lfp               20  90%      15,207      113.0          248        1,082        -834        -  135
+  lfp               30  90%      14,621      107.9          355        1,622      -1,268        -  129
+  lfp               50  91%      13,492      102.3          560        2,704      -2,144        -  122
+  lfp               75  92%      12,166       97.0          800        4,056      -3,256        -  116
+  lfp              100  93%      10,927       90.5        1,024        5,408      -4,384        -  112
+  lfp              150  94%       8,665       76.7        1,419        8,112      -6,694        -  103
+  lfp              200  96%       6,707       67.9        1,754       10,817      -9,063        -  96
+  nmc                0  89%      16,625        0.0            0            0           0        -  -
+  nmc                5  89%      16,219      125.8           68          359        -291        -  126
+  nmc               10  90%      15,846      121.8          131          701        -570        -  125
+  nmc               20  90%      15,207      113.0          248        1,359      -1,111        -  122
+  nmc               30  90%      14,621      107.9          355        2,038      -1,683        -  116
+  nmc               50  91%      13,492      102.3          560        3,397      -2,837        -  110
+  nmc               75  92%      12,166       97.0          800        5,096      -4,296        -  105
+  nmc              100  93%      10,927       90.5        1,024        6,794      -5,770        -  100
+  nmc              150  94%       8,665       76.7        1,419       10,192      -8,773        -  93
+  nmc              200  96%       6,707       67.9        1,754       13,589     -11,835        -  86
+lfp: no size pays for itself for the host alone (check again with guests in step 07)
+nmc: no size pays for itself for the host alone (check again with guests in step 07)
+-> data\battery\mediatic__closed_low
+
+
+
+$ py -m step06_prices_and_battery.battery_size --host-dir data/host/mediatic__closed_base --prices-dir data/prices/mediatic__closed_2025 --compare-types --out data/battery/mediatic__closed_base
+# 14.1 s
+Screen: 6,088 kWh surplus a year; at most 6,088 kWh could be moved to the host's own later use (67 days with more than 1 kWh).
+  type             kWh  used  wasted kWh  cycles/yr  gain EUR/yr  cost EUR/yr  net EUR/yr  payback  break-even EUR/kWh
+  lfp                0  96%       6,088        0.0            0            0           0        -  -
+  lfp                5  96%       5,832       81.6           45          270        -225        -  98
+  lfp               10  96%       5,585       80.2           89          541        -452        -  97
+  lfp               20  97%       5,117       77.5          173        1,082        -909        -  94
+  lfp               30  97%       4,677       75.5          253        1,622      -1,370        -  92
+  lfp               50  97%       3,922       69.6          394        2,704      -2,310        -  86
+  lfp               75  98%       3,062       63.1          548        4,056      -3,508        -  80
+  lfp              100  98%       2,325       57.7          684        5,408      -4,724        -  75
+  lfp              150  99%       1,388       44.4          859        8,112      -7,254        -  62
+  lfp              200  99%         997       32.7          944       10,817      -9,873        -  51
+  nmc                0  96%       6,088        0.0            0            0           0        -  -
+  nmc                5  96%       5,832       81.6           45          340        -295        -  88
+  nmc               10  96%       5,585       80.2           89          679        -590        -  87
+  nmc               20  97%       5,117       77.5          173        1,359      -1,186        -  85
+  nmc               30  97%       4,677       75.5          253        2,038      -1,785        -  83
+  nmc               50  97%       3,922       69.6          394        3,397      -3,003        -  77
+  nmc               75  98%       3,062       63.1          548        5,096      -4,548        -  72
+  nmc              100  98%       2,325       57.7          684        6,794      -6,110        -  67
+  nmc              150  99%       1,388       44.4          859       10,192      -9,333        -  56
+  nmc              200  99%         997       32.7          944       13,589     -12,645        -  46
+lfp: no size pays for itself for the host alone (check again with guests in step 07)
+nmc: no size pays for itself for the host alone (check again with guests in step 07)
+-> data\battery\mediatic__closed_base
+
+
+
+$ py -m step06_prices_and_battery.battery_size --host-dir data/host/mediatic__closed_high --prices-dir data/prices/mediatic__closed_2025 --compare-types --out data/battery/mediatic__closed_high
+# 14.2 s
+Screen: 549 kWh surplus a year; at most 549 kWh could be moved to the host's own later use (30 days with more than 1 kWh).
+  type             kWh  used  wasted kWh  cycles/yr  gain EUR/yr  cost EUR/yr  net EUR/yr  payback  break-even EUR/kWh
+  lfp                0  100%         549        0.0            0            0           0        -  -
+  lfp                5  100%         458       28.8           16          270        -254        -  35
+  lfp               10  100%         393       25.0           28          541        -513        -  31
+  lfp               20  100%         287       21.3           48        1,082      -1,034        -  26
+  lfp               30  100%         197       19.0           64        1,622      -1,558        -  23
+  lfp               50  100%          98       11.6           82        2,704      -2,622        -  18
+  lfp               75  100%          82        7.8           88        4,056      -3,968        -  13
+  lfp              100  100%          82        5.8           91        5,408      -5,317        -  10
+  lfp              150  100%          82        3.9           92        8,112      -8,020        -  7
+  lfp              200  100%          82        2.9           92       10,817     -10,725        -  5
+  nmc                0  100%         549        0.0            0            0           0        -  -
+  nmc                5  100%         458       28.8           16          340        -324        -  31
+  nmc               10  100%         393       25.0           28          679        -651        -  27
+  nmc               20  100%         287       21.3           48        1,359      -1,311        -  24
+  nmc               30  100%         197       19.0           64        2,038      -1,974        -  21
+  nmc               50  100%          98       11.6           82        3,397      -3,315        -  16
+  nmc               75  100%          82        7.8           88        5,096      -5,008        -  12
+  nmc              100  100%          82        5.8           91        6,794      -6,703        -  9
+  nmc              150  100%          82        3.9           92       10,192     -10,100        -  6
+  nmc              200  100%          82        2.9           92       13,589     -13,497        -  5
+lfp: no size pays for itself for the host alone (check again with guests in step 07)
+nmc: no size pays for itself for the host alone (check again with guests in step 07)
+-> data\battery\mediatic__closed_high
+
+
+
+$ py -m step07_share_energy.candidates --host-dir data/host/mediatic__closed_base --lat 41.4026799 --lon 2.1944666 --host-refcat 2739621DF3823H --host-footprint data/neighbours/mediatic_host_outline.geojson --catastro-cache data/neighbours/catastro_cache.json --dataset ../Datasets/synthetic/offices_pseudo_demand_bcn_2025/offices_hourly_demand_scenarios.csv --dataset-scenario base --allow-ineligible-demand --shortlist 0 --guest-schedule closed_weekends --rank fit --out data/neighbours/mediatic__closed_base_legal
+# 8.2 s
+skip 2638219DF3823H: No building with a footprint found on plot 2638219DF3823H
+skip 2739618DF3823H: No building with a footprint found on plot 2739618DF3823H
+skip 2739624DF3823H: No building with a footprint found on plot 2739624DF3823H
+skip 2739627DF3823H: No building with a footprint found on plot 2739627DF3823H
+skip 2640207DF3824B: No building with a footprint found on plot 2640207DF3824B
+skip 2640208DF3824B: No building with a footprint found on plot 2640208DF3824B
+skip 2640209DF3824B: No building with a footprint found on plot 2640209DF3824B
+skip 2640210DF3824B: No building with a footprint found on plot 2640210DF3824B
+skip 2839404DF3823H: No building with a footprint found on plot 2839404DF3823H
+skip 2739625DF3823H: No building with a footprint found on plot 2739625DF3823H
+skip 2739628DF3823H: No building with a footprint found on plot 2739628DF3823H
+skip 2839403DF3823H: No building with a footprint found on plot 2839403DF3823H
+18 candidates, 18 shortlisted -> data/neighbours/mediatic__closed_base_legal
+  2739614DF3823H: office, 12 m, could take 6,088 kWh of surplus a year
+  2640212DF3824B: office, 90 m, could take 6,088 kWh of surplus a year
+  2739613DF3823H: office, 39 m, could take 5,874 kWh of surplus a year
+  2739617DF3823H: home, 40 m, could take 5,830 kWh of surplus a year
+  2839402DF3823H: home, 49 m, could take 5,774 kWh of surplus a year
+  2739626DF3823H: school, 68 m, could take 5,575 kWh of surplus a year
+  2638218DF3823H: home, 89 m, could take 5,450 kWh of surplus a year
+  2739603DF3823H: home, 74 m, could take 5,406 kWh of surplus a year
+  2739616DF3823H: shop, 46 m, could take 5,098 kWh of surplus a year
+  2739601DF3823H: home, 34 m, could take 4,843 kWh of surplus a year
+  2839405DF3823H: school, 44 m, could take 4,442 kWh of surplus a year
+  2638216DF3823H: office, 89 m, could take 4,220 kWh of surplus a year
+  2739612DF3823H: office, 12 m, could take 3,798 kWh of surplus a year
+  2739622DF3823H: office, 12 m, could take 3,667 kWh of surplus a year
+  2741205DF3824B: school, 82 m, could take 3,527 kWh of surplus a year
+  2638205DF3823H: office, 90 m, could take 3,490 kWh of surplus a year
+  2839401DF3823H: school, 36 m, could take 2,826 kWh of surplus a year
+  2839411DF3823H: school, 48 m, could take 50 kWh of surplus a year
+
+
+
+$ py -m step07_share_energy.fixed_shares --host-dir data/host/mediatic__closed_base --neighbours-dir data/neighbours/mediatic__closed_base_legal --prices-dir data/prices/mediatic__closed_2025 --rule host_first_hourly --host-kind office --communities --partner-subsets self --out data/sharing/mediatic__closed_base_hourly
+# 1.4 s
+18 found within 100 m � top 5 listed � 1 in the default community
+  1. 2739614DF3823H (office), 12 m: 2,584 kWh used, owner sells EUR 154, guest saves EUR 17 a year
+  2. 2739612DF3823H (office), 12 m: 693 kWh used, owner sells EUR 41, guest saves EUR 5 a year
+  3. 2739622DF3823H (office), 12 m: 662 kWh used, owner sells EUR 39, guest saves EUR 4 a year
+  4. 2839401DF3823H (school), 36 m: 452 kWh used, owner sells EUR 27, guest saves EUR 3 a year
+  5. 2739613DF3823H (office), 39 m: 1,696 kWh used, owner sells EUR 101, guest saves EUR 11 a year
+Shares: host 0.9602, 2739614DF3823H 0.0398
+Partner subsets: 32 of top 5 -> data\sharing\mediatic__closed_base_hourly\partner_subsets.json
+Fixed shares (hourly_coefficients): 98% of the solar used; host excess 2,422 kWh, guests' excess 0 kWh
+  owner, typical-year prices: own use EUR 17,549, guest sales EUR 363
+-> data\sharing\mediatic__closed_base_hourly
+
+
+
+$ py -m step07_share_energy.fixed_shares --host-dir data/host/mediatic__closed_low --neighbours-dir data/neighbours/mediatic__closed_base_legal --prices-dir data/prices/mediatic__closed_2025 --host-kind office --shares-from data/sharing/mediatic__closed_base_hourly/fixed_share_summary.json --partner-subsets data/sharing/mediatic__closed_base_hourly/fixed_share_summary.json --out data/sharing/mediatic__closed_low_hourly
+# 0.9 s
+Shares: host 0.9602, 2739614DF3823H 0.0398
+Partner subsets: 32 of top 5 -> data\sharing\mediatic__closed_low_hourly\partner_subsets.json
+Fixed shares (hourly_coefficients): 92% of the solar used; host excess 11,586 kWh, guests' excess 0 kWh
+  owner, typical-year prices: own use EUR 16,971, guest sales EUR 363
+-> data\sharing\mediatic__closed_low_hourly
+
+
+
+$ py -m step07_share_energy.fixed_shares --host-dir data/host/mediatic__closed_high --neighbours-dir data/neighbours/mediatic__closed_base_legal --prices-dir data/prices/mediatic__closed_2025 --host-kind office --shares-from data/sharing/mediatic__closed_base_hourly/fixed_share_summary.json --partner-subsets data/sharing/mediatic__closed_base_hourly/fixed_share_summary.json --out data/sharing/mediatic__closed_high_hourly
+# 0.9 s
+Shares: host 0.9602, 2739614DF3823H 0.0398
+Partner subsets: 32 of top 5 -> data\sharing\mediatic__closed_high_hourly\partner_subsets.json
+Fixed shares (hourly_coefficients): 100% of the solar used; host excess 0 kWh, guests' excess 0 kWh
+  owner, typical-year prices: own use EUR 17,693, guest sales EUR 363
+-> data\sharing\mediatic__closed_high_hourly
+
+
+
+$ py -m step07_share_energy.fixed_shares --host-dir data/host/mediatic__closed_base --neighbours-dir data/neighbours/mediatic__closed_base_legal --prices-dir data/prices/mediatic__closed_2025 --rule host_first --grow-until 0.05 --partner-subsets data/sharing/mediatic__closed_base_hourly/fixed_share_summary.json --out data/sharing/mediatic__closed_base_fixed
+# 0.9 s
+Shares: host 1.0000
+Kept 0 of 18 guests; 4.0% of the solar goes to the grid
+Partner subsets: 32 of top 5 -> data\sharing\mediatic__closed_base_fixed\partner_subsets.json
+Fixed shares (assumed_fixed_coefficients): 96% of the solar used; host excess 6,088 kWh, guests' excess 0 kWh
+  owner, typical-year prices: own use EUR 17,735, guest sales EUR 0
+-> data\sharing\mediatic__closed_base_fixed
+
+
+
+$ py -m step07_share_energy.fixed_shares --host-dir data/host/mediatic__closed_low --neighbours-dir data/neighbours/mediatic__closed_base_legal --prices-dir data/prices/mediatic__closed_2025 --shares-from data/sharing/mediatic__closed_base_fixed/fixed_share_summary.json --partner-subsets data/sharing/mediatic__closed_base_hourly/fixed_share_summary.json --out data/sharing/mediatic__closed_low_fixed
+# 0.8 s
+Shares: host 1.0000
+Partner subsets: 32 of top 5 -> data\sharing\mediatic__closed_low_fixed\partner_subsets.json
+Fixed shares (assumed_fixed_coefficients): 89% of the solar used; host excess 16,625 kWh, guests' excess 0 kWh
+  owner, typical-year prices: own use EUR 17,064, guest sales EUR 0
+-> data\sharing\mediatic__closed_low_fixed
+
+
+
+$ py -m step07_share_energy.fixed_shares --host-dir data/host/mediatic__closed_high --neighbours-dir data/neighbours/mediatic__closed_base_legal --prices-dir data/prices/mediatic__closed_2025 --shares-from data/sharing/mediatic__closed_base_fixed/fixed_share_summary.json --partner-subsets data/sharing/mediatic__closed_base_hourly/fixed_share_summary.json --out data/sharing/mediatic__closed_high_fixed
+# 0.8 s
+Shares: host 1.0000
+Partner subsets: 32 of top 5 -> data\sharing\mediatic__closed_high_fixed\partner_subsets.json
+Fixed shares (assumed_fixed_coefficients): 100% of the solar used; host excess 549 kWh, guests' excess 0 kWh
+  owner, typical-year prices: own use EUR 18,066, guest sales EUR 0
+-> data\sharing\mediatic__closed_high_fixed
+
+
+
+$ py -m step07_share_energy.battery_agent --host-dir data/host/mediatic__closed_low --neighbours-dir data/neighbours/mediatic__closed_low --prices-dir data/prices/mediatic__closed_2025 --out data/sharing/mediatic__closed_low
+# 17.4 s
+Re-checking the battery size with 5 guests ...
+Battery: 0 kWh lfp. Typical-year prices:
+  without battery: 100% of solar used, 0 kWh wasted, owner 17,994 EUR/yr, guests save 104 EUR/yr
+  with battery   : 100% of solar used, 0 kWh wasted, owner 17,994 EUR/yr, guests save 104 EUR/yr
+  battery gain per price year: typical +0 EUR, 2023 +0 EUR, 2024 +0 EUR, 2025 +0 EUR
+  with a 10 kWh battery, a perfect price forecast would add at most 0 EUR in 2025 over the typical-year forecast
+-> data\sharing\mediatic__closed_low
+
+
+
+$ py -m step07_share_energy.battery_agent --host-dir data/host/mediatic__closed_base --neighbours-dir data/neighbours/mediatic__closed_base --prices-dir data/prices/mediatic__closed_2025 --out data/sharing/mediatic__closed_base
+# 19.0 s
+Re-checking the battery size with 5 guests ...
+Battery: 0 kWh lfp. Typical-year prices:
+  without battery: 100% of solar used, 0 kWh wasted, owner 18,060 EUR/yr, guests save 36 EUR/yr
+  with battery   : 100% of solar used, 0 kWh wasted, owner 18,060 EUR/yr, guests save 36 EUR/yr
+  battery gain per price year: typical +0 EUR, 2023 +0 EUR, 2024 +0 EUR, 2025 +0 EUR
+  with a 10 kWh battery, a perfect price forecast would add at most 0 EUR in 2025 over the typical-year forecast
+-> data\sharing\mediatic__closed_base
+
+
+
+$ py -m step07_share_energy.battery_agent --host-dir data/host/mediatic__closed_high --neighbours-dir data/neighbours/mediatic__closed_high --prices-dir data/prices/mediatic__closed_2025 --out data/sharing/mediatic__closed_high
+# 17.5 s
+Re-checking the battery size with 5 guests ...
+Battery: 0 kWh lfp. Typical-year prices:
+  without battery: 100% of solar used, 0 kWh wasted, owner 18,093 EUR/yr, guests save 3 EUR/yr
+  with battery   : 100% of solar used, 0 kWh wasted, owner 18,093 EUR/yr, guests save 3 EUR/yr
+  battery gain per price year: typical +0 EUR, 2023 +0 EUR, 2024 +0 EUR, 2025 +0 EUR
+  with a 10 kWh battery, a perfect price forecast would add at most 0 EUR in 2025 over the typical-year forecast
+-> data\sharing\mediatic__closed_high
+
+
+
+$ py -m step08_compare_investment.roi --host-dir data/host/mediatic__closed_low --battery-dir data/battery/mediatic__closed_low --prices-dir data/prices/mediatic__closed_2025 --kwp 113.4 --match-dir data/neighbours/mediatic__closed_base_legal --sharing-dir data/sharing/mediatic__closed_low_fixed --connection legal --out data/roi/mediatic__closed_low_legal
+# 0.5 s
+Connection: legal, 113.4 kWp, prices: typical year, cable 0 m
+  option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
+  A        102,060    17,064        0      298         0    101,381   248%      6.5        9  
+  C        105,010    17,143        0      291         0     96,943   235%      6.7        9  5 kWh
+  EUR; own use, guests, grid and lost cap are year 1. *ROI over the life, NOT discounted.
+  Recommended: sell the surplus to the grid. Discounted payback 8.3 years, NPV EUR 101,381, ROI 248% over 25 years. A battery pays only below EUR 106/kWh installed.
+  Moves the answer most: battery_installed_eur_per_kwh (margin swings EUR 3,667), discount_rate (margin swings EUR 1,007), price_escalation_per_yr (margin swings EUR 365)
+  NOTE: Prices are PVPC for every building; supplies over 15 kW really pay the 3.0TD tariff (step 06).
+-> data/roi/mediatic__closed_low_legal
+
+
+
+$ py -m step08_compare_investment.roi --host-dir data/host/mediatic__closed_low --battery-dir data/battery/mediatic__closed_low --prices-dir data/prices/mediatic__closed_2025 --kwp 113.4 --match-dir data/neighbours/mediatic__closed_base_legal --sharing-dir data/sharing/mediatic__closed_low_hourly --connection legal --manager-fee-eur-per-member 0 --out data/roi/mediatic__closed_low_legal_hourly
+# 0.5 s
+Connection: legal, 113.4 kWp, prices: typical year, cable 16 m
+  option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
+  A        102,060    17,064        0      298         0    101,381   248%      6.5        9  
+  B        102,560    16,971      363      204         0    103,258   250%      6.5        9  
+  C        105,010    17,143        0      291         0     96,943   235%      6.7        9  5 kWh
+  EUR; own use, guests, grid and lost cap are year 1. *ROI over the life, NOT discounted.
+  Recommended: share with 1 neighbour through the legal route. Discounted payback 8.2 years, NPV EUR 103,258, ROI 250% over 25 years. A battery pays only below EUR 106/kWh installed.
+  Moves the answer most: legal_manager_eur_per_member_yr (margin swings EUR 1,409), discount_rate (margin swings EUR 1,111), price_escalation_per_yr (margin swings EUR 895)
+  NOTE: Prices are PVPC for every building; supplies over 15 kW really pay the 3.0TD tariff (step 06).
+-> data/roi/mediatic__closed_low_legal_hourly
+
+
+
+$ py -m step08_compare_investment.roi --host-dir data/host/mediatic__closed_low --battery-dir data/battery/mediatic__closed_low --prices-dir data/prices/mediatic__closed_2025 --kwp 113.4 --match-dir data/neighbours/mediatic__closed_low --sharing-dir data/sharing/mediatic__closed_low --connection wired --out data/roi/mediatic__closed_low_wired
+# 0.5 s
+Connection: wired, 113.4 kWp, prices: typical year, cable 138 m
+  option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
+  A        102,060    17,064        0      298         0    101,381   248%      6.5        9  
+  B        133,601    17,064      930        0         0     78,342   177%      8.2       12  
+  C        105,010    17,143        0      291         0     96,943   235%      6.7        9  5 kWh
+  B+C      139,501    17,064      930        0         0     67,525   158%      8.6       13  10 kWh
+  EUR; own use, guests, grid and lost cap are year 1. *ROI over the life, NOT discounted.
+  Recommended: sell the surplus to the grid. Discounted payback 8.3 years, NPV EUR 101,381, ROI 248% over 25 years. A battery pays only below EUR 106/kWh installed. Wires pay only if the guests are within 6 m of cable in total.
+  Moves the answer most: battery_installed_eur_per_kwh (margin swings EUR 3,667), discount_rate (margin swings EUR 1,007), price_escalation_per_yr (margin swings EUR 365)
+  NOTE: Prices are PVPC for every building; supplies over 15 kW really pay the 3.0TD tariff (step 06).
+-> data/roi/mediatic__closed_low_wired
+
+
+
+$ py -m step08_compare_investment.roi --host-dir data/host/mediatic__closed_base --battery-dir data/battery/mediatic__closed_base --prices-dir data/prices/mediatic__closed_2025 --kwp 113.4 --match-dir data/neighbours/mediatic__closed_base_legal --sharing-dir data/sharing/mediatic__closed_base_fixed --connection legal --out data/roi/mediatic__closed_base_legal
+# 0.5 s
+Connection: legal, 113.4 kWp, prices: typical year, cable 0 m
+  option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
+  A        102,060    17,735        0       91         0    107,630   259%      6.3        8  
+  C        105,010    17,784        0       89         0    102,852   245%      6.5        9  5 kWh
+  EUR; own use, guests, grid and lost cap are year 1. *ROI over the life, NOT discounted.
+  Recommended: sell the surplus to the grid. Discounted payback 8.0 years, NPV EUR 107,630, ROI 259% over 25 years. A battery pays only below EUR 69/kWh installed.
+  Moves the answer most: battery_installed_eur_per_kwh (margin swings EUR 3,667), discount_rate (margin swings EUR 1,166), price_escalation_per_yr (margin swings EUR 237)
+  NOTE: Prices are PVPC for every building; supplies over 15 kW really pay the 3.0TD tariff (step 06).
+-> data/roi/mediatic__closed_base_legal
+
+
+
+$ py -m step08_compare_investment.roi --host-dir data/host/mediatic__closed_base --battery-dir data/battery/mediatic__closed_base --prices-dir data/prices/mediatic__closed_2025 --kwp 113.4 --match-dir data/neighbours/mediatic__closed_base_legal --sharing-dir data/sharing/mediatic__closed_base_hourly --connection legal --manager-fee-eur-per-member 0 --out data/roi/mediatic__closed_base_legal_hourly
+# 0.5 s
+Connection: legal, 113.4 kWp, prices: typical year, cable 16 m
+  option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
+  A        102,060    17,735        0       91         0    107,630   259%      6.3        8  
+  B        102,560    17,549      363       36         0    108,768   260%      6.3        8  
+  C        105,010    17,784        0       89         0    102,852   245%      6.5        9  5 kWh
+  EUR; own use, guests, grid and lost cap are year 1. *ROI over the life, NOT discounted.
+  Recommended: share with 1 neighbour through the legal route. Discounted payback 7.9 years, NPV EUR 108,768, ROI 260% over 25 years. A battery pays only below EUR 69/kWh installed.
+  Moves the answer most: legal_manager_eur_per_member_yr (FLIPS it), discount_rate (margin swings EUR 766), price_escalation_per_yr (margin swings EUR 617)
+  NOTE: Prices are PVPC for every building; supplies over 15 kW really pay the 3.0TD tariff (step 06).
+-> data/roi/mediatic__closed_base_legal_hourly
+
+
+
+$ py -m step08_compare_investment.roi --host-dir data/host/mediatic__closed_base --battery-dir data/battery/mediatic__closed_base --prices-dir data/prices/mediatic__closed_2025 --kwp 113.4 --match-dir data/neighbours/mediatic__closed_base --sharing-dir data/sharing/mediatic__closed_base --connection wired --out data/roi/mediatic__closed_base_wired
+# 0.5 s
+Connection: wired, 113.4 kWp, prices: typical year, cable 138 m
+  option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
+  A        102,060    17,735        0       91         0    107,630   259%      6.3        8  
+  B        133,601    17,735      325        0         0     79,229   178%      8.2       12  
+  C        105,010    17,784        0       89         0    102,852   245%      6.5        9  5 kWh
+  B+C      139,501    17,735      325        0         0     68,413   159%      8.6       12  10 kWh
+  EUR; own use, guests, grid and lost cap are year 1. *ROI over the life, NOT discounted.
+  Recommended: sell the surplus to the grid. Discounted payback 8.0 years, NPV EUR 107,630, ROI 259% over 25 years. A battery pays only below EUR 69/kWh installed. Wires never beat selling to the grid.
+  Moves the answer most: battery_installed_eur_per_kwh (margin swings EUR 3,667), discount_rate (margin swings EUR 1,166), price_escalation_per_yr (margin swings EUR 237)
+  NOTE: Prices are PVPC for every building; supplies over 15 kW really pay the 3.0TD tariff (step 06).
+-> data/roi/mediatic__closed_base_wired
+
+
+
+$ py -m step08_compare_investment.roi --host-dir data/host/mediatic__closed_high --battery-dir data/battery/mediatic__closed_high --prices-dir data/prices/mediatic__closed_2025 --kwp 113.4 --match-dir data/neighbours/mediatic__closed_base_legal --sharing-dir data/sharing/mediatic__closed_high_fixed --connection legal --out data/roi/mediatic__closed_high_legal
+# 0.5 s
+Connection: legal, 113.4 kWp, prices: typical year, cable 0 m
+  option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
+  A        102,060    18,066        0        7         0    110,951   264%      6.2        8  
+  C        105,010    18,084        0        6         0    105,767   250%      6.4        9  5 kWh
+  EUR; own use, guests, grid and lost cap are year 1. *ROI over the life, NOT discounted.
+  Recommended: sell the surplus to the grid. Discounted payback 7.8 years, NPV EUR 110,951, ROI 264% over 25 years. A battery pays only below EUR 25/kWh installed.
+  Moves the answer most: battery_installed_eur_per_kwh (margin swings EUR 3,667), discount_rate (margin swings EUR 1,356), price_escalation_per_yr (margin swings EUR 84)
+  NOTE: Prices are PVPC for every building; supplies over 15 kW really pay the 3.0TD tariff (step 06).
+-> data/roi/mediatic__closed_high_legal
+
+
+
+$ py -m step08_compare_investment.roi --host-dir data/host/mediatic__closed_high --battery-dir data/battery/mediatic__closed_high --prices-dir data/prices/mediatic__closed_2025 --kwp 113.4 --match-dir data/neighbours/mediatic__closed_base_legal --sharing-dir data/sharing/mediatic__closed_high_hourly --connection legal --manager-fee-eur-per-member 0 --out data/roi/mediatic__closed_high_legal_hourly
+# 0.5 s
+Connection: legal, 113.4 kWp, prices: typical year, cable 16 m
+  option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
+  A        102,060    18,066        0        7         0    110,951   264%      6.2        8  
+  B        102,560    17,693      363        0         0    110,221   262%      6.3        8  
+  C        105,010    18,084        0        6         0    105,767   250%      6.4        9  5 kWh
+  EUR; own use, guests, grid and lost cap are year 1. *ROI over the life, NOT discounted.
+  Recommended: sell the surplus to the grid. Discounted payback 7.8 years, NPV EUR 110,951, ROI 264% over 25 years. A battery pays only below EUR 25/kWh installed.
+  Moves the answer most: legal_manager_eur_per_member_yr (margin swings EUR 1,409), discount_rate (margin swings EUR 108), price_escalation_per_yr (margin swings EUR 87)
+  NOTE: Prices are PVPC for every building; supplies over 15 kW really pay the 3.0TD tariff (step 06).
+-> data/roi/mediatic__closed_high_legal_hourly
+
+
+
+$ py -m step08_compare_investment.roi --host-dir data/host/mediatic__closed_high --battery-dir data/battery/mediatic__closed_high --prices-dir data/prices/mediatic__closed_2025 --kwp 113.4 --match-dir data/neighbours/mediatic__closed_high --sharing-dir data/sharing/mediatic__closed_high --connection wired --out data/roi/mediatic__closed_high_wired
+# 0.5 s
+Connection: wired, 113.4 kWp, prices: typical year, cable 138 m
+  option     capex   own use   guests     grid  lost cap        NPV   ROI*  payback  disc.pb  battery
+  A        102,060    18,066        0        7         0    110,951   264%      6.2        8  
+  B        133,601    18,066       27        0         0     79,673   179%      8.2       12  
+  C        105,010    18,084        0        6         0    105,767   250%      6.4        9  5 kWh
+  B+C      139,501    18,066       27        0         0     68,856   160%      8.6       12  10 kWh
+  EUR; own use, guests, grid and lost cap are year 1. *ROI over the life, NOT discounted.
+  Recommended: sell the surplus to the grid. Discounted payback 7.8 years, NPV EUR 110,951, ROI 264% over 25 years. A battery pays only below EUR 25/kWh installed. Wires never beat selling to the grid.
+  Moves the answer most: battery_installed_eur_per_kwh (margin swings EUR 3,667), discount_rate (margin swings EUR 1,356), price_escalation_per_yr (margin swings EUR 84)
+  NOTE: Prices are PVPC for every building; supplies over 15 kW really pay the 3.0TD tariff (step 06).
+-> data/roi/mediatic__closed_high_wired
 
 
 
 $ py -m step09_publish_report.export_owner_data --id mediatic --name MediaTIC --address "Carrer de Roc Boronat 117–127, Barcelona" --kind "Office / innovation · screening candidate" --lat 41.4026799 --lon 2.1944666 --yield data/pv/mediatic_blocks_yield.json --footprints step01_select_host\cases\mediatic_map.geojson --usable data/roof/mediatic_usable.geojson --terraces-m2 0.0 --treated-empty --note "Screening estimate: synthetic demand, hypothetical panels, not measured. Neighbours searched within 100 m only (both routes)." --main-option neat
-C:\Users\breno\rooftops_repowered_v2\UI\data\buildings.json: ['cep9', 'a160', 'incubadora_165', 'cem_marbella', 'cem_bogatell', 'esc_bogatell', 'esc_pereiv', 'esc_marbella', 'p180', 'sa65', 'atrium_22', 'smart22', 'one_parc', 'mediatic']; layouts ['420_max', '420_neat', '540_max', '540_neat']; real plant no
+# 0.6 s
+C:\Users\breno\rooftops_repowered_v2\UI\data\buildings.json: ['cep9', 'incubadora_165', 'cem_marbella', 'cem_bogatell', 'atrium_22', 'smart22', 'one_parc', 'esc_pereiv', 'p180', 'a160', 'esc_bogatell', 'esc_marbella', 'sa65', 'mediatic']; layouts ['420_max', '420_neat', '540_max', '540_neat']; real plant no
 
 
 
-$ py -m step09_publish_report.update_roi --case mediatic --scenarios low base high --default-scenario base --building mediatic --text data\run_all\mediatic\site_text.json
+$ py -m step09_publish_report.update_roi --case mediatic --scenarios low base high --default-scenario base --building mediatic --text data\run_all\mediatic\site_text.json --default-conn legal_hourly --schedules typical closed_weekends --default-schedule closed_weekends
+# 0.7 s
+mediatic_low: legal_fee0 on disk is an older run than legal, left out of the case file
+mediatic_base: legal_fee0 on disk is an older run than legal, left out of the case file
+mediatic_high: legal_fee0 on disk is an older run than legal, left out of the case file
 mediatic: scenarios low, base, high (default base) -> C:\Users\breno\rooftops_repowered_v2\UI\data\mediatic_case.json
 Investment tab low: shown (each route's sharing method checked)
 Investment tab base: shown (each route's sharing method checked)

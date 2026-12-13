@@ -1,0 +1,17 @@
+{
+  "case": "One Parc Central screening office; synthetic demand, hypothetical panels",
+  "building_id": "ONE_PARC",
+  "research_only": true,
+  "hypothetical": true,
+  "energy_sharing_eligible": false,
+  "source_solar": "data\\pv\\one_parc_blocks_hourly_540_neat.csv",
+  "source_sha256": "382c4ef387d211d4b33d94efe2cc14ae66f405690884347a67ce735dae7bfe80",
+  "demand_dataset": "..\\Datasets\\synthetic\\schedules_bcn_2025\\ONE_PARC_closed_weekends.csv",
+  "demand_sha256": "0413a5f0cce3cb083ebf2aa297d22b89bc9cbdf37324ee19f153009e3b73fcc6",
+  "output_sha256": "0b12618a3fda158f5629c6f5566f229269007e77124181917c390e026a7dedcb",
+  "rows": 8760,
+  "generation_kwh": 48314.5902,
+  "roof_source": "lidar",
+  "method": "Replay 2023 solar on the 2025 local-demand UTC clock by matching UTC month, day, hour and minute. First target hour uses the source December 31 hour (cyclic boundary). No averaging, weather prediction or lost energy.",
+  "limitations": "Hypothetical model yield, not measured existing A160 generation. 2023 weather replayed onto 2025: no same-weather demand. The 30-minute PVGIS sample is paired with the containing demand clock hour, not exact interval overlap. Scenario-only, no agreement or billing eligibility."
+}
