@@ -171,3 +171,22 @@ def test_a_block_takes_a_tail_of_whole_pairs():
     # the tail is whole pairs and continues a column of the block
     j, i = pl.blocks[0]["tail"][0]
     assert j in (-1, pl.blocks[0]["rows"]) and 0 <= i < pl.blocks[0]["cols"]
+
+
+@pytest.mark.parametrize("roof", [box(0, 0, 20, 9).union(box(0, 9, 7.3, 15.5)),
+                                  box(0, 0, 24, 14).difference(box(9.3, 4.1, 11.9, 7.7)),
+                                  box(0, 0, 17, 11).union(affinity.rotate(box(17, 0, 26, 6), 4, origin=(17, 0)))])
+@pytest.mark.parametrize("module", [M540, M420])
+def test_own_offsets_never_cost_panels_overall(roof, module):
+    """13 Dec 2026: a block on its own offset may cost panels elsewhere (CEM Bogatell 540 W Fill: 64 panels, 84 on the
+    shared lattice only, fewer than Neat's 70). place_blocks keeps whichever of the two placements holds more panels,
+    and a tie keeps the own offsets."""
+    rules = bk.BlockRules(max_shade=0.4)                       # Fill the roof (options.FILL_RULES)
+    count = lambda pl: sum(b["units"] for b in pl.blocks)
+    kw = dict(edge_tolerance=0)
+    own = bk._place_blocks(roof, roof, module, "ew", rules, **kw)
+    shared = bk._place_blocks(roof, roof, module, "ew", bk.BlockRules(max_shade=0.4, own_offset_gain=None), **kw)
+    got = bk.place_blocks(roof, roof, module, "ew", rules, **kw)
+    assert count(got) == max(count(own), count(shared))
+    if count(own) >= count(shared):
+        assert [b["u0"] for b in got.blocks] == [b["u0"] for b in own.blocks]

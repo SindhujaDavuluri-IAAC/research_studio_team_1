@@ -19,6 +19,10 @@ Per building (team rules, 3 Dec 2026; Project Notes/references/SOURCES.md):
       offices OFICINA x 79 / 97 / 115 (office_demand.py); 'kind': 'school' or 'sports' in properties.json ->
       use_demand.py (schools: teaching + sports + common floor x ICAEN 19.54 / 40.69 / 50.84, 'education' shape;
       sports: sports + common floor x 40 / 50 / 60 ASSUMPTION, GoiEner 'other' shape, flagged).
+      'floor': 'covered' in properties.json (13 Dec 2026, any kind): the floor area is the covered floor above ground
+      from Catastro's INSPIRE building parts (footprint x floors, covered_floor) instead of Consulta_DNPRC's use
+      area, for a building whose DNPRC use is out of date (Incubadora 165: DNPRC lists only storage and parking).
+      Sports centres always use the covered floor (DNPRC DEPORTIVO also counts open-air pitches).
   04  2025 replay of the solar, host table for low / base / high (synthetic: --allow-ineligible-demand).
   06  prices, battery sizing (option C is always worked out, even with no guest).
   07  guests within 100 m (Catastro), edge to edge from the host's Catastro outline to each plot's building
@@ -147,6 +151,27 @@ def covered_floor(refcats):
         _, parts = catastro.buildings_for_refcat(ref)
         total += sum(p["footprint"].area * (p["floors_above_ground"] or 0) for p in parts if p["footprint"] is not None)
     return round(total)
+
+
+def demand_floor(prop, kind):
+    """Step 05's floor area -> (m2, DNPRC uses {use: m2}, floor_source, extra info fields).
+    Consulta_DNPRC's area of the kind's uses, except: sports centres, and any building with 'floor': 'covered' in
+    properties.json (13 Dec 2026: its DNPRC use is out of date), use the covered floor above ground (covered_floor)."""
+    m2, uses = use_floor(prop["plots"], kind)
+    plots = "+".join(prop["plots"])
+    floor_source = f"Catastro Consulta_DNPRC {plots}, uses {' + '.join(sorted(USE_LABELS[kind]))} (3 Dec 2026)"
+    extra = {}
+    if kind == "sports":
+        extra["dnprc_sports_m2"] = m2
+        m2 = covered_floor(prop["plots"]) if m2 > 0 else 0
+        floor_source = (f"Catastro INSPIRE building parts {plots}: covered floor = footprint x floors "
+                        "(DNPRC DEPORTIVO also counts open-air pitches) (3 Dec 2026)")
+    elif prop.get("floor") == "covered":
+        extra = {"dnprc_use_m2": m2, "dnprc_total_m2": sum(uses.values())}
+        m2 = covered_floor(prop["plots"])
+        floor_source = (f"Catastro INSPIRE building parts {plots}: covered floor above ground = footprint x floors "
+                        "(DNPRC use out of date) (13 Dec 2026)")
+    return m2, uses, floor_source, extra
 
 
 def roofs_of(prop):
@@ -469,13 +494,12 @@ def run_building(prop, cand, from_step, log, layouts=(), routes="both", schedule
             raise Pending("no panel block fits on the roof (step 03)")
 
         # ----- 05: demand -----
-        m2, uses = use_floor(prop["plots"], kind)
-        floor_source = f"Catastro Consulta_DNPRC {'+'.join(prop['plots'])}, uses {' + '.join(sorted(USE_LABELS[kind]))} (3 Dec 2026)"
-        if kind == "sports":
-            info["dnprc_sports_m2"] = m2
-            m2 = covered_floor(prop["plots"]) if m2 > 0 else 0
-            floor_source = (f"Catastro INSPIRE building parts {'+'.join(prop['plots'])}: covered floor = footprint x floors "
-                            "(DNPRC DEPORTIVO also counts open-air pitches) (3 Dec 2026)")
+        m2, uses, floor_source, extra = demand_floor(prop, kind)
+        info.update(extra)
+        if prop.get("floor") == "covered":
+            print(f"{pid}: covered floor {m2:,} m2 (Catastro INSPIRE parts) against the plot's DNPRC total "
+                  f"{extra['dnprc_total_m2']:,} m2 ({', '.join(f'{k.lower()} {v:,}' for k, v in uses.items()) or 'no units'}; "
+                  f"{KIND_WORD[kind]} use {extra['dnprc_use_m2']:,} m2)", flush=True)
         info.update({"kind": kind, "floor_m2": m2, "catastro_uses_m2": uses})
         if kind == "office":
             info["office_floor_m2"] = m2
@@ -489,8 +513,8 @@ def run_building(prop, cand, from_step, log, layouts=(), routes="both", schedule
             upsert_host_row(did, kind, m2, floor_source, prop["plots"])
             run(["-m", "step05_forecast_demand.use_demand"], log)
         elif did != "P180":
-            upsert_demand_row(did, m2, f"Catastro Consulta_DNPRC {'+'.join(prop['plots'])}, units OFICINA (3 Dec 2026)",
-                              prop["plots"])
+            upsert_demand_row(did, m2, floor_source if prop.get("floor") == "covered" else
+                              f"Catastro Consulta_DNPRC {'+'.join(prop['plots'])}, units OFICINA (3 Dec 2026)", prop["plots"])
             run(["-m", "step05_forecast_demand.office_demand"], log)
         # the owner's schedule (step 05, 4 Dec 2026): the host's synthetic year closed at weekends, yearly kWh kept
         sched_data = {"typical": dataset}

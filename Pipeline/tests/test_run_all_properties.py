@@ -79,6 +79,27 @@ def test_school_and_sports_floor_count_their_own_uses(monkeypatch):
     assert rap.office_floor(["S"])[0] == 0
 
 
+STORE_PLOT = {"consulta_dnprcResult": {"bico": {"lcons": [
+    {"lcd": "ALMACEN", "dfcons": {"stl": "3381"}}, {"lcd": "APARCAMIENTO", "dfcons": {"stl": "1080"}}]}}}
+
+
+def test_covered_floor_option_replaces_an_out_of_date_dnprc_use(monkeypatch):
+    """13 Dec 2026: 'floor': 'covered' (Incubadora 165, whose DNPRC lists only storage and parking) takes the covered
+    floor above ground from Catastro's INSPIRE building parts for any kind; without it an office keeps DNPRC's area."""
+    from step01_select_host import catastro
+    monkeypatch.setattr(rap.requests, "get", lambda url, params, timeout: _Reply(STORE_PLOT))
+    parts = [{"footprint": box(0, 0, 20, 30), "floors_above_ground": 4}, {"footprint": box(20, 0, 30, 10),
+                                                                          "floors_above_ground": 1}]
+    monkeypatch.setattr(catastro, "buildings_for_refcat", lambda ref: ([], parts))
+    m2, uses, source, extra = rap.demand_floor({"plots": ["2636210DF3823F"], "floor": "covered"}, "office")
+    assert m2 == 20 * 30 * 4 + 10 * 10 == rap.covered_floor(["2636210DF3823F"])
+    assert extra == {"dnprc_use_m2": 0, "dnprc_total_m2": 3381 + 1080}
+    assert "covered floor above ground" in source and "(13 Dec 2026)" in source and "2636210DF3823F" in source
+    assert rap.demand_floor({"plots": ["2636210DF3823F"]}, "office")[0] == 0          # the DNPRC office area
+    props = {p["id"]: p for p in json.loads(rap.CONFIG.read_text(encoding="utf-8"))["properties"]}
+    assert props["incubadora_165"]["floor"] == "covered" and "barcelonactiva" in props["incubadora_165"]["note"]
+
+
 def test_site_text_names_the_kind_and_its_benchmark():
     s = rap.site_text("Escola X", 3424, "school")
     assert "synthetic 2025 school profile" in s["small_print"] and "40.69" in s["small_print"] and s["host_kind"] == "school"

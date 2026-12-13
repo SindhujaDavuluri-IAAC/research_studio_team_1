@@ -18,6 +18,10 @@ this module:
    continuing its columns on the same grid and touching it (real plants often fill a leftover end this way);
    the tail belongs to the block (it is not a block of its own);
 5. after each block, keeps its gaps free (side gap along, pair/row gap across, or the access path if larger).
+6. (13 Dec 2026) the own offsets of step 3 are a local choice: a block on its own offset straddles the shared lattice
+   and its gaps block more shared units than it holds, so on some roofs it costs panels overall (CEM Bogatell, 540 W
+   Fill the roof: 64 panels with own offsets, 84 without, fewer than Neat blocks' 70). place_blocks therefore also
+   places the roof on the shared lattice only and keeps whichever holds more panels (a tie keeps the own offsets).
 
 A building whose wings stand at different angles (10 Dec 2026): place_groups does all of this once per roof group
 (layout.roof_groups), each on its own axis, and no block crosses from one group to the next.
@@ -32,7 +36,7 @@ No site settings: the same code and defaults run on every roof. The defaults of 
 step03_simulate_generation/options.py (make_block_options).
 """
 import math
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 
 import numpy as np
 import shapely
@@ -320,6 +324,24 @@ def place_blocks(usable, footprint, module, lattice_kind="ew", rules=BlockRules(
                  pair_gap=lo.EW_VALLEY_GAP_M, side_gap=None, edge_tolerance=lo.EDGE_TOLERANCE_M,
                  shift_step=lo.EW_SHIFT_STEP_M, own_offset_step=OWN_OFFSET_STEP_M, values=None, target_kwp=None,
                  tall_cells=None, area=None):
+    """Block-first placement (_place_blocks), keeping own offsets only where they do not cost panels overall (step 6 of
+    the module docstring, 13 Dec 2026): with own_offset_gain set, the roof is also placed on the shared lattice only,
+    and the placement with more panels is returned (a tie keeps the own offsets). Arguments as _place_blocks."""
+    kw = dict(pair_gap=pair_gap, side_gap=side_gap, edge_tolerance=edge_tolerance, shift_step=shift_step,
+              own_offset_step=own_offset_step, values=values, target_kwp=target_kwp, tall_cells=tall_cells, area=area)
+    pl = _place_blocks(usable, footprint, module, lattice_kind, rules, tilt_deg, azimuth_deg, **kw)
+    if rules.own_offset_gain is None:
+        return pl
+    shared = _place_blocks(usable, footprint, module, lattice_kind, replace(rules, own_offset_gain=None), tilt_deg,
+                           azimuth_deg, **kw)
+    units = lambda p: sum(b["units"] for b in p.blocks)
+    return shared if units(shared) > units(pl) else pl
+
+
+def _place_blocks(usable, footprint, module, lattice_kind="ew", rules=BlockRules(), tilt_deg=None, azimuth_deg=None,
+                  pair_gap=lo.EW_VALLEY_GAP_M, side_gap=None, edge_tolerance=lo.EDGE_TOLERANCE_M,
+                  shift_step=lo.EW_SHIFT_STEP_M, own_offset_step=OWN_OFFSET_STEP_M, values=None, target_kwp=None,
+                  tall_cells=None, area=None):
     """Block-first placement on one roof. usable, footprint: shapely polygons in EPSG:25831.
     values(x, y, az) -> (share, loss) arrays: each panel's yield / p90 of its direction and its shade loss
     (step03_simulate_generation.yield_field); None = every panel 1.0 and 0.0 (no sunlight rules).
