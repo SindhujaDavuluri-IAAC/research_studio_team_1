@@ -141,7 +141,7 @@ def test_ai_estimates_schema():
         assert b["footprint_m2"] >= 400
         assert b["recommended"] in {"A", "B"}
         assert b["model_version"] == d["model_version"]
-        assert isinstance(b["guests"], int) and b["guests"] >= 0
+        assert b["guests"] == "estimated" or (isinstance(b["guests"], int) and b["guests"] >= 0)
         for k in RANGE_KEYS + (("npv_b_eur",) if b["npv_b_eur"] else ()):
             r = b[k]
             assert r["low"] <= r["estimate"] <= r["high"], (b["id"], k)
@@ -149,6 +149,11 @@ def test_ai_estimates_schema():
             if b[k]:
                 assert all(v % 100 == 0 for v in (b[k]["estimate"], b[k]["low"], b[k]["high"])), (b["id"], k)
         assert 0 <= b["self_use_share"]["estimate"] <= 1
-        assert (b["npv_b_eur"] is None) == (b["guests"] == 0)
+        if b["guests"] == "estimated":          # median guests of the real searches (more than 0)
+            assert b["npv_b_eur"] is not None and b["kind"] == "office"
+        else:
+            assert (b["npv_b_eur"] is None) == (b["guests"] == 0)
         if b["guests"] == 0:
             assert b["recommended"] == "A"
+    c = d["counts"]
+    assert c["guests_searched"] + c["guests_estimated"] == len(d["buildings"])

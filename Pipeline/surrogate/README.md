@@ -94,19 +94,31 @@ Payback is capped at 25 years, the panel life in step 08. The pipeline's simple 
 
 ## Checked on two real buildings
 
-`predict --check` (Catastro inputs only, median guests; the pipeline column is the real run on the main layout, base demand, open weekends, legal route):
+`predict --check` (Catastro inputs only, median guests; the pipeline column is the real run on the main layout, base demand, open weekends, legal route). Final models, 13 Dec 2026. Catastro was refusing requests that evening, so the footprint and floor area came from the Catastro values already stored on disk (`real_footprints.json`, `status.json`), the same values a live request gives:
 
 | | P180 estimate | P180 pipeline | Pere IV estimate | Pere IV pipeline |
 |---|---|---|---|---|
 | kWp | 110.1 | 97.2 | 99.0 | 108.0 |
 | Self-use share | 1.00 | 1.00 | 0.47 | 0.43 |
-| Surplus kWh | 514 | 137 | 66,567 | 78,475 |
-| NPV A (EUR) | 92,128 | 95,616 | 22,760 | 20,505 |
-| NPV B (EUR) | 90,956 | no guests | 59,573 | 60,917 |
-| Payback A / B (years) | 6.7 / 6.8 | 6.2 / – | 10.1 / 7.8 | 10.5 / 7.9 |
+| Surplus kWh | 608 | 137 | 66,346 | 78,475 |
+| NPV A (EUR) | 92,412 | 95,616 | 23,904 | 20,505 |
+| NPV B (EUR) | 90,967 | no guests | 58,470 | 60,917 |
+| Payback A / B (years) | 6.7 / 6.9 | 6.2 / – | 9.9 / 7.8 | 10.5 / 7.9 |
 | Option | A | A | B | B |
 
-With `--find-guests`, Pere IV gets its real 100 m neighbours from step 07's Catastro search and still comes out as B. The run time is 1.2-1.7 s, or about 9 s with `--find-guests`.
+The run time is 1.2-1.7 s with live Catastro requests (0.3 s from stored values), or about 9 s with `--find-guests`.
+
+## Every large roof in Poblenou (`poblenou.py`) and the beta page
+
+`poblenou.py find` lists every Catastro plot in the box lat 41.392-41.412, lon 2.185-2.215 (# ASSUMPTION: the Poblenou core) with step 01's parcel and building calls. It keeps buildings with a footprint of at least 400 m2 (# ASSUMPTION) whose main INSPIRE use is industrial, office, retail or public services, and skips the 14 studied buildings. INSPIRE has no separate education or sports use: both sit in "public services", so that whole class is kept. Of 3,889 plots, 488 buildings were kept, and the 400 with the largest footprints were estimated (# ASSUMPTION: cap).
+
+- **164 buildings** got the full estimate: `predict --find-guests`, with the real neighbour search within 100 m.
+- **236 buildings** got an estimate without a neighbour search. Catastro allows only so many requests per hour, and refused this address for the rest of the evening. Their neighbours are the median guest count and demand of the real 100 m searches (# ASSUMPTION). Their floor area is the covered floor from the Catastro building parts already found (part footprint × floors above ground), and they are all taken as offices (# ASSUMPTION: INSPIRE's use cannot tell a school or sports hall from other public services). They are marked `"guests": "estimated"`, and the page says "Neighbours estimated, not searched".
+- Every Catastro reply is cached in `data/surrogate/catastro_cache/` (not committed). `prefetch_catastro.py` fetches the replies for a list of buildings, for example on a teammate's machine, and can zip them.
+
+The beta page (`UI/ai-beta.html`) reads `UI/data/ai_estimates.json`: one pin per roof, gold for option A and dark green for B, with the studied buildings as grey squares that open their page. A card shows the estimate with its ranges. When B is best, NPV B is shown only as a range, with "rough: sharing money is the least certain part of the estimate".
+
+kWp and yearly kWh carry a wide range, from the estimate divided by 3.4 to the estimate times 3.4. That is how far off the footprint rule is for the studied buildings, each left out in turn (80th percentile): for SA65 and Escola La Mar Bella the usable roof is a small part of the footprint. The other targets' ranges assume the kWp is right.
 
 ## Limits
 
@@ -133,7 +145,13 @@ py -m surrogate.predict --catastro 3241427DF3834A --kind school
 py -m surrogate.predict --catastro 2936566DF3823F --closed-weekends --guests 3 --guest-demand-kwh 400000
 py -m surrogate.predict --catastro 3241427DF3834A --find-guests   # step 07's 100 m search instead of the median guests
 py -m surrogate.predict --check                    # P180 and Escola Pere IV next to their pipeline results
-py -m pytest tests/test_surrogate.py               # offline test: 20 variants, train, predict
+py -m surrogate.poblenou find                      # Poblenou buildings from Catastro (cached in catastro_cache/)
+py -m surrogate.poblenou estimate --wait-hours 2.5 # predict --find-guests for each, waits out Catastro's hourly limit
+py -m surrogate.poblenou estimate-without-search   # the rest, with no Catastro request (median guests)
+py -m surrogate.poblenou write                     # -> UI/data/ai_estimates.json
+py -m pytest tests/test_surrogate.py               # offline tests: variants/train/predict, sharing inputs, ai_estimates.json
+
+# the beta page, from UI/:  py -m http.server 8000   then open http://localhost:8000/ai-beta.html
 ```
 
 `predict` needs internet for Catastro and writes `data/surrogate/predict_<ref>.json`. `--find-guests` keeps its own copy of step 07's Catastro cache in `data/surrogate/catastro_cache.json`.

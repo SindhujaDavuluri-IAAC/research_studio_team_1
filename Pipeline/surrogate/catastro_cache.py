@@ -23,6 +23,13 @@ class LimitReached(RuntimeError):
     """Catastro refuses more requests from this address for the rest of the hour."""
 
 
+class CacheMiss(RuntimeError):
+    """Offline mode: the reply is not in the cache, and no request is sent."""
+
+
+OFFLINE = False     # True: never ask Catastro; a reply that is not cached raises CacheMiss
+
+
 class _Reply:
     def __init__(self, text: str, status_code: int = 200):
         self.text, self.status_code = text, status_code
@@ -49,6 +56,9 @@ def get(url, params=None, timeout=None, **kw):
     if path.exists():
         stats["hits"] += 1
         return _Reply(path.read_text(encoding="utf-8"))
+    if OFFLINE:
+        stats["missed"] = stats.get("missed", 0) + 1
+        raise CacheMiss(f"not in the Catastro cache (offline): {url.split('/')[-1]} {params}")
     r = _requests.get(url, params=params, timeout=timeout, **kw)
     stats["fetched"] += 1
     if r.status_code == 403 and "limite de peticiones" in r.text:

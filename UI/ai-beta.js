@@ -34,10 +34,14 @@
     return s;
   }
 
+  // how the neighbours were found: a search within 100 m, or the median of the studied buildings' searches
+  const NEIGHBOURS_ESTIMATED = 'Neighbours estimated, not searched';
+  const guestsText = b => b.guests === 'estimated' ? NEIGHBOURS_ESTIMATED : `${b.guests} possible partners within 100 m`;
+
   function show(b) {
     $('ai-card').hidden = false;
     $('ai-name').textContent = b.name;
-    $('ai-sub').textContent = `Estimated as ${(KIND[b.kind] || b.kind).toLowerCase()} · Catastro use: ${b.catastro_use} · roof footprint ${num(b.footprint_m2)} m² · ${b.guests} possible partners within 100 m · Catastro ${b.id}`;
+    $('ai-sub').textContent = `Estimated as ${(KIND[b.kind] || b.kind).toLowerCase()} · Catastro use: ${b.catastro_use} · roof footprint ${num(b.footprint_m2)} m² · ${guestsText(b)} · Catastro ${b.id}`;
     const dl = $('ai-values'); dl.textContent = '';
     dl.append(
       value('Panels', `${num(b.kwp.estimate)} kWp`, range(b.kwp, v => `${num(v)} kWp`)),
@@ -73,7 +77,9 @@
     data = d;
     const t = d.trained_on, n = d.buildings.length;
     const nA = d.buildings.filter(b => b.recommended === 'A').length;
-    $('ai-summary').textContent = `${n} roofs of at least 400 m² with a non-residential main use. Best option: A for ${nA}, B for ${n - nA}. Grey squares are the buildings we studied in full.`;
+    const nEst = d.buildings.filter(b => b.guests === 'estimated').length;
+    $('ai-summary').textContent = `${n} roofs of at least 400 m² with a non-residential main use. Best option: A for ${nA}, B for ${n - nA}. Grey squares are the buildings we studied in full.`
+      + (nEst ? ` For ${nEst} roofs the neighbours were estimated, not searched (Catastro limited our requests); they are taken as offices.` : '');
     $('ai-footer').textContent = `Trained on ${nf.format(t.real_runs)} runs of ${t.real_buildings} studied buildings and ${nf.format(t.variants)} simulated variants. Instant estimate, not a study. Run the full study to confirm.`;
     $('ai-version').textContent = `MODEL ${d.model_version} · ${d.made}`;
     const sel = $('ai-select');

@@ -199,11 +199,14 @@ def _one(pr, c) -> dict:
     """predict --find-guests for one candidate -> a record (ok or failed with the reason)."""
     t0 = time.time()
     refused = catastro_cache.stats.get("refused", 0)
+    missed = catastro_cache.stats.get("missed", 0)
     try:
         res = pr.predict(c["refcat"], find=True, save=False)
         if catastro_cache.stats.get("refused", 0) > refused:
             # step 07 skips a plot whose request fails, so a refusal would quietly drop guests: not kept
             raise catastro_cache.LimitReached("Catastro hourly request limit reached during the guest search")
+        if catastro_cache.stats.get("missed", 0) > missed:
+            raise catastro_cache.CacheMiss("some replies of the guest search are not in the cache (offline)")
         rec = {"refcat": c["refcat"], "ok": True, "candidate": c, "address": address(c["refcat"]),
                "result": res}
     except BaseException as e:  # noqa: BLE001 - SystemExit from a step counts as a failure of this item
@@ -213,6 +216,69 @@ def _one(pr, c) -> dict:
                "error": f"{type(e).__name__}: {str(e)[:200]}", "trace": traceback.format_exc()[-600:]}
     rec["seconds"] = round(time.time() - t0, 1)
     return rec
+
+
+# ASSUMPTION: the model knows office, school and sports. INSPIRE's use cannot tell a school or a sports hall from
+# other public services, and industrial / retail have no kind of their own, so without the Consulta_DNPRC uses
+# every building estimated without a search is taken as an office.
+KIND_FROM_INSPIRE = {"4_1_office": "office", "3_industrial": "office", "4_2_retail": "office",
+                     "4_3_publicServices": "office"}
+
+
+def estimate_without_search(limit: int = MAX_BUILDINGS):
+    """The buildings still without an estimate, with NO Catastro request (offline cache only): footprint and use from
+    the building search (poblenou_candidates.json), floor area from the building parts that search cached (step 05's
+    covered_floor: part footprint x floors above ground), guests = the median of the real 100 m searches."""
+    import os
+    from run_all_properties import covered_floor
+    from surrogate import predict as pr
+    os.chdir(PIPELINE)
+    catastro_cache.install()
+    catastro_cache.OFFLINE = True
+    cands = json.loads(CANDIDATES.read_text(encoding="utf-8"))["buildings"][:limit]
+    ok = set()
+    for line in ESTIMATES.read_text(encoding="utf-8").splitlines():
+        r = json.loads(line)
+        if r["ok"]:
+            ok.add(r["refcat"])
+    made, left_out = 0, []
+    with open(ESTIMATES, "a", encoding="utf-8") as f:
+        for c in cands:
+            if c["refcat"] in ok:
+                continue
+            t0 = time.time()
+            reason = None
+            kind = KIND_FROM_INSPIRE.get(c.get("catastro_use"))
+            if not c.get("footprint_m2"):
+                reason = "no footprint on disk"
+            elif not kind:
+                reason = f"no use on disk ({c.get('catastro_use')})"
+            else:
+                try:
+                    floor = covered_floor([c["refcat"]])
+                except Exception as e:  # noqa: BLE001 - the parts are not in the cache
+                    floor, reason = 0, f"no building parts on disk ({type(e).__name__})"
+                if not reason and not floor:
+                    reason = "covered floor is 0 (no floors above ground on disk)"
+            if reason:
+                rec = {"refcat": c["refcat"], "ok": False, "candidate": c, "error": f"left out: {reason}",
+                       "guests_estimated": True}
+                left_out.append((c["refcat"], reason))
+            else:
+                res = pr.predict(c["refcat"], kind=kind, find=False, save=False, known={
+                    "footprint_m2": c["footprint_m2"], "floor_m2": floor, "uses": {},
+                    "floor_source": "covered floor = Catastro building parts' footprint x floors above ground, from the "
+                                    "Part B building search (no new request); kind from the INSPIRE use (ASSUMPTION)"})
+                res["assumptions"]["guests"] = ("not searched: median guest count and demand of the real 100 m "
+                                                "searches (ASSUMPTION)")
+                rec = {"refcat": c["refcat"], "ok": True, "candidate": c, "address": address(c["refcat"]),
+                       "result": res, "guests_estimated": True}
+                made += 1
+            rec["seconds"] = round(time.time() - t0, 2)
+            f.write(json.dumps(rec, ensure_ascii=False, default=float) + "\n")
+    print(f"estimated without a search: {made}; left out: {len(left_out)} {left_out}; "
+          f"Catastro requests sent: 0 (cache hits {catastro_cache.stats['hits']}, misses {catastro_cache.stats.get('missed', 0)})")
+    return made, left_out
 
 
 def _r(v, step):
@@ -225,8 +291,9 @@ def _rng(e, step):
 
 def write():
     meta = _load(OUT / "models" / "meta.json")
-    version = subprocess.run(["git", "rev-parse", "--short", "HEAD"], capture_output=True, text=True,
-                             cwd=PIPELINE).stdout.strip()
+    # the commit that holds the saved models (not HEAD, which moves on with every later commit)
+    version = subprocess.run(["git", "log", "-1", "--format=%h", "--", "data/surrogate/models"], capture_output=True,
+                             text=True, cwd=PIPELINE).stdout.strip()
     cands = json.loads(CANDIDATES.read_text(encoding="utf-8"))
     last = {}
     for l in ESTIMATES.read_text(encoding="utf-8").splitlines():
@@ -261,11 +328,11 @@ def write():
             "option_probability": e["recommended"]["probabilities"],
             "npv_a_eur": {"estimate": _r(e["npv_a"]["estimate"], 100), "low": _rng(e["npv_a"], 100)[0],
                           "high": _rng(e["npv_a"], 100)[1]},
-            "npv_b_eur": None if i["n_guests"] == 0 else
+            "npv_b_eur": None if not r.get("guests_estimated") and i["n_guests"] == 0 else
             {"estimate": _r(e["npv_b"]["estimate"], 100), "low": _rng(e["npv_b"], 100)[0], "high": _rng(e["npv_b"], 100)[1]},
             "payback_years": {"estimate": round(pay["estimate"], 1), "low": round(pay["low"], 1),
                               "high": round(pay["high"], 1), "option": opt},
-            "guests": i["n_guests"],
+            "guests": "estimated" if r.get("guests_estimated") else i["n_guests"],
             "model_version": version,
         })
     out = {"note": "AI estimate. Instant estimate, not a study. Run the full study to confirm.",
@@ -274,7 +341,12 @@ def write():
            "ranges": "80th percentile of the error with each studied building left out of training",
            "rounding": "euros to the nearest 100, kWh to the nearest 100",
            "box": BOX, "counts": {**cands["counts"], "estimated": len(entries),
-                                  "failed": sum(not r["ok"] for r in recs)},
+                                  "guests_searched": sum(e["guests"] != "estimated" for e in entries),
+                                  "guests_estimated": sum(e["guests"] == "estimated" for e in entries),
+                                  "left_out": [[r["refcat"], r["error"]] for r in recs if not r["ok"]]},
+           "guests_estimated_note": "Neighbours estimated, not searched: the median guest count and demand of the "
+                                    "real 100 m searches, because Catastro refused new requests (hourly limit). "
+                                    "Kind taken as office (ASSUMPTION).",
            "studied_from": "UI/data/buildings.json (grey pins, linked to index.html?building=<id>)",
            "buildings": entries}
     m = _load(OUT / "metrics.json")["leave_one_building_out"]["real_rows"]
@@ -300,7 +372,8 @@ def write():
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("what", choices=["find", "estimate", "write"])
+    ap.add_argument("what", choices=["find", "estimate", "estimate-without-search", "write"])
+    ap.add_argument("--offline", action="store_true", help="no Catastro request: cached replies only")
     ap.add_argument("--limit", type=int, default=MAX_BUILDINGS)
     ap.add_argument("--half", choices=["a", "b"], help="estimate only this half of prefetch_todo.csv")
     ap.add_argument("--wait-hours", type=float, default=0.0, help="wait out Catastro's hourly limit for up to this long")
@@ -311,7 +384,12 @@ def main(argv=None):
     if a.what == "find":
         return find()
     if a.what == "estimate":
+        if a.offline:
+            catastro_cache.install()
+            catastro_cache.OFFLINE = True
         return estimate(a.limit, a.wait_hours, a.half)
+    if a.what == "estimate-without-search":
+        return estimate_without_search(a.limit)
     return write()
 
 

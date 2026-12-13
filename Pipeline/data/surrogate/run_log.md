@@ -1,6 +1,66 @@
 # AI surrogate run log
 
-## Report (13 Dec 2026)
+## Report: AI beta, more data + Poblenou estimates + beta page (13 Dec 2026, evening)
+1. **Variants:** 20,000 in total (5,000 from before, plus 15,000 new ones with seed 1; 0 failed, 0.23 s each). Part A took about 71 minutes: 59 for the new variants, 9 for the learning curve and 3 for the final training.
+2. **Learning curve** (leave one building out on the 702 real runs; % within 10% for surplus / NPV A / NPV B / payback B, then % right for the option):
+
+   | Variants | Base inputs | With the 3 sharing inputs |
+   |---|---|---|
+   | 0 | 69 / 35 / 34 / 58 / 76 | 70 / 35 / 31 / 60 / 75 |
+   | 500 | 82 / 52 / 47 / 66 / 88 | 86 / 54 / 51 / 69 / 87 |
+   | 1,000 | 84 / 54 / 47 / 65 / 87 | 84 / 55 / 50 / 69 / 86 |
+   | 2,000 | 86 / 62 / 57 / 78 / 87 | 88 / 57 / 54 / 78 / 87 |
+   | 5,000 | 87 / 62 / 60 / 76 / 87 | 87 / 60 / 54 / 81 / 88 |
+   | 10,000 | 87 / 64 / 59 / 80 / 87 | 86 / 63 / 58 / 79 / 88 |
+   | 20,000 | 86 / 63 / 58 / 83 / 86 | 84 / 67 / 57 / 86 / 87 |
+
+   **Did more data help NPV B? Up to about 5,000 variants, yes:** 34% with no variants, 60% with 5,000, then flat (58% with 20,000). The three sharing inputs did not help NPV B. The rule "fewest variants within 1 point of the best overall score" kept **10,000 variants with the base inputs** (75.2 vs the best 76.0).
+3. **Final leave-one-building-out metrics vs the previous run** (MAE / within 10%):
+
+   | Target | Previous (5,000 variants) | Final (10,000 variants) |
+   |---|---|---|
+   | Self-use share | 0.01 / 100% | 0.01 / 100% |
+   | Surplus kWh | 1,601 / 87% | 1,444 / 87% |
+   | Shared kWh | 4,500 / 66% | 4,987 / 64% |
+   | kWh to the grid | 5,430 / 43% | 4,802 / 44% |
+   | NPV A | 5,391 / 65% | 4,537 / 64% |
+   | NPV B | 15,614 / 51% | 13,153 / 59% |
+   | Payback A | 0.32 / 98% | 0.27 / 99% |
+   | Payback B | 1.34 / 69% | 1.11 / 80% |
+   | Option right | 86.5% | 86.9% |
+4. **Part B:** 3,889 plots in the box. 2,405 plots were under 400 m2, 290 had no building, 169 had a footprint under 400 m2, 522 had another main use and 15 were the studied buildings. That left 488 buildings, and the 400 largest were estimated. None failed and none was left out.
+   - **164 with the real neighbour search** (`--find-guests`): 145 from this machine's requests and 19 from the teammate's cache zip. Best option A 67, B 97.
+   - **236 with neighbours estimated, not searched** (median guests of the real searches, taken as offices): Catastro's hourly limit refused this address from about 19:50 for the rest of the evening, and no further request was sent. Best option A 110, B 126.
+   - **On the map:** A 177, B 223.
+   - The P180 / Pere IV check needed live requests. With Catastro off-limits it ran on the Catastro values already on disk (no request) and matched the pipeline's option for both: P180 A, Pere IV B.
+5. **The beta page, locally:** from `UI/`, run `py -m http.server 8000`, then open http://localhost:8000/ai-beta.html (or follow "AI estimate (beta) ↗" in the header of index.html).
+
+## Part A: more data (13 Dec 2026, evening)
+- `make_variants.py` got `--start` (first variant number) and a `guest_ids` column. Batch 2: `--start 5000 --max-variants 15000 --seed 1`, 15,000 new variants in 3,548 s, none failed. Pipeline labels in all 20,000: A 9,895, C 6,534, B 3,571.
+- `features.py` adds three inputs: PV share on weekends and holidays, estimated surplus share, and the guests' daytime share. The first batch's guests were replayed from seed 0; the replay matched every variant's guest count (20,000 of 20,000).
+- Choice: "open at weekends" copies Friday's hours onto the weekend in step 05's rule shape (the simpler option); a sports host takes the office shape.
+- Finding: the PV share on weekends and holidays is almost the same for every roof (32.5-32.6%), so it carries almost no information.
+- The estimated surplus is fed to the model as a share of the yearly PV (size-free), like the targets.
+- Learning curve: nested subsets (first N variants in a fixed shuffled order, seed 0). Overall score = mean of the 5 numbers. It took 550 s.
+- The ± bands now come from the leave-one-building-out errors on the real runs, not GroupKFold (as Part B asked).
+
+## Part B: Poblenou estimates (13 Dec 2026, evening)
+- Catastro replies are cached by a stand-in for `requests.get` handed to the step 01 / step 05 modules (`catastro_cache.py`). No existing file was changed.
+- Catastro refused requests ("Ha superado el limite de peticiones por hora") after about 7,500 requests: about 3,000 for the building search and 4,500 for the neighbour searches of 150 buildings. It was still refusing more than 2 hours later. A refusal inside step 07's search is counted as a failure of that building, because step 07 skips a plot whose request fails and would otherwise drop guests without a word.
+- `prefetch_catastro.py` and `prefetch_todo.csv` (255 buildings, halves a and b) were added so a teammate could fetch half b. Their zip held 275 replies, which fully cover 19 half-b buildings. Those 19 were estimated from the cache with no request.
+- The other 236 buildings were estimated offline (`estimate-without-search`): footprint and use from the building search, covered floor from the cached building parts (step 05's `covered_floor`), median guests, and kind = office (ASSUMPTION). 0 Catastro requests were sent.
+- Choice: kWp and yearly kWh ranges are a factor (80th percentile of the log error with each studied building left out: ×/÷ 3.4 for kWp, 3.7 for kWh), because a ± in percent went below zero. The footprint rule is off several-fold for SA65 and Escola La Mar Bella.
+- Choice: names are Catastro's tax address (Consulta_DNPRC `ldt`), or "Catastro <ref>" when it is not cached.
+
+## Part C: beta page (13 Dec 2026, evening)
+- New files: `UI/ai-beta.html`, `ai-beta.js` and `ai-beta.css`, plus `UI/data/ai_estimates.json` and `ai_learning_curve.png`. The only edit to an existing file is one header link in `UI/index.html`.
+- Colours: `option-labels.js` holds option names only, no colours, so the page uses the site's gold (#d59c37) for A and dark green (#1b493b) for B. The studied buildings are pale grey squares (#d3d9d5) with a dark outline. Checked in OKLab with simulated colour blindness: every pair is at least 18 apart (gold/grey was 13 with the first grey, so it was changed).
+- The map uses the same ArcGIS 4.33 script and the same Esri vector-tile ground as index.html, in 2D (MapView).
+- Browser check: headless Chrome via Playwright, served with `py -m http.server`. No console errors, 400 buildings in the list, the A and B cards filled, and the index.html header link present. Zoom buttons moved to the top right, off the caption.
+- Tests: `tests/test_surrogate.py` 6 passed. UI tests (`UI/tests/test_local_links.py`, `test_no_step_words.py`) 36 passed. The other files in `UI/tests` are smoke scripts, not pytest tests.
+
+
+## Earlier report (13 Dec 2026, 5,000 variants)
 1. **Rows:** `real_runs.csv` 702 (13 buildings; CEP9 and the 87 `*_legal_fee0` runs left out). `variants.csv` 5,000 (0 failed).
 2. **Seconds per variant:** 0.24 mean (0.23 median, 0.37 max); step 04 0.09, step 07 0.06, step 08 0.06. 5,000 variants took about 20 minutes.
 3. **Metrics** (real rows; MAE / share within 10%):
