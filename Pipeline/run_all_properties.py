@@ -26,7 +26,7 @@ Per building (team rules, 3 Dec 2026; Project Notes/references/SOURCES.md):
   04  2025 replay of the solar, host table for low / base / high (synthetic: --allow-ineligible-demand).
   06  prices, battery sizing (option C is always worked out, even with no guest).
   07  guests within 100 m (Catastro), edge to edge from the host's Catastro outline to each plot's building
-      outlines (4 Dec 2026); legal = fixed shares, host-first rule (ASSUMPTION).
+      outlines (4 Dec 2026); legal = fixed shares, host-first rule.
       --from-step 7 reuses steps 04-06 on disk and reruns the neighbour scoring and everything after it.
   08  25-year return: legal fixed shares, legal hourly coefficients and wired (no manager fee: costs.csv default 0).
   09  website: <id>_owner.json + <id>_case.json.
@@ -265,12 +265,12 @@ def site_text(name, m2, kind="office"):
     return {
         "host_label": f"{name} (host)", "host_kind": kind,
         "case_heading": f"THE {name.upper()} SCREENING STUDY",
-        "shares_label": "assumed shares (host-first rule)",
-        "sharing_copy": "Screening estimate: fixed shares from the host-first rule (an ASSUMPTION, not an agreement) applied "
+        "shares_label": "shares set by the host-first rule",
+        "sharing_copy": "Screening estimate: fixed shares set by the host-first rule (not yet a signed agreement) applied "
                         f"to modelled solar and synthetic {word} demand for "
                         " {members} participant group(s). {guest_terms}",
         "members_note": "Neighbours were searched within 100 m only, for both routes (wider ranges are available on "
-                        "request as a service). Host-first rule (ASSUMPTION): the host keeps the part of the solar it can use "
+                        "request as a service). Host-first rule: the host keeps the part of the solar it can use "
                         "itself; guests split the rest in proportion to their use in sunny hours. Distance is the only "
                         "rule checked for guests.",
         "small_print": f"Demand is the {{scenario}} scenario of a synthetic 2025 {word} profile: {basis}",
@@ -452,7 +452,7 @@ def run_building(prop, cand, from_step, log, layouts=(), routes="both", schedule
                 r2 = json.loads((HERE / f"data/roof/{tag}.json").read_text(encoding="utf-8"))
                 if not r2["roof"].get("usable_area_m2"):
                     cov = r2["lidar"].get("lidar_coverage")
-                    raise Pending("no usable roof found (step 02)" + (
+                    raise Pending("no usable roof found" + (
                         f": the ICGC LiDAR (2021-2023) has building points on only {cov:.0%} of the footprint, so the "
                         "building is probably newer than the scan" if cov is not None and cov < 0.5 else ""))
                 if from_step <= 3:
@@ -491,7 +491,7 @@ def run_building(prop, cand, from_step, log, layouts=(), routes="both", schedule
                 info["south_tilt_by_wp"] = json.loads((HERE / f"{pv}_south_yield.json").read_text(
                     encoding="utf-8"))["orientation"].get("tilt_by_wp")
         if not main["panels"]:
-            raise Pending("no panel block fits on the roof (step 03)")
+            raise Pending("no panel block fits on the roof")
 
         # ----- 05: demand -----
         m2, uses, floor_source, extra = demand_floor(prop, kind)
@@ -506,7 +506,7 @@ def run_building(prop, cand, from_step, log, layouts=(), routes="both", schedule
         if m2 <= 0:
             listed = ", ".join(f"{k.lower()} {v:,} m²" for k, v in uses.items()) or "no units"
             raise Pending(f"Catastro lists no {KIND_WORD[kind]} floor area on plot {' + '.join(prop['plots'])} ({listed}), "
-                          "so there is no demand estimate yet (step 05)")
+                          "so there is no demand estimate yet")
         if from_step >= 7:
             pass                       # the demand files on disk are reused
         elif kind != "office":

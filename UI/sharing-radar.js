@@ -1,7 +1,8 @@
 // Sharing tab radar (6 Dec 2026). Opening the Sharing tab turns the map top-down on the host and plays a 5-second
 // neighbour scan. The neighbours are the ones the pipeline already chose (case data, read in owner.js radarData());
 // the scan only animates revealing them, nothing is searched or worked out here.
-//   SharingRadar.show(opts)  draws the overlay in #map: rings (100 m active, 500 m locked), locked 1 km / 2 km chips,
+//   SharingRadar.show(opts)  draws the overlay in #map: the 150 m ring, locked 500 m / 1 km / 2 km chips (13 Dec 2026:
+//                            the map opens on the 150 m ring, so 500 m is a chip too, no longer a drawn ring),
 //                            the host, then the sweep (first opening per building in a session) or the end state
 //   SharingRadar.hide()      removes it (leaving the Sharing tab)
 //   SharingRadar.scanning()  true while the beam turns
@@ -54,7 +55,6 @@
   // within 100 m edge to edge). From 9 Dec 2026 (Daria's choice) the page's words say 150 m too. Its class stays
   // radar-ring-100 / data-ring 100 for the tests.
   const RING_M = 150;
-  const ring = m => { const pts = []; for (let a = 0; a <= 360; a += 7.5) { const s = screen(offset(st.host, m, a)); if (s) pts.push(s); } return pts; };
   // the range circle and its label: one drawing for the Sharing map (in the scan) and the Investment map (range())
   function rangeCircle(parent) {
     const path = svgEl('path', {class: 'radar-ring radar-ring-100', 'data-ring': '100'}, parent);
@@ -82,14 +82,9 @@
     const svg = svgEl('svg', {class: 'radar-svg', 'aria-hidden': 'true'}, root);
     const g = {};
     for (const k of ['rings', 'beam', 'dots', 'host']) g[k] = svgEl('g', {class: `radar-${k}`}, svg);
-    // rings: the inner ring (RING_M, dashed, owner.css), 500 m dashed and locked; a wide invisible stroke carries the
-    // 500 m tooltip
+    // rings: the inner ring (RING_M, dashed, owner.css); 13 Dec 2026: the 500 m ring is off the closer frame, so it
+    // is a locked chip like 1 km and 2 km
     const circle = rangeCircle(g.rings);
-    const r500 = svgEl('path', {class: 'radar-ring radar-ring-500 locked', 'data-ring': '500'}, g.rings);
-    const hit = svgEl('path', {class: 'radar-ring-hit', 'data-ring': '500-hit'}, g.rings);
-    svgEl('title', {}, hit).textContent = `500 m (locked): ${opts.lockNote}`;
-    const l500 = svgEl('text', {class: 'radar-ring-label locked'}, g.rings); l500.textContent = '\u{1F512} 500 m';
-    svgEl('title', {}, l500).textContent = `500 m (locked): ${opts.lockNote}`;
     // the sweep: a soft wedge made of slices that fade towards the trailing edge, and a bright leading edge
     svgEl('defs', {}, svg).innerHTML = `<radialGradient id="radar-glow"><stop offset="0" stop-color="${GLOW}" stop-opacity=".9"/><stop offset="1" stop-color="${GLOW}" stop-opacity=".35"/></radialGradient>`;
     const slices = Array.from({length: 11}, (_, i) => svgEl('path', {class: 'radar-slice', fill: 'url(#radar-glow)', opacity: String((1 - i / 11) * 0.85)}, g.beam));
@@ -105,9 +100,9 @@
     }
     const hostDot = svgEl('circle', {class: 'radar-host', fill: HOST, r: 8}, g.host);
     svgEl('title', {}, hostDot).textContent = `${opts.hostName || 'Host'} · host`;
-    // locked wider ranges: outside the 500 m frame, so chips on the edge (the view is not zoomed out to draw them)
+    // locked wider ranges: outside the 150 m frame, so chips on the edge (the view is not zoomed out to draw them)
     const chips = el('div', {class: 'radar-chips'}, root);
-    for (const r of ['1 km', '2 km']) el('span', {class: 'radar-chip locked', tabindex: '0', 'data-range': r, title: opts.lockNote,
+    for (const r of ['500 m', '1 km', '2 km']) el('span', {class: 'radar-chip locked', tabindex: '0', 'data-range': r, title: opts.lockNote,
       'aria-label': `${r} (locked): ${opts.lockNote}`, text: `${r} \u{1F512}`}, chips);
     const panel = el('div', {class: 'radar-panel'}, root);
     const count = el('p', {id: 'radar-count', class: 'radar-count', 'aria-live': 'polite'}, panel);
@@ -115,7 +110,7 @@
     const again = el('button', {type: 'button', id: 'radar-replay', class: 'radar-replay', text: 'Scan again'}, panel);
     again.hidden = true;
     again.addEventListener('click', () => start(true));
-    return {root, circle, r500, hit, l500, slices, edge, dots, hostDot, count, status, again};
+    return {root, circle, slices, edge, dots, hostDot, count, status, again};
   }
 
   function draw(now) {
@@ -124,12 +119,7 @@
     const c = screen(st.host);
     ui.root.classList.toggle('off-screen', !c);
     if (!c) return;
-    const p500 = ring(500);
     drawRange(ui.circle, st);
-    ui.r500.setAttribute('d', path(p500) + 'Z');
-    ui.hit.setAttribute('d', path(p500) + 'Z');
-    const n500 = screen(offset(st.host, 500, 18));
-    if (n500) { ui.l500.setAttribute('x', n500[0] + 6); ui.l500.setAttribute('y', n500[1] + 4); }
     ui.hostDot.setAttribute('cx', c[0]); ui.hostDot.setAttribute('cy', c[1]);
     const t = st.t0 == null ? 1 : Math.max(0, Math.min(1, (now - st.t0) / SCAN_MS));
     const angle = t * 360;
@@ -138,10 +128,10 @@
       ui.slices.forEach((s, i) => {
         const a1 = angle - i * TRAIL_DEG / ui.slices.length, a0 = a1 - TRAIL_DEG / ui.slices.length - 0.5;
         const arc = [];
-        for (let a = a0; a <= a1 + 1e-9; a += (a1 - a0) / 3) { const q = screen(offset(st.host, 500, a)); if (q) arc.push(q); }
+        for (let a = a0; a <= a1 + 1e-9; a += (a1 - a0) / 3) { const q = screen(offset(st.host, RING_M, a)); if (q) arc.push(q); }
         s.setAttribute('d', arc.length ? `M${c.join(',')}L${arc.map(q => q.join(',')).join('L')}Z` : '');
       });
-      const tip = screen(offset(st.host, 500, angle));
+      const tip = screen(offset(st.host, RING_M, angle));  // the beam sweeps to the 150 m ring
       ui.edge.setAttribute('d', tip ? `M${c.join(',')}L${tip.join(',')}` : '');
     }
     // neighbours: revealed once the beam has passed them, with a short pulse

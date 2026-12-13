@@ -646,7 +646,7 @@ def run(inputs, costs, connection="legal", cable_m=None):
     if inputs.get("tariff", {}).get("tariff") == "3.0td":
         warnings.append("What-if: the host pays the 3.0TD tariff (spot + margin + 2026 period tolls); see 'tariff'.")
     else:
-        warnings.append("Prices are PVPC for every building; supplies over 15 kW really pay the 3.0TD tariff (step 06).")
+        warnings.append("Prices are PVPC for every building; supplies over 15 kW really pay the 3.0TD tariff.")
     options = evaluate(inputs, c, connection, cable_m)
     rec = recommended(options)
     be = battery_break_even(inputs, c)

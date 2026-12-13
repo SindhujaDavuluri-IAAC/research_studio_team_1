@@ -55,14 +55,14 @@ def radar_checks(p, port):
                 radar = page.locator('#radar-overlay')
                 expect(radar).to_have_attribute('data-building', bid, timeout=20000)
                 expect(radar).to_have_attribute('data-state', 'scanning')
-                # rings and locks: 100 m active, 500 m dashed and locked, 1 km and 2 km as locked chips with the range note
+                # rings and locks: the 150 m ring active; 13 Dec 2026: 500 m, 1 km and 2 km are locked chips with the
+                # range note (the map opens on the 150 m ring, so no 500 m ring is drawn)
                 expect(page.locator('#radar-overlay .radar-ring-100')).to_have_count(1)
-                expect(page.locator('#radar-overlay .radar-ring-500.locked')).to_have_count(1)
+                expect(page.locator('#radar-overlay [data-ring="500"]')).to_have_count(0)
                 page.wait_for_function("(document.querySelector('#radar-overlay .radar-ring-100').getAttribute('d') || '').length > 20", timeout=5000)
-                expect(page.locator('#radar-overlay .radar-chip.locked')).to_have_count(2)
-                for r in ('1 km', '2 km'):
+                expect(page.locator('#radar-overlay .radar-chip.locked')).to_have_count(3)
+                for r in ('500 m', '1 km', '2 km'):
                     expect(page.locator(f'#radar-overlay .radar-chip[data-range="{r}"]')).to_have_attribute('title', re.compile(LOCK_NOTE))
-                expect(page.locator('#radar-overlay [data-ring="500-hit"] title')).to_contain_text(LOCK_NOTE)
                 expect(page.locator('#radar-count')).to_contain_text('Scanning')
                 # ends in the static state: beam gone, counter final, Scan again offered
                 expect(radar).to_have_attribute('data-state', 'done', timeout=15000)
