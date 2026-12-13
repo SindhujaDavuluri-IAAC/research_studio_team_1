@@ -68,7 +68,9 @@ def radar_checks(p, port):
                 expect(radar).to_have_attribute('data-state', 'done', timeout=15000)
                 expect(page.locator('#radar-count')).to_contain_text(re.compile(r'eligible neighbours? within 150 m|Not run yet'))
                 expect(page.locator('#radar-replay')).to_be_visible()
-                page.wait_for_function("getComputedStyle(document.querySelector('#radar-overlay .radar-beam')).opacity === '0'", timeout=3000)
+                # 13 Dec 2026: 10 s, not 3 s. Headless Chrome draws the 3D map in software (swiftshader), and the beam's 0.6 s
+                # CSS fade sits at time 0 for about 4 s while those frames render, then ends at opacity 0 as it should
+                page.wait_for_function("getComputedStyle(document.querySelector('#radar-overlay .radar-beam')).opacity === '0'", timeout=10000)
                 if bid == 'esc_pereiv':   # the top-5 search now runs for Pere IV (7 Dec 2026): no "Not run yet"
                     expect(page.locator('#radar-count')).to_contain_text(re.compile(r'eligible neighbours? within 150 m'))
                     expect(page.locator('#radar-status')).not_to_contain_text('Not run yet')
@@ -99,7 +101,9 @@ def radar_checks(p, port):
                     assert partners == ''
                 elif partners and viewport['width'] > 1000:
                     first = partners.split('|')[0]
-                    page.wait_for_timeout(1500)       # the camera settles after the scan
+                    # the camera settles after the scan; 13 Dec 2026: 5 s, not 1.5 s, as the map's click test needs the
+                    # software-rendered (swiftshader) frames drawn first, which takes a few seconds on this machine
+                    page.wait_for_timeout(5000)
                     at = page.evaluate(f"window.OwnerPartners.screenOf('{first}')")
                     box = page.locator('#map').bounding_box()
                     if at and 0 < at['x'] < box['width'] and 0 < at['y'] < box['height']:
