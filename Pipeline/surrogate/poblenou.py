@@ -1,0 +1,316 @@
+"""Part B: an AI estimate for every large non-residential roof in Poblenou.
+
+    py -m surrogate.poblenou find        # step 01 Catastro: plots in the box, then buildings per plot -> candidates
+    py -m surrogate.poblenou estimate    # predict --find-guests for each (about 9 s each), largest first
+    py -m surrogate.poblenou estimate --half a --wait-hours 2.5   # only half a of prefetch_todo.csv
+    py -m surrogate.poblenou write       # UI/data/ai_estimates.json
+
+Every Catastro reply is cached in data/surrogate/catastro_cache/ (not committed), so a restart reuses it; estimates
+already made are kept in data/surrogate/_poblenou_estimates.jsonl and skipped on a restart.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import subprocess
+import sys
+import time
+import traceback
+
+import numpy as np
+from pyproj import Transformer
+
+from surrogate import catastro_cache
+from surrogate.collect_runs import DATA, PIPELINE, _load
+
+OUT = DATA / "surrogate"
+BOX = {"lat": (41.392, 41.412), "lon": (2.185, 2.215)}    # ASSUMPTION: the Poblenou core
+MIN_FOOTPRINT_M2 = 400.0                                  # ASSUMPTION: a "large" roof
+MAX_BUILDINGS = 400                                       # ASSUMPTION: cap, largest footprints first
+# Catastro INSPIRE currentUse values kept. INSPIRE has no separate education or sports use: both are in
+# 4_3_publicServices, so that whole class is kept (hospitals and civic centres too). ASSUMPTION.
+KEEP_USES = {"3_industrial": "industrial", "4_1_office": "office", "4_2_retail": "commercial",
+             "4_3_publicServices": "public services (education, sports, ...)"}
+CANDIDATES = OUT / "poblenou_candidates.json"
+ESTIMATES = OUT / "_poblenou_estimates.jsonl"
+UI_JSON = PIPELINE.parent / "UI" / "data" / "ai_estimates.json"
+TILE_HALF = 550     # step 01 parcels' own tile size
+to_utm = Transformer.from_crs("EPSG:4326", "EPSG:25831", always_xy=True).transform
+to_wgs = Transformer.from_crs("EPSG:25831", "EPSG:4326", always_xy=True).transform
+
+
+def studied_plots() -> dict:
+    """Plot reference -> building id of the 14 studied buildings (skipped)."""
+    return {p[:14]: b for b, s in _load(DATA / "run_all" / "status.json").items() for p in s.get("plots") or []}
+
+
+def find():
+    from step01_select_host import catastro, parcels
+    catastro_cache.install()
+    x0, y0 = to_utm(BOX["lon"][0], BOX["lat"][0])
+    x1, y1 = to_utm(BOX["lon"][1], BOX["lat"][1])
+    xs = np.arange(x0 + TILE_HALF, x1 + TILE_HALF, 2 * TILE_HALF)
+    ys = np.arange(y0 + TILE_HALF, y1 + TILE_HALF, 2 * TILE_HALF)
+    plots = {}
+    for cx in xs:
+        for cy in ys:
+            for p in parcels.download_parcels(cx, cy, TILE_HALF):
+                lon, lat = to_wgs(p["point"].x, p["point"].y)
+                if BOX["lat"][0] <= lat <= BOX["lat"][1] and BOX["lon"][0] <= lon <= BOX["lon"][1]:
+                    plots.setdefault(p["refcat"], (p, lat, lon))
+    studied = studied_plots()
+    counts = {"plots_in_box": len(plots), "studied_skipped": 0, "plot_under_400m2": 0, "no_building": 0,
+              "footprint_under_400m2": 0, "use_not_kept": 0, "error": 0, "kept": 0}
+    uses_seen, errors, kept = {}, [], []
+    for i, (ref, (p, lat, lon)) in enumerate(sorted(plots.items())):
+        if ref in studied:
+            counts["studied_skipped"] += 1
+            continue
+        if p["area_m2"] < MIN_FOOTPRINT_M2:          # a building can't be bigger than its plot
+            counts["plot_under_400m2"] += 1
+            continue
+        try:
+            buildings, parts = catastro.buildings_for_refcat(ref)
+        except catastro.CatastroError as e:
+            counts["no_building"] += 1
+            continue
+        except Exception as e:  # noqa: BLE001 - one bad plot should not stop the search
+            counts["error"] += 1
+            errors.append((ref, f"{type(e).__name__}: {str(e)[:120]}"))
+            continue
+        fp = sum(b["footprint"].area for b in buildings)
+        main = max(buildings, key=lambda b: b["footprint"].area)
+        use = main["current_use"] or "unknown"
+        uses_seen[use] = uses_seen.get(use, 0) + 1
+        if fp < MIN_FOOTPRINT_M2:
+            counts["footprint_under_400m2"] += 1
+            continue
+        if use not in KEEP_USES:
+            counts["use_not_kept"] += 1
+            continue
+        from shapely.ops import unary_union
+        c = unary_union([b["footprint"] for b in buildings]).centroid
+        blon, blat = to_wgs(c.x, c.y)
+        kept.append({"refcat": ref, "footprint_m2": round(fp, 1), "catastro_use": use, "use_label": KEEP_USES[use],
+                     "lat": round(blat, 6), "lon": round(blon, 6), "year_built": main["year_built"],
+                     "floors_max": max((q["floors_above_ground"] or 0 for q in parts), default=None)})
+        if i % 100 == 0:
+            print(f"  {i}/{len(plots)} plots checked, {len(kept)} kept, cache {catastro_cache.stats}")
+    counts["kept"] = len(kept)
+    kept.sort(key=lambda r: -r["footprint_m2"])
+    res = {"box": BOX, "min_footprint_m2": MIN_FOOTPRINT_M2, "kept_uses": KEEP_USES, "counts": counts,
+           "main_uses_seen": dict(sorted(uses_seen.items(), key=lambda kv: -kv[1])), "errors": errors,
+           "buildings": kept}
+    CANDIDATES.write_text(json.dumps(res, indent=2, ensure_ascii=False), encoding="utf-8")
+    print(json.dumps(counts), "cache", catastro_cache.stats)
+    return res
+
+
+def address(ref: str) -> str | None:
+    """The tax address Catastro gives the plot (Consulta_DNPRC 'ldt'), through the cache."""
+    import run_all_properties as rap
+    try:
+        d = rap.requests.get(rap.DNPRC, params={"Provincia": "", "Municipio": "", "RefCat": ref}, timeout=60).json()
+    except Exception:  # noqa: BLE001
+        return None
+
+    def walk(o):
+        if isinstance(o, dict):
+            if isinstance(o.get("ldt"), str):
+                return o["ldt"]
+            for v in o.values():
+                r = walk(v)
+                if r:
+                    return r
+        elif isinstance(o, list):
+            for v in o:
+                r = walk(v)
+                if r:
+                    return r
+        return None
+    a = walk(d)
+    return " ".join(a.replace("BARCELONA (BARCELONA)", "").split()) if a else None
+
+
+def _catastro_open() -> bool:
+    """One uncached request: does Catastro answer again (the hourly limit lifted)?"""
+    import requests
+    import run_all_properties as rap
+    try:
+        r = requests.get(rap.DNPRC, params={"Provincia": "", "Municipio": "", "RefCat": "2936566DF3823F"}, timeout=60)
+        return r.status_code == 200
+    except Exception:  # noqa: BLE001
+        return False
+
+
+def _wait_for_catastro(deadline: float) -> bool:
+    while time.time() < deadline:
+        if _catastro_open():
+            return True
+        print(f"Catastro still refusing; next try in 5 min ({(deadline - time.time()) / 60:.0f} min left)", flush=True)
+        time.sleep(300)
+    return False
+
+
+def estimate(limit: int = MAX_BUILDINGS, wait_hours: float = 0.0, half: str | None = None):
+    """wait_hours: on Catastro's hourly limit, pause and retry the same building until this much time has passed.
+    half: only the buildings of that half of prefetch_todo.csv (the other half comes from a teammate's cache zip)."""
+    import os
+    from surrogate import predict as pr
+    os.chdir(PIPELINE)
+    catastro_cache.install()
+    cands = json.loads(CANDIDATES.read_text(encoding="utf-8"))["buildings"][:limit]
+    if half:
+        import csv
+        keep = {r["refcat"] for r in csv.DictReader(open(OUT / "prefetch_todo.csv", encoding="utf-8")) if r["half"] == half}
+        cands = [c for c in cands if c["refcat"] in keep]
+    done = {}
+    if ESTIMATES.exists():
+        for line in ESTIMATES.read_text(encoding="utf-8").splitlines():
+            r = json.loads(line)
+            if r["ok"] or r["refcat"] not in done:
+                done[r["refcat"]] = r          # a later success replaces an earlier failure
+    t_all = time.time()
+    deadline = t_all + wait_hours * 3600
+    with open(ESTIMATES, "a", encoding="utf-8") as f:
+        for i, c in enumerate(cands):
+            if c["refcat"] in done and done[c["refcat"]]["ok"]:
+                continue                         # failures are tried again on a restart
+            for attempt in range(50):
+                rec = _one(pr, c)
+                if rec["ok"] or not rec["error"].startswith("LimitReached") or not wait_hours:
+                    break
+                if not _wait_for_catastro(deadline):
+                    break
+            f.write(json.dumps(rec, ensure_ascii=False, default=float) + "\n")
+            f.flush()
+            done[c["refcat"]] = rec
+            print(f"{i + 1}/{len(cands)} {c['refcat']} {'ok' if rec['ok'] else rec['error']} "
+                  f"({rec['seconds']:.1f} s)", flush=True)
+            if not rec["ok"] and rec["error"].startswith("LimitReached") and wait_hours and time.time() > deadline:
+                print("Catastro limit and wait time over: stopping, the rest stay to do", flush=True)
+                break
+    print(f"estimated {sum(r['ok'] for r in done.values())}, failed {sum(not r['ok'] for r in done.values())}, "
+          f"{time.time() - t_all:.0f} s; cache {catastro_cache.stats}")
+    return done
+
+
+def _one(pr, c) -> dict:
+    """predict --find-guests for one candidate -> a record (ok or failed with the reason)."""
+    t0 = time.time()
+    refused = catastro_cache.stats.get("refused", 0)
+    try:
+        res = pr.predict(c["refcat"], find=True, save=False)
+        if catastro_cache.stats.get("refused", 0) > refused:
+            # step 07 skips a plot whose request fails, so a refusal would quietly drop guests: not kept
+            raise catastro_cache.LimitReached("Catastro hourly request limit reached during the guest search")
+        rec = {"refcat": c["refcat"], "ok": True, "candidate": c, "address": address(c["refcat"]),
+               "result": res}
+    except BaseException as e:  # noqa: BLE001 - SystemExit from a step counts as a failure of this item
+        if isinstance(e, KeyboardInterrupt):
+            raise
+        rec = {"refcat": c["refcat"], "ok": False, "candidate": c,
+               "error": f"{type(e).__name__}: {str(e)[:200]}", "trace": traceback.format_exc()[-600:]}
+    rec["seconds"] = round(time.time() - t0, 1)
+    return rec
+
+
+def _r(v, step):
+    return None if v is None or v != v else int(round(v / step) * step)
+
+
+def _rng(e, step):
+    return [_r(e["low"], step), _r(e["high"], step)]
+
+
+def write():
+    meta = _load(OUT / "models" / "meta.json")
+    version = subprocess.run(["git", "rev-parse", "--short", "HEAD"], capture_output=True, text=True,
+                             cwd=PIPELINE).stdout.strip()
+    cands = json.loads(CANDIDATES.read_text(encoding="utf-8"))
+    last = {}
+    for l in ESTIMATES.read_text(encoding="utf-8").splitlines():
+        r = json.loads(l)
+        if r["ok"] or not last.get(r["refcat"], {}).get("ok"):
+            last[r["refcat"]] = r
+    recs = list(last.values())
+    entries = []
+    for r in recs:
+        if not r["ok"]:
+            continue
+        res, c, e = r["result"], r["candidate"], r["result"]["estimate"]
+        i, ir = res["inputs"], res["input_ranges"]
+        opt = e["recommended"]["estimate"]
+        pay = e["payback_b"] if opt == "B" else e["payback_a"]
+        entries.append({
+            "id": r["refcat"], "name": r.get("address") or f"Catastro {r['refcat']}",
+            "lat": c["lat"], "lon": c["lon"], "kind": res["kind"], "catastro_use": c["use_label"],
+            "footprint_m2": _r(c["footprint_m2"], 1),
+            "kwp": {"estimate": round(i["kwp"], 1), "low": round(ir["kwp"][0], 1), "high": round(ir["kwp"][1], 1)},
+            "yearly_kwh": {"estimate": _r(i["yearly_kwh"], 100), "low": _r(ir["yearly_kwh"][0], 100),
+                           "high": _r(ir["yearly_kwh"][1], 100)},
+            "self_use_share": {k: round(e["self_use_share"][k], 3) for k in ("estimate", "low", "high")},
+            "surplus_kwh": {"estimate": _r(e["surplus_kwh"]["estimate"], 100), "low": _rng(e["surplus_kwh"], 100)[0],
+                            "high": _rng(e["surplus_kwh"], 100)[1]},
+            "shared_kwh": {"estimate": _r(e["shared_kwh"]["estimate"], 100), "low": _rng(e["shared_kwh"], 100)[0],
+                           "high": _rng(e["shared_kwh"], 100)[1]},
+            "recommended": opt,
+            "option_probability": e["recommended"]["probabilities"],
+            "npv_a_eur": {"estimate": _r(e["npv_a"]["estimate"], 100), "low": _rng(e["npv_a"], 100)[0],
+                          "high": _rng(e["npv_a"], 100)[1]},
+            "npv_b_eur": None if i["n_guests"] == 0 else
+            {"estimate": _r(e["npv_b"]["estimate"], 100), "low": _rng(e["npv_b"], 100)[0], "high": _rng(e["npv_b"], 100)[1]},
+            "payback_years": {"estimate": round(pay["estimate"], 1), "low": round(pay["low"], 1),
+                              "high": round(pay["high"], 1), "option": opt},
+            "guests": i["n_guests"],
+            "model_version": version,
+        })
+    out = {"note": "AI estimate. Instant estimate, not a study. Run the full study to confirm.",
+           "model_version": version, "made": time.strftime("%Y-%m-%d"),
+           "trained_on": {"real_runs": meta["rows"]["real"], "real_buildings": 13, "variants": meta["rows"]["variant"]},
+           "ranges": "80th percentile of the error with each studied building left out of training",
+           "rounding": "euros to the nearest 100, kWh to the nearest 100",
+           "box": BOX, "counts": {**cands["counts"], "estimated": len(entries),
+                                  "failed": sum(not r["ok"] for r in recs)},
+           "studied_from": "UI/data/buildings.json (grey pins, linked to index.html?building=<id>)",
+           "buildings": entries}
+    m = _load(OUT / "metrics.json")["leave_one_building_out"]["real_rows"]
+    out["accuracy"] = {
+        "how": "leave one building out: each studied building hidden from training in turn, its real runs estimated",
+        "rows": [["Share used in the building", m["self_use_share"]["within_10pct"]],
+                 ["Surplus a year", m["surplus_kwh"]["within_10pct"]],
+                 ["Option A, 25-year value", m["npv_a"]["within_10pct"]],
+                 ["Option B, 25-year value", m["npv_b"]["within_10pct"]],
+                 ["Option B payback", m["payback_b"]["within_10pct"]],
+                 ["Best option right (A or B)", m["recommended"]["accuracy"]]],
+        "note": f"The best option was right in {m['recommended']['accuracy']:.0%} of the hidden cases. Sharing money "
+                f"(option B) is the least certain part: within 10% in only {m['npv_b']['within_10pct']:.0%} of cases. "
+                "The model copies our full study, so it can never be more accurate than the study itself."}
+    import shutil
+    if (OUT / "learning_curve.png").exists():
+        shutil.copyfile(OUT / "learning_curve.png", UI_JSON.parent / "ai_learning_curve.png")
+    UI_JSON.write_text(json.dumps(out, indent=1, ensure_ascii=False), encoding="utf-8")
+    print(f"-> {UI_JSON}: {len(entries)} buildings "
+          f"(A {sum(e['recommended'] == 'A' for e in entries)}, B {sum(e['recommended'] == 'B' for e in entries)})")
+    return out
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap.add_argument("what", choices=["find", "estimate", "write"])
+    ap.add_argument("--limit", type=int, default=MAX_BUILDINGS)
+    ap.add_argument("--half", choices=["a", "b"], help="estimate only this half of prefetch_todo.csv")
+    ap.add_argument("--wait-hours", type=float, default=0.0, help="wait out Catastro's hourly limit for up to this long")
+    a = ap.parse_args(argv)
+    import os
+    os.chdir(PIPELINE)
+    sys.stdout.reconfigure(line_buffering=True)
+    if a.what == "find":
+        return find()
+    if a.what == "estimate":
+        return estimate(a.limit, a.wait_hours, a.half)
+    return write()
+
+
+if __name__ == "__main__":
+    main()
