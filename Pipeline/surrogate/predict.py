@@ -22,6 +22,8 @@ from step01_select_host import catastro
 from step05_forecast_demand.office_demand import KWH_PER_M2 as OFFICE_KWH_PER_M2
 from step05_forecast_demand.use_demand import USES
 
+from surrogate import features as F
+from surrogate import train as tr
 from surrogate.collect_runs import DATA, PIPELINE, _load
 from surrogate.train import MODELS, OPTION, OUT, X, from_scale
 
@@ -48,11 +50,26 @@ def real_ratios(status: dict) -> dict:
         if b not in cache:
             cache[b] = sum(footprint_m2(p) for p in s["plots"])
     FOOTPRINTS.write_text(json.dumps(cache, indent=2), encoding="utf-8")
-    return {
-        "usable_per_footprint": float(np.median([real[b]["usable_m2"] / cache[b] for b in real if cache[b]])),
-        "kwp_per_usable_m2": float(np.median([s["kwp"] / s["usable_m2"] for s in real.values()])),
-        "kwh_per_kwp": float(np.median([s["kwh_per_kwp"] for s in real.values() if s.get("roof_source") == "lidar"])),
-    }
+
+    def medians(keep):
+        r = {b: s for b, s in real.items() if b in keep}
+        return {
+            "usable_per_footprint": float(np.median([r[b]["usable_m2"] / cache[b] for b in r if cache[b]])),
+            "kwp_per_usable_m2": float(np.median([s["kwp"] / s["usable_m2"] for s in r.values()])),
+            "kwh_per_kwp": float(np.median([s["kwh_per_kwp"] for s in r.values() if s.get("roof_source") == "lidar"])),
+        }
+    out = medians(set(real))
+    # +/- for kWp and yearly kWh: each real building's kWp and kWh from the medians of the OTHER buildings
+    # (leave one building out), 80th percentile of the relative error
+    kwp_err, kwh_err = [], []
+    for b, s in real.items():
+        m = medians(set(real) - {b})
+        kwp = cache[b] * m["usable_per_footprint"] * m["kwp_per_usable_m2"]
+        kwp_err.append(abs(kwp / s["kwp"] - 1))
+        kwh_err.append(abs(kwp * m["kwh_per_kwp"] / (s["kwp"] * s["kwh_per_kwp"]) - 1))
+    out["kwp_rel_error_p80"] = float(np.quantile(kwp_err, 0.8))
+    out["yearly_kwh_rel_error_p80"] = float(np.quantile(kwh_err, 0.8))
+    return out
 
 
 def guess_kind(uses: dict) -> str:
@@ -70,6 +87,7 @@ def median_guests(route: str) -> dict:
     out = {f"guests_{k}": float(r[f"guests_{k}"].median()) for k in GUEST_KINDS}
     out["guest_demand_kwh"] = float(r["guest_demand_kwh"].median())
     out["n_guests"] = float(r["n_guests"].median())
+    out["guest_daytime_share"] = float(r["guest_daytime_share"].median()) if "guest_daytime_share" in r else np.nan
     return out
 
 
@@ -83,7 +101,10 @@ def split_guests(n: int, route: str) -> dict:
     out = {k: int(np.floor(v)) for k, v in raw.items()}
     for k in sorted(raw, key=lambda k: raw[k] - out[k], reverse=True)[: n - sum(out.values())]:
         out[k] += 1
-    return {f"guests_{k}": v for k, v in out.items()}
+    res = {f"guests_{k}": v for k, v in out.items()}
+    # ASSUMPTION: guests of equal size, so the daytime share is the plain mean of their kinds' shares
+    res["guest_daytime_share"] = F.guest_daytime_share([(k, 1.0) for k, v in out.items() for _ in range(v)])
+    return res
 
 
 def find_guests(refcat: str) -> dict:
@@ -106,12 +127,15 @@ def find_guests(refcat: str) -> dict:
         out[f"guests_{k}"] += 1
     out["guest_demand_kwh"] = float(sum(r["yearly_kwh"] or 0 for r in rows))
     out["n_guests"] = len(rows)
+    out["guest_daytime_share"] = F.guest_daytime_share([(r["use_type"], float(r["yearly_kwh"] or 0)) for r in rows])
+    out["lat"], out["lon"] = lat, lon
     return out
 
 
 def estimate(features: dict) -> dict:
     """Run every saved model on one row of features; ranges from the cross-validation error."""
     meta = _load(MODELS / "meta.json")
+    tr.set_features(set(tr.EXTRA) <= set(meta["features"]))     # the inputs the saved models were trained with
     row = pd.DataFrame([features])
     row["yearly_kwh"] = row["kwp"] * row["kwh_per_kwp"]
     x = X(row)
@@ -155,11 +179,15 @@ def predict(refcat: str, kind: str | None = None, closed_weekends: bool = False,
     kwp = usable * ratios["kwp_per_usable_m2"]
     yearly = kwp * ratios["kwh_per_kwp"]
     demand = floor * KWH_PER_M2[kind]["base"]
+    weekend = "closed" if closed_weekends else "open"
+    pvf = F.pv_features(F.median_pv_shape(), yearly, kind, weekend, demand)
     assumptions = {
         "usable_m2": f"footprint {fp:,.0f} m2 x {ratios['usable_per_footprint']:.3f} (median usable/footprint of the "
                      "real buildings) (ASSUMPTION)",
         "kwp": f"usable m2 x {ratios['kwp_per_usable_m2']:.4f} kWp/m2 (median of the real buildings) (ASSUMPTION)",
         "kwh_per_kwp": f"{ratios['kwh_per_kwp']:.0f} (median of the LiDAR runs) (ASSUMPTION)",
+        "pv_profile": "hour-by-hour median of the studied roofs' normalised PV profiles, scaled to the yearly kWh "
+                      "(ASSUMPTION); it gives pv_offday_share and est_surplus_kwh",
         "demand_kwh": f"{floor:,.0f} m2 ({floor_source}) x {KWH_PER_M2[kind]['base']:g} kWh/m2 ({kind}, base, step 05)",
     }
     if find:
@@ -176,15 +204,23 @@ def predict(refcat: str, kind: str | None = None, closed_weekends: bool = False,
         if guest_demand_kwh is not None:
             g["guest_demand_kwh"] = guest_demand_kwh
         assumptions["guests"] = "median guest count and demand of the real 100 m searches (ASSUMPTION)"
-    features = {"kind": kind, "weekend": "closed" if closed_weekends else "open", "route": route,
+    features = {"kind": kind, "weekend": weekend, "route": route,
+                "pv_offday_share": pvf["pv_offday_share"], "est_surplus_share": pvf["est_surplus_share"],
+                "guest_daytime_share": g.get("guest_daytime_share", np.nan),
                 "kwp": kwp, "kwh_per_kwp": ratios["kwh_per_kwp"], "floor_m2": floor, "demand_ratio": demand / yearly,
                 **{f"guests_{k}": g[f"guests_{k}"] for k in GUEST_KINDS}, "guest_demand_kwh": g["guest_demand_kwh"]}
     result = {
         "catastro": refcat, "kind": kind, "note": NOTE,
         "inputs": {"footprint_m2": round(fp, 1), "usable_m2": round(usable, 1), "kwp": round(kwp, 2),
-                   "yearly_kwh": round(yearly), "floor_m2": floor, "host_demand_kwh": round(demand),
+                   "yearly_kwh": round(yearly), "est_surplus_kwh": pvf["est_surplus_kwh"], "floor_m2": floor,
+                   "n_guests": g.get("n_guests"), "lat": g.get("lat"), "lon": g.get("lon"), "host_demand_kwh": round(demand),
                    "catastro_uses_m2": uses, **{k: v for k, v in features.items() if k not in ("kwp",)}},
         "assumptions": assumptions,
+        "input_ranges": {"kwp": [round(kwp * (1 - ratios["kwp_rel_error_p80"]), 2), round(kwp * (1 + ratios["kwp_rel_error_p80"]), 2)],
+                         "yearly_kwh": [round(yearly * (1 - ratios["yearly_kwh_rel_error_p80"])),
+                                        round(yearly * (1 + ratios["yearly_kwh_rel_error_p80"]))],
+                         "how": "80th percentile of the error when each studied building's kWp and kWh come from the "
+                                "other buildings' medians (leave one building out)"},
         "estimate": estimate(features),
     }
     result["seconds"] = round(time.time() - t0, 2)

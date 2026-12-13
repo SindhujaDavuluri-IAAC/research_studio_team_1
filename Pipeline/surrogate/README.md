@@ -17,15 +17,42 @@ Each number comes with a ± range. The output always says: **"AI estimate. Run t
 | Data | Rows | What it is |
 |---|---|---|
 | Real runs (`real_runs.csv`) | 702 | Every finished run on disk for 13 buildings: layouts 420/540 max/neat (main roof and South), demand low/base/high, open or closed at weekends, routes legal / legal hourly / wired. CEP9 is left out (its split is fixed by the real community). The 87 `*_legal_fee0` fee-sensitivity runs are left out. |
-| Virtual variants (`variants.csv`) | 5,000 | New cases made by changing the real ones and re-running steps 04, 07 and 08 for real (in-process, 0.24 s each). |
+| Virtual variants (`variants.csv`) | 20,000 made, 10,000 used | New cases made by changing the real ones and re-running steps 04, 07 and 08 for real (in-process, 0.23 s each). Made in two batches: 5,000 with seed 0, then 15,000 with seed 1. The final models use 10,000 of them (see "Does more data help?" below). |
 
 How a variant is made (`make_variants.py`):
 - **Roof:** a real building's hourly PV, scaled by 0.5-2.0. # ASSUMPTION: linear scaling, so shading does not change with roof size.
 - **Host:** office, school or sports, with floor m2 drawn from the real buildings' range for that kind. Demand = a real host's hourly shape on disk × floor m2 × the step 05 kWh/m2 (office 79/97/115, school 19.54/40.69/50.84, sports 40/50/60 for low/base/high), open or closed at weekends.
 - **Guests:** 0-5, drawn from all 449 guests in every building's step 07 shortlist pooled. Their hourly use is rebuilt with step 07's own `demand_for`. # ASSUMPTION: a pooled guest keeps the distance it had to its own host.
 - **Route:** legal, fixed shares (`host_first`).
-- **Battery:** the base building's step 06 result is kept, so step 08 picks option C in 1,624 variants. Real runs never pick C.
-- **Option label used for training:** for every row, real or variant, the label is whichever of A and B has the higher NPV (no guests means A). C is dropped. On the 702 real runs this equals the pipeline's own pick in every row. In the variants, the 1,624 C rows become A (1,180) or B (444), giving A 3,707 and B 1,293.
+- **Battery:** the base building's step 06 result is kept, so step 08 picks option C in 6,534 of the 20,000 variants (3,195 of the 10,000 used). Real runs never pick C.
+- **Option label used for training:** for every row, real or variant, the label is whichever of A and B has the higher NPV (no guests means A). C is dropped. On the 702 real runs this equals the pipeline's own pick in every row. The 10,000 variants used come out A 7,285 and B 2,715.
+
+### Three extra inputs for sharing (`features.py`)
+
+Three inputs were added to help the sharing estimate (option B). All three can be worked out for a new address without hourly files, from step 05's rule-of-thumb shape for the building's kind and a PV profile scaled to the roof's yearly kWh:
+- **PV on weekends and holidays:** the share of the yearly PV that falls on Saturdays, Sundays and Barcelona's 2025 public holidays. It turned out to be almost the same for every roof (32.5-32.6%), because it depends on the calendar and the weather, not the roof.
+- **Estimated surplus:** hour by hour, PV minus the host's use from the step 05 shape, added up over the year. It tracks the pipeline's surplus closely (correlation 0.999). # ASSUMPTION: "open at weekends" copies Friday's hours onto Saturday and Sunday; a sports host uses the office shape.
+- **Guests' daytime share:** the share of the guests' yearly use that falls between 10:00 and 17:00 (# ASSUMPTION: those hours), weighted by each guest's demand. It is office 55%, school 61%, shop 41% and home 34%.
+
+A new address uses the hour-by-hour median of the studied roofs' PV profiles (`pv_shape_median.csv`, # ASSUMPTION).
+
+### Does more data help? (`learning_curve.py`)
+
+The models were retrained with 0 to 20,000 variants (always plus the 702 real runs), with and without the three extra inputs, and scored with each building left out in turn. The numbers are the share within 10% (and % right for the option); see `learning_curve.csv` and `learning_curve.png`.
+
+| Variants | Base inputs: surplus / NPV A / NPV B / payback B / option | With the 3 extra inputs |
+|---|---|---|
+| 0 | 69 / 35 / 34 / 58 / 76 | 70 / 35 / 31 / 60 / 75 |
+| 500 | 82 / 52 / 47 / 66 / 88 | 86 / 54 / 51 / 69 / 87 |
+| 1,000 | 84 / 54 / 47 / 65 / 87 | 84 / 55 / 50 / 69 / 86 |
+| 2,000 | 86 / 62 / 57 / 78 / 87 | 88 / 57 / 54 / 78 / 87 |
+| 5,000 | 87 / 62 / 60 / 76 / 87 | 87 / 60 / 54 / 81 / 88 |
+| 10,000 | 87 / 64 / 59 / 80 / 87 | 86 / 63 / 58 / 79 / 88 |
+| 20,000 | 86 / 63 / 58 / 83 / 86 | 84 / 67 / 57 / 86 / 87 |
+
+- **More variants help, up to a point.** NPV B rose from 34% within 10% with no variants to about 60% with 5,000, then stayed flat. Payback B kept improving up to 20,000.
+- **The three extra inputs did not help NPV B.** They helped NPV A and payback B a little at 20,000, and nothing else.
+- **Kept:** the fewest variants whose overall score (the mean of the five numbers) is within 1 point of the best (# ASSUMPTION: the rule asked for). That is 10,000 variants with the base inputs (75.2, against a best of 76.0 with 20,000 variants and the extra inputs). `predict` still works out the three extra inputs and prints them, but these models do not use them.
 
 ## How accurate it is
 
@@ -38,27 +65,29 @@ There are two checks:
 | Target | GroupKFold MAE | within 10% | Leave-one-out MAE | within 10% |
 |---|---|---|---|---|
 | Self-use share | 0.01 | 100% | 0.01 | 100% |
-| Surplus kWh | 1,371 | 87% | 1,601 | 87% |
-| Shared kWh | 4,950 | 57% | 4,500 | 66% |
-| kWh to the grid | 5,640 | 45% | 5,430 | 43% |
-| NPV A (EUR) | 5,821 | 58% | 5,391 | 65% |
-| NPV B (EUR) | 16,323 | 46% | 15,614 | 51% |
-| Payback A (years) | 0.36 | 97% | 0.32 | 98% |
-| Payback B (years) | 1.31 | 71% | 1.34 | 69% |
-| Recommended option (A or B) | 87% right | | 86% right | |
+| Surplus kWh | 1,373 | 85% | 1,444 | 87% |
+| Shared kWh | 5,778 | 62% | 4,987 | 64% |
+| kWh to the grid | 5,667 | 47% | 4,802 | 44% |
+| NPV A (EUR) | 4,406 | 63% | 4,537 | 64% |
+| NPV B (EUR) | 16,171 | 50% | 13,153 | 59% |
+| Payback A (years) | 0.31 | 99% | 0.27 | 99% |
+| Payback B (years) | 1.25 | 74% | 1.11 | 80% |
+| Recommended option (A or B) | 87% right | | 87% right | |
+
+These are the final models (702 real runs and 10,000 variants). The previous run, with 5,000 variants, had leave-one-out NPV B at 51% (MAE 15,614), payback B at 69%, NPV A at 65% and the option at 86% right.
 
 For comparison, always guessing B would be right 52% of the time on the real runs. The option was 72% / 76% right when C was still a label (see `data/surrogate/run_log.md`).
 
 How to read this:
 - **Reliable:** self-use share, surplus kWh, payback A, and NPV A for offices.
 - **Rough:** shared kWh, kWh to the grid, NPV B and payback B. These depend on the guests, and the model only sees the guests' count by kind and their total demand, not their hourly shapes.
-- **Worst on buildings unlike the rest.** The schools and the small sports centre are the clearest case: with Escola del Bogatell left out, its NPV B is underestimated, and the option is right only 71% of the time for Escola del Bogatell and 75% for Escola del Mar Bella and A160. See `pred_vs_pipeline.png`.
+- **Worst on buildings unlike the rest.** With each building left out, the option is right only 71% of the time for Escola del Bogatell, 75% for Escola del Mar Bella, 76% for A160 and 80% for CEM Bogatell. See `pred_vs_pipeline.png`.
 
-The ± range in `predict` is the 80th percentile of the GroupKFold error on each model's own scale (share of the yearly kWh, EUR per kWp, or years). It covers about 4 in 5 cases overall and is too narrow for unusual buildings.
+The ± range in `predict` is the 80th percentile of the leave-one-building-out error on the real runs, on each model's own scale (share of the yearly kWh, EUR per kWp, or years). It covers about 4 in 5 cases and is too narrow for unusual buildings. It does not include the uncertainty in the roof size itself. kWp and yearly kWh get their own range: the 80th percentile of the error when each studied building's kWp and kWh come from the other buildings' medians.
 
 What drives the answers (`feature_importance.png`, permutation importance):
 - the demand/production ratio drives self-use, surplus, NPV A and payback A;
-- the guests' total demand and the route drive NPV B and payback B;
+- the guests' total demand drives shared kWh, NPV B and payback B;
 - the guests' total demand, the demand ratio and kWp drive the recommended option.
 
 Payback is capped at 25 years, the panel life in step 08. The pipeline's simple payback reaches thousands of years when an option barely earns, so 25 means "does not pay back within the life".
@@ -96,7 +125,10 @@ Run from `Pipeline/`. Set `PYTHONUTF8=1` on Windows, because `status.json` holds
 ```
 py -m surrogate.collect_runs                       # step 1: real runs -> data/surrogate/real_runs.csv
 py -m surrogate.make_variants --max-variants 5000  # step 2: variants -> variants.csv (about 20 min; --max-hours, --seed; restarts skip saved rows)
-py -m surrogate.train                              # step 3: models, metrics.json, charts (about 3 min)
+py -m surrogate.make_variants --start 5000 --max-variants 15000 --seed 1   # the second batch (about 60 min)
+py -m surrogate.features                           # the three extra inputs, added to real_runs.csv and variants.csv
+py -m surrogate.learning_curve                     # does more data help? learning_curve.csv / .png (about 10 min)
+py -m surrogate.train --variants 10000 --no-extra  # step 3: the final models, metrics.json, charts (about 3 min)
 py -m surrogate.predict --catastro 3241427DF3834A --kind school
 py -m surrogate.predict --catastro 2936566DF3823F --closed-weekends --guests 3 --guest-demand-kwh 400000
 py -m surrogate.predict --catastro 3241427DF3834A --find-guests   # step 07's 100 m search instead of the median guests
