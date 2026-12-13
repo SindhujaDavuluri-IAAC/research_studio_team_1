@@ -96,6 +96,7 @@ def download():
 # ---- Part 2: a local index of the Poblenou box + 200 m ----
 CLIP = {"lat": (41.390, 41.414), "lon": (2.182, 2.218)}   # ASSUMPTION: Poblenou box (41.392-41.412, 2.185-2.215) + ~200 m
 INDEX = ATOM_DIR / "barcelona_index.pkl"
+CITY_INDEX = ATOM_DIR / "barcelona_city_index.pkl"     # the whole municipality (no clip box)
 MARGIN_M = 300.0     # a feature is kept when its first coordinate is this close to the clip box (it is then clipped
                      # exactly on its parsed geometry)
 
@@ -120,30 +121,34 @@ def _first_xy(elem):
 def _stream(zip_path, member, feature_tag, box):
     """Yield each feature of a big GML (as a small GML text) whose first coordinate is near the box."""
     import zipfile
-    x0, y0, x1, y1 = box
     with zipfile.ZipFile(zip_path) as z, z.open(member) as f:
         ctx = ET.iterparse(f, events=("start", "end"))
         _, root = next(ctx)
         for ev, el in ctx:
             if ev != "end" or el.tag.rsplit("}", 1)[-1] != feature_tag:
                 continue
-            xy = _first_xy(el)
-            if xy and x0 - MARGIN_M <= xy[0] <= x1 + MARGIN_M and y0 - MARGIN_M <= xy[1] <= y1 + MARGIN_M:
+            xy = _first_xy(el) if box else None
+            if box is None or (xy and box[0] - MARGIN_M <= xy[0] <= box[2] + MARGIN_M
+                               and box[1] - MARGIN_M <= xy[1] <= box[3] + MARGIN_M):
                 yield ET.tostring(el, encoding="unicode")
             el.clear()
             root.clear()       # drop the finished features: the files are hundreds of MB
 
 
-def build_index(atom_dir: Path | None = None, out: Path | None = None):
+def build_index(atom_dir: Path | None = None, out: Path | None = None, city: bool = False):
     """Buildings, building parts and parcels of the clip box, parsed with step 01's own parsers.
     atom_dir / out: other folders (the offline test builds an index from a tiny hand-made GML)."""
-    atom_dir, out = atom_dir or ATOM_DIR, out or INDEX
+    atom_dir, out = atom_dir or ATOM_DIR, out or (CITY_INDEX if city else INDEX)
     import pickle
     from shapely.geometry import box as shp_box
     from step01_select_host import catastro, parcels
     t0 = time.time()
-    x0, y0, x1, y1 = bounds = clip_bounds_utm()
-    clip = shp_box(x0, y0, x1, y1)
+    if city:     # the whole municipality: every feature, and a clip box as big as Barcelona's extent
+        bounds = None
+        clip = shp_box(400000, 4560000, 450000, 4600000)
+    else:
+        x0, y0, x1, y1 = bounds = clip_bounds_utm()
+        clip = shp_box(x0, y0, x1, y1)
     bu = atom_dir / "A.ES.SDGC.BU.08900.zip"
     cp = atom_dir / "A.ES.SDGC.CP.08900.zip"
     buildings = {}
@@ -172,7 +177,7 @@ def build_index(atom_dir: Path | None = None, out: Path | None = None):
         floors = [p["floors_above_ground"] for p in parts.get(ref, []) if p["floors_above_ground"]]
         for b in bs:
             b["floors_max"] = max(floors) if floors else None
-    meta = {"clip_latlon": CLIP, "clip_utm": bounds, "made": time.strftime("%Y-%m-%d %H:%M"),
+    meta = {"clip_latlon": None if city else CLIP, "clip_utm": tuple(clip.bounds), "city": city, "made": time.strftime("%Y-%m-%d %H:%M"),
             "sources": json.loads((atom_dir / "download.json").read_text(encoding="utf-8"))
             if (atom_dir / "download.json").exists() else [],
             "counts": {"plots_with_buildings": len(buildings), "buildings": sum(map(len, buildings.values())),
@@ -187,10 +192,11 @@ def build_index(atom_dir: Path | None = None, out: Path | None = None):
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("what", choices=["download", "index"])
+    ap.add_argument("--city", action="store_true", help="index the whole municipality (barcelona_city_index.pkl)")
     a = ap.parse_args(argv)
     if a.what == "download":
         return download()
-    return build_index()
+    return build_index(city=a.city)
 
 
 if __name__ == "__main__":

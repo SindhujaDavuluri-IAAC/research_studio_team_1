@@ -39,6 +39,7 @@ def index():
     with open(INDEX, "rb") as f:
         d = pickle.load(f)
     d["parcel_tree"] = STRtree([p["geometry"] for p in d["parcels"]])
+    d["parcel_by_ref"] = {p["refcat"]: p for p in d["parcels"]}     # plots without a building, found without a scan
     refs = [r for r, bs in d["buildings"].items() for _ in bs]
     d["building_refs"] = refs
     d["building_tree"] = STRtree([b["footprint"] for bs in d["buildings"].values() for b in bs])
@@ -58,7 +59,7 @@ def buildings_for_refcat(refcat):
     bs = d["buildings"].get(ref)
     if not bs:
         # a plot inside the box with no building is a real answer, as Catastro's; outside the box we do not know
-        p = next((p for p in d["parcels"] if p["refcat"] == ref), None)
+        p = d["parcel_by_ref"].get(ref)
         if p is not None and d["clip"].contains(p["geometry"]):
             raise CatastroError(f"No building with a footprint found on plot {ref}")
         raise LocalMiss(ref)
