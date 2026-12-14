@@ -251,7 +251,8 @@ def write() -> dict:
     names = {b["id"]: b["name"] for b in json.loads(POBLENOU_JSON.read_text(encoding="utf-8"))["buildings"]
              if not b["name"].startswith("Catastro ")} if POBLENOU_JSON.exists() else {}
     recs = list(_done().values())
-    entries = [_entry(r, ratios, version, names) for r in recs if r["ok"]]
+    studied = studied_plots()     # a building studied in full since it was estimated: shown as studied, not estimated
+    entries = [_entry(r, ratios, version, names) for r in recs if r["ok"] and r["refcat"] not in studied]
     order = {h["refcat"]: k for k, h in enumerate(hdoc["hosts"])}
     entries.sort(key=lambda e: order.get(e["id"], 1e9))
     by_district = {}

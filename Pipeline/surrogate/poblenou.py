@@ -40,7 +40,7 @@ to_wgs = Transformer.from_crs("EPSG:25831", "EPSG:4326", always_xy=True).transfo
 
 
 def studied_plots() -> dict:
-    """Plot reference -> building id of the 14 studied buildings (skipped)."""
+    """Plot reference -> building id of every studied building in run_all/status.json (skipped)."""
     return {p[:14]: b for b, s in _load(DATA / "run_all" / "status.json").items() for p in s.get("plots") or []}
 
 
@@ -393,8 +393,9 @@ def write():
     from surrogate import predict as pr
     ratios = pr.real_ratios(_load(DATA / "run_all" / "status.json"))
     entries = []
+    studied = studied_plots()     # a building studied in full since it was estimated: shown as studied, not estimated
     for r in recs:
-        if not r["ok"]:
+        if not r["ok"] or r["refcat"] in studied:
             continue
         res, c, e = r["result"], r["candidate"], r["result"]["estimate"]
         i = res["inputs"]
