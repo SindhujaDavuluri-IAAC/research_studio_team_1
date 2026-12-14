@@ -22,21 +22,35 @@
    "range": [
     0.14895555867096594,
     0.908415578902685
-   ]
+   ],
+   "trained_on": "20 buildings (kept 14 Dec 2026)",
+   "check_24": {
+    "current_on_24": 64.486,
+    "new_best_on_24": 64.5,
+    "new_best": "ridge",
+    "median_24": 71.6
+   }
   },
   "kwp_per_usable_m2": {
-   "buildings": 20,
+   "buildings": 24,
    "mean_abs_pct_error": {
-    "median": 38.1,
-    "hgb": 35.2,
-    "ridge": 44.4
+    "median": 34.9,
+    "hgb": 32.8,
+    "ridge": 37.1
    },
    "best_model": "hgb",
    "kept": true,
    "range": [
     0.03537117903930131,
     0.15038989974006683
-   ]
+   ],
+   "trained_on": "24 buildings (14 Dec 2026)",
+   "check_24": {
+    "current_on_24": 32.978,
+    "new_best_on_24": 32.8,
+    "new_best": "hgb",
+    "median_24": 34.9
+   }
   },
   "kwh_per_kwp": {
    "buildings": 20,
@@ -50,7 +64,14 @@
    "range": [
     1025.0,
     1371.0
-   ]
+   ],
+   "trained_on": "median rule",
+   "check_24": {
+    "current_on_24": 5.708,
+    "new_best_on_24": 5.7,
+    "new_best": "median",
+    "median_24": 5.7
+   }
   }
  },
  "buildings": [
@@ -66,14 +87,18 @@
   "esc_pereiv",
   "esc_provencals",
   "incubadora_165",
+  "ind_litoral49",
+  "ind_ramonturro133",
+  "ind_rocboronat99",
   "ins_frontmaritim",
   "ins_icaria",
   "ins_poblenou",
   "mediatic",
+  "off_ciutatdegranada47",
   "one_parc",
   "p180",
   "sa65",
   "smart22"
  ],
- "how": "leave one building out, mean absolute % error of the ratio; a model is kept only if it beats the median of the other buildings"
+ "how": "leave one building out, mean absolute % error of the ratio; a model is kept only if it beats the median of the other buildings; 14 Dec 2026: a 24-building model replaces the 20-building one only if its error on the 24 buildings is lower (old one: its own leave-one-out error on the 20 + the frozen model on the 4 new)"
 }
