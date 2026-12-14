@@ -40,7 +40,7 @@
   let homeDotLayer = null, homeDotNodes = [];
   let mapReady = false, buildings = [], current = null, siteData = null, neighbourGeoJSON = null;
   const cache = {};
-  const state = {option: 'neat', wp: 540, orient: 'ew', conn: 'legal', showReal: true, scenario: null, roof: 'free', citySource: 'osm', roofPhoto: false,
+  const state = {option: 'neat', wp: 540, orient: 'ew', conn: 'legal', showReal: true, scenario: null, roof: 'free', citySource: 'bcn', roofPhoto: false,
     removedPartners: new Set()};   // top partners the owner clicked off the Sharing map (per building, 7 Dec 2026)
   // roof_source 'pvgis_only' (step02 roof_source.py): no LiDAR tile yet, so every number gets an asterisk and the note
   const PVGIS_NOTE = '*Uses only PVGIS data: no LiDAR roof scan yet, so roof obstacles and shade from nearby buildings are not included. Panel count and kWh may be too high. On our two LiDAR-checked roofs, PVGIS only gave 90% (CEP9) and 49% (A160) more kWh.';
@@ -737,6 +737,7 @@
     if (!b) return;
     if (record) recordBuilding(id);
     current = {b, owner: null};
+    stopHomePaint();     // 13 Dec 2026: the home map's red studied buildings give way to the building's own view
     if (mapReady) mapDrawn();
     if (autoSwitched) state.citySource = 'osm';   // the next roof decides again (drawMap)
     autoSourceFor = null; autoSwitched = false;
@@ -833,6 +834,7 @@
     if (autoSwitched) state.citySource = 'osm';
     autoSourceFor = null; autoSwitched = false;
     clearMap();
+    paintHome();         // 13 Dec 2026: the studied buildings in red again
     goHome();
     $('building-search').focus({preventScroll: true});
   }
@@ -1571,7 +1573,7 @@
   }
 
   // ---------- layout chart (7 Dec 2026): gain / loss bars grouped by layout, one shared x-scale ----------
-  const LC_GREEN = '#2e7d4f', LC_RED = '#c0392b', LC_INK = '#181818', LC_MUTED = '#838383', LC_BAND = '#efefeb';   // 13 Dec 2026: text black and grey
+  const LC_GREEN = '#2e7d4f', LC_RED = '#c0392b', LC_INK = '#173b35', LC_MUTED = '#7b8580', LC_BAND = '#efefeb';
   let lcRows = null, lcDrawnWidth = -1, lcTable = false, lcObserver = null, lcCanvas = null;
   function showLayoutView() {
     $('lc-chart').hidden = lcTable;
@@ -1972,11 +1974,32 @@
   // no edges on a light raster street picture, so the city looked pale and the buildings ran into each other. Now:
   // near-white buildings with dark edges and the sun's shadows (SceneView, directShadowsEnabled), on white blocks and
   // grey roads (styleGround) with the street names on top.
-  const GROUND_COLOR = '#fbfbfa', ROAD_COLOR = '#cbcecb', KERB_COLOR = '#ffffff', PATH_COLOR = '#efefed';
+  // 13 Dec 2026 (Daria): back to the Light Gray Canvas look, grey blocks and white streets, with every colour on the
+  // ground (parks, special areas, water...) turned into a grey of the same lightness (greyStyle). GROUND_COLOR: the
+  // ground before its tiles load; styleGround sets it to the grey of the land once the style is read.
+  let GROUND_COLOR = '#ece7de';   // LOOK.block
   // the thin light grey line of every building (13 Dec 2026, Daria: much thinner, 0.7 -> 0.25 pt, same grey)
-  const CITY_EDGES = () => ({type:'solid',color:[55,60,58,0.55],size:0.25});
+  // 13 Dec 2026 (Daria): the "architecture model" look: warm white buildings on a light sand ground, warm grey lines,
+  // a late-afternoon sun with soft shadows. LOOK holds every colour of it, so it can be tuned in one place.
+  const LOOK = {
+    building: '#fbfaf7',                 // warm white, a little brighter than the ground
+    edge: [96, 88, 78, 0.42],            // warm grey building lines
+    street: '#fbf9f5',                   // streets (the base map's background)
+    block: '#ece7de',                    // the blocks (Zona Urbana), industrial and equipment areas
+    green: '#eae7dc',                    // parks, forest, beach
+    water: '#efede8',                    // sea, rivers
+    pedestrian: '#f6f3ee',
+    rail: '#e3ded4',
+    reference: '#e7e2d8',
+    outline: '#e2dcd2',                  // area outlines
+    boundary: 'rgba(190,180,165,0.3)',   // city, district, neighbourhood boundaries
+    label: '#5f5a52', halo: '#fbf9f5',   // place and street names
+    sky: '#f2efe9',                      // behind the map
+    sunDate: '2026-04-21T14:30:00+02:00' // Barcelona, early afternoon in spring: bright, with soft shadows (17:40 was too dark)
+  };
+  const CITY_EDGES = () => ({type:'solid',color:LOOK.edge,size:0.25});
   const citySymbol = () => ({type:'mesh-3d',symbolLayers:[{type:'fill',
-    material:{color:'#efefed',colorMixMode:'replace'},edges:CITY_EDGES()}]});
+    material:{color:LOOK.building,colorMixMode:'replace'},edges:CITY_EDGES()}]});
   const cityRenderer = () => ({type:'simple',symbol:citySymbol()});
   // 13 Dec 2026 (Daria, the first site's look): the host and partner buildings are painted in their colour, solid, with
   // no dark outline; they keep the city's thin light grey edges like every other building. The colour is the building's
@@ -1986,7 +2009,7 @@
   // 13 Dec 2026 (Daria): a chosen building's line is black and a little thicker than the city's (0.25 pt)
   const PAINT_EDGES = () => ({type:'solid',color:[17,17,17,0.95],size:0.4});
   const paintSymbol = color => ({type:'mesh-3d',symbolLayers:[{type:'fill',material:{color,colorMixMode:'replace'},edges:PAINT_EDGES()}]});
-  const paintColor = name => name === 'sharing-host' ? HOST_PAINT : name === 'default' ? GUEST_PAINT
+  const paintColor = name => name === 'sharing-host' || name === 'studied' ? HOST_PAINT : name === 'default' ? GUEST_PAINT
     : /^partner-\d+$/.test(name) ? ARC_COLORS[Number(name.slice(8))] : null;
   let paintedGroups = [], paintedOn = false;
   function applyPaint() {
@@ -2015,34 +2038,220 @@
     roofOutlineColor = color;
     if (ownerGraphics) ownerGraphics.graphics.forEach(g => { if (g.attributes && g.attributes.roofOutline) g.symbol = roofOutlineSymbol(); });
   }
+  // 13 Dec 2026 (Daria): on the home map every studied building (worked examples, screening roofs and screening
+  // candidates) is painted in the host's red. A building with an owner outline (b.map) is found by its outline, taken
+  // 1.5 m in so the neighbours that touch it are left out; a candidate with only a point, by the parts within 3 m.
+  let homeIds = null, homePaintToken = 0;
+  async function homeObjectIds(b, footprint) {
+    const objectIdField = bcnBuildings.objectIdField || 'OBJECTID', query = bcnBuildings.createQuery();
+    query.geometry = footprint || new Point({longitude:b.lon, latitude:b.lat});
+    if (!footprint) { query.distance = 3; query.units = 'meters'; }
+    query.spatialRelationship = 'intersects';
+    query.outFields = [objectIdField];
+    query.returnGeometry = false;
+    const result = await bcnBuildings.queryFeatures(query);
+    return result.features.map(f => f.attributes[objectIdField]).filter(Number.isFinite);
+  }
+  // the one 3D part nearest to a screening candidate's point (it has no outline), within about 15 m
+  async function nearestPartIds(b) {
+    const objectIdField = bcnBuildings.objectIdField || 'OBJECTID', query = bcnBuildings.createQuery();
+    const at = new Point({longitude:b.lon, latitude:b.lat});
+    query.geometry = at; query.distance = 25; query.units = 'meters';
+    query.spatialRelationship = 'intersects';
+    query.outFields = [objectIdField];
+    query.returnGeometry = true;
+    query.outSpatialReference = {wkid:4326};
+    const result = await bcnBuildings.queryFeatures(query);
+    let best = null, bestD = Infinity;
+    for (const f of result.features) {
+      const d = f.geometry ? geometryEngine.distance(f.geometry, at) : Infinity;     // in degrees: only to rank them
+      if (d < bestD) { bestD = d; best = f.attributes[objectIdField]; }
+    }
+    return Number.isFinite(best) && bestD < 0.00014 ? [best] : [];                    // 0.00014 deg: about 12 to 15 m
+  }
+  async function studiedObjectIds() {
+    const out = new Set();
+    await Promise.all(buildings.filter(b => Number.isFinite(b.lat) && Number.isFinite(b.lon)).map(async b => {
+      try {
+        let footprint = null;
+        if (b.map) {
+          const o = await loadJSON(`data/${b.map}`);
+          const poly = o && o.outline && outlinePolygon(o.outline);
+          if (poly) footprint = geometryEngine.geodesicBuffer(poly, -1.5, 'meters') || poly;
+        }
+        let ids = await homeObjectIds(b, footprint);
+        // a candidate's point in a courtyard or on the street: the nearest part. A building with an outline and no part is
+        // not in Barcelona's 3D model (A160 is drawn by OpenStreetMap): nothing is painted rather than a neighbour
+        if (!ids.length && !footprint) ids = await nearestPartIds(b);
+        ids.forEach(id => out.add(id));
+        if (!ids.length) console.warn('Studied building not found in the 3D layer', b.id);
+      } catch (e) { console.warn('Studied building not found in the 3D layer', b.id, e); }
+    }));
+    return [...out];
+  }
+  async function paintHome() {
+    if (current || !mapReady || !bcnBuildings || !geometryEngine) return;
+    const token = ++homePaintToken;
+    if (!homeIds) homeIds = studiedObjectIds();
+    const ids = await homeIds;
+    if (token !== homePaintToken || current) return;
+    paintedGroups = ids.length ? [{name:'studied', ids}] : [];
+    applyPaint();
+  }
+  function stopHomePaint() {
+    homePaintToken++;
+    if (paintedGroups.some(g => g.name === 'studied')) { paintedGroups = []; applyPaint(); }
+  }
   // a painted building's own footprint on the ground (its outline) is hidden: the building shows it
   const paintKey = point => point ? `${Number(point[0]).toFixed(6)},${Number(point[1]).toFixed(6)}` : '';
   function hideFootprintAt(point) {
     const key = paintKey(point);
     if (key && sharingFootprints) sharingFootprints.graphics.forEach(g => { if (g.attributes && g.attributes.paintKey === key) g.visible = false; });
   }
-  // Light Gray Canvas Base, recoloured: land white, road fills (".../0") grey, road casings (".../1") white like kerbs,
-  // squares and car parks a little grey; its flat building footprints, tunnels and railways hidden (the 3D city is above)
-  function styleGround(layer) {
+  // a colour as a grey of the same lightness (its luminance), alpha kept; anything that is not a colour comes back as it is
+  function greyColor(s) {
+    if (typeof s !== 'string') return s;
+    let r, g, b, a = 1, m;
+    const t = s.trim();
+    if ((m = /^#([0-9a-f]{3,8})$/i.exec(t))) {
+      let h = m[1];
+      if (h.length === 3 || h.length === 4) h = [...h].map(c => c + c).join('');
+      if (h.length !== 6 && h.length !== 8) return s;
+      [r, g, b] = [0, 2, 4].map(i => parseInt(h.slice(i, i + 2), 16));
+      if (h.length === 8) a = parseInt(h.slice(6, 8), 16) / 255;
+    } else if ((m = /^rgba?\(([^)]+)\)$/i.exec(t))) {
+      // "rgb(1,2,3)", "rgba(1,2,3,0.5)" and the newer "rgb(1 2 3 / 50%)"
+      const parts = m[1].split(/[\s,\/]+/).filter(Boolean);
+      const v = parts.map((x, i) => x.endsWith('%') ? parseFloat(x) * (i < 3 ? 2.55 : 0.01) : parseFloat(x));
+      [r, g, b] = v; if (v.length > 3) a = v[3];
+    } else if ((m = /^hsla?\(([^)]+)\)$/i.exec(t))) {
+      const parts = m[1].split(/[\s,\/]+/).filter(Boolean);
+      const v = parts.map((x, i) => i === 3 && x.endsWith('%') ? parseFloat(x) / 100 : parseFloat(x));
+      const h = v[0] / 360, sat = v[1] / 100, l = v[2] / 100;
+      const q = l < 0.5 ? l * (1 + sat) : l + sat - l * sat, p2 = 2 * l - q;
+      const hue = x => { x = (x + 1) % 1; return x < 1 / 6 ? p2 + (q - p2) * 6 * x : x < 1 / 2 ? q : x < 2 / 3 ? p2 + (q - p2) * (2 / 3 - x) * 6 : p2; };
+      [r, g, b] = [hue(h + 1 / 3), hue(h), hue(h - 1 / 3)].map(x => x * 255);
+      if (v.length > 3) a = v[3];
+    } else if (NAMED_COLOURS[t.toLowerCase()]) {
+      return greyColor(NAMED_COLOURS[t.toLowerCase()]);
+    } else return s;
+    if (![r, g, b, a].every(Number.isFinite)) return s;
+    const lin = c => { c /= 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; };
+    const Y = 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
+    const v = Math.round(255 * (Y <= 0.0031308 ? 12.92 * Y : 1.055 * Y ** (1 / 2.4) - 0.055));
+    return a < 1 ? `rgba(${v},${v},${v},${+a.toFixed(3)})` : `rgb(${v},${v},${v})`;
+  }
+  // every colour in a style value: plain, zoom stops ({stops:[[z, colour]]}) or an expression array
+  const greyValue = v => typeof v === 'string' ? greyColor(v) : Array.isArray(v) ? v.map(greyValue)
+    : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, greyValue(x)])) : v;
+  const NAMED_COLOURS = {white:'#ffffff', black:'#000000', green:'#008000', lightgreen:'#90ee90', purple:'#800080', orange:'#ffa500',
+    tan:'#d2b48c', beige:'#f5f5dc', wheat:'#f5deb3', lavender:'#e6e6fa', blue:'#0000ff', red:'#ff0000', yellow:'#ffff00'};
+  const COLOUR_PAINT = ['background-color', 'fill-color', 'fill-outline-color', 'line-color', 'text-color', 'text-halo-color', 'icon-color', 'icon-halo-color', 'fill-extrusion-color', 'circle-color', 'circle-stroke-color'];
+  // a colour (not a grey) still left somewhere in a style value
+  // a colour that is not a grey: its red, green and blue differ (read as an rgb grey would read them)
+  const stillColoured = v => typeof v === 'string' ? (() => {
+      const s = v.trim().replace(/^#([0-9a-f])([0-9a-f])([0-9a-f])([0-9a-f])?$/i, (_, r, g, b, a) => `#${r}${r}${g}${g}${b}${b}${a ? a + a : ''}`);
+      const hex = /^#([0-9a-f]{6})/i.exec(s), rgb = /^rgba?\(([^)]+)\)/i.exec(s);
+      const c = hex ? [0, 2, 4].map(i => parseInt(hex[1].slice(i, i + 2), 16))
+        : rgb ? rgb[1].split(/[\s,\/]+/).filter(Boolean).slice(0, 3).map(parseFloat)
+        : greyColor(s) !== s ? null : [];                 // hsl or a colour name: coloured unless it is not a colour at all
+      if (c === null) return true;
+      return c.length === 3 && Math.max(...c) - Math.min(...c) > 3;
+    })()
+    : Array.isArray(v) ? v.some(stillColoured) : v && typeof v === 'object' ? Object.values(v).some(stillColoured) : false;
+  // 13 Dec 2026: every layer on its own (one that cannot be changed does not stop the others); a patterned fill loses its
+  // pattern and becomes a plain grey; #map[data-ground-grey] counts the layers changed, the console lists any left
+  function greyStyle(layer) {
     const style = layer.currentStyleInfo && layer.currentStyleInfo.style;
+    let changed = 0, failed = [];
     for (const l of style ? style.layers : []) {
-      const paint = p => layer.setPaintProperties(l.id, {...l.paint, ...p});
-      if (/^(Building|Road tunnel|Railroad)/.test(l.id)) layer.setStyleLayerVisibility(l.id, 'none');
-      else if (l.id === 'background') paint({'background-color':GROUND_COLOR});
-      else if (l.id === 'Land' || l.id === 'Urban area') paint({'fill-color':GROUND_COLOR});
-      else if (l.type === 'line' && /^Road\/.*\/0$/.test(l.id)) paint({'line-color':ROAD_COLOR});
-      else if (l.type === 'line' && /^Road\/.*\/1$/.test(l.id)) paint({'line-color':KERB_COLOR});
-      else if (/^(Pedestrian|Special area of interest\/(Parking|Bike, walk or pedestrian))$/.test(l.id)) paint({'fill-color':PATH_COLOR});
+      if (!l.paint) continue;
+      const paint = {...l.paint};
+      let touched = false;
+      for (const k of COLOUR_PAINT) if (k in paint) { paint[k] = greyValue(paint[k]); touched = true; }
+      if ('fill-pattern' in paint) { delete paint['fill-pattern']; if (!('fill-color' in paint)) paint['fill-color'] = '#dcdcdc'; touched = true; }
+      if ('background-pattern' in paint) { delete paint['background-pattern']; if (!('background-color' in paint)) paint['background-color'] = '#e2e2e2'; touched = true; }
+      if (!touched) continue;
+      try { layer.setPaintProperties(l.id, paint); changed++; } catch (e) { failed.push(l.id); }
+      if (COLOUR_PAINT.some(k => stillColoured(paint[k]))) failed.push(l.id + ' (colour not read)');
     }
+    if ($('map')) $('map').dataset.groundGrey = `${changed} layers in grey`;
+    if (failed.length) console.warn('Ground: layers not fully grey', layer.title, failed);
+    return style;
+  }
+  // 13 Dec 2026 (Daria): a vector base map drawn in greys from the start: its style JSON is read, every colour in it is
+  // turned into a grey of the same lightness, patterned fills become plain grey, and the layer is made from that style.
+  // Relative links in the style (tiles, sprite, fonts) are made full links first, as the layer no longer knows the URL.
+  const dataColour = v => Array.isArray(v) ? v.some(x => x === 'get' || dataColour(x)) : !!(v && typeof v === 'object' && 'property' in v);
+  // 13 Dec 2026 (Daria): the greys of the city's map (Situacio_VTPK), by kind of area: blocks grey, streets white (the
+  // background), parks and water a little lighter, railways a little darker; area outlines a soft grey; city, district
+  // and neighbourhood boundaries a faint see-through grey
+  function zoneGrey(id, key) {
+    // 13 Dec 2026 (Daria): warm light tones of the architecture-model look (LOOK); before, very light greys
+    if (key !== 'fill-color') return /Límit/.test(id) ? LOOK.boundary : LOOK.outline;
+    if (/Mar Mediterr|fluvial/.test(id)) return LOOK.water;
+    if (/ferrovi/.test(id)) return LOOK.rail;
+    if (/vianants/.test(id)) return LOOK.pedestrian;
+    if (/verd|Platja/.test(id)) return LOOK.green;
+    if (/Edifici de refer/.test(id)) return LOOK.reference;
+    return LOOK.block;     // Zona Urbana (the blocks), industrial, equipment and the rest
+  }
+  async function greyVectorLayer(VectorTileLayer, url, title) {
+    const res = await fetch(url);
+    if (!res.ok) throw new Error(`base map style ${res.status}`);
+    const style = await res.json();
+    const full = s => typeof s !== 'string' || /^(https?:)?\/\//.test(s) ? s
+      : new URL(s.replace(/\{/g, '%7B').replace(/\}/g, '%7D'), url).href.replace(/%7B/gi, '{').replace(/%7D/gi, '}');
+    for (const src of Object.values(style.sources || {})) {
+      if (src.url) src.url = full(src.url);
+      if (Array.isArray(src.tiles)) src.tiles = src.tiles.map(full);
+    }
+    if (typeof style.sprite === 'string') style.sprite = full(style.sprite);
+    if (style.glyphs) style.glyphs = full(style.glyphs);
+    let greyed = 0;
+    for (const l of style.layers || []) {
+      if (/^(Building|Road tunnel|Railroad)/.test(l.id)) l.layout = {...(l.layout || {}), visibility: 'none'};
+      const p = l.paint;
+      if (!p) continue;
+      // a colour read from each area's own data (the city's map: {"property":"Color:1","type":"identity"}) cannot be
+      // greyed in the style, so the whole value becomes a fixed grey for that kind of area (zoneGrey)
+      for (const k of COLOUR_PAINT) if (k in p) { p[k] = dataColour(p[k]) ? zoneGrey(l.id, k) : greyValue(p[k]); greyed++; }
+      if ('fill-pattern' in p) { delete p['fill-pattern']; if (!('fill-color' in p)) p['fill-color'] = '#dcdcdc'; greyed++; }
+      if ('background-pattern' in p) { delete p['background-pattern']; if (!('background-color' in p)) p['background-color'] = '#e2e2e2'; greyed++; }
+      if ('fill-extrusion-pattern' in p) { delete p['fill-extrusion-pattern']; greyed++; }
+      if (l.type === 'background') p['background-color'] = LOOK.street;
+      if (l.type === 'symbol') { if ('text-color' in p) p['text-color'] = LOOK.label; if ('text-halo-color' in p) p['text-halo-color'] = LOOK.halo; }
+    }
+    const left = (style.layers || []).filter(l => l.paint && COLOUR_PAINT.some(k => stillColoured(l.paint[k]))).map(l => l.id);
+    if (left.length) console.warn('Ground: colours not read, left as they are', left);
+    const land = (style.layers || []).find(l => l.id === 'Land' || /Zona Urbana\/1$/.test(l.id)) || (style.layers || []).find(l => l.type === 'background');
+    const landColour = land && land.paint && (land.paint['fill-color'] || land.paint['background-color']);
+    if (typeof landColour === 'string' && map && map.ground) { GROUND_COLOR = landColour; map.ground.surfaceColor = landColour; }
+    $('map').dataset.ground = title;
+    $('map').dataset.groundGrey = `${greyed} colours in grey`;
+    return new VectorTileLayer({style, title});
+  }
+  // 13 Dec 2026 (Daria): the ground base map (Barcelona City Council's, else Esri's Light Gray Canvas Base) drawn as it
+  // is, grey blocks and white streets, with every colour turned into grey; Esri's flat building footprints, tunnels and
+  // railways hidden (the 3D city is above). Before (9 Dec): Esri's, recoloured to white blocks and grey roads.
+  const BCN_BASEMAP_STYLE = 'https://geo.bcn.cat/agisportal/sharing/rest/content/items/31ee4f5c2b52411b8d1a43b9c56ec808/resources/styles/root.json';
+  function styleGround(layer) {
+    const style = greyStyle(layer);
+    for (const l of style ? style.layers : []) if (/^(Building|Road tunnel|Railroad)/.test(l.id)) layer.setStyleLayerVisibility(l.id, 'none');
+    // the ground under the tiles: the land's grey (Esri), else the style's background
+    const land = style && (style.layers.find(l => l.id === 'Land') || style.layers.find(l => l.type === 'background'));
+    const landColour = land && land.paint && greyValue(land.paint['fill-color'] || land.paint['background-color']);
+    if (typeof landColour === 'string' && map && map.ground) { GROUND_COLOR = landColour; map.ground.surfaceColor = landColour; }
+    $('map').dataset.ground = layer.title || '';
   }
   // the road names of the street-names layer: 3 px larger, dark grey on a light halo (the other labels as they are)
   const STREET_LABEL = /^Road\/label\/(Pedestrian|Local|Minor|Major|Highway|Freeway)/;
   function styleStreetNames(layer) {
-    const style = layer.currentStyleInfo && layer.currentStyleInfo.style;
+    const style = greyStyle(layer);     // 13 Dec 2026: the other labels (parks, places) in greys too
     (style ? style.layers : []).filter(l => STREET_LABEL.test(l.id)).forEach(l => {
       const size = l.layout && l.layout['text-size'];
       if (typeof size === 'number') layer.setLayoutProperties(l.id, {...l.layout, 'text-size': size + 3});
-      layer.setPaintProperties(l.id, {...l.paint, 'text-color':'#46524c', 'text-halo-color':'#f4f6f2', 'text-halo-width':1.5});
+      layer.setPaintProperties(l.id, {...l.paint, 'text-color':'#4a4a4a', 'text-halo-color':'#f4f4f4', 'text-halo-width':1.5});
     });
   }
   function applyCitySource() {
@@ -2954,15 +3163,36 @@
           geometryEngine = GeometryEngine; reactiveUtils = ReactiveUtils; MultipointClass = Multipoint;
           window.Graphic = Graphic; window.Point = Point; window.Polyline = Polyline; window.Polygon = Polygon;
           // 9 Dec 2026 (Daria): no raster street picture under the city any more (it looked pixelated, above all in the
-          // tilted 3D view). The ground is drawn from vector tiles, sharp at every zoom, in the look of Daria's reference
-          // picture: white blocks, grey roads with white kerbs (Esri's Light Gray Canvas Base style, recoloured by
-          // styleGround), and the street names on top (Light Gray Reference style, road names larger and darker)
-          const ground = new VectorTileLayer({portalItem:{id:'291da5eab3a0412593b66d384379f89f'},title:'Ground: white blocks, grey roads · Esri Light Gray Canvas Base'});
-          ground.when(() => styleGround(ground)).catch(error => console.warn('Ground layer could not load', error));
-          const streetNames = new VectorTileLayer({portalItem:{id:'1768e8369a214dfab4e2167d5c5f2454'},title:'Street names · Esri Light Gray Reference'});
-          streetNames.when(() => styleStreetNames(streetNames)).catch(error => console.warn('Street names could not load', error));
-          map = new EsriMap({basemap:new Basemap({baseLayers:[ground],referenceLayers:[streetNames],title:'White blocks, grey roads, street names'}),ground:'world-elevation'});
+          // tilted 3D view). The ground is drawn from vector tiles, sharp at every zoom.
+          // 13 Dec 2026 (Daria): the ground is Barcelona City Council's own base map again, as on the first site (Old
+          // Preview/website, config.js BASEMAP_STYLE): its blocks have the Eixample's cut corners (xamfrans) and it has
+          // its own street names. Every colour in it is turned into grey (styleGround). If it does not load, the
+          // Esri Light Gray Canvas ground with Esri's street names takes its place, also in greys.
+          const esriGround = () => {
+            const g = new VectorTileLayer({portalItem:{id:'291da5eab3a0412593b66d384379f89f'},title:'Ground (fallback): Esri Light Gray Canvas Base, in greys'});
+            g.when(() => styleGround(g)).catch(error => console.warn('Ground layer could not load', error));
+            const names = new VectorTileLayer({portalItem:{id:'1768e8369a214dfab4e2167d5c5f2454'},title:'Street names · Esri Light Gray Reference'});
+            names.when(() => styleStreetNames(names)).catch(error => console.warn('Street names could not load', error));
+            return new Basemap({baseLayers:[g],referenceLayers:[names],title:'Esri light grey, in greys'});
+          };
+          // 13 Dec 2026: the city's style is read first and drawn already in greys (greyStyleJson), so no colour is ever
+          // shown (changing the colours after it loaded left its parks and areas in colour)
+          map = new EsriMap({basemap:new Basemap({baseLayers:[],title:'Barcelona City Council base map, in greys'}),ground:'world-elevation'});
           map.ground.surfaceColor = GROUND_COLOR;
+          greyVectorLayer(VectorTileLayer, BCN_BASEMAP_STYLE, 'Ground: Barcelona City Council base map, in greys')
+            .then(layer => { map.basemap.baseLayers.add(layer); return layer.load(); })
+            .catch(async error => {
+              console.warn('Barcelona base map did not load; using Esri light grey', error);
+              const item = id => `https://www.arcgis.com/sharing/rest/content/items/${id}/resources/styles/root.json`;
+              try {     // Esri's ground and street names, also greyed before they are drawn
+                const g = await greyVectorLayer(VectorTileLayer, item('291da5eab3a0412593b66d384379f89f'), 'Ground (fallback): Esri Light Gray Canvas Base, in greys');
+                const names = await greyVectorLayer(VectorTileLayer, item('1768e8369a214dfab4e2167d5c5f2454'), 'Street names · Esri Light Gray Reference, in greys');
+                names.when(() => styleStreetNames(names)).catch(() => {});
+                map.basemap = new Basemap({baseLayers:[g],referenceLayers:[names],title:'Esri light grey, in greys'});
+              } catch (error2) {
+                map.basemap = esriGround();     // last resort: Esri's layers greyed after they load
+              }
+            });
           bcnBuildings = new SceneLayer({url:'https://geo.bcn.cat/agisserver/rest/services/Hosted/BCN_3DtoFeat/SceneServer/layers/0',
             title:'Barcelona municipal 3D buildings · query and height reference',popupEnabled:false,outFields:['bldgheight'],visible:false,
             renderer:cityRenderer()});
@@ -2989,9 +3219,11 @@
           orthophotoLayer.when().catch(error => console.error('ICGC orthophoto could not load', error));
           sceneView = new SceneView({container:'map',map,qualityProfile:'medium',
             camera:homeCamera,
-            environment:{starsEnabled:false,atmosphereEnabled:false,background:{type:'color',color:'#e4eee6'}}});
+            environment:{starsEnabled:false,atmosphereEnabled:false,background:{type:'color',color:LOOK.sky}}});
           // 9 Dec 2026 (Daria): soft sun shadows under the grey buildings, so the 3D city is not so pale (default sun date)
           sceneView.environment.lighting.directShadowsEnabled = true;
+          // 13 Dec 2026 (Daria): a late-afternoon sun (LOOK.sunDate) for soft, longer shadows that give the city depth
+          try { sceneView.environment.lighting.date = new Date(LOOK.sunDate); } catch (e) { /* default sun */ }
           // the OpenStreetMap layer drew nothing (only its shadows) with the grey renderer given in its constructor while
           // hidden (ArcGIS 4.33, seen 9 Dec 2026); given once the layer is first shown, it draws
           sceneView.whenLayerView(osmBuildings).then(view => ReactiveUtils.whenOnce(() => !view.suspended))
@@ -3021,6 +3253,7 @@
                 attributes:{buildingId:b.id,name:b.name},popupTemplate:{title:'{name}',content:b.showcase?'Full study (worked example)':b.map?'Screening only: rooftop estimate':'Screening candidate; roof analysis not yet available.'}}));
             }
             makeHomeDots();
+            paintHome();     // 13 Dec 2026 (Daria): every studied building in the host's red on the home map
             sceneView.watch('camera', updateHomeDots);
             sceneView.watch('stationary', updateHomeDots);
             sceneView.watch('size', updateHomeDots);

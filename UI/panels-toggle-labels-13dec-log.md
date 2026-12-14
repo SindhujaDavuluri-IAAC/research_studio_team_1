@@ -63,3 +63,40 @@
 ## 12. Backgrounds in greys
 - owner.css: the green-tinted backgrounds, borders, shadows and chart lines were turned into greys of the same lightness (119 values). Dark buttons ("Change building", pressed choices, Scan again hover), the dark metric card and switches when on: charcoal `#373737`. Light tags, boxes and cards: light greys. The page background: `#f1f1f1`. The 150 m ring and its legend key: `#373737`.
 - Kept: the partner palette, the gain / loss greens and reds, the panel plan and its key, the sharing flow's grid colour, the real plant, the radar's scan glow and the map's own colours.
+
+## 13. Ground map back to grey blocks and white streets, all in greys
+- The ground (Esri Light Gray Canvas Base) is drawn as Esri draws it again, grey blocks and white streets, instead of the 9 Dec white blocks and grey roads. Every colour in its style (parks, special areas, water, and the street-names layer's labels) is turned into a grey of the same lightness (owner.js `greyColor` / `greyStyle`, used by `styleGround` and `styleStreetNames`). Flat footprints, tunnels and railways stay hidden.
+- The ground under the tiles (`map.ground.surfaceColor`) takes the grey of the land; the sky behind the map is `#e8e8e8` (was green-grey `#e4eee6`); the dark shade at the top and bottom of the map (`.map-tint`) is neutral (`rgba(24,24,24,...)`, was green).
+- Street names: `#4a4a4a` on a `#f4f4f4` halo.
+
+## 14. The ground is Barcelona City Council's base map again (first site)
+- As on the first site (Old Preview/website, config.js `BASEMAP_STYLE`), the ground is the city's own vector base map (`BCN_BASEMAP_STYLE`, geo.bcn.cat): its blocks have the Eixample's cut corners (xamfrans) and it carries its own street names, so Esri's street-names layer is not added on top.
+- Every colour in it is turned into grey (`styleGround` -> `greyStyle`). If it does not load, the Esri Light Gray Canvas ground and Esri's street names take its place, also in greys (`esriGround`). `#map[data-ground]` shows which one is drawn.
+
+## 15. Ground greys made stronger
+- The city base map still showed green, purple and beige areas. `greyColor` now also reads the newer colour formats (`rgb(1 2 3 / 50%)`, `hsl(30 40% 80%)`) and colour names; `greyStyle` changes each layer on its own (one failing layer no longer stops the rest), turns patterned fills into plain grey, and also greys `fill-extrusion-color`.
+- Check: `#map[data-ground-grey]` = how many layers were greyed; any layer left in colour is listed in the browser console ("Ground: layers not fully grey").
+
+## 16. Ground greyed before it is drawn
+- Greying the city base map after it loaded (`setPaintProperties`) left its parks and areas in colour. Now `greyVectorLayer` (owner.js) reads the style JSON first, turns every colour into grey, removes coloured patterns, makes the style's relative links (tiles, sprite, fonts) full links, and builds the layer from that style. Fallback: Esri's Light Gray Canvas ground and street names, read and greyed the same way; last resort, the older greying after load.
+- `#map[data-ground]` = the ground drawn; `#map[data-ground-grey]` = how many colours were greyed; the console lists any colour that could not be read ("Ground: colours not read").
+
+## 17. The real cause: the city's map takes each area's colour from its data
+- The city's style (Situacio_VTPK) does not hold its colours: every area and boundary reads its colour from its own data (`{"property":"Color:1","type":"identity"}`), so greying the style changed nothing. Now such a value is replaced by a fixed grey for that kind of area (owner.js `dataColour` / `zoneGrey`): blocks, industrial and equipment areas `#dcdcdc`; parks, forest and beach `#e3e3e3`; sea and rivers `#e9e9e9`; pedestrian areas `#f3f3f3`; railways `#d5d5d5`; reference buildings `#d6d6d6`; area outlines `#d2d2d2`; city, district and neighbourhood boundaries a faint see-through grey. Streets stay white (the style's background).
+
+## 18. Very light grey ground
+- `zoneGrey` greys made much lighter: blocks, industrial and equipment `#f0f0f0`; parks, forest, beach `#f4f4f4`; sea, rivers `#f6f6f6`; pedestrian `#fbfbfb`; railways `#ebebeb`; reference buildings `#ededed`; outlines `#e6e6e6`; boundaries a fainter see-through grey. Streets stay white.
+- The dark shade at the top and bottom of the map (`.map-tint`) is much lighter, and the map's captions (top left, bottom) are dark grey with a white glow instead of white.
+
+## 19. "Architecture model" look for the 3D map
+- One place for every colour of the map: `LOOK` in owner.js. Buildings warm white `#fbfaf7` with warm grey lines; the ground in light sand tones (blocks `#ece7de`, parks `#eae7dc`, water `#efede8`, streets `#fbf9f5`); warm grey place names; the sky and the map frame `#f2efe9`.
+- A spring early-afternoon sun (`LOOK.sunDate`, 21 Apr 14:30 Barcelona time): bright, with soft shadows that give the city depth. Tested live: 17:40 made the city too dark, 13:30 too flat.
+- The painted host and partner buildings keep their palette colours.
+
+## 20. The map opens on Barcelona's 3D buildings; studied buildings in red on the home map
+- `state.citySource` starts on `bcn` (Barcelona City Council's 3D model) instead of OpenStreetMap; the switch top right still works.
+- Home map: every building in the list (worked examples, screening roofs and screening candidates) is painted in the host red (`paintHome`, paint group `studied`). A building with an owner outline (`b.map`) is found by its outline taken 1.5 m in (so touching neighbours are left out); a candidate with only a point, by the 3D parts within 3 m. Opening a building clears it (`stopHomePaint`); "Change building" paints them again.
+
+## 21. 14 Dec 2026: the panel's greens are back
+- Daria preferred the original greens: sections 10 (text in black and greys) and 12 (backgrounds in greys) are undone. Every colour in owner.css is again as on main (209 rules restored from main's file), except the partner palette in the legend; chart text `LC_INK` / `LC_MUTED` back to green-grey.
+- Kept: the partners' card titles in their map colour, the floating card, the map's look and its captions.
