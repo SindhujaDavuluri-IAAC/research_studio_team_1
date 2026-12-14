@@ -1,5 +1,29 @@
 # AI surrogate run log
 
+## Roof-size models on 24 buildings (14 Dec 2026)
+
+Chunk A: the three roof sub-models (`surrogate/roof_shape.py`) rescored on the 24 training buildings (the 20 + Ramon Turró 133, Ciutat de Granada 47, Roc Boronat 99, Avinguda Litoral 49; off_pamplona86 and off_tanger43 stay excluded). About 20 min in all, most of it the Barcelona refresh.
+
+**Scores:** mean absolute % error of each ratio, each building left out in turn (the same measure `roof_models.json` has always stored).
+
+| Sub-model | Median rule (24) | Current, from 20 buildings (on 24) | Best new, from 24 | Kept |
+|---|---|---|---|---|
+| Usable m² / footprint m² | 71.6 | 64.49 (gradient boosting) | 64.53 (ridge) | current (20 buildings): the new one is not lower |
+| kWp / usable m² | 34.9 | 32.98 (gradient boosting) | 32.84 (gradient boosting) | **new (24 buildings)** |
+| kWh / kWp (LiDAR roofs) | 5.7 | 5.7 (median rule) | 5.7 (median; gradient boosting 7.1, ridge 6.3) | median rule, as before |
+
+- How "current on 24" is scored (choice): its own leave-one-out error on the 20 buildings, plus the frozen 20-building model on the 4 new ones, which it never saw. Refitting it on 24 would just be the new model.
+- The current models did badly on the new buildings' usable area (122% error on the 4), but a 24-building model doesn't do better overall, so it stays.
+- The kWp model's gain is small (0.14 points). It was kept because the rule only asks for a lower error.
+- `roof_models.json` now records per sub-model which buildings it was trained on and the 24-building check.
+- The size ranges (kWp and yearly kWh factors) and the kWh/kWp median already used all 24 buildings since chunk 5, because `predict.py` computes them live from the studied buildings.
+
+**Refresh** (offline, 0 Catastro requests, 0 failures), model version 3ed220ba:
+- Poblenou: 388 roofs, A 176 / B 212 (before A 184 / B 204). 10 roofs changed option (9 A to B). kWp changed on 387 roofs; median change +1.4 kWp (+2.6%), median size of the change 5.5 kWp. 111 s.
+- Barcelona: 3,949 roofs, A 1,716 / B 2,233 (before A 1,749 / B 2,200). 91 roofs changed option (62 A to B). Median change −0.1 kWp (−0.2%), median size of the change 3.9 kWp. 837 s (0.21 s per roof).
+- The accuracy panel is unchanged: it shows the energy and money models' scores, which this chunk doesn't touch.
+- Headless check of `ai-beta.html`, Poblenou and all-Barcelona views: no console errors. `test_surrogate.py`: 13 passed.
+
 ## 4 pre-checked buildings (14 Dec 2026)
 
 Four roofs that passed the roof pre-check, run one per chunk. No variants and no retraining until chunk 5.
