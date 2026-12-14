@@ -1,5 +1,18 @@
 # AI surrogate run log
 
+## Merge main + PR (14 Dec 2026)
+
+- **Merge:** `git merge --no-edit origin/main` (main at its PR #40 merge, 32 commits) into `ai-more-buildings-14dec`: no conflicts. Main changed 18 files (UI code, logs, tests, `.gitignore`), none of which the branch had changed.
+- **Left off the website:** `off_pamplona86` and `off_tanger43` (4 panels each, rejected for training): their entries in `UI/data/buildings.json` and `UI/data/candidate_offices.json`, and their 12 `UI/data/` files (owner, case, 8 coefficient files; they had no `UI/data/hourly/` files). Their `Pipeline/data/` outputs and `excluded_buildings.json` entries stay, as the record of why they were rejected.
+  - They don't come back as AI pins: neither plot (2533306DF3823D, 2337306DF3823G) is in `ai_estimates.json` or `ai_estimates_bcn.json`, so the AI page needs no list of its own. They simply no longer show as grey studied squares.
+  - Choice: the two shared files were staged from their committed versions minus these entries, so the runner's uncommitted label edits in the working copies stay out of the commit (as before).
+- **Removed:** `variants_rejected_14dec.csv` (in git history).
+- **`hybrid.py`:** first line now says it is an experiment that failed its check on 14 Dec and isn't used.
+- **Large files:** the branch adds no committed file over 20 MB. The two over 20 MB in the tree (`energy_clean23-25_daria.csv`, 40 MB; `barcelona_buildings.gml.zip`, 50 MB) have been on main since 3 Dec.
+- **Tests:** `test_surrogate.py` 13 passed; `UI/tests` 58 passed (50 + main's new ones); `research_smoke.py` passed.
+- **Headless browser:** the 4 new buildings open on `index.html` labelled "Screening only, not a worked example", no console errors; Pamplona and Tànger no longer listed. `ai-beta.html`: footer "1,494 runs of 24 studied buildings and 26,500 simulated variants", accuracy panel 100 / 87 / 68 / 53 / 82 / 93, Poblenou A 176 / B 212 and all-Barcelona views load, no console errors. `research.html` loads, no errors.
+- **Numbers checked for the PR:** `metrics.json` (after, 24 buildings) and the metrics file from before chunk 5 (20 buildings) match the prompt's table. The prompt's hybrid figures (35% / 48%) are the version with the weekend schedule added; the lookup specified in chunk B got 24% / 41%. The PR gives both.
+
 ## Hybrid model: AI energy, roi.py money (14 Dec 2026)
 
 Chunk B. **Stopped at step 2: the formula check failed**, as the prompt says to. No model, estimate file or page changed; `predict.py` is untouched.
