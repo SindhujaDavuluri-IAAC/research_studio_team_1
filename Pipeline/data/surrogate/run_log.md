@@ -13,6 +13,32 @@ Four roofs that passed the roof pre-check, run one per chunk. No variants and no
 - The runner again switched the "Worked example" labels of 8 studied buildings in `buildings.json` and 6 in `candidate_offices.json`; those changes were left out, so the labels are unchanged.
 - Not committed: charts, cashflows, the Catastro cache, the hourly demand dataset (over 20 MB) and its provenance file, the step 01 map and the roof files.
 
+**Chunk 2: Carrer de Ciutat de Granada 47 (plot 2934608DF3823D), id `off_ciutatdegranada47`**
+- Catastro use office (Consulta_DNPRC office floor 4,638 m²). Added to `surrogate/extra_properties.json` and `UI/data/candidate_offices.json`, run through `surrogate.run_extra`.
+- First attempt paused by hand at 16:11 (36 of 72 results) and stopped at 16:53, because the runner's limit counts clock time and the pause had used it up. Its partial files were overwritten by a clean rerun.
+- Choice: the rerun (and chunks 3-4) used a 60-minute limit instead of 40, because the paused run was pacing to about 40-45 min and would likely have been cut off. In the end every run took under 27 min.
+- Result: done in 26.7 min, LiDAR roof, all 4 layouts fit, 72 runs.
+- kWp: 71.28 in the full run (main layout 540 W neat, 132 panels, 90,204 kWh a year) against 108.0 in the pre-check (540 W fill the roof, 200 panels). Usable roof 735 m² in both. Over 20 kWp: kept.
+- Committed: the same kinds of files as chunk 1, and only its new entries in the shared files. "Worked example" labels unchanged.
+
+**Chunk 3: Carrer de Roc Boronat 99 (plot 2739616DF3823H), id `ind_rocboronat99`**
+- Catastro INSPIRE use industrial, run as an office on its covered floor area, 2,956 m² (ASSUMPTION).
+- Result: done in 21.2 min, LiDAR roof, all 4 layouts fit, 72 runs.
+- kWp: 45.36 in the full run (540 W neat, 84 panels, 55,070 kWh a year) against 88.56 in the pre-check (540 W fill the roof, 164 panels). Usable roof 556 m² in both. Over 20 kWp: kept.
+- Committed as chunk 1; "Worked example" labels unchanged.
+
+**Chunk 4: Avinguda Litoral 49 (plot 3529801DF3832H), id `ind_litoral49`**
+- Catastro INSPIRE use industrial, run as an office on its covered floor area, 1,844 m² (one floor; ASSUMPTION).
+- Result: done in 21.0 min, LiDAR roof, all 4 layouts fit, 72 runs.
+- kWp: 248.4 in the full run (540 W neat, 460 panels, 337,224 kWh a year, against 178,868 kWh of base demand, so 239,486 kWh is spare) against 265.68 in the pre-check (540 W fill the roof, 492 panels). Usable roof 1,719 m² in both. Over 20 kWp: kept.
+- Committed as chunk 1; "Worked example" labels unchanged.
+
+**Chunk 4: Avinguda Litoral 49 (plot 3529801DF3832H), id `ind_litoral49`**
+- Catastro INSPIRE use industrial, run as an office on its covered floor area, 1,844 m² (one floor; ASSUMPTION).
+- Result: done in 21.0 min, LiDAR roof, all 4 layouts fit, 72 runs.
+- kWp: 248.4 in the full run (540 W neat, 460 panels, 337,224 kWh a year, against 178,868 kWh of base demand, so 239,486 kWh is spare) against 265.68 in the pre-check (540 W fill the roof, 492 panels). Usable roof 1,719 m² in both. Over 20 kWp: kept.
+- Committed as chunk 1; "Worked example" labels unchanged.
+
 ## Restore + roof pre-check (14 Dec 2026)
 
 No full pipeline run, no new training building.
