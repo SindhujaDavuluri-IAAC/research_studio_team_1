@@ -13,7 +13,7 @@
 (function () {
   const NS = 'http://www.w3.org/2000/svg';
   const SCAN_MS = 5000, PULSE_MS = 700, FADE_MS = 600, TRAIL_DEG = 55;
-  const GREEN = '#173e34', GLOW = '#7fc8a4', HOST = '#a7192b', GUEST = '#d4a07d', OTHER = '#6d8b74';   // 14 Dec 2026: GUEST = the first partner colour of the presentation palette
+  const GREEN = '#173e34', GLOW = '#7fc8a4', HOST = '#a7192b', GUEST = '#5d8a73', OTHER = '#a9a39a';   // 14 Dec 2026: GUEST = the first sage of "Sage steps"; OTHER a warm grey (was #6d8b74, too close to the sage)
   const played = new Set();
   let st = null;
 

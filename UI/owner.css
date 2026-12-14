@@ -106,7 +106,7 @@ body[data-map-view="sharing"] .map-legend,body[data-map-view="investment"] .map-
 body[data-map-view="sharing"] #legend-outline,body[data-map-view="investment"] #legend-outline{display:none}
 .map-legend .sharing-legend>span{display:flex;align-items:center;gap:6px}
 .map-legend i.sharing-host,.map-legend i.sharing-guest{width:10px;height:10px;border-radius:50%}
-.map-legend i.sharing-host{background:#e3888b}.map-legend i.sharing-guest{background:conic-gradient(#d4a07d 0 20%,#a1a599 0 40%,#9cbbc4 0 60%,#e5c49b 0 80%,#d4beb5 0)}
+.map-legend i.sharing-host{background:#e3888b}.map-legend i.sharing-guest{background:conic-gradient(#5d8a73 0 20%,#76a08a 0 40%,#91b6a2 0 60%,#adcbbb 0 80%,#c9e0d3 0)}
 .map-legend i.sharing-line{height:0;width:17px;border-top:3px solid #c52b3c;border-radius:0}
 .map-legend i.radius-100,.map-legend i.radius-500{width:13px;height:13px;border:1.5px solid #ad1425;border-radius:50%;background:#dc2d371c}
 .map-legend i.radius-500{border-color:#be1c2a;border-style:dashed}.map-legend i.radius-100{border:1.5px dashed #173e34;background:none}
@@ -253,7 +253,7 @@ body.spare-view .map-stage>:not(.spare-left){display:none}body.spare-view .map-s
 .map-legend i.rank-key{width:13px;height:13px;border-radius:50%;border:1.5px solid #1f2421;background:#fff;color:#1f2421;font-style:normal;font-size:8px;font-weight:700;line-height:1;display:inline-grid;place-items:center;box-sizing:border-box}
 .sharing-legend:not(.investment) [data-legend="rank"] { display: none; }
 /* 8 Dec 2026: both maps draw the coloured 3D arcs (owner.js ARC_COLORS; 13 Dec 2026 Daria's palette: blue, teal, green, yellow, orange) */
-.map-legend i.sharing-arc{height:0;width:17px;border-top:3px solid;border-image:linear-gradient(90deg,#d4a07d,#a1a599,#9cbbc4,#e5c49b,#d4beb5) 1;border-radius:0}
+.map-legend i.sharing-arc{height:0;width:17px;border-top:3px solid;border-image:linear-gradient(90deg,#5d8a73,#76a08a,#91b6a2,#adcbbb,#c9e0d3) 1;border-radius:0}
 
 /* Panel type + Layout on Energy to spare and Sharing (8 Dec 2026): the two switches side by side, wrapping when narrow */
 .layout-picker{display:flex;flex-wrap:wrap;justify-content:flex-start;gap:4px 18px;align-items:flex-start}.layout-picker .hourly-control{flex-direction:column;align-items:flex-start;gap:6px}.layout-picker>.range-note{flex-basis:100%}
@@ -378,3 +378,9 @@ body[data-map-view="sharing"] .map-tint,body[data-map-view="investment"] .map-ti
 .map-bottom{color:#5c5c5c;text-shadow:0 1px 3px #ffffffd9}
 /* 13 Dec 2026 (Daria): the architecture-model look: the map's frame in the same warm light tone as the sky (owner.js LOOK) */
 .map-stage{background:#f2efe9}
+/* 14 Dec 2026 (Daria): in the building list, a screening-only building is in light yellow, its icon gold like its
+   marker on the home map (the full studies stay green); its "Screening only" tag in the same warm tone */
+.building-option.screening{background:#fbf5e4;border-color:#f1e3bf}
+.building-option.screening:hover{background:#f7ecd0;border-color:#e0c47f}
+.building-option.screening .building-icon{background:#f3e3bb;color:var(--site-gold)}
+.building-option.screening .example-label{color:#8a6a24;background:#f3e3bb}
