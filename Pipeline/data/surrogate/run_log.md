@@ -1,5 +1,18 @@
 # AI surrogate run log
 
+## 4 pre-checked buildings (14 Dec 2026)
+
+Four roofs that passed the roof pre-check, run one per chunk. No variants and no retraining until chunk 5.
+
+**Chunk 1: Carrer de Ramon Turró 133 (plot 3033518DF3833C), id `ind_ramonturro133`**
+- Catastro INSPIRE use industrial. It runs as an office on its covered floor area: `"floor": "covered"`, 4,138 m² = footprint x floors from the INSPIRE building parts (ASSUMPTION, as for the other industrial picks).
+- Added to `surrogate/extra_properties.json`, and to `UI/data/candidate_offices.json` (the runner needs its name, address and pin), then run with `py run_all_properties.py --config surrogate/extra_properties.json --only ind_ramonturro133 --all-layouts` (through `surrogate.run_extra`, 40 min limit).
+- Result: done in 29.1 min, LiDAR roof, all 4 layouts fit, 72 runs (4 layouts x low/base/high x typical/closed at weekends x 3 sharing routes).
+- kWp: 123.12 in the full run (main layout 540 W neat, 228 panels, 146,124 kWh a year, 1,187 kWh/kWp) against 141.48 in the pre-check (the best 540 W layout, fill the roof, 262 panels). Usable roof 907 m² in both. Over 20 kWp, so it is kept as a training building.
+- Committed: the same kinds of files as Pamplona 86 (host summaries and hourly files, neighbour shortlists and legal lists, PV hourly files and yield, ROI and sharing summaries, the website's owner, case and coefficient files), for all 4 layouts: 264 files, none over 20 MB. Shared files: only its new entries in `status.json`, `extra_runs.json`, `buildings.json`, `candidate_offices.json`, `offices_demand_inputs.csv` and `offices_demand_cases.csv`.
+- The runner again switched the "Worked example" labels of 8 studied buildings in `buildings.json` and 6 in `candidate_offices.json`; those changes were left out, so the labels are unchanged.
+- Not committed: charts, cashflows, the Catastro cache, the hourly demand dataset (over 20 MB) and its provenance file, the step 01 map and the roof files.
+
 ## Restore + roof pre-check (14 Dec 2026)
 
 No full pipeline run, no new training building.
