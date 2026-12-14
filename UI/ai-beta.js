@@ -147,24 +147,63 @@
     $('ai-bulk').hidden = false;
   }
 
+  // sites over 30,000 m² (check_size: often a whole port terminal or fair, not one roof) are hidden unless asked for
+  const showBig = () => $('ai-big').checked;
+  const shown = b => showBig() || !b.check_size;
+  const bigNote = list => {
+    const n = showBig() ? 0 : list.filter(b => b.check_size).length;
+    return n ? ` ${nf.format(n)} very large ${n === 1 ? 'site is' : 'sites are'} hidden.` : '';
+  };
+
+  function bigToggle() {
+    const label = document.createElement('label');
+    label.className = 'ai-switch ai-big-switch';
+    Object.assign(label.style, {display: 'none', marginTop: '14px', marginBottom: '22px'});   // .ai-switch's display beats the hidden attribute
+    const box = document.createElement('input'); box.id = 'ai-big'; box.type = 'checkbox'; box.setAttribute('role', 'switch');
+    label.append(box, document.createTextNode(' '), Object.assign(document.createElement('span'), {id: 'ai-big-text'}));
+    $('ai-district').closest('.ai-scope').after(label);
+    box.addEventListener('change', () => {
+      if (!sets[current]) return;
+      if (current === 'bcn') { setDistrictFilter(); return; }
+      summary(sets[current].data); fillSelect();
+      if (layers[current]) layers[current].definitionExpression = filterExpression();
+    });
+  }
+  bigToggle();
+
+  function filterExpression() {
+    const dist = current === 'bcn' ? $('ai-district').value : '';
+    const parts = [];
+    if (dist) parts.push(`district = '${dist.replace(/'/g, "''")}'`);
+    if (!showBig()) parts.push('big = 0');
+    return parts.length ? parts.join(' AND ') : null;
+  }
+
   function summary(d) {
-    const n = d.buildings.length;
-    const nA = d.buildings.filter(b => b.recommended === 'A').length;
+    const all = d.buildings.filter(shown);
+    const n = all.length;
+    const nA = all.filter(b => b.recommended === 'A').length;
+    const nBig = d.buildings.filter(b => b.check_size).length;
+    $('ai-big').closest('label').style.display = nBig ? 'flex' : 'none';
+    $('ai-big-text').textContent = `Show very large sites (${nf.format(nBig)})`;
     if (current === 'bcn') {
       const dist = $('ai-district').value;
-      const list = dist ? d.buildings.filter(b => b.district === dist) : d.buildings;
+      const inDist = dist ? d.buildings.filter(b => b.district === dist) : d.buildings;
+      const list = inDist.filter(shown);
       const a = list.filter(b => b.recommended === 'A').length;
       const ext = list.filter(b => b.extrapolated).length;
       $('ai-summary').textContent = `${roofs(list.length)} of at least 400 m² with a non-residential main use${dist ? ` in ${dist}` : ' across Barcelona'}. Best option: A for ${nf.format(a)}, B for ${nf.format(list.length - a)}.`
         + (ext ? ` ${ext === list.length ? 'All of them are' : `${nf.format(ext)} are`} outside Sant Martí, where every studied building is, so the model is extrapolating there.` : '')
+        + bigNote(inDist)
         + ' No request to Catastro was needed: everything comes from its bulk download.';
       return;
     }
-    const nEst = d.buildings.filter(b => b.guests === 'estimated').length;
-    const nLocal = d.buildings.filter(b => b.guests === 'searched_local').length;
+    const nEst = all.filter(b => b.guests === 'estimated').length;
+    const nLocal = all.filter(b => b.guests === 'searched_local').length;
     $('ai-summary').textContent = `${n} roofs of at least 400 m² with a non-residential main use. Best option: A for ${nA}, B for ${n - nA}. Grey squares are the buildings we studied in full.`
       + (nLocal ? ` For ${roofs(nLocal)} the neighbours were found from Catastro's bulk data.` : '')
-      + (nEst ? ` For ${roofs(nEst)} the neighbours were estimated, not searched; ${nEst === 1 ? 'it is' : 'they are'} taken as offices.` : '');
+      + (nEst ? ` For ${roofs(nEst)} the neighbours were estimated, not searched; ${nEst === 1 ? 'it is' : 'they are'} taken as offices.` : '')
+      + bigNote(d.buildings);
   }
 
   // case- and accent-free text for the search box ("bolivia" finds "Carrer de Bolívia")
@@ -179,6 +218,7 @@
     let n = 0;
     for (const b of d.buildings) {
       if (dist && b.district !== dist) continue;
+      if (!shown(b)) continue;
       if (q && !fold(`${title(b)} ${b.id}`).includes(q)) continue;
       const o = document.createElement('option');
       const where = current === 'bcn' && !dist && b.district ? ` · ${b.district}` : '';
@@ -215,12 +255,13 @@
     const maxFp = Math.max(...d.buildings.map(b => b.footprint_m2), 1);
     const source = d.buildings.map((b, i) => new Graphic({
       geometry: {type: 'point', longitude: b.lon, latitude: b.lat},
-      attributes: {oid: i + 1, id: b.id, option: b.recommended, fp: b.footprint_m2, district: b.district || ''}}));
+      attributes: {oid: i + 1, id: b.id, option: b.recommended, fp: b.footprint_m2, district: b.district || '',
+                   big: b.check_size ? 1 : 0}}));
     const marker = color => ({type: 'simple-marker', style: 'circle', color, size: 10, outline: {color: '#ffffff', width: 1.5}});
     const layer = new FeatureLayer({
       source, objectIdField: 'oid', geometryType: 'point', spatialReference: {wkid: 4326}, outFields: ['*'],
       fields: [{name: 'oid', type: 'oid'}, {name: 'id', type: 'string'}, {name: 'option', type: 'string'},
-               {name: 'fp', type: 'double'}, {name: 'district', type: 'string'}],
+               {name: 'fp', type: 'double'}, {name: 'district', type: 'string'}, {name: 'big', type: 'integer'}],
       title: name === 'bcn' ? 'AI estimates, all Barcelona' : 'AI estimates, Poblenou', popupEnabled: false,
       renderer: {type: 'unique-value', field: 'option', defaultSymbol: marker(COLOR.A),
                  uniqueValueInfos: [{value: 'A', label: OPTION_NAME.A, symbol: marker(COLOR.A)},
@@ -238,6 +279,7 @@
                         symbol: {type: 'text', color: '#173d35', haloColor: '#ffffff', haloSize: 1.5,
                                  font: {family: 'Noto Sans', size: 10, weight: 'bold'}}}]};
     }
+    layer.definitionExpression = filterExpression();
     return layer;
   }
 
@@ -247,7 +289,7 @@
     summary(sets.bcn.data);
     fillSelect();
     if (!layer) return;
-    layer.definitionExpression = dist ? `district = '${dist.replace(/'/g, "''")}'` : null;
+    layer.definitionExpression = filterExpression();
     if (!view) return;
     if (!dist) { view.goTo({center: VIEWS.bcn.center, zoom: VIEWS.bcn.zoom}, {duration: 600}).catch(() => {}); return; }
     layer.queryExtent().then(r => { if (r.extent) view.goTo(r.extent.expand(1.2), {duration: 600}).catch(() => {}); }).catch(() => {});
