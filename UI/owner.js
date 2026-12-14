@@ -33,7 +33,10 @@
   const HOST_RED = '#a7192b';         // the host's marker on the Sharing and Investment maps   // 12 Dec 2026: host and partner outlines the Investment camera fits (drawSharingMap)
   let sharingPartnerColors = new Map();   // neighbour feature -> its link's colour, 'removed' or null (drawSharingMap)
   // Sharing tab radar (sharing-radar.js, 6 Dec 2026): the tab the map last showed, the camera to restore, the 3D links
-  let mapTab = null, savedCamera = null, radarTargets = null;
+  let mapTab = null, radarTargets = null;
+  // 14 Dec 2026: every tab or building change takes a new token; a camera move that waited (map shown, radar scan) and
+  // finds the token changed does not move, so an old move never lands on the new tab
+  let cameraToken = 0;
   // roof overlays per building section (7 Dec 2026): the sections of each building, the overlay's elevation mode,
   // and the building whose roof switched the visible 3D layer to Barcelona's
   let geometryEngine = null, reactiveUtils = null, MultipointClass = null, roofSectionCache = {}, ownerElevation = {mode:'relative-to-ground',offset:25}, autoSourceFor = null, autoSwitched = false;
@@ -738,6 +741,7 @@
   async function select(id, record = true) {
     const b = buildings.find(x => x.id === id);
     if (!b) return;
+    cameraToken++;
     if (record) recordBuilding(id);
     current = {b, owner: null};
     if (mapReady) mapDrawn();
@@ -1802,28 +1806,28 @@
   }
   function syncMapView(name) {
     const was = mapTab;
+    cameraToken++;
     if (!sceneView || !current) return;
     mapTab = name;
     applyCitySource();
     $('map-source-control').hidden = name === 'sharing' || name === 'investment' || state.roofPhoto;
     if (name === 'sharing') {
-      // the radar: top-down on the host, the camera before it kept so leaving the tab puts it back
-      if (was !== 'sharing' && mapReady) savedCamera = sceneView.camera.clone();
+      // the radar: top-down on the host
       startRadar(flyTo(current.b));
       drawSharingMap();
       return;
     }
     stopRadar();
     if (name === 'investment') {
-      drawSharingMap();
-      flyTo(current.b);
+      // 14 Dec 2026: one camera move: drawSharingMap frames a new building's partners itself, otherwise flyTo does
+      if (!drawSharingMap()) flyTo(current.b);
     } else {
       clearSharingMap();
       paintSelectedRoof();   // 14 Dec 2026: back to the light green building
-      if (was === 'sharing' && savedCamera) sceneView.goTo(savedCamera, {duration:reducedMotion ? 0 : 1200}).catch(() => {});
-      else flyTo(current.b);
+      // 14 Dec 2026: leaving Sharing flies to this tab's own view, like every other tab change (it used to put back the
+      // camera from before Sharing, which was the Investment view when Sharing was entered from Investment)
+      flyTo(current.b);
     }
-    if (was === 'sharing') savedCamera = null;
   }
   // 12 Dec 2026: the Investment camera, close on the host and its partners like the Sharing radar but tilted: fitted to
   // the extent of the host outline, the partner outlines and the 150 m ring, with a small margin (the fixed zoom 16.2
@@ -1851,10 +1855,17 @@
     const target = ext.expand(margin);
     const map = $('map'), mapBox = map && map.getBoundingClientRect(), h = mapBox ? Math.max(1, mapBox.height) : 1;
     if (!mapBox) return target;
-    const shown = e => e && !e.hidden && e.offsetParent ? e.getBoundingClientRect() : null;
+    // 14 Dec 2026: only a panel inside the map stage that lies over the map counts; on phones the cards sit under the
+    // map (#map-under-slot) and pushed the frame ~600 m north
+    const shown = e => {
+      if (!e || e.hidden || !e.offsetParent || !e.closest('.map-stage')) return null;
+      const r = e.getBoundingClientRect();
+      return r.top < mapBox.bottom && r.bottom > mapBox.top ? r : null;
+    };
     const first = els => els.map(e => shown(typeof e === 'string' ? $(e) : e)).find(Boolean);
     const card = first(topEls), dock = first(bottomEls);
-    const top = card ? Math.min(0.45, (card.bottom - mapBox.top) / h) : 0, bottom = dock ? Math.min(0.4, (mapBox.bottom - dock.top) / h) : 0;
+    const top = card ? Math.max(0, Math.min(0.45, (card.bottom - mapBox.top) / h)) : 0;
+    const bottom = dock ? Math.max(0, Math.min(0.4, (mapBox.bottom - dock.top) / h)) : 0;
     const dy = target.ymax - target.ymin;
     target.ymax += dy * top * 0.7;
     target.ymin -= dy * bottom * 0.5;
@@ -1866,7 +1877,9 @@
     const ring = geometryEngine ? geometryEngine.geodesicBuffer(host, INVEST_RING_M, 'meters') : null;
     // only this building's outlines: right after a change of building they may still be the previous one's
     const parts = [ring, ...(investTargetsFor === b.id && investTargets || [])].filter(Boolean);
+    const token = cameraToken;
     return whenMapShown().then(() => {
+      if (token !== cameraToken) return;
       // 13 Dec 2026: the options card covers the top of the map and the partner list and legend its bottom (A160's
       // partners 1 and 2 were under the card)
       const target = partnerFrameExtent(b, parts, {topEls: ['map-investment'], bottomEls: ['map-partners', 'map-legend'], margin: INVEST_MARGIN}) || host;
@@ -1886,7 +1899,9 @@
     const hostFeature = (neighbourGeoJSON?.features || []).find(f => f.properties?.role === 'host');
     const parts = [hostFeature && sharingFeaturePolygon(hostFeature), ...chosen.map(sharingFeaturePolygon),
       chosen.length && MultipointClass ? new MultipointClass({points: chosen.map(sharingFeaturePoint), spatialReference: {wkid: 4326}}) : null];
+    const token = cameraToken;
     return whenMapShown().then(() => {
+      if (token !== cameraToken) return;
       const target = partnerFrameExtent(b, parts, {topEls: [document.querySelector('#radar-overlay .radar-panel')],
         bottomEls: ['map-partners', 'map-legend'], minBoxM: SHARING_CLOSE_BOX_M, margin: 1.3});
       if (!target || mapTab !== 'sharing' || current?.b !== b) return;
@@ -1903,7 +1918,9 @@
     const px = () => Math.max(120, Math.min(sceneView.width, sceneView.height) / 2);
     // map scale = metres per pixel x 96 px per inch / 0.0254 m per inch; then measured on screen and corrected once
     const scale = RADAR_FIT_M / px() * 96 / 0.0254;
+    const token = cameraToken;
     return sceneView.goTo({target:host, tilt:0, heading:0, scale}, {duration:reducedMotion ? 0 : ms}).then(() => {
+      if (token !== cameraToken) return;
       const c = sceneView.toScreen(host), e = sceneView.toScreen(new Point({longitude:b.lon, latitude:b.lat + RADAR_FIT_M / 110574, spatialReference:{wkid:4326}}));
       const got = c && e ? Math.hypot(e.x - c.x, e.y - c.y) : 0;
       if (got > 0 && Math.abs(got / px() - 1) > 0.04) return sceneView.goTo({target:host, tilt:0, heading:0, scale:sceneView.scale * got / px()}, {duration:0});
@@ -1965,6 +1982,7 @@
     // a worked example whose case file is still loading (7 Dec 2026: big files) would read "Not run yet": wait for it
     if (current.b.full && !siteData) { radarWaiting = ready || Promise.resolve(); return; }
     radarWaiting = null;
+    const token = cameraToken;
     window.SharingRadar.show({...radarData(), view: sceneView, Point, container: $('map'), ready,
       buildingId: current.b.id, hostName: current.b.name, host: [current.b.lon, current.b.lat], lockNote: WIDER_RANGE_NOTE, reducedMotion,
       // during the scan the 3D links, arrows, labels and guest highlights wait; the host stays highlighted
@@ -1977,7 +1995,7 @@
         fadeSharingLayers(1, animate && !reducedMotion ? 600 : 0);
         if (radarTargets && mapTab === 'sharing') highlightSharingBuildings(radarTargets.host, radarTargets.neighbours);
         // 13 Dec 2026: then the camera moves in on the host and its partners (switching back or reduced motion: at once)
-        if (mapTab === 'sharing' && !left) sharingCloseCamera(current.b, animate && !reducedMotion ? 1600 : 0);
+        if (mapTab === 'sharing' && !left && token === cameraToken) sharingCloseCamera(current.b, animate && !reducedMotion ? 1600 : 0);
       },
       // "Scan again": back to the top-down 150 m frame first; the beam starts when the camera has arrived
       beforeReplay: () => radarCamera(current.b, 900)});
@@ -2693,6 +2711,7 @@
     radarTargets = {host, neighbours: shownFeatures};
     colourMapPartners();
     highlightSharingBuildings(host, window.SharingRadar && window.SharingRadar.scanning() ? [] : shownFeatures);
+    return refit;     // 14 Dec 2026: true when it moved the camera itself (syncMapView then doesn't)
   }
   // the Investment map's partners: the partners in play still kept (first 5, ranking order); CEP9 (not clickable): its
   // real members with a position; a worked example with no partners left: none. Also framed by flyTo (13 Dec 2026)
@@ -3212,6 +3231,8 @@
           sceneView = new SceneView({container:'map',map,qualityProfile:'medium',
             camera:homeCamera,
             environment:{starsEnabled:false,atmosphereEnabled:false,background:{type:'color',color:LOOK.sky}}});
+          // 14 Dec 2026: the map camera test (tests/map-camera.spec.js) reads the view; only with ?debug=camera
+          if (new URLSearchParams(location.search).get('debug') === 'camera') window.__ownerView = sceneView;
           // 9 Dec 2026 (Daria): soft sun shadows under the grey buildings, so the 3D city is not so pale (default sun date)
           sceneView.environment.lighting.directShadowsEnabled = true;
           // 13 Dec 2026 (Daria): a late-afternoon sun (LOOK.sunDate) for soft, longer shadows that give the city depth
