@@ -2296,12 +2296,13 @@
     const hit = text ? TYPOLOGY_WORDS.find(([re]) => re.test(String(text))) : null;
     return hit ? hit[1] : null;
   }
-  // 14 Dec 2026 (Daria, "Blue steps"): one blue family instead of a rainbow, darkest = the best partner (by rank);
-  // the host keeps its light red. (Before: #8fb9d8 #8fcfba #b5d69c #f3d88b #f2b483, the softer rainbow of the morning.)
-  const ARC_COLORS = ['#3f7cc0', '#5e93cf', '#7eaadb', '#9ec1e6', '#bfd7f0'];
-  const HOST_PAINT = '#e3888b', GUEST_PAINT = '#c8c2ba';   // GUEST_PAINT: a listed guest with no link colour (warm grey, not to be read as a blue partner)
+  // 14 Dec 2026 (Daria): the presentation's palette (Models, Analysis, AI Beta, Output, Data), each a little deeper than
+  // on the slides so it reads against the light map; by rank. The host keeps its light red.
+  // (Before, same day: "Blue steps" #3f7cc0 ... #bfd7f0; the softer rainbow #8fb9d8 #8fcfba #b5d69c #f3d88b #f2b483.)
+  const ARC_COLORS = ['#d4a07d', '#a1a599', '#9cbbc4', '#e5c49b', '#d4beb5'];
+  const HOST_PAINT = '#e3888b', GUEST_PAINT = '#c9cccf';   // GUEST_PAINT: a listed guest with no link colour (a cool light grey, unlike the warm partners)
   const LABEL_TEXT_SHADE = 0.58;   // a label's text is its building's colour darker, so the light colours read on white
-  const ARC_LINE_SHADE = 0.82;     // the links a little deeper than the buildings, so the thin lines show on the light map
+  const ARC_LINE_SHADE = 0.76;     // the links a little deeper than the buildings, so the thin lines show on the light map
   // one coloured 3D arc from the host to a partner, with its arrow head (Investment and, from 8 Dec 2026, Sharing maps).
   // 8 Dec 2026 (UI/UX round): the arc starts on the host's roof and ends ARC_END_LIFT_M above the partner's roof, so the
   // arrow head is visible from above instead of ending inside the partner building; the arch stays on top:

@@ -122,3 +122,9 @@
 - The softer rainbow looked faded, so the partners now share one blue family, from dark to light by rank: #3f7cc0, #5e93cf, #7eaadb, #9ec1e6, #bfd7f0. The darkest blue is the best partner. The host keeps its light red #e3888b.
 - Listed guests without a link (`GUEST_PAINT`) are a warm grey `#c8c2ba`, so they are not read as a blue partner.
 - The same colours in the map legend (owner.css), the research page charts (app.js `MEMBER`) and the radar's partner dots (sharing-radar.js `GUEST = #3f7cc0`).
+
+## 27. 14 Dec 2026: the presentation's palette for the partners
+- The team did not like the blue. The partners now take the colours of the slide deck (Models, Analysis, AI Beta, Output, Data), each a little deeper so it shows on the light map. By rank: #d4a07d (peach), #a1a599 (sage grey), #9cbbc4 (dusty blue), #e5c49b (sand), #d4beb5 (rose grey). The host keeps its light red #e3888b.
+- The map links a little deeper (`ARC_LINE_SHADE = 0.76`, was 0.82), so the light colours still show on the sand ground.
+- Listed guests without a link: a cool light grey `#c9cccf`; on the research page, neighbours that are not partners `#c4c6c8` (was `#c9b8a8`, too close to the new warm colours).
+- The same colours in the legend (owner.css), the research charts (app.js `MEMBER`) and the radar dots (sharing-radar.js `GUEST = #d4a07d`).

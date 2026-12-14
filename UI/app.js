@@ -340,16 +340,16 @@
     $("gaps-resolved-count").textContent = String(done.length);
   }
 
-  // 12 Dec 2026: the owner tabs' map colours (owner.js; 13 Dec 2026 Daria's palette): host red #e3888b (14 Dec 2026: "Blue steps", one blue family, darkest = first partner); a partner's colour = ARC_COLORS by its place
+  // 12 Dec 2026: the owner tabs' map colours (owner.js; 13 Dec 2026 Daria's palette): host red #e3888b (14 Dec 2026: the presentation palette); a partner's colour = ARC_COLORS by its place
   // in the case's neighbour list (CEP9: Can Felipa, Maria Espinalt, the fire station, as in cep9_sharing.geojson; the
-  // 30 homes, never on a map, take the next colour); a neighbour that is not a partner #c9b8a8. The same member colours
+  // 30 homes, never on a map, take the next colour); a neighbour that is not a partner #c4c6c8. The same member colours
   // are used in this page's Sharing charts.
-  const HOST_MAP = "#e3888b", NOT_PARTNER = "#c9b8a8";
+  const HOST_MAP = "#e3888b", NOT_PARTNER = "#c4c6c8";
   const MEMBER = {
-    can_felipa: { color: "#3f7cc0", name: "Can Felipa (social services)" },
-    maria_espinalt: { color: "#5e93cf", name: "Institut Maria Espinalt" },
-    bombers_llevant: { color: "#7eaadb", name: "Llevant fire station" },
-    homes_30: { color: "#9ec1e6", name: "30 homes" },
+    can_felipa: { color: "#d4a07d", name: "Can Felipa (social services)" },
+    maria_espinalt: { color: "#a1a599", name: "Institut Maria Espinalt" },
+    bombers_llevant: { color: "#9cbbc4", name: "Llevant fire station" },
+    homes_30: { color: "#e5c49b", name: "30 homes" },
   };
   function icgcMap(id, opts = {}) {
     const map = L.map(id, { scrollWheelZoom: false, ...opts });

@@ -13,7 +13,7 @@
 (function () {
   const NS = 'http://www.w3.org/2000/svg';
   const SCAN_MS = 5000, PULSE_MS = 700, FADE_MS = 600, TRAIL_DEG = 55;
-  const GREEN = '#173e34', GLOW = '#7fc8a4', HOST = '#a7192b', GUEST = '#3f7cc0', OTHER = '#6d8b74';   // 14 Dec 2026: GUEST = the first blue of Daria's "Blue steps" palette
+  const GREEN = '#173e34', GLOW = '#7fc8a4', HOST = '#a7192b', GUEST = '#d4a07d', OTHER = '#6d8b74';   // 14 Dec 2026: GUEST = the first partner colour of the presentation palette
   const played = new Set();
   let st = null;
 
