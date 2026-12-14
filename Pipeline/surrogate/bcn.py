@@ -264,7 +264,7 @@ def write() -> dict:
     bulk = _load(OUT / "bulk_vs_dnprc.json") if (OUT / "bulk_vs_dnprc.json").exists() else None
     out = {"note": "AI estimate. Instant estimate, not a study. Run the full study to confirm.",
            "model_version": version, "made": time.strftime("%Y-%m-%d"),
-           "trained_on": {"real_runs": meta["rows"]["real"], "real_buildings": 13, "variants": meta["rows"]["variant"]},
+           "trained_on": {"real_runs": meta["rows"]["real"], "real_buildings": len(_load(OUT / "metrics.json")["leave_one_building_out"]["per_building"]), "variants": meta["rows"]["variant"]},
            "ranges": "80th percentile of the error with each studied building left out of training",
            "rounding": "euros to the nearest 100, kWh to the nearest 100",
            "area": "Barcelona municipality", "min_footprint_m2": MIN_FOOTPRINT_M2,

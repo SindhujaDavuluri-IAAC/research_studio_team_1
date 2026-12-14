@@ -1,5 +1,79 @@
 # AI surrogate run log
 
+## Report: AI accuracy steps 1 + 2, more real buildings and roof shape (14 Dec 2026)
+
+1. **New buildings:** all 7 schools ran through the full pipeline with no failures. Minutes: esc_fluvia 21.8, esc_provencals 19.8, ins_frontmaritim 22.5, ins_icaria 19.9, esc_acacies 23.3, esc_catalonia 19.5, ins_poblenou 22.9 (150 min in all).
+2. **real_runs.csv:** 1,206 rows (was 702), 72 for each new school. The 13 earlier buildings are unchanged.
+3. **Roof sub-models vs medians** (each building left out, mean absolute % error, 20 buildings):
+   - usable m2 / footprint: median 58.9%, HGB 52.9%: **HGB kept**
+   - kWp / usable m2: median 38.1%, HGB 35.2%: **HGB kept**
+   - kWh / kWp: median 6.0%, best model (ridge) 6.8%: **median kept**
+4. **Before / after, % within 10% with each building left out:**
+
+| | Self-use | Surplus | NPV A | NPV B | Payback B | Option right |
+|---|---|---|---|---|---|---|
+| Before: old models, old 13 buildings | 100 | 86.8 | 64.1 | 58.7 | 79.7 | 86.9 |
+| After: old 13 buildings only | 100 | 86.6 | 69.7 | 62.4 | 77.2 | 87.9 |
+| After: all 20 buildings | 99.5 | 88.1 | 67.3 | 52.1 | 78.7 | 90.0 |
+| Before: old models on the 7 new schools (never seen) | 97.6 | 84.3 | 41.1 | 32.8 | 64.4 | 87.9 |
+| After: the 7 new schools, each left out | 98.8 | 90.1 | 64.1 | 40.7 | 80.4 | 92.9 |
+
+   - **Kept: the new models**, trained on all 25,000 variants with the base inputs and no shape inputs. NPV B (+3.7) and option accuracy (+1.0) improve on the old 13, and no target drops more than 3 points (payback B -2.5 is the largest drop).
+   - The four settings tried, on the old 13 buildings (self-use / surplus / NPV A / NPV B / payback B / option):
+
+| Setting | Old 13 | All 20 |
+|---|---|---|
+| 10,000 variants, no shape | 100 / 85.2 / 65.4 / 58.3 / 84.6 / 90.3 | 99.8 / 86.0 / 59.5 / 47.2 / 79.4 / 91.5 |
+| 10,000 variants, shape | 100 / 86.5 / 60.4 / 55.6 / 85.2 / 90.3 | 100 / 87.1 / 54.6 / 46.7 / 81.5 / 91.4 |
+| **all 25,000 variants, no shape (kept)** | 100 / 86.6 / 69.7 / 62.4 / 77.2 / 87.9 | 99.5 / 88.1 / 67.3 / 52.1 / 78.7 / 90.0 |
+| all 25,000 variants, shape | 100 / 87.6 / 64.7 / 61.2 / 79.1 / 87.3 | 99.7 / 88.3 / 57.3 / 51.7 / 81.4 / 90.0 |
+
+   - "10,000 with shape" fails the keep rule (NPV A -3.7). Of the other three, the kept one has the best mean of the five scores on all 20 buildings (75.2, against 72.7 and 73.7). So the shape features are used for the roof size (point 3) but not as inputs to the main models.
+5. **Beta estimates refreshed**, offline, with no Catastro request:
+   - Poblenou: 394 roofs, A 185 / B 209 (was 400, A 171 / B 229). The best option changed for 22 of the 394.
+   - Barcelona: 3,955 roofs, A 1,739 / B 2,216 (was 3,962, A 1,455 / B 2,507). The best option changed for 394 of the 3,955.
+   - The 7 new schools are now training buildings, so they were taken off the AI pins (6 were in the Poblenou list, all 7 in the Barcelona list). They aren't added as grey "studied" squares on the committed branch, because their pages (`UI/data/<id>_owner.json`, `_case.json`, the `buildings.json` entries) are left uncommitted as asked.
+   - The page footer now reads "Trained on 1,206 runs of 20 studied buildings and 25,000 simulated variants"; the "How accurate is it?" panel takes the new numbers from the JSON. Headless Chrome check: no console errors; the Poblenou view, the all-Barcelona view, the district filter and the card all load.
+   - Tests: `test_surrogate.py` 10 passed.
+
+## Part 3: retrain and compare (14 Dec 2026)
+- `make_variants --start 20000 --max-variants 5000 --seed 2`: 5,000 new variants, 0 failed, 1,216 s (0.24 s each); 25,000 in all. The new schools are bases automatically, because the variant pool reads its bases from `real_runs.csv`.
+- First attempt failed at the first save: `variants.csv` now has the feature columns that `make_variants` didn't know about. Fixed: the saver keeps extra columns (new rows blank until `features.py` runs). The file was written via a temp file, so nothing was lost.
+- `features.py`: the first 5,000 variants (seed 0) have no saved guest list, and replaying their draw against the bigger guest pool gave different guests (4,700 changed guest shares, and 710 zero-guest variants got guests). Fixed: those variants keep their saved guest share (and "no guests"); checked equal to the committed file for all 20,000 earlier rows.
+- Settings compared with `--no-extra` (the final setting): 10,000 or all variants, with or without shape inputs. The "before" on the 7 new schools trains the old setting (old 13 buildings' runs, the same 10,000 variants) and tests on the 7 schools' 504 runs.
+- Final training: `py -m surrogate.train --no-extra` (all variants), 206 s. GroupKFold on real runs: option 90.6%, NPV B 48.3%, NPV A 60.1%.
+- Re-estimate: `surrogate/refresh_estimates.py` re-runs each Poblenou roof with the same data it had before (cached live searches for 158, the local bulk copy for 234, median guests for 2), 62 s; the previous file is kept as `_poblenou_estimates_prev.jsonl`. Barcelona: `_bcn_estimates.jsonl` moved to `_bcn_estimates_prev.jsonl` and `bcn estimate` rerun, 358 s (0.09 s per roof). Both: 0 Catastro requests, 0 failures.
+- The "trained on" building count in both JSON files was hard-coded as 13; it's now read from `metrics.json`. The schema test compared against 702 runs; it now compares against `metrics.json`.
+
+## Part 1: seven new schools through the full pipeline (14 Dec 2026)
+- Config: `Pipeline/surrogate/extra_properties.json` (new file; `examples/properties.json` unchanged). Driver: `py -m surrogate.run_extra`, which runs `run_all_properties.py --config surrogate/extra_properties.json --all-layouts --only <id>` one building at a time, with a 90 min cap each.
+- The runner needs an entry per building in `UI/data/candidate_offices.json`, so 7 entries were added there on this branch only (commit 0b58a556).
+- esc_acacies appears twice in `poblenou_host_candidates.csv`; the first row's plot (3641802DF3834B) was used.
+- The 3 pools (cem_jupiter, cem_novaicaria, cem_bacderoda) were left out as asked.
+- Minutes per building, all finished with status "done" and LiDAR roofs: esc_fluvia 21.8 (172.8 kWp), esc_provencals 19.8 (27.0 kWp), ins_frontmaritim 22.5 (75.6 kWp), ins_icaria 19.9 (207.4 kWp), esc_acacies 23.3 (9.7 kWp), esc_catalonia 19.5 (79.9 kWp), ins_poblenou 22.9 (37.8 kWp). Total 149.7 min, no failures.
+- Committed (ed4f7ef0): only what `collect_runs.py` and `make_variants.py` read for the 7 schools: `roi/*/roi_summary.json`, the sharing summaries, `host/*/host_summary.json`, `host/*_base/demand_hourly.csv` and `pv_hourly.csv`, the PV yield and hourly files, the guest `shortlist.csv` and `candidate_buildings.geojson`, `run_all/status.json` and `surrogate/extra_runs.json` (1,787 files, about 21 MB).
+- **Left uncommitted on purpose:**
+  - the website files the runner wrote (`UI/data/<id>_owner.json`, `<id>_case.json` and the other new `UI/data/` files);
+  - the runner's edits to tracked files: `UI/data/buildings.json`, `UI/data/candidate_offices.json` (status marks after the run), `Pipeline/examples/hosts_demand_inputs.csv`, `Pipeline/data/neighbours/catastro_cache.json` and the 3 files under `Datasets/synthetic/hosts_pseudo_demand_bcn_2025/`;
+  - the other run outputs (charts, cashflow CSVs, battery, prices, research, roof and step 01 folders, about 1.2 GB).
+- `collect_runs.py` rerun: 1,206 rows (was 702). New rows: 72 for each new school (they have no `legal_fee0` runs, which collect_runs skips anyway). Old buildings unchanged: a160, cem_bogatell, cem_marbella, esc_bogatell, esc_pereiv, incubadora_165, p180 84 each; esc_marbella 24; atrium_22, mediatic, one_parc, sa65, smart22 18 each. 0 folders unreadable.
+- `features.py` rerun. The new schools add guests to the pooled guest list, which changed the replayed guests of the first 5,000 variants (they predate the `guest_ids` column). `features.py` now keeps those variants' saved guest daytime share instead of replaying them against a different pool.
+
+## Part 2: roof shape inputs from the bulk file (14 Dec 2026)
+- `surrogate/roof_shape.py`: `roof_features(refcat)` from the local Catastro index (Poblenou, then city): footprint, perimeter, compactness, main axis angle (0-90), rectangle fill, max floors, number of parts, share of the footprint in the tallest part. Shapes of the 20 real buildings: `roof_shapes.csv`.
+- Most Poblenou roofs come out at an axis angle near 45 degrees (the Cerdà grid), so the angle carries little information here.
+- Sub-models, leave one building out on the 20 real buildings, mean absolute % error (lower is better):
+
+| Ratio | Median (today) | HGB | Ridge | Kept |
+|---|---|---|---|---|
+| usable m2 / footprint | 58.9% | 52.9% | 58.5% | HGB |
+| kWp / usable m2 | 38.1% | 35.2% | 44.4% | HGB |
+| kWh / kWp (LiDAR roofs) | 6.0% | 8.6% | 6.8% | no, median stays |
+
+- HGB settings (ASSUMPTION, small for 20 buildings): 60 trees, learning rate 0.08, 4 leaves, 3 buildings per leaf. Predictions are clamped to the range seen in the 20 buildings.
+- `predict.py` uses the kept sub-models when the roof is in a local index, and the medians otherwise; the printed assumptions say which.
+- The variant generator needed no change: a variant scales a real roof's own kWp and PV profile, so it never used the medians. Each variant gets its base roof's shape inputs.
+
 ## Report: fully offline AI estimate + all of Barcelona (13 Dec 2026, night)
 1. **Bulk files vs Consulta_DNPRC** (411 buildings with both: 398 Poblenou roofs + 13 studied):
 

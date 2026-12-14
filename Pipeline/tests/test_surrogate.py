@@ -126,7 +126,9 @@ RANGE_KEYS = ("kwp", "yearly_kwh", "self_use_share", "surplus_kwh", "shared_kwh"
 def test_ai_estimates_schema():
     d = json.loads(UI_JSON.read_text(encoding="utf-8"))
     assert d["model_version"] and d["buildings"]
-    assert d["trained_on"]["real_runs"] == 702 and d["trained_on"]["variants"] > 0
+    m = json.loads((PIPELINE / "data" / "surrogate" / "metrics.json").read_text(encoding="utf-8"))
+    assert d["trained_on"]["real_runs"] == m["rows"]["real"] and d["trained_on"]["variants"] == m["rows"]["variant"]
+    assert d["trained_on"]["real_buildings"] == len(m["leave_one_building_out"]["per_building"])
     assert {"rows", "note"} <= set(d["accuracy"])
     studied = {p[:14] for s in json.loads((PIPELINE / "data" / "run_all" / "status.json").read_text(encoding="utf-8")).values()
                for p in s["plots"]}
