@@ -641,7 +641,8 @@
     // worked examples first (7 Dec 2026); a stable sort of a copy, so `buildings` itself keeps its order
     const ordered = [...buildings].sort((a, b) => (b.showcase ? 1 : 0) - (a.showcase ? 1 : 0));
     for (const b of ordered) {
-      const btn = el('button', {type: 'button', class: 'building-option', 'data-id': b.id}, list);
+      // 14 Dec 2026 (Daria): a screening-only building's icon in the map's gold, as its marker on the home map
+      const btn = el('button', {type: 'button', class: `building-option${b.showcase ? '' : ' screening'}`, 'data-id': b.id}, list);
       el('span', {class: 'building-icon', 'aria-hidden': 'true'}, btn).innerHTML = window.TypeIcons.svg(window.TypeIcons.of(b.kind));
       const t = el('span', {}, btn);
       el('strong', {text: b.name}, t);
@@ -1494,9 +1495,11 @@
       svgNode('text', {x: X(today) + 4, y: T + 10, class: 'ms-axis'}, svg).textContent = `Today (${CEP9_TODAY})`;
     }
     if (even >= 0) {
-      svgNode('circle', {cx: X(even), cy: Y(cum[even]), r: 5, class: 'ms-even'}, svg);
-      const right = X(even) < W - 170;
-      svgNode('text', {x: X(even) + (right ? 8 : -8), y: Y(cum[even]) + 18, 'text-anchor': right ? 'start' : 'end', class: 'ms-label', id: 'money-so-far-even'}, svg)
+      svgNode('circle', {cx: X(even), cy: Y(cum[even]), r: 6.5, class: 'ms-even'}, svg);
+      // 14 Dec 2026 (Daria): the break-even label is the chart's key fact, so larger (owner.css .ms-label, 16 px with a
+      // white halo over the line); under the point, or above it when the point is near the bottom of the chart
+      const right = X(even) < W - 250, below = Y(cum[even]) + 26 < T + ph;
+      svgNode('text', {x: X(even) + (right ? 10 : -10), y: Y(cum[even]) + (below ? 26 : -14), 'text-anchor': right ? 'start' : 'end', class: 'ms-label', id: 'money-so-far-even'}, svg)
         .textContent = `Breaks even in year ${even} (${start + even})`;
     }
     const opt2 = NAMES[opt] ? NAMES[opt][0].toLowerCase() : opt;
@@ -2323,10 +2326,10 @@
     const hit = text ? TYPOLOGY_WORDS.find(([re]) => re.test(String(text))) : null;
     return hit ? hit[1] : null;
   }
-  // 14 Dec 2026 (Daria): the presentation's palette (Models, Analysis, AI Beta, Output, Data), each a little deeper than
-  // on the slides so it reads against the light map; by rank. The host keeps its light red.
-  // (Before, same day: "Blue steps" #3f7cc0 ... #bfd7f0; the softer rainbow #8fb9d8 #8fcfba #b5d69c #f3d88b #f2b483.)
-  const ARC_COLORS = ['#d4a07d', '#a1a599', '#9cbbc4', '#e5c49b', '#d4beb5'];
+  // 14 Dec 2026 (Daria, "Sage steps"): one sage-green family, darkest = the best partner (by rank), in tune with the
+  // panel's greens; the host keeps its light red. (Before, same day: the presentation palette #d4a07d #a1a599 #9cbbc4
+  // #e5c49b #d4beb5; "Blue steps" #3f7cc0 ... #bfd7f0; the softer rainbow #8fb9d8 #8fcfba #b5d69c #f3d88b #f2b483.)
+  const ARC_COLORS = ['#5d8a73', '#76a08a', '#91b6a2', '#adcbbb', '#c9e0d3'];
   const HOST_PAINT = '#e3888b', GUEST_PAINT = '#c9cccf';   // GUEST_PAINT: a listed guest with no link colour (a cool light grey, unlike the warm partners)
   const LABEL_TEXT_SHADE = 0.58;   // a label's text is its building's colour darker, so the light colours read on white
   const ARC_LINE_SHADE = 0.76;     // the links a little deeper than the buildings, so the thin lines show on the light map

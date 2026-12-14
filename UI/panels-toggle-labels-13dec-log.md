@@ -133,3 +133,16 @@
 - The panel plan's aerial photo now fills the whole width of the left column, about 70% of the screen high (`drawPlan`). Before, the figure kept the roof's own shape, so a tall roof left wide empty bands on both sides.
 - The box around the roof grows to the figure's shape (wider; taller on a phone), so more of the street shows and the roof stays in the middle. The north arrow and the 10 m bar still match.
 - The photo is fetched at the screen's sharpness (up to 2000 px a side, was 1400).
+
+## 29. 14 Dec 2026: "Sage steps" palette for the partners
+- The partners now share one sage-green family, dark to light by rank: #5d8a73, #76a08a, #91b6a2, #adcbbb, #c9e0d3. The darkest is the best partner. The host keeps its light red #e3888b. Replaces the presentation palette (section 27).
+- Same colours in the legend (owner.css), the research charts (app.js `MEMBER`) and the radar's partner dots (sharing-radar.js `GUEST = #5d8a73`).
+- The radar's other (not chosen) buildings are now a warm grey `#a9a39a` (was `#6d8b74`, which looked like a sage partner).
+
+## 30. 14 Dec 2026: screening-only buildings in gold in the list
+- In the start page's list (Studied roofs & screening candidates), a building with screening only now has its type icon in the map's gold (`--site-gold`) on a light warm tile, the same colour as its marker on the home map. Its "Screening only, not a worked example" tag is in the same warm tone. The full studies (worked examples) stay green.
+- `renderList` adds the class `screening` to the button when the building is not a worked example (owner.css, end of file).
+- Then the whole card: a screening-only building's card is light yellow (`#fbf5e4`, border `#f1e3bf`, hover `#f7ecd0`), its icon tile and tag `#f3e3bb`. The worked examples keep their light green cards.
+
+## 31. 14 Dec 2026: a larger break-even label (Investment)
+- In "If you install today: when you break even", the label "Breaks even in year … (…)" is the key fact, so it is larger: 16 px (was 11), with a white halo so the line does not cross it, and a slightly larger point. It sits under the point, or above it when the point is near the bottom of the chart; it flips to the left of the point when it would run off the right edge.
