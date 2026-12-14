@@ -1468,9 +1468,11 @@
       svgNode('text', {x: X(today) + 4, y: T + 10, class: 'ms-axis'}, svg).textContent = `Today (${CEP9_TODAY})`;
     }
     if (even >= 0) {
-      svgNode('circle', {cx: X(even), cy: Y(cum[even]), r: 5, class: 'ms-even'}, svg);
-      const right = X(even) < W - 170;
-      svgNode('text', {x: X(even) + (right ? 8 : -8), y: Y(cum[even]) + 18, 'text-anchor': right ? 'start' : 'end', class: 'ms-label', id: 'money-so-far-even'}, svg)
+      svgNode('circle', {cx: X(even), cy: Y(cum[even]), r: 6.5, class: 'ms-even'}, svg);
+      // 14 Dec 2026 (Daria): the break-even label is the chart's key fact, so larger (owner.css .ms-label, 16 px with a
+      // white halo over the line); under the point, or above it when the point is near the bottom of the chart
+      const right = X(even) < W - 250, below = Y(cum[even]) + 26 < T + ph;
+      svgNode('text', {x: X(even) + (right ? 10 : -10), y: Y(cum[even]) + (below ? 26 : -14), 'text-anchor': right ? 'start' : 'end', class: 'ms-label', id: 'money-so-far-even'}, svg)
         .textContent = `Breaks even in year ${even} (${start + even})`;
     }
     const opt2 = NAMES[opt] ? NAMES[opt][0].toLowerCase() : opt;

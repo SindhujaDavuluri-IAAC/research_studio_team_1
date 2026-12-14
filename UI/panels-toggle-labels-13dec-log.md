@@ -143,3 +143,6 @@
 - In the start page's list (Studied roofs & screening candidates), a building with screening only now has its type icon in the map's gold (`--site-gold`) on a light warm tile, the same colour as its marker on the home map. Its "Screening only, not a worked example" tag is in the same warm tone. The full studies (worked examples) stay green.
 - `renderList` adds the class `screening` to the button when the building is not a worked example (owner.css, end of file).
 - Then the whole card: a screening-only building's card is light yellow (`#fbf5e4`, border `#f1e3bf`, hover `#f7ecd0`), its icon tile and tag `#f3e3bb`. The worked examples keep their light green cards.
+
+## 31. 14 Dec 2026: a larger break-even label (Investment)
+- In "If you install today: when you break even", the label "Breaks even in year … (…)" is the key fact, so it is larger: 16 px (was 11), with a white halo so the line does not cross it, and a slightly larger point. It sits under the point, or above it when the point is near the bottom of the chart; it flips to the left of the point when it would run off the right edge.
