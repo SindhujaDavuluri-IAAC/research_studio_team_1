@@ -265,7 +265,7 @@ def write() -> dict:
     out = {"note": "AI estimate. Instant estimate, not a study. Run the full study to confirm.",
            "model_version": version, "made": time.strftime("%Y-%m-%d"),
            "trained_on": {"real_runs": meta["rows"]["real"], "real_buildings": len(_load(OUT / "metrics.json")["leave_one_building_out"]["per_building"]), "variants": meta["rows"]["variant"]},
-           "ranges": "80th percentile of the error with each studied building left out of training",
+           "ranges": "surplus, NPV A, NPV B and payback B: this building's own 10-90 range from quantile models, calibrated with each studied building left out (surrogate/quantiles.py); the others: 80th percentile of the error with each studied building left out of training",
            "rounding": "euros to the nearest 100, kWh to the nearest 100",
            "area": "Barcelona municipality", "min_footprint_m2": MIN_FOOTPRINT_M2,
            "trained_district": TRAINED_DISTRICT,

@@ -329,3 +329,34 @@ def test_roof_features_square_and_l_shape():
     assert f["rect_fill"] == pytest.approx(0.75)
     assert f["axis_angle_deg"] == pytest.approx(0, abs=0.1)                  # long side east-west
     assert f["floors_max"] == 5 and f["n_parts"] == 2 and f["tallest_share"] == pytest.approx(400 / 600, abs=1e-3)
+
+
+# ---- per-building ranges (quantile models) ----
+
+def test_quantile_ranges_are_ordered(isolated, monkeypatch):
+    """p10 <= prediction <= p90 for every quantile target, on real runs of two buildings (offline, small models)."""
+    from surrogate import quantiles as q
+    monkeypatch.setattr(q, "MODELS", isolated / "models")
+    monkeypatch.setattr(tr, "HGB", {**tr.HGB, "max_iter": 40})
+    real = pd.read_csv(tr.OUT / "real_runs.csv")
+    d = real[real.base_building.isin([BUILDING, "p180"])].copy().reset_index(drop=True)
+    d["yearly_kwh"] = d["kwp"] * d["kwh_per_kwp"]
+    d[tr.OPTION] = tr.option_label(d)
+    for c in ("payback_a", "payback_b"):
+        d[c] = d[c].clip(upper=tr.PAYBACK_CAP)
+    for c in tr.NUMERIC:
+        d[c] = pd.to_numeric(d[c]).fillna(0)
+    tr.set_features(False)
+    tr.fit_final(d, tr.error_bands(d, tr.fit_predict(d, d)))
+    q.fit_final(d, {t: {"margin_c": 0.0} for t in q.Q_TARGETS})
+    assert all((isolated / "models" / f"{k}_{t}.joblib").exists() for k in q.QUANTILES for t in q.Q_TARGETS)
+    with_guests = d[d.npv_b.notna()].head(5)
+    assert len(with_guests)
+    for _, r in with_guests.iterrows():
+        out = pr.estimate({k: r[k] for k in tr.FEATURES})
+        for t in q.Q_TARGETS:
+            assert out[t]["range_from"] == "quantile", t
+            assert out[t]["low"] <= out[t]["estimate"] <= out[t]["high"], (t, out[t])
+        assert out["self_use_share"]["range_from"] == "shared_band"
+    lo, hi = q.to_range(with_guests, "npv_b", np.full(len(with_guests), 50.0), np.full(len(with_guests), -50.0))
+    assert (lo <= hi).all()                       # crossed quantiles come back ordered

@@ -155,6 +155,20 @@ The last live request was the host's floor area by use (Consulta_DNPRC). `local_
 
 - **On the 7 new schools**, which the old models never saw: NPV A 41% → 64%, NPV B 33% → 41%, payback B 64% → 80%, option 88% → 93%.
 
+## Per-building ranges (`quantiles.py`, 14 Dec 2026)
+
+- For surplus, NPV A, NPV B and payback B, each estimate now has its own range: the 10th and 90th percentile from two extra models per target (HistGradientBoostingRegressor with `loss="quantile"`), instead of one shared ± for every building. The other values keep the shared ±.
+- Checked with each studied building left out: on their own the quantile ranges held only 37-70% of the real runs, not the 80% they should, because they learn the spread between variants of known buildings, not the extra error on an unseen building. So each range is widened by a margin learnt from the other buildings (conformalised quantile regression). With that, the ranges hold 79-80% of the real runs:
+
+| Target | Raw 10-90 range | Widened |
+|---|---|---|
+| Surplus kWh | 70% | 80% |
+| NPV A | 37% | 79% |
+| NPV B | 57% | 80% |
+| Payback B | 55% | 79% |
+
+- `pick_next.py` ranks the Poblenou estimates by how unsure the model is (width of the NPV B range / NPV B), to choose which buildings to run through the full pipeline next. See `data/surrogate/next_picks.json`.
+
 ## Limits
 
 - **It copies the pipeline, so it cannot be more accurate than the pipeline.** Every assumption in steps 02-08 (synthetic demand, PVPC prices, costs.csv, the host-first share rule) is inside it.
@@ -200,6 +214,8 @@ py -m surrogate.bcn hosts                          # large non-residential roofs
 py -m surrogate.bcn estimate                       # each one, no network at all (restarts skip the saved ones)
 py -m surrogate.bcn write                          # -> UI/data/ai_estimates_bcn.json and ai_bulk_check.json
 py -m surrogate.refresh_estimates                  # Poblenou roofs again with new models, offline (then poblenou write)
+py -m surrogate.quantiles                          # per-building 10-90 ranges and their coverage (about 7 min)
+py -m surrogate.pick_next                          # the 6 most uncertain Poblenou roofs to run next -> next_picks.json
 py -m surrogate.predict --catastro 2646101DF3824F --catastro-data local --host-area auto --find-guests   # no request
 py -m pytest tests/test_surrogate.py               # offline tests: variants/train/predict, sharing inputs, ai_estimates.json,
                                                    # the bulk index, host floor area from the bulk files, the no-network guard

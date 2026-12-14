@@ -1,5 +1,40 @@
 # AI surrogate run log
 
+## Report: per-building ranges and the next buildings to study (14 Dec 2026)
+
+Only Part 1 of the "improve the AI in about 3 hours" prompt was run; the user stopped it there. No new building went through the full pipeline, and the models were not retrained.
+
+1. **Range coverage**, with each studied building left out (share of real runs inside the 10-90 range, target about 80%):
+
+| Target | Raw quantile models | Widened by the calibrated margin |
+|---|---|---|
+| Surplus kWh | 69.7% | 80.0% |
+| NPV A | 36.8% | 79.1% |
+| NPV B | 56.7% | 79.6% |
+| Payback B | 55.0% | 79.4% |
+
+   - The raw ranges are too narrow, so each is widened by a margin c on the size-free scale: the 80th percentile of how far the left-out runs fell outside the raw range. Each building's own margin came from the other buildings only, so the "widened" column is a fair check.
+   - Both beta files were re-estimated offline (0 Catastro requests): Poblenou 400 roofs in 76 s, Barcelona 3,962 in 698 s (slower than before: 8 extra models per roof). The card now shows each roof's own "range X–Y" for surplus, NPV A, NPV B and payback B. The estimates themselves did not change: Poblenou A 185 / B 209, Barcelona A 1,739 / B 2,216.
+   - Some ranges are wide: a surplus range can start at 0 when the 10th-percentile model can't rule out the building using all its own solar, and the giant plots (over 20,000 m²) get very wide NPV B ranges.
+2. **The 6 picks** (`pick_next.py`, `data/surrogate/next_picks.json`), most uncertain first (NPV B range width / NPV B):
+
+| Plot | Kind it would run as | Footprint | NPV B range (estimate) | Uncertainty | Address |
+|---|---|---|---|---|---|
+| 3848611DF3834H | industrial (office on covered floor) | 981 m² | €2,400–48,400 (€40,700) | 1.13 | Carrer del Treball 95 |
+| 2732501DF3823D | industrial | 890 m² | €2,300–42,600 (€36,900) | 1.09 | Carrer d'Àlaba 64 |
+| 3147501DF3834G | industrial | 1,926 m² | €9,300–112,900 (€98,200) | 1.05 | Carrer d'Espronceda 190 |
+| 3334512DF3833C | industrial | 880 m² | €5,600–33,800 (€27,700) | 1.02 | Passatge de Bori 10 |
+| 2636203DF3823F | office | 2,313 m² | €30,400–155,900 (€124,500) | 1.01 | Carrer de Badajoz 121 |
+| 3147505DF3834G | office | 1,172 m² | €9,800–60,100 (€51,500) | 0.98 | Carrer de Bolívia 197 |
+
+   - Why these: of the 394 Poblenou roofs, 283 were eligible (170 industrial, 98 office, 15 sports). Left out: 93 with no office, sports or teaching floor in Consulta_DNPRC, 10 outside the LiDAR tiles, 3 over 6,000 m², 2 whose neighbours weren't searched, 2 with no guests (no NPV B) and 1 pool.
+   - The rule asked for at least 2 offices and at least 1 sports centre or industrial building; the two most uncertain offices, then the most uncertain sports or industrial roof, then the next 3 of any kind. Industrial roofs dominate because they are the most uncertain.
+   - Industrial buildings would run as offices on their covered floor (`"floor": "covered"`), the same office shape the AI uses for them (ASSUMPTION).
+   - Minutes: not run (stopped after Part 1).
+3. **Before/after:** not done (Parts 2 and 3 not run).
+4. **A/B split on both maps:** unchanged by this part. Poblenou 394 roofs, A 185 / B 209; Barcelona 3,955 roofs, A 1,739 / B 2,216.
+- Tests: `test_surrogate.py` 11 passed (new: quantile ranges are ordered, p10 ≤ estimate ≤ p90). Headless Chrome check of the beta page: no console errors.
+
 ## Report: AI accuracy steps 1 + 2, more real buildings and roof shape (14 Dec 2026)
 
 **Update, 14 Dec 2026:** the 7 schools' website files are now committed (06e79d0b): `UI/data/<id>_owner.json`, `<id>_case.json`, their hourly coefficient files, and their entries in `buildings.json` and `candidate_offices.json`. The runner had also switched the existing buildings' "Worked example" marks off in those two files; that part was not committed. The schools now show as grey "studied" squares on the beta page.

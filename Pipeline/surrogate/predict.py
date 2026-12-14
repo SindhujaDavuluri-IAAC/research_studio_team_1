@@ -167,18 +167,30 @@ def estimate(features: dict) -> dict:
     row = pd.DataFrame([features])
     row["yearly_kwh"] = row["kwp"] * row["kwh_per_kwp"]
     x = X(row)
+    qpath = MODELS / "quantiles.json"
+    qmeta = _load(qpath) if qpath.exists() else {"targets": [], "coverage": {}}
     out = {}
     for t, how in meta["targets"].items():
         z = float(_model(t).predict(x)[0])
-        band = meta["error_bands"][t]["p80_abs_error"]
-        lo, mid, hi = (float(from_scale(row, t, pd.Series([v])).iloc[0]) for v in (z - band, z, z + band))
+        if t in qmeta["targets"]:
+            # this building's own 10-90 range (quantile models, widened by the calibrated margin: quantiles.py)
+            c = qmeta["coverage"][t]["margin_c"]
+            z_lo, z_hi = float(_model(f"q10_{t}").predict(x)[0]) - c, float(_model(f"q90_{t}").predict(x)[0]) + c
+            range_from = "quantile"
+        else:
+            band = meta["error_bands"][t]["p80_abs_error"]
+            z_lo, z_hi = z - band, z + band
+            range_from = "shared_band"
+        lo, mid, hi = (float(from_scale(row, t, pd.Series([v])).iloc[0]) for v in (z_lo, z, z_hi))
+        if t.startswith("payback"):
+            lo, mid, hi = (min(v, tr.PAYBACK_CAP) for v in (lo, mid, hi))
         if t.startswith("payback") or t.endswith("_kwh"):
             lo, mid = max(lo, 0.0), max(mid, 0.0)
         if t == "self_use_share":
             lo, mid, hi = max(lo, 0.0), min(max(mid, 0.0), 1.0), min(hi, 1.0)
         lo, hi = min(lo, mid), max(hi, mid)
         out[t] = {"estimate": round(mid, 4 if t == "self_use_share" else 1), "low": round(lo, 4 if t == "self_use_share" else 1),
-                  "high": round(hi, 4 if t == "self_use_share" else 1)}
+                  "high": round(hi, 4 if t == "self_use_share" else 1), "range_from": range_from}
     clf = _model(OPTION)
     p = clf.predict_proba(x)[0]
     out[OPTION] = {"estimate": str(clf.classes_[int(np.argmax(p))]),
