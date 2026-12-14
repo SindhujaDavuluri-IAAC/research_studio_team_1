@@ -464,7 +464,7 @@
     if (list) for (const row of list.querySelectorAll('.neighbour-row')) {
       const id = row.dataset.partner, c = id === 'host' ? HOST_PAINT : partnerColorById.get(id);
       row.classList.toggle('pc', !!c);
-      if (c) row.style.setProperty('--pc-ink', shade(c, id === 'host' ? 0.88 : LABEL_TEXT_SHADE)); else row.style.removeProperty('--pc-ink');
+      if (c) row.style.setProperty('--pc-ink', shade(c, LABEL_TEXT_SHADE)); else row.style.removeProperty('--pc-ink');
     }
   }
 
@@ -2030,7 +2030,7 @@
   // 13 Dec 2026 (Daria): the gold line around the roof sections under the panels turns red while the host is painted red
   // (Sharing and Investment maps), so the panels sit on a red roof; gold again on the other tabs (grey building)
   // the roof's outline: gold; dark red on the red host (Sharing, Investment). 14 Dec 2026: green for a moment, then gold again
-  const ROOF_OUTLINE_GOLD = '#edb84c', ROOF_OUTLINE_RED = '#7d1419';
+  const ROOF_OUTLINE_GOLD = '#edb84c', ROOF_OUTLINE_RED = '#b04a4e';   // 14 Dec 2026: a softer dark red on the light red host
   let roofOutlineColor = ROOF_OUTLINE_GOLD;
   const roofOutlineSymbol = () => ({type:'simple-fill',color:[0,0,0,0],outline:{color:roofOutlineColor,width:2.5}});
   function setRoofOutlineColor(color) {
@@ -2296,10 +2296,12 @@
     const hit = text ? TYPOLOGY_WORDS.find(([re]) => re.test(String(text))) : null;
     return hit ? hit[1] : null;
   }
-  // 13 Dec 2026 (Daria's palette): blue, teal, green, yellow, orange, by rank; the palette's red is the host's (HOST_PAINT)
-  const ARC_COLORS = ['#277da1', '#43aa8b', '#90be6d', '#f9c74f', '#f8961e'];
-  const HOST_PAINT = '#c4373b', GUEST_PAINT = '#577590';   // 13 Dec 2026: host a darker red than the palette's #f94144 (less loud)   // GUEST_PAINT: a listed guest with no link colour
-  const LABEL_TEXT_SHADE = 0.78;   // a label's text is its building's colour a little darker, so yellow and green read on white
+  // 14 Dec 2026 (the team): a softer palette, the same hues as Daria's (13 Dec: #277da1 #43aa8b #90be6d #f9c74f #f8961e,
+  // host #c4373b): light blue, light teal, light green, light yellow, light orange by rank; the host a light red
+  const ARC_COLORS = ['#8fb9d8', '#8fcfba', '#b5d69c', '#f3d88b', '#f2b483'];
+  const HOST_PAINT = '#e3888b', GUEST_PAINT = '#a9b8c9';   // GUEST_PAINT: a listed guest with no link colour
+  const LABEL_TEXT_SHADE = 0.58;   // a label's text is its building's colour darker, so the light colours read on white
+  const ARC_LINE_SHADE = 0.82;     // the links a little deeper than the buildings, so the thin lines show on the light map
   // one coloured 3D arc from the host to a partner, with its arrow head (Investment and, from 8 Dec 2026, Sharing maps).
   // 8 Dec 2026 (UI/UX round): the arc starts on the host's roof and ends ARC_END_LIFT_M above the partner's roof, so the
   // arrow head is visible from above instead of ending inside the partner building; the arch stays on top:
@@ -2316,8 +2318,8 @@
     const path = Array.from({length: 32}, (_, j) => { const t = j / 31;
       return [host[0] + (lon - host[0]) * t, host[1] + (lat - host[1]) * t, zStart + (zEnd - zStart) * t + h * Math.sin(Math.PI * t)]; });
     return new Graphic({geometry:new Polyline({paths:[path],hasZ:true,spatialReference:{wkid:4326}}),
-      symbol:{type:'line-3d',symbolLayers:[{type:'line',size:2,material:{color},cap:'round'},
-        {type:'line',size:2.5,material:{color},cap:'round',marker:{type:'style',style:'arrow',placement:'end',color}}]},
+      symbol:{type:'line-3d',symbolLayers:[{type:'line',size:2,material:{color:shade(color, ARC_LINE_SHADE)},cap:'round'},
+        {type:'line',size:2.5,material:{color:shade(color, ARC_LINE_SHADE)},cap:'round',marker:{type:'style',style:'arrow',placement:'end',color:shade(color, ARC_LINE_SHADE)}}]},
       attributes:{...attributes, zStart, zEnd}});
   }
   // Roof height in metres above the ground of the building at a partner (or the host), as the Sharing and Investment

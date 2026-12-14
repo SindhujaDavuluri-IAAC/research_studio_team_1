@@ -113,3 +113,7 @@
 ## 24. 14 Dec 2026: the selected building in very light green (Roof potential, Energy to spare)
 - On the Roof potential and Energy to spare tabs the selected building is painted `#d5e7d3` (`SELECTED_PAINT`, close to the panel's light greens), with the same black edges as the painted partners. Its parts are the Barcelona 3D parts under its roof sections: `queryRoofSections` now keeps each part's object id (`oid`). `paintSelectedRoof` runs from `drawMap` and when the map comes back from Sharing / Investment. Buildings drawn from OpenStreetMap (A160, One Parc) are not painted.
 - Then Daria's colour: `SELECTED_PAINT = #778377` (a sage green); the very light green did not read well.
+
+## 25. 14 Dec 2026: a softer palette (the team)
+- Same hues, lighter: partners by rank #8fb9d8, #8fcfba, #b5d69c, #f3d88b, #f2b483 (light blue, teal, green, yellow, orange); the host light red #e3888b; listed guests without a link `#a9b8c9`. The legend (owner.css) and the research page charts (app.js `MEMBER`, `HOST_MAP`) follow.
+- So they still read: the map links are drawn a little deeper (`ARC_LINE_SHADE = 0.82`), the labels and the partner card titles much deeper (`LABEL_TEXT_SHADE = 0.58`); the line around the host's panels a softer dark red `#b04a4e`.
