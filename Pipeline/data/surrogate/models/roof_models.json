@@ -1,0 +1,79 @@
+{
+ "features": [
+  "footprint_m2",
+  "perimeter_m",
+  "compactness",
+  "axis_angle_deg",
+  "rect_fill",
+  "floors_max",
+  "n_parts",
+  "tallest_share"
+ ],
+ "targets": {
+  "usable_per_footprint": {
+   "buildings": 20,
+   "mean_abs_pct_error": {
+    "median": 58.9,
+    "hgb": 52.9,
+    "ridge": 58.5
+   },
+   "best_model": "hgb",
+   "kept": true,
+   "range": [
+    0.14895555867096594,
+    0.908415578902685
+   ]
+  },
+  "kwp_per_usable_m2": {
+   "buildings": 20,
+   "mean_abs_pct_error": {
+    "median": 38.1,
+    "hgb": 35.2,
+    "ridge": 44.4
+   },
+   "best_model": "hgb",
+   "kept": true,
+   "range": [
+    0.03537117903930131,
+    0.15038989974006683
+   ]
+  },
+  "kwh_per_kwp": {
+   "buildings": 20,
+   "mean_abs_pct_error": {
+    "median": 6.0,
+    "hgb": 8.6,
+    "ridge": 6.8
+   },
+   "best_model": "ridge",
+   "kept": false,
+   "range": [
+    1025.0,
+    1371.0
+   ]
+  }
+ },
+ "buildings": [
+  "a160",
+  "atrium_22",
+  "cem_bogatell",
+  "cem_marbella",
+  "esc_acacies",
+  "esc_bogatell",
+  "esc_catalonia",
+  "esc_fluvia",
+  "esc_marbella",
+  "esc_pereiv",
+  "esc_provencals",
+  "incubadora_165",
+  "ins_frontmaritim",
+  "ins_icaria",
+  "ins_poblenou",
+  "mediatic",
+  "one_parc",
+  "p180",
+  "sa65",
+  "smart22"
+ ],
+ "how": "leave one building out, mean absolute % error of the ratio; a model is kept only if it beats the median of the other buildings"
+}
