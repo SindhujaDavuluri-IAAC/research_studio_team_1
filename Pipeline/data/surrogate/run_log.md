@@ -4,6 +4,12 @@
 
 **Update, 14 Dec 2026:** the 7 schools' website files are now committed (06e79d0b): `UI/data/<id>_owner.json`, `<id>_case.json`, their hourly coefficient files, and their entries in `buildings.json` and `candidate_offices.json`. The runner had also switched the existing buildings' "Worked example" marks off in those two files; that part was not committed. The schools now show as grey "studied" squares on the beta page.
 
+**Update, 14 Dec 2026 (demand inputs):** committed in e57ff14f: the 7 schools' rows in `Pipeline/examples/hosts_demand_inputs.csv` (7 rows added, nothing else changed) and `Datasets/synthetic/hosts_pseudo_demand_bcn_2025/hosts_demand_cases.csv` (21 rows added: low/base/high per school, nothing else changed, 16 KB). **Not committed:**
+- `hosts_hourly_demand_scenarios.csv`: the diff is only the schools' 183,960 added rows, but the file is 31.7 MB, over the 20 MB limit.
+- `hosts_hourly_demand_scenarios.provenance.json` (25 KB): besides the schools' 21 added entries, its total `"rows"` changes from 131,400 to 315,360, so the diff is not just added rows, and that total describes the hourly file that is not committed.
+- Consequence: on a fresh checkout `hosts_demand_cases.csv` lists the 7 schools, but their hourly demand rows are not in the dataset. The surrogate doesn't need them (it reads `data/host/<id>_base/demand_hourly.csv`, committed); re-running the schools through the full pipeline regenerates them.
+- Also not committed, as asked: the run charts, cashflow CSVs and `Pipeline/data/neighbours/catastro_cache.json`.
+
 1. **New buildings:** all 7 schools ran through the full pipeline with no failures. Minutes: esc_fluvia 21.8, esc_provencals 19.8, ins_frontmaritim 22.5, ins_icaria 19.9, esc_acacies 23.3, esc_catalonia 19.5, ins_poblenou 22.9 (150 min in all).
 2. **real_runs.csv:** 1,206 rows (was 702), 72 for each new school. The 13 earlier buildings are unchanged.
 3. **Roof sub-models vs medians** (each building left out, mean absolute % error, 20 buildings):
