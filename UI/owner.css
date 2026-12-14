@@ -378,9 +378,64 @@ body[data-map-view="sharing"] .map-tint,body[data-map-view="investment"] .map-ti
 .map-bottom{color:#5c5c5c;text-shadow:0 1px 3px #ffffffd9}
 /* 13 Dec 2026 (Daria): the architecture-model look: the map's frame in the same warm light tone as the sky (owner.js LOOK) */
 .map-stage{background:#f2efe9}
+
 /* 14 Dec 2026 (Daria): in the building list, a screening-only building is in light yellow, its icon gold like its
    marker on the home map (the full studies stay green); its "Screening only" tag in the same warm tone */
 .building-option.screening{background:#fbf5e4;border-color:#f1e3bf}
 .building-option.screening:hover{background:#f7ecd0;border-color:#e0c47f}
 .building-option.screening .building-icon{background:#f3e3bb;color:var(--site-gold)}
 .building-option.screening .example-label{color:#8a6a24;background:#f3e3bb}
+/* ---- 14 Dec 2026: phone layout fixes (390 x 844 audit; UI/ux-phone-14dec-log.md) ---- */
+.map-under-slot{display:none}
+@media(max-width:500px){
+  /* 1. header links: one line each, no arrow, a clear gap (owner view and AI beta share this file) */
+  .top-right{gap:14px}
+  .top-right a{font-size:11px;white-space:nowrap}
+  .top-right a span[aria-hidden="true"]{display:none}
+  .brand-logo{height:34px}
+  /* 2. the caption is one line at the very top of the map; the map's controls start under it */
+  .map-caption{top:8px;left:12px;right:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:9px}
+  .map-stage .esri-ui-top-left,.map-stage .esri-ui-top-right{top:15px}
+  .map-source-control{top:30px}
+  /* 3. the overlays that covered the small map sit under it as normal blocks (owner.js moves them into #map-under-slot) */
+  .map-under-slot:not(:empty){display:grid;gap:10px;padding:12px;background:#f2efe9}
+  .map-under-slot>*{position:static!important;inset:auto!important;transform:none!important;width:auto!important;max-width:none!important;margin:0!important}
+  .map-under-slot .map-dock{display:grid;gap:10px}
+  .map-under-slot .map-legend,.map-under-slot .map-partners,.map-under-slot .radar-panel,.map-under-slot .map-investment{padding:12px!important;border:1px solid #e1e9e2;border-radius:10px;background:#fff;box-shadow:none}
+  .map-under-slot .map-legend[hidden],.map-under-slot .map-partners[hidden],.map-under-slot .map-investment[hidden]{display:none!important}
+  .radar-chips{top:auto;bottom:8px;left:12px;right:auto;transform:none;display:flex;flex-direction:row;gap:6px}
+  /* 6. the four tabs stay on one row and scroll sideways */
+  .tabs{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;column-gap:16px}
+  .tabs::-webkit-scrollbar{display:none}
+  /* 7. the studied list shows in the page flow, not in a box of its own */
+  #building-list{max-height:none;overflow:visible}
+  /* 8. the footer's two lines stacked */
+  .panel-footer{flex-direction:column;gap:4px;font-size:9px}
+}
+@media(max-width:380px){.brand small{display:none}}
+@media(max-width:500px){
+  /* 3. nothing to show under the map (e.g. the opening page, or a tab whose cards are all hidden): no empty band */
+  .map-under-slot:not(:has(.radar-panel,.map-investment:not([hidden]),.map-legend:not([hidden]),.map-partners:not([hidden]))){display:none}
+}
+/* 4. the month labels: the unit once under the axis on a phone, the numbers alone above the bars */
+.months-unit{display:none;margin:4px 0 0;font-size:10px;color:#8a9b8e}
+@media(max-width:500px){.months-unit{display:block}.months.numbers-only .month-day{white-space:nowrap}}
+/* 5. chart text on a phone: the charts are drawn at their shown width there, so these are true pixels (at least 10 px) */
+@media(max-width:500px){.profile-axis-label{font-size:10px}.spare-axis-label{font-size:10px}}
+@media(max-width:500px){
+  /* the page's one column may shrink below its widest card's minimum (a 395 px card made the page scroll sideways) */
+  .workspace{grid-template-columns:minmax(0,1fr)}
+  /* 3. the radar's distance chips sit just above the map's credit line */
+  .radar-chips{bottom:34px}
+}
+@media(max-width:500px){
+  /* the big panels and kWh numbers, one under the other on a phone: room between their text boxes */
+  .metric-pair .metric+.metric{margin-top:12px}
+}
+@media(max-width:500px){
+  /* the cards under the map (and the legend's key inside them) shrink to the screen instead of their widest line */
+  .map-under-slot{grid-template-columns:minmax(0,1fr)}
+  .map-under-slot .map-legend{grid-template-columns:minmax(0,1fr)}
+  .map-under-slot .map-legend .sharing-legend{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:380px){.topbar{padding:0 4%}.top-right{gap:10px}}

@@ -177,3 +177,18 @@ body{font-size:16px;line-height:1.65}h1,h2{font-weight:400;letter-spacing:-.025e
   .sa-down{display:block;text-align:center;color:var(--ink-3);font-weight:700;line-height:1;margin:2px 0}
   .sa-box{min-height:0}
 }
+
+/* 14 Dec 2026: phone layout fixes (UI/ux-phone-14dec-log.md) */
+@media(max-width:860px){
+  /* 9. the step rail is one sideways-scrolling row: fade its right edge so it reads as "more this way" */
+  .steps{-webkit-mask-image:linear-gradient(90deg,#000 85%,transparent);mask-image:linear-gradient(90deg,#000 85%,transparent)}
+}
+@media(max-width:500px){
+  /* 1. header links: one line each, no arrow, a clear gap */
+  .research-header-right{gap:14px}
+  .research-header-right a{font-size:11px;white-space:nowrap}
+  .research-header-right a span[aria-hidden="true"]{display:none}
+  .research-wordmark .brand-logo{height:34px}
+}
+@media(max-width:380px){.research-wordmark small{display:none}}
+@media(max-width:380px){.research-header-right{gap:10px}}
