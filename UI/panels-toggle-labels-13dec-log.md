@@ -128,3 +128,8 @@
 - The map links a little deeper (`ARC_LINE_SHADE = 0.76`, was 0.82), so the light colours still show on the sand ground.
 - Listed guests without a link: a cool light grey `#c9cccf`; on the research page, neighbours that are not partners `#c4c6c8` (was `#c9b8a8`, too close to the new warm colours).
 - The same colours in the legend (owner.css), the research charts (app.js `MEMBER`) and the radar dots (sharing-radar.js `GUEST = #d4a07d`).
+
+## 28. 14 Dec 2026: the aerial photo fills the width (Energy to spare)
+- The panel plan's aerial photo now fills the whole width of the left column, about 70% of the screen high (`drawPlan`). Before, the figure kept the roof's own shape, so a tall roof left wide empty bands on both sides.
+- The box around the roof grows to the figure's shape (wider; taller on a phone), so more of the street shows and the roof stays in the middle. The north arrow and the 10 m bar still match.
+- The photo is fetched at the screen's sharpness (up to 2000 px a side, was 1400).

@@ -3025,15 +3025,21 @@
     const pts = [...outlineRings.flat(2), ...[...panels, ...blocks, ...ex].flatMap(f => f.geometry.coordinates.flat())];
     const lons = pts.map(p => p[0]), lats = pts.map(p => p[1]);
     const lat0 = (Math.min(...lats) + Math.max(...lats)) / 2, mLon = M_PER_DEG_LAT * Math.cos(lat0 * Math.PI / 180);
-    const west = Math.min(...lons) - PLAN_MARGIN_M / mLon, east = Math.max(...lons) + PLAN_MARGIN_M / mLon;
-    const south = Math.min(...lats) - PLAN_MARGIN_M / M_PER_DEG_LAT, north = Math.max(...lats) + PLAN_MARGIN_M / M_PER_DEG_LAT;
+    let west = Math.min(...lons) - PLAN_MARGIN_M / mLon, east = Math.max(...lons) + PLAN_MARGIN_M / mLon;
+    let south = Math.min(...lats) - PLAN_MARGIN_M / M_PER_DEG_LAT, north = Math.max(...lats) + PLAN_MARGIN_M / M_PER_DEG_LAT;
+    // 14 Dec 2026 (Daria): the aerial photo fills the column's whole width, about 70% of the screen high. The box around
+    // the roof grows to the figure's shape (wider; taller on a phone), so more of the street shows and the roof stays centred
+    const boxW = host.clientWidth || Math.round(window.innerWidth * 0.6), boxH = Math.max(320, Math.round(window.innerHeight * 0.7));
+    const want = boxW / boxH, w0 = (east - west) * mLon, h0 = (north - south) * M_PER_DEG_LAT;
+    if (w0 / h0 < want) { const add = (want * h0 - w0) / 2 / mLon; west -= add; east += add; }
+    else { const add = (w0 / want - h0) / 2 / M_PER_DEG_LAT; south -= add; north += add; }
     const W = (east - west) * mLon, H = (north - south) * M_PER_DEG_LAT;
     const xy = ([lon, lat]) => `${((lon - west) * mLon).toFixed(2)},${((north - lat) * M_PER_DEG_LAT).toFixed(2)}`;
     const path = polygonRings => polygonRings.map(r => `M${r.map(xy).join('L')}Z`).join('');
     const fig = el('div', {class: 'spare-plan-figure'}, host);
-    // the figure has the plan's own proportions (at most 70% of the screen height), so the overlays line up with it
+    // the figure has the plan's own proportions, so the overlays line up with it; full width (14 Dec 2026)
     fig.style.aspectRatio = `${W.toFixed(2)} / ${H.toFixed(2)}`;
-    fig.style.width = `min(100%, ${(70 * W / H).toFixed(1)}vh)`;
+    fig.style.width = '100%';
     const svg = svgNode('svg', {viewBox: `0 0 ${W.toFixed(2)} ${H.toFixed(2)}`, role: 'img', id: 'spare-plan-svg',
       'aria-label': `Plan of the roof, north up: ${facts.textContent}`}, fig);
     svgNode('rect', {x: 0, y: 0, width: W.toFixed(2), height: H.toFixed(2), class: 'plan-bg'}, svg);
@@ -3041,7 +3047,9 @@
     const pat = svgNode('pattern', {id: 'plan-real-hatch', patternUnits: 'userSpaceOnUse', width: REAL_HATCH_M, height: REAL_HATCH_M, patternTransform: 'rotate(45)'}, svgNode('defs', {}, svg));
     svgNode('rect', {width: REAL_HATCH_M, height: REAL_HATCH_M, class: 'plan-real-hatch-bg'}, pat);
     svgNode('line', {x1: 0, y1: 0, x2: 0, y2: REAL_HATCH_M, class: 'plan-real-hatch-line', 'stroke-width': REAL_HATCH_M / 3}, pat);
-    const px = Math.min(1400, Math.max(600, Math.round(W * 12)));
+    // the photo as sharp as the screen shows it (at most 2000 px a side, which the ICGC service accepts)
+    let px = Math.min(2000, Math.max(800, Math.round(boxW * (window.devicePixelRatio || 1))));
+    if (px * H / W > 2000) px = Math.floor(2000 * W / H);
     const url = `${ORTHO_WMS}?SERVICE=WMS&VERSION=1.1.1&REQUEST=GetMap&LAYERS=ortofoto_color_vigent&STYLES=&SRS=EPSG:4326` +
       `&BBOX=${west.toFixed(7)},${south.toFixed(7)},${east.toFixed(7)},${north.toFixed(7)}&WIDTH=${px}&HEIGHT=${Math.round(px * H / W)}&FORMAT=image/jpeg`;
     const img = svgNode('image', {href: url, x: 0, y: 0, width: W.toFixed(2), height: H.toFixed(2), preserveAspectRatio: 'none', class: 'plan-photo'}, svg);
