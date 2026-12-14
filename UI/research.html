@@ -73,15 +73,15 @@
         <h2>Start with the roof. Finish with a clear choice.</h2>
         <p class="lede">We estimate how much solar fits, when the building can use it, whether neighbours could use the surplus, and how the main investment options compare. The owner remains the decision-maker.</p>
         <div class="card pipeline-card">
-          <div class="card-head"><h3>The pipeline, from roof to decision</h3><span class="small">nine steps in <code>Pipeline/</code>, run in this order</span></div>
+          <div class="card-head"><h3>The pipeline, from roof to decision</h3><span class="small">nine steps in <code>Pipeline/</code>; folder numbers are the code names</span></div>
           <ol class="pipeline" id="pipeline" aria-label="The nine pipeline steps">
           <li><span class="pipe-n" aria-hidden="true">1</span><b>Choose a building</b><span class="pipe-d">Catastro outline + ICGC LiDAR</span><code class="pipe-f">step01_select_host</code></li>
           <li><span class="pipe-n" aria-hidden="true">2</span><b>Roof potential</b><span class="pipe-d">Panel layout on the roof</span><code class="pipe-f">step02_pv_capacity</code></li>
           <li><span class="pipe-n" aria-hidden="true">3</span><b>Solar output</b><span class="pipe-d">PVGIS hour by hour, LiDAR shade</span><code class="pipe-f">step03_simulate_generation</code></li>
           <li><span class="pipe-n" aria-hidden="true">4</span><b>Energy to spare</b><span class="pipe-d">Production minus host use, every hour</span><code class="pipe-f">step04_read_host_demand</code></li>
           <li><span class="pipe-n" aria-hidden="true">5</span><b>Building demand <span class="pipe-ai" title="Trained models (gradient boosting) were built and tested in this step; the active demand shape is the GoiEner type average">AI</span></b><span class="pipe-d">Barcelona averages + GoiEner hourly shapes</span><code class="pipe-f">step05_forecast_demand</code></li>
-          <li><span class="pipe-n" aria-hidden="true">6</span><b>Prices</b><span class="pipe-d">REE PVPC, hour by hour</span><code class="pipe-f">step06_prices_and_battery</code></li>
-          <li><span class="pipe-n" aria-hidden="true">7</span><b>Sharing partners <span class="pipe-opt" title="An optimiser: it tries every group of neighbours within reach and keeps the one that uses the most solar; no trained model">optimiser</span></b><span class="pipe-d">Neighbours within 100 m, hourly coefficients</span><code class="pipe-f">step07_share_energy</code></li>
+          <li><span class="pipe-n" aria-hidden="true">6</span><b>Sharing partners <span class="pipe-opt" title="An optimiser: it tries every group of neighbours within reach and keeps the one that uses the most solar; no trained model">optimiser</span></b><span class="pipe-d">Neighbours within 100 m, hourly coefficients</span><code class="pipe-f">step07_share_energy</code></li>
+          <li><span class="pipe-n" aria-hidden="true">7</span><b>Prices</b><span class="pipe-d">REE PVPC, hour by hour</span><code class="pipe-f">step06_prices_and_battery</code></li>
           <li><span class="pipe-n" aria-hidden="true">8</span><b>Investment</b><span class="pipe-d">25-year NPV, options A and B</span><code class="pipe-f">step08_compare_investment</code></li>
           <li><span class="pipe-n" aria-hidden="true">9</span><b>Website</b><span class="pipe-d">Every number with its source</span><code class="pipe-f">step09_publish_report</code></li>
           </ol>
@@ -100,7 +100,7 @@
               <div class="arch-arrow" aria-hidden="true"></div>
               <div class="arch-col arch-pipe"><h4>Python pipeline <code>Pipeline/</code></h4><ol>
                 <li>01 Choose a building</li><li>02 Roof potential</li><li>03 Solar output</li><li>04 Energy to spare</li>
-                <li>05 Building demand <span class="pipe-ai">AI</span></li><li>06 Prices</li><li>07 Sharing partners</li><li>08 Investment</li><li>09 Website</li>
+                <li>05 Building demand <span class="pipe-ai">AI</span></li><li>06 Sharing partners</li><li>07 Prices</li><li>08 Investment</li><li>09 Website</li>
               </ol><p class="arch-run">runner: <code>run_all_properties.py</code></p></div>
               <div class="arch-arrow" aria-hidden="true"></div>
               <div class="arch-col arch-data"><h4>Data files <code>UI/data/</code></h4><ul>
@@ -486,7 +486,7 @@
         <div class="card">
           <div class="card-head"><h3>Roof, sharing and investment</h3><span class="chip" data-kind="modelled">simulation + rules · AI trained on synthetic data</span></div>
           <p class="note"><b>Roof and solar:</b> Catastro/ICGC geometry, panel-layout rules and weather simulation produce feasible layouts and hourly solar kWh. <b>Sharing:</b> hourly solar and demand are matched with explicit eligibility and allocation rules; an optimiser compares candidate groups. <b>Investment:</b> NPV, payback and cost sensitivities compare grid export and sharing. These modules do not use a trained model to pick the best investment.</p>
-          <p class="small"><b>Where AI is used:</b> the demand and price models (step 5 and step 6) were trained and tested on synthetic and proxy data: GoiEner smart-meter shapes from other buildings, scaled to Barcelona's 2025 city consumption (Open Data BCN). They were not trained on meters from these buildings. <b>Next step:</b> refine the models with real meter data from hosts and neighbours. Review the <a href="https://github.com/SindhujaDavuluri-IAAC/rooftops_repowered_v2/tree/main/Models" target="_blank" rel="noopener noreferrer">model files</a> and <a href="https://github.com/SindhujaDavuluri-IAAC/rooftops_repowered_v2/tree/main/Pipeline" target="_blank" rel="noopener noreferrer">pipeline source</a>.</p>
+          <p class="small"><b>Where AI is used:</b> the demand and price models (step 5 and step 7) were trained and tested on synthetic and proxy data: GoiEner smart-meter shapes from other buildings, scaled to Barcelona's 2025 city consumption (Open Data BCN). They were not trained on meters from these buildings. <b>Next step:</b> refine the models with real meter data from hosts and neighbours. Review the <a href="https://github.com/SindhujaDavuluri-IAAC/rooftops_repowered_v2/tree/main/Models" target="_blank" rel="noopener noreferrer">model files</a> and <a href="https://github.com/SindhujaDavuluri-IAAC/rooftops_repowered_v2/tree/main/Pipeline" target="_blank" rel="noopener noreferrer">pipeline source</a>.</p>
         </div>
       </section>
 
