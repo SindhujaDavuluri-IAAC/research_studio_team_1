@@ -33,14 +33,17 @@
   const HOST_RED = '#a7192b';         // the host's marker on the Sharing and Investment maps   // 12 Dec 2026: host and partner outlines the Investment camera fits (drawSharingMap)
   let sharingPartnerColors = new Map();   // neighbour feature -> its link's colour, 'removed' or null (drawSharingMap)
   // Sharing tab radar (sharing-radar.js, 6 Dec 2026): the tab the map last showed, the camera to restore, the 3D links
-  let mapTab = null, savedCamera = null, radarTargets = null;
+  let mapTab = null, radarTargets = null;
+  // 14 Dec 2026: every tab or building change takes a new token; a camera move that waited (map shown, radar scan) and
+  // finds the token changed does not move, so an old move never lands on the new tab
+  let cameraToken = 0;
   // roof overlays per building section (7 Dec 2026): the sections of each building, the overlay's elevation mode,
   // and the building whose roof switched the visible 3D layer to Barcelona's
   let geometryEngine = null, reactiveUtils = null, MultipointClass = null, roofSectionCache = {}, ownerElevation = {mode:'relative-to-ground',offset:25}, autoSourceFor = null, autoSwitched = false;
   let homeDotLayer = null, homeDotNodes = [];
   let mapReady = false, buildings = [], current = null, siteData = null, neighbourGeoJSON = null;
   const cache = {};
-  const state = {option: 'neat', wp: 540, orient: 'ew', conn: 'legal', showReal: true, scenario: null, roof: 'free', citySource: 'osm', roofPhoto: false,
+  const state = {option: 'neat', wp: 540, orient: 'ew', conn: 'legal', showReal: true, scenario: null, roof: 'free', citySource: 'bcn', roofPhoto: false,
     removedPartners: new Set()};   // top partners the owner clicked off the Sharing map (per building, 7 Dec 2026)
   // roof_source 'pvgis_only' (step02 roof_source.py): no LiDAR tile yet, so every number gets an asterisk and the note
   const PVGIS_NOTE = '*Uses only PVGIS data: no LiDAR roof scan yet, so roof obstacles and shade from nearby buildings are not included. Panel count and kWh may be too high. On our two LiDAR-checked roofs, PVGIS only gave 90% (CEP9) and 49% (A160) more kWh.';
@@ -397,6 +400,7 @@
       el('button', {type: 'button', class: 'locked', disabled: '', 'aria-disabled': 'true', 'aria-pressed': 'false', id: 'partners-more',
         title: MORE_PARTNERS_NOTE, 'aria-label': `More than 5 partners (locked): ${MORE_PARTNERS_NOTE}`, text: '🔒 More than 5 partners: service on request'}, seg);
     }
+    colourMapPartners();     // 13 Dec 2026: the cards' titles in their building's map colour
   }
   // ---- "Partners found" on the map, bottom left (10 Dec 2026, round 2): the same partners, the same switches ----
   // Sharing: it waits for the radar's scan to end (radarDone), then the rows come in one by one; Investment: at once.
@@ -451,12 +455,19 @@
   }
   // 12 Dec 2026: each "Partners found" row in its building's map colour (icon and the switch when on, ARC_COLORS in the
   // same order as the map), the host in the host's red; a switched-off row is grey (.off in owner.css)
+  // 13 Dec 2026 (Daria): the cards in the panel (#member-list) too: a chosen building's title in its map colour, a little
+  // darker so yellow and green read (LABEL_TEXT_SHADE, as the map labels); the host in its red. Off cards stay grey.
   function colourMapPartners() {
     const box = $('map-partners');
-    if (!box) return;
-    for (const row of box.querySelectorAll('.map-partner')) {
+    if (box) for (const row of box.querySelectorAll('.map-partner')) {
       const id = row.dataset.partner, c = id === 'host' ? HOST_RED : partnerColorById.get(id);
       if (c) row.style.setProperty('--pc', c); else row.style.removeProperty('--pc');
+    }
+    const list = $('member-list');
+    if (list) for (const row of list.querySelectorAll('.neighbour-row')) {
+      const id = row.dataset.partner, c = id === 'host' ? HOST_PAINT : partnerColorById.get(id);
+      row.classList.toggle('pc', !!c);
+      if (c) row.style.setProperty('--pc-ink', shade(c, LABEL_TEXT_SHADE)); else row.style.removeProperty('--pc-ink');
     }
   }
 
@@ -567,6 +578,8 @@
       tab.tabIndex = active ? 0 : -1;
       $(`view-${tab.dataset.view}`).hidden = !active;
       if (active && focus) tab.focus();
+      // 14 Dec 2026 (phone): the tab row scrolls sideways there; bring the chosen tab into view
+      if (active && tab.parentElement.scrollWidth > tab.parentElement.clientWidth + 1) tab.scrollIntoView({inline: 'nearest', block: 'nearest'});
     });
     $('map-investment').hidden = name !== 'investment';
     $('roof-imagery-control').hidden = name !== 'roof' || !current?.owner?.outline;
@@ -631,7 +644,8 @@
     // worked examples first (7 Dec 2026); a stable sort of a copy, so `buildings` itself keeps its order
     const ordered = [...buildings].sort((a, b) => (b.showcase ? 1 : 0) - (a.showcase ? 1 : 0));
     for (const b of ordered) {
-      const btn = el('button', {type: 'button', class: 'building-option', 'data-id': b.id}, list);
+      // 14 Dec 2026 (Daria): a screening-only building's icon in the map's gold, as its marker on the home map
+      const btn = el('button', {type: 'button', class: `building-option${b.showcase ? '' : ' screening'}`, 'data-id': b.id}, list);
       el('span', {class: 'building-icon', 'aria-hidden': 'true'}, btn).innerHTML = window.TypeIcons.svg(window.TypeIcons.of(b.kind));
       const t = el('span', {}, btn);
       el('strong', {text: b.name}, t);
@@ -727,6 +741,7 @@
   async function select(id, record = true) {
     const b = buildings.find(x => x.id === id);
     if (!b) return;
+    cameraToken++;
     if (record) recordBuilding(id);
     current = {b, owner: null};
     if (mapReady) mapDrawn();
@@ -991,6 +1006,18 @@
     monthsWidth = width;
     const room = width / 12 - 2;
     const fits = ([gap, px]) => labels.every(l => textWidth(gap === '\n' ? l.dataset.kwh : `${l.dataset.kwh}${gap}kWh`, px) <= room);
+    // 14 Dec 2026 (phone, 500 px or less): the number only at 9 px, the unit said once under the axis (#months-unit);
+    // where even the numbers would touch (about 360 px), every other month and the highest month only
+    const phone = window.matchMedia('(max-width: 500px)').matches;
+    months.classList.toggle('numbers-only', phone);
+    if (phone) {
+      months.classList.remove('two-lines');
+      const crowded = labels.some(l => textWidth(l.dataset.kwh, 9) > room);
+      const top = labels.reduce((b, l) => (parseFloat(l.dataset.kwh.replace(/[^0-9.]/g, '')) > parseFloat(b.dataset.kwh.replace(/[^0-9.]/g, '')) ? l : b), labels[0]);
+      labels.forEach((l, i) => { l.textContent = l.dataset.kwh; l.style.fontSize = '9px'; l.hidden = crowded && i % 2 === 1 && l !== top; });
+      return;
+    }
+    labels.forEach(l => { l.hidden = false; });
     const [gap, size] = [[' ', 11], ['', 11], ['', 10.5], ['', 10], ['', 9.5], ['\n', 11], ['\n', 10], ['\n', 9]].find(fits) || ['\n', 8];
     months.classList.toggle('two-lines', gap === '\n');
     for (const l of labels) { l.textContent = `${l.dataset.kwh}${gap}kWh`; l.style.fontSize = `${size}px`; }
@@ -1438,7 +1465,20 @@
     const n = cum.length - 1, today = CEP9_TODAY - start, even = cum.findIndex(v => v >= 0);
     box.dataset.state = straight ? 'straight' : 'yearly';
     box.dataset.breakEven = String(even);
-    const W = 560, H = 210, L = 58, Rm = 14, T = 16, B = 30, pw = W - L - Rm, ph = H - T - B;
+    // 14 Dec 2026 (phone): narrower than 500 px, the viewBox is the width shown, so the 10-11 px text stays true pixels;
+    // drawn again when the width crosses 500 px (or when it first shows, if drawn while the tab was hidden)
+    const shownW = chart.getBoundingClientRect().width;
+    const W = shownW && shownW < 500 && matchMedia("(max-width: 500px)").matches ? Math.floor(shownW) : 560, H = 210, L = 58, Rm = 14, T = 16, B = 30, pw = W - L - Rm, ph = H - T - B;
+    chart._msNarrow = W < 500;
+    if (!chart._msWatch && window.ResizeObserver) {
+      let t;
+      chart._msWatch = new ResizeObserver(() => { clearTimeout(t); t = setTimeout(() => {
+        const w = chart.getBoundingClientRect().width;
+        if (w && (w < 500 && matchMedia("(max-width: 500px)").matches) !== chart._msNarrow && chart._msRedraw) chart._msRedraw();
+      }, 200); });
+      chart._msWatch.observe(chart);
+    }
+    chart._msRedraw = () => moneySoFar(R, opt);
     const lo = Math.min(0, ...cum), hi = Math.max(0, ...cum), step = niceStep(hi - lo || 1);
     const y0 = Math.floor(lo / step) * step, y1v = Math.ceil(hi / step) * step;
     const X = t => L + t / n * pw, Y = v => T + ph - (v - y0) / (y1v - y0 || 1) * ph;
@@ -1459,9 +1499,11 @@
       svgNode('text', {x: X(today) + 4, y: T + 10, class: 'ms-axis'}, svg).textContent = `Today (${CEP9_TODAY})`;
     }
     if (even >= 0) {
-      svgNode('circle', {cx: X(even), cy: Y(cum[even]), r: 5, class: 'ms-even'}, svg);
-      const right = X(even) < W - 170;
-      svgNode('text', {x: X(even) + (right ? 8 : -8), y: Y(cum[even]) + 18, 'text-anchor': right ? 'start' : 'end', class: 'ms-label', id: 'money-so-far-even'}, svg)
+      svgNode('circle', {cx: X(even), cy: Y(cum[even]), r: 6.5, class: 'ms-even'}, svg);
+      // 14 Dec 2026 (Daria): the break-even label is the chart's key fact, so larger (owner.css .ms-label, 16 px with a
+      // white halo over the line); under the point, or above it when the point is near the bottom of the chart
+      const right = X(even) < W - 250, below = Y(cum[even]) + 26 < T + ph;
+      svgNode('text', {x: X(even) + (right ? 10 : -10), y: Y(cum[even]) + (below ? 26 : -14), 'text-anchor': right ? 'start' : 'end', class: 'ms-label', id: 'money-so-far-even'}, svg)
         .textContent = `Breaks even in year ${even} (${start + even})`;
     }
     const opt2 = NAMES[opt] ? NAMES[opt][0].toLowerCase() : opt;
@@ -1764,27 +1806,28 @@
   }
   function syncMapView(name) {
     const was = mapTab;
+    cameraToken++;
     if (!sceneView || !current) return;
     mapTab = name;
     applyCitySource();
     $('map-source-control').hidden = name === 'sharing' || name === 'investment' || state.roofPhoto;
     if (name === 'sharing') {
-      // the radar: top-down on the host, the camera before it kept so leaving the tab puts it back
-      if (was !== 'sharing' && mapReady) savedCamera = sceneView.camera.clone();
+      // the radar: top-down on the host
       startRadar(flyTo(current.b));
       drawSharingMap();
       return;
     }
     stopRadar();
     if (name === 'investment') {
-      drawSharingMap();
-      flyTo(current.b);
+      // 14 Dec 2026: one camera move: drawSharingMap frames a new building's partners itself, otherwise flyTo does
+      if (!drawSharingMap()) flyTo(current.b);
     } else {
       clearSharingMap();
-      if (was === 'sharing' && savedCamera) sceneView.goTo(savedCamera, {duration:reducedMotion ? 0 : 1200}).catch(() => {});
-      else flyTo(current.b);
+      paintSelectedRoof();   // 14 Dec 2026: back to the light green building
+      // 14 Dec 2026: leaving Sharing flies to this tab's own view, like every other tab change (it used to put back the
+      // camera from before Sharing, which was the Investment view when Sharing was entered from Investment)
+      flyTo(current.b);
     }
-    if (was === 'sharing') savedCamera = null;
   }
   // 12 Dec 2026: the Investment camera, close on the host and its partners like the Sharing radar but tilted: fitted to
   // the extent of the host outline, the partner outlines and the 150 m ring, with a small margin (the fixed zoom 16.2
@@ -1812,10 +1855,17 @@
     const target = ext.expand(margin);
     const map = $('map'), mapBox = map && map.getBoundingClientRect(), h = mapBox ? Math.max(1, mapBox.height) : 1;
     if (!mapBox) return target;
-    const shown = e => e && !e.hidden && e.offsetParent ? e.getBoundingClientRect() : null;
+    // 14 Dec 2026: only a panel inside the map stage that lies over the map counts; on phones the cards sit under the
+    // map (#map-under-slot) and pushed the frame ~600 m north
+    const shown = e => {
+      if (!e || e.hidden || !e.offsetParent || !e.closest('.map-stage')) return null;
+      const r = e.getBoundingClientRect();
+      return r.top < mapBox.bottom && r.bottom > mapBox.top ? r : null;
+    };
     const first = els => els.map(e => shown(typeof e === 'string' ? $(e) : e)).find(Boolean);
     const card = first(topEls), dock = first(bottomEls);
-    const top = card ? Math.min(0.45, (card.bottom - mapBox.top) / h) : 0, bottom = dock ? Math.min(0.4, (mapBox.bottom - dock.top) / h) : 0;
+    const top = card ? Math.max(0, Math.min(0.45, (card.bottom - mapBox.top) / h)) : 0;
+    const bottom = dock ? Math.max(0, Math.min(0.4, (mapBox.bottom - dock.top) / h)) : 0;
     const dy = target.ymax - target.ymin;
     target.ymax += dy * top * 0.7;
     target.ymin -= dy * bottom * 0.5;
@@ -1827,7 +1877,9 @@
     const ring = geometryEngine ? geometryEngine.geodesicBuffer(host, INVEST_RING_M, 'meters') : null;
     // only this building's outlines: right after a change of building they may still be the previous one's
     const parts = [ring, ...(investTargetsFor === b.id && investTargets || [])].filter(Boolean);
+    const token = cameraToken;
     return whenMapShown().then(() => {
+      if (token !== cameraToken) return;
       // 13 Dec 2026: the options card covers the top of the map and the partner list and legend its bottom (A160's
       // partners 1 and 2 were under the card)
       const target = partnerFrameExtent(b, parts, {topEls: ['map-investment'], bottomEls: ['map-partners', 'map-legend'], margin: INVEST_MARGIN}) || host;
@@ -1847,7 +1899,9 @@
     const hostFeature = (neighbourGeoJSON?.features || []).find(f => f.properties?.role === 'host');
     const parts = [hostFeature && sharingFeaturePolygon(hostFeature), ...chosen.map(sharingFeaturePolygon),
       chosen.length && MultipointClass ? new MultipointClass({points: chosen.map(sharingFeaturePoint), spatialReference: {wkid: 4326}}) : null];
+    const token = cameraToken;
     return whenMapShown().then(() => {
+      if (token !== cameraToken) return;
       const target = partnerFrameExtent(b, parts, {topEls: [document.querySelector('#radar-overlay .radar-panel')],
         bottomEls: ['map-partners', 'map-legend'], minBoxM: SHARING_CLOSE_BOX_M, margin: 1.3});
       if (!target || mapTab !== 'sharing' || current?.b !== b) return;
@@ -1864,7 +1918,9 @@
     const px = () => Math.max(120, Math.min(sceneView.width, sceneView.height) / 2);
     // map scale = metres per pixel x 96 px per inch / 0.0254 m per inch; then measured on screen and corrected once
     const scale = RADAR_FIT_M / px() * 96 / 0.0254;
+    const token = cameraToken;
     return sceneView.goTo({target:host, tilt:0, heading:0, scale}, {duration:reducedMotion ? 0 : ms}).then(() => {
+      if (token !== cameraToken) return;
       const c = sceneView.toScreen(host), e = sceneView.toScreen(new Point({longitude:b.lon, latitude:b.lat + RADAR_FIT_M / 110574, spatialReference:{wkid:4326}}));
       const got = c && e ? Math.hypot(e.x - c.x, e.y - c.y) : 0;
       if (got > 0 && Math.abs(got / px() - 1) > 0.04) return sceneView.goTo({target:host, tilt:0, heading:0, scale:sceneView.scale * got / px()}, {duration:0});
@@ -1926,6 +1982,7 @@
     // a worked example whose case file is still loading (7 Dec 2026: big files) would read "Not run yet": wait for it
     if (current.b.full && !siteData) { radarWaiting = ready || Promise.resolve(); return; }
     radarWaiting = null;
+    const token = cameraToken;
     window.SharingRadar.show({...radarData(), view: sceneView, Point, container: $('map'), ready,
       buildingId: current.b.id, hostName: current.b.name, host: [current.b.lon, current.b.lat], lockNote: WIDER_RANGE_NOTE, reducedMotion,
       // during the scan the 3D links, arrows, labels and guest highlights wait; the host stays highlighted
@@ -1938,7 +1995,7 @@
         fadeSharingLayers(1, animate && !reducedMotion ? 600 : 0);
         if (radarTargets && mapTab === 'sharing') highlightSharingBuildings(radarTargets.host, radarTargets.neighbours);
         // 13 Dec 2026: then the camera moves in on the host and its partners (switching back or reduced motion: at once)
-        if (mapTab === 'sharing' && !left) sharingCloseCamera(current.b, animate && !reducedMotion ? 1600 : 0);
+        if (mapTab === 'sharing' && !left && token === cameraToken) sharingCloseCamera(current.b, animate && !reducedMotion ? 1600 : 0);
       },
       // "Scan again": back to the top-down 150 m frame first; the beam starts when the camera has arrived
       beforeReplay: () => radarCamera(current.b, 900)});
@@ -1964,31 +2021,234 @@
   // no edges on a light raster street picture, so the city looked pale and the buildings ran into each other. Now:
   // near-white buildings with dark edges and the sun's shadows (SceneView, directShadowsEnabled), on white blocks and
   // grey roads (styleGround) with the street names on top.
-  const GROUND_COLOR = '#fbfbfa', ROAD_COLOR = '#cbcecb', KERB_COLOR = '#ffffff', PATH_COLOR = '#efefed';
-  const cityRenderer = () => ({type:'simple',symbol:{type:'mesh-3d',symbolLayers:[{type:'fill',
-    material:{color:'#efefed',colorMixMode:'replace'},edges:{type:'solid',color:[55,60,58,0.55],size:0.7}}]}});
-  // Light Gray Canvas Base, recoloured: land white, road fills (".../0") grey, road casings (".../1") white like kerbs,
-  // squares and car parks a little grey; its flat building footprints, tunnels and railways hidden (the 3D city is above)
-  function styleGround(layer) {
-    const style = layer.currentStyleInfo && layer.currentStyleInfo.style;
-    for (const l of style ? style.layers : []) {
-      const paint = p => layer.setPaintProperties(l.id, {...l.paint, ...p});
-      if (/^(Building|Road tunnel|Railroad)/.test(l.id)) layer.setStyleLayerVisibility(l.id, 'none');
-      else if (l.id === 'background') paint({'background-color':GROUND_COLOR});
-      else if (l.id === 'Land' || l.id === 'Urban area') paint({'fill-color':GROUND_COLOR});
-      else if (l.type === 'line' && /^Road\/.*\/0$/.test(l.id)) paint({'line-color':ROAD_COLOR});
-      else if (l.type === 'line' && /^Road\/.*\/1$/.test(l.id)) paint({'line-color':KERB_COLOR});
-      else if (/^(Pedestrian|Special area of interest\/(Parking|Bike, walk or pedestrian))$/.test(l.id)) paint({'fill-color':PATH_COLOR});
+  // 13 Dec 2026 (Daria): back to the Light Gray Canvas look, grey blocks and white streets, with every colour on the
+  // ground (parks, special areas, water...) turned into a grey of the same lightness (greyStyle). GROUND_COLOR: the
+  // ground before its tiles load; styleGround sets it to the grey of the land once the style is read.
+  let GROUND_COLOR = '#ece7de';   // LOOK.block
+  // the thin light grey line of every building (13 Dec 2026, Daria: much thinner, 0.7 -> 0.25 pt, same grey)
+  // 13 Dec 2026 (Daria): the "architecture model" look: warm white buildings on a light sand ground, warm grey lines,
+  // a late-afternoon sun with soft shadows. LOOK holds every colour of it, so it can be tuned in one place.
+  const LOOK = {
+    building: '#fbfaf7',                 // warm white, a little brighter than the ground
+    edge: [96, 88, 78, 0.42],            // warm grey building lines
+    street: '#fbf9f5',                   // streets (the base map's background)
+    block: '#ece7de',                    // the blocks (Zona Urbana), industrial and equipment areas
+    green: '#eae7dc',                    // parks, forest, beach
+    water: '#efede8',                    // sea, rivers
+    pedestrian: '#f6f3ee',
+    rail: '#e3ded4',
+    reference: '#e7e2d8',
+    outline: '#e2dcd2',                  // area outlines
+    boundary: 'rgba(190,180,165,0.3)',   // city, district, neighbourhood boundaries
+    label: '#5f5a52', halo: '#fbf9f5',   // place and street names
+    sky: '#f2efe9',                      // behind the map
+    sunDate: '2026-04-21T14:30:00+02:00' // Barcelona, early afternoon in spring: bright, with soft shadows (17:40 was too dark)
+  };
+  const CITY_EDGES = () => ({type:'solid',color:LOOK.edge,size:0.25});
+  const citySymbol = () => ({type:'mesh-3d',symbolLayers:[{type:'fill',
+    material:{color:LOOK.building,colorMixMode:'replace'},edges:CITY_EDGES()}]});
+  const cityRenderer = () => ({type:'simple',symbol:citySymbol()});
+  // 13 Dec 2026 (Daria, the first site's look): the host and partner buildings are painted in their colour, solid, with
+  // no dark outline; they keep the city's thin light grey edges like every other building. The colour is the building's
+  // own material, so the sun's light keeps the faces in shade darker (a highlight was a flat see-through layer with a
+  // dark halo around it). paintedGroups: [{name, ids}], name as the old
+  // highlight groups ('sharing-host', 'partner-<i>', 'default'); the first group that has a building keeps it.
+  // 13 Dec 2026 (Daria): a chosen building's line is black and a little thicker than the city's (0.25 pt)
+  const PAINT_EDGES = () => ({type:'solid',color:[17,17,17,0.95],size:0.4});
+  const paintSymbol = color => ({type:'mesh-3d',symbolLayers:[{type:'fill',material:{color,colorMixMode:'replace'},edges:PAINT_EDGES()}]});
+  const paintColor = name => name === 'selected' ? SELECTED_PAINT : name === 'sharing-host' ? HOST_PAINT : name === 'default' ? GUEST_PAINT
+    : /^partner-\d+$/.test(name) ? ARC_COLORS[Number(name.slice(8))] : null;
+  let paintedGroups = [], paintedOn = false;
+  function applyPaint() {
+    if (!bcnBuildings) return;
+    const seen = new Set(), infos = [];
+    for (const {name, ids} of paintedGroups) {
+      const color = paintColor(name);
+      if (!color) continue;
+      for (const id of ids) if (!seen.has(id)) { seen.add(id); infos.push({value:id, symbol:paintSymbol(color)}); }
     }
+    if (!infos.length && !paintedOn) return;        // already the plain grey city
+    paintedOn = infos.length > 0;
+    bcnBuildings.renderer = paintedOn
+      ? {type:'unique-value', field:bcnBuildings.objectIdField || 'OBJECTID', defaultSymbol:citySymbol(), uniqueValueInfos:infos}
+      : cityRenderer();
+    $('map').dataset.painted = paintedGroups.map(g => `${g.name}:${g.ids.length}`).join('|');
+    setRoofOutlineColor(paintedGroups.some(g => g.name === 'sharing-host' && g.ids.length) ? ROOF_OUTLINE_RED : ROOF_OUTLINE_GOLD);
+  }
+  // 13 Dec 2026 (Daria): the gold line around the roof sections under the panels turns red while the host is painted red
+  // (Sharing and Investment maps), so the panels sit on a red roof; gold again on the other tabs (grey building)
+  // the roof's outline: gold; dark red on the red host (Sharing, Investment). 14 Dec 2026: green for a moment, then gold again
+  const ROOF_OUTLINE_GOLD = '#edb84c', ROOF_OUTLINE_RED = '#b04a4e';   // 14 Dec 2026: a softer dark red on the light red host
+  let roofOutlineColor = ROOF_OUTLINE_GOLD;
+  const roofOutlineSymbol = () => ({type:'simple-fill',color:[0,0,0,0],outline:{color:roofOutlineColor,width:2.5}});
+  function setRoofOutlineColor(color) {
+    if (color === roofOutlineColor) return;
+    roofOutlineColor = color;
+    if (ownerGraphics) ownerGraphics.graphics.forEach(g => { if (g.attributes && g.attributes.roofOutline) g.symbol = roofOutlineSymbol(); });
+  }
+  // 14 Dec 2026 (Daria): the home map's red studied buildings (13 Dec) were taken out again
+  // 14 Dec 2026 (Daria): on the Roof potential and Energy to spare tabs the selected building is painted a very light
+  // green, close to the panel's light greens; its parts are the Barcelona 3D parts under its roof sections (roofSections)
+  const SELECTED_PAINT = '#778377';   // Daria's sage green (14 Dec 2026; the very light #d5e7d3 did not read well)
+  async function paintSelectedRoof() {
+    if (!current || !current.owner || !current.owner.outline || mapTab === 'sharing' || mapTab === 'investment') return;
+    const b = current.b;
+    const roof = await roofSections(b, current.owner.outline).catch(() => null);
+    if (!current || current.b !== b || mapTab === 'sharing' || mapTab === 'investment') return;
+    const ids = roof && roof.source === 'bcn' ? [...new Set(roof.sections.map(s => s.oid).filter(Number.isFinite))] : [];
+    paintedGroups = ids.length ? [{name:'selected', ids}] : [];
+    applyPaint();
+  }
+  // a painted building's own footprint on the ground (its outline) is hidden: the building shows it
+  const paintKey = point => point ? `${Number(point[0]).toFixed(6)},${Number(point[1]).toFixed(6)}` : '';
+  function hideFootprintAt(point) {
+    const key = paintKey(point);
+    if (key && sharingFootprints) sharingFootprints.graphics.forEach(g => { if (g.attributes && g.attributes.paintKey === key) g.visible = false; });
+  }
+  // a colour as a grey of the same lightness (its luminance), alpha kept; anything that is not a colour comes back as it is
+  function greyColor(s) {
+    if (typeof s !== 'string') return s;
+    let r, g, b, a = 1, m;
+    const t = s.trim();
+    if ((m = /^#([0-9a-f]{3,8})$/i.exec(t))) {
+      let h = m[1];
+      if (h.length === 3 || h.length === 4) h = [...h].map(c => c + c).join('');
+      if (h.length !== 6 && h.length !== 8) return s;
+      [r, g, b] = [0, 2, 4].map(i => parseInt(h.slice(i, i + 2), 16));
+      if (h.length === 8) a = parseInt(h.slice(6, 8), 16) / 255;
+    } else if ((m = /^rgba?\(([^)]+)\)$/i.exec(t))) {
+      // "rgb(1,2,3)", "rgba(1,2,3,0.5)" and the newer "rgb(1 2 3 / 50%)"
+      const parts = m[1].split(/[\s,\/]+/).filter(Boolean);
+      const v = parts.map((x, i) => x.endsWith('%') ? parseFloat(x) * (i < 3 ? 2.55 : 0.01) : parseFloat(x));
+      [r, g, b] = v; if (v.length > 3) a = v[3];
+    } else if ((m = /^hsla?\(([^)]+)\)$/i.exec(t))) {
+      const parts = m[1].split(/[\s,\/]+/).filter(Boolean);
+      const v = parts.map((x, i) => i === 3 && x.endsWith('%') ? parseFloat(x) / 100 : parseFloat(x));
+      const h = v[0] / 360, sat = v[1] / 100, l = v[2] / 100;
+      const q = l < 0.5 ? l * (1 + sat) : l + sat - l * sat, p2 = 2 * l - q;
+      const hue = x => { x = (x + 1) % 1; return x < 1 / 6 ? p2 + (q - p2) * 6 * x : x < 1 / 2 ? q : x < 2 / 3 ? p2 + (q - p2) * (2 / 3 - x) * 6 : p2; };
+      [r, g, b] = [hue(h + 1 / 3), hue(h), hue(h - 1 / 3)].map(x => x * 255);
+      if (v.length > 3) a = v[3];
+    } else if (NAMED_COLOURS[t.toLowerCase()]) {
+      return greyColor(NAMED_COLOURS[t.toLowerCase()]);
+    } else return s;
+    if (![r, g, b, a].every(Number.isFinite)) return s;
+    const lin = c => { c /= 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; };
+    const Y = 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
+    const v = Math.round(255 * (Y <= 0.0031308 ? 12.92 * Y : 1.055 * Y ** (1 / 2.4) - 0.055));
+    return a < 1 ? `rgba(${v},${v},${v},${+a.toFixed(3)})` : `rgb(${v},${v},${v})`;
+  }
+  // every colour in a style value: plain, zoom stops ({stops:[[z, colour]]}) or an expression array
+  const greyValue = v => typeof v === 'string' ? greyColor(v) : Array.isArray(v) ? v.map(greyValue)
+    : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, greyValue(x)])) : v;
+  const NAMED_COLOURS = {white:'#ffffff', black:'#000000', green:'#008000', lightgreen:'#90ee90', purple:'#800080', orange:'#ffa500',
+    tan:'#d2b48c', beige:'#f5f5dc', wheat:'#f5deb3', lavender:'#e6e6fa', blue:'#0000ff', red:'#ff0000', yellow:'#ffff00'};
+  const COLOUR_PAINT = ['background-color', 'fill-color', 'fill-outline-color', 'line-color', 'text-color', 'text-halo-color', 'icon-color', 'icon-halo-color', 'fill-extrusion-color', 'circle-color', 'circle-stroke-color'];
+  // a colour (not a grey) still left somewhere in a style value
+  // a colour that is not a grey: its red, green and blue differ (read as an rgb grey would read them)
+  const stillColoured = v => typeof v === 'string' ? (() => {
+      const s = v.trim().replace(/^#([0-9a-f])([0-9a-f])([0-9a-f])([0-9a-f])?$/i, (_, r, g, b, a) => `#${r}${r}${g}${g}${b}${b}${a ? a + a : ''}`);
+      const hex = /^#([0-9a-f]{6})/i.exec(s), rgb = /^rgba?\(([^)]+)\)/i.exec(s);
+      const c = hex ? [0, 2, 4].map(i => parseInt(hex[1].slice(i, i + 2), 16))
+        : rgb ? rgb[1].split(/[\s,\/]+/).filter(Boolean).slice(0, 3).map(parseFloat)
+        : greyColor(s) !== s ? null : [];                 // hsl or a colour name: coloured unless it is not a colour at all
+      if (c === null) return true;
+      return c.length === 3 && Math.max(...c) - Math.min(...c) > 3;
+    })()
+    : Array.isArray(v) ? v.some(stillColoured) : v && typeof v === 'object' ? Object.values(v).some(stillColoured) : false;
+  // 13 Dec 2026: every layer on its own (one that cannot be changed does not stop the others); a patterned fill loses its
+  // pattern and becomes a plain grey; #map[data-ground-grey] counts the layers changed, the console lists any left
+  function greyStyle(layer) {
+    const style = layer.currentStyleInfo && layer.currentStyleInfo.style;
+    let changed = 0, failed = [];
+    for (const l of style ? style.layers : []) {
+      if (!l.paint) continue;
+      const paint = {...l.paint};
+      let touched = false;
+      for (const k of COLOUR_PAINT) if (k in paint) { paint[k] = greyValue(paint[k]); touched = true; }
+      if ('fill-pattern' in paint) { delete paint['fill-pattern']; if (!('fill-color' in paint)) paint['fill-color'] = '#dcdcdc'; touched = true; }
+      if ('background-pattern' in paint) { delete paint['background-pattern']; if (!('background-color' in paint)) paint['background-color'] = '#e2e2e2'; touched = true; }
+      if (!touched) continue;
+      try { layer.setPaintProperties(l.id, paint); changed++; } catch (e) { failed.push(l.id); }
+      if (COLOUR_PAINT.some(k => stillColoured(paint[k]))) failed.push(l.id + ' (colour not read)');
+    }
+    if ($('map')) $('map').dataset.groundGrey = `${changed} layers in grey`;
+    if (failed.length) console.warn('Ground: layers not fully grey', layer.title, failed);
+    return style;
+  }
+  // 13 Dec 2026 (Daria): a vector base map drawn in greys from the start: its style JSON is read, every colour in it is
+  // turned into a grey of the same lightness, patterned fills become plain grey, and the layer is made from that style.
+  // Relative links in the style (tiles, sprite, fonts) are made full links first, as the layer no longer knows the URL.
+  const dataColour = v => Array.isArray(v) ? v.some(x => x === 'get' || dataColour(x)) : !!(v && typeof v === 'object' && 'property' in v);
+  // 13 Dec 2026 (Daria): the greys of the city's map (Situacio_VTPK), by kind of area: blocks grey, streets white (the
+  // background), parks and water a little lighter, railways a little darker; area outlines a soft grey; city, district
+  // and neighbourhood boundaries a faint see-through grey
+  function zoneGrey(id, key) {
+    // 13 Dec 2026 (Daria): warm light tones of the architecture-model look (LOOK); before, very light greys
+    if (key !== 'fill-color') return /Límit/.test(id) ? LOOK.boundary : LOOK.outline;
+    if (/Mar Mediterr|fluvial/.test(id)) return LOOK.water;
+    if (/ferrovi/.test(id)) return LOOK.rail;
+    if (/vianants/.test(id)) return LOOK.pedestrian;
+    if (/verd|Platja/.test(id)) return LOOK.green;
+    if (/Edifici de refer/.test(id)) return LOOK.reference;
+    return LOOK.block;     // Zona Urbana (the blocks), industrial, equipment and the rest
+  }
+  async function greyVectorLayer(VectorTileLayer, url, title) {
+    const res = await fetch(url);
+    if (!res.ok) throw new Error(`base map style ${res.status}`);
+    const style = await res.json();
+    const full = s => typeof s !== 'string' || /^(https?:)?\/\//.test(s) ? s
+      : new URL(s.replace(/\{/g, '%7B').replace(/\}/g, '%7D'), url).href.replace(/%7B/gi, '{').replace(/%7D/gi, '}');
+    for (const src of Object.values(style.sources || {})) {
+      if (src.url) src.url = full(src.url);
+      if (Array.isArray(src.tiles)) src.tiles = src.tiles.map(full);
+    }
+    if (typeof style.sprite === 'string') style.sprite = full(style.sprite);
+    if (style.glyphs) style.glyphs = full(style.glyphs);
+    let greyed = 0;
+    for (const l of style.layers || []) {
+      if (/^(Building|Road tunnel|Railroad)/.test(l.id)) l.layout = {...(l.layout || {}), visibility: 'none'};
+      const p = l.paint;
+      if (!p) continue;
+      // a colour read from each area's own data (the city's map: {"property":"Color:1","type":"identity"}) cannot be
+      // greyed in the style, so the whole value becomes a fixed grey for that kind of area (zoneGrey)
+      for (const k of COLOUR_PAINT) if (k in p) { p[k] = dataColour(p[k]) ? zoneGrey(l.id, k) : greyValue(p[k]); greyed++; }
+      if ('fill-pattern' in p) { delete p['fill-pattern']; if (!('fill-color' in p)) p['fill-color'] = '#dcdcdc'; greyed++; }
+      if ('background-pattern' in p) { delete p['background-pattern']; if (!('background-color' in p)) p['background-color'] = '#e2e2e2'; greyed++; }
+      if ('fill-extrusion-pattern' in p) { delete p['fill-extrusion-pattern']; greyed++; }
+      if (l.type === 'background') p['background-color'] = LOOK.street;
+      if (l.type === 'symbol') { if ('text-color' in p) p['text-color'] = LOOK.label; if ('text-halo-color' in p) p['text-halo-color'] = LOOK.halo; }
+    }
+    const left = (style.layers || []).filter(l => l.paint && COLOUR_PAINT.some(k => stillColoured(l.paint[k]))).map(l => l.id);
+    if (left.length) console.warn('Ground: colours not read, left as they are', left);
+    const land = (style.layers || []).find(l => l.id === 'Land' || /Zona Urbana\/1$/.test(l.id)) || (style.layers || []).find(l => l.type === 'background');
+    const landColour = land && land.paint && (land.paint['fill-color'] || land.paint['background-color']);
+    if (typeof landColour === 'string' && map && map.ground) { GROUND_COLOR = landColour; map.ground.surfaceColor = landColour; }
+    $('map').dataset.ground = title;
+    $('map').dataset.groundGrey = `${greyed} colours in grey`;
+    return new VectorTileLayer({style, title});
+  }
+  // 13 Dec 2026 (Daria): the ground base map (Barcelona City Council's, else Esri's Light Gray Canvas Base) drawn as it
+  // is, grey blocks and white streets, with every colour turned into grey; Esri's flat building footprints, tunnels and
+  // railways hidden (the 3D city is above). Before (9 Dec): Esri's, recoloured to white blocks and grey roads.
+  const BCN_BASEMAP_STYLE = 'https://geo.bcn.cat/agisportal/sharing/rest/content/items/31ee4f5c2b52411b8d1a43b9c56ec808/resources/styles/root.json';
+  function styleGround(layer) {
+    const style = greyStyle(layer);
+    for (const l of style ? style.layers : []) if (/^(Building|Road tunnel|Railroad)/.test(l.id)) layer.setStyleLayerVisibility(l.id, 'none');
+    // the ground under the tiles: the land's grey (Esri), else the style's background
+    const land = style && (style.layers.find(l => l.id === 'Land') || style.layers.find(l => l.type === 'background'));
+    const landColour = land && land.paint && greyValue(land.paint['fill-color'] || land.paint['background-color']);
+    if (typeof landColour === 'string' && map && map.ground) { GROUND_COLOR = landColour; map.ground.surfaceColor = landColour; }
+    $('map').dataset.ground = layer.title || '';
   }
   // the road names of the street-names layer: 3 px larger, dark grey on a light halo (the other labels as they are)
   const STREET_LABEL = /^Road\/label\/(Pedestrian|Local|Minor|Major|Highway|Freeway)/;
   function styleStreetNames(layer) {
-    const style = layer.currentStyleInfo && layer.currentStyleInfo.style;
+    const style = greyStyle(layer);     // 13 Dec 2026: the other labels (parks, places) in greys too
     (style ? style.layers : []).filter(l => STREET_LABEL.test(l.id)).forEach(l => {
       const size = l.layout && l.layout['text-size'];
       if (typeof size === 'number') layer.setLayoutProperties(l.id, {...l.layout, 'text-size': size + 3});
-      layer.setPaintProperties(l.id, {...l.paint, 'text-color':'#46524c', 'text-halo-color':'#f4f6f2', 'text-halo-width':1.5});
+      layer.setPaintProperties(l.id, {...l.paint, 'text-color':'#4a4a4a', 'text-halo-color':'#f4f4f4', 'text-halo-width':1.5});
     });
   }
   function applyCitySource() {
@@ -2048,6 +2308,8 @@
     sharingRenderToken++;
     sharingHighlightHandles.forEach(handle => handle.remove());
     sharingHighlightHandles = [];
+    paintedGroups = [];
+    applyPaint();
   }
   // a case block's buildings, plus those placed elsewhere in its file when it has a list of partners: a layout whose
   // fixed-share community is the host alone (P180's main one) lists no neighbour itself, the larger layouts do
@@ -2082,7 +2344,13 @@
     const hit = text ? TYPOLOGY_WORDS.find(([re]) => re.test(String(text))) : null;
     return hit ? hit[1] : null;
   }
-  const ARC_COLORS = ['#1f5fd6', '#18a6c9', '#3fcf74', '#5b1a8f', '#e08a1e'];   // blue, cyan, green, purple, orange; by rank
+  // 14 Dec 2026 (Daria, "Sage steps"): one sage-green family, darkest = the best partner (by rank), in tune with the
+  // panel's greens; the host keeps its light red. (Before, same day: the presentation palette #d4a07d #a1a599 #9cbbc4
+  // #e5c49b #d4beb5; "Blue steps" #3f7cc0 ... #bfd7f0; the softer rainbow #8fb9d8 #8fcfba #b5d69c #f3d88b #f2b483.)
+  const ARC_COLORS = ['#5d8a73', '#76a08a', '#91b6a2', '#adcbbb', '#c9e0d3'];
+  const HOST_PAINT = '#e3888b', GUEST_PAINT = '#c9cccf';   // GUEST_PAINT: a listed guest with no link colour (a cool light grey, unlike the warm partners)
+  const LABEL_TEXT_SHADE = 0.58;   // a label's text is its building's colour darker, so the light colours read on white
+  const ARC_LINE_SHADE = 0.76;     // the links a little deeper than the buildings, so the thin lines show on the light map
   // one coloured 3D arc from the host to a partner, with its arrow head (Investment and, from 8 Dec 2026, Sharing maps).
   // 8 Dec 2026 (UI/UX round): the arc starts on the host's roof and ends ARC_END_LIFT_M above the partner's roof, so the
   // arrow head is visible from above instead of ending inside the partner building; the arch stays on top:
@@ -2099,8 +2367,8 @@
     const path = Array.from({length: 32}, (_, j) => { const t = j / 31;
       return [host[0] + (lon - host[0]) * t, host[1] + (lat - host[1]) * t, zStart + (zEnd - zStart) * t + h * Math.sin(Math.PI * t)]; });
     return new Graphic({geometry:new Polyline({paths:[path],hasZ:true,spatialReference:{wkid:4326}}),
-      symbol:{type:'line-3d',symbolLayers:[{type:'line',size:2,material:{color},cap:'round'},
-        {type:'line',size:2.5,material:{color},cap:'round',marker:{type:'style',style:'arrow',placement:'end',color}}]},
+      symbol:{type:'line-3d',symbolLayers:[{type:'line',size:2,material:{color:shade(color, ARC_LINE_SHADE)},cap:'round'},
+        {type:'line',size:2.5,material:{color:shade(color, ARC_LINE_SHADE)},cap:'round',marker:{type:'style',style:'arrow',placement:'end',color:shade(color, ARC_LINE_SHADE)}}]},
       attributes:{...attributes, zStart, zEnd}});
   }
   // Roof height in metres above the ground of the building at a partner (or the host), as the Sharing and Investment
@@ -2190,6 +2458,44 @@
   //   dot, the foot SHARING_LABEL_LIFT_M above the roofs so no building hides it (a centred name was cut by the dot).
   // labels: [{point, footprint, symbol: {text, color, haloColor, haloSize, font}, attributes, host}].
   const LABEL_LIFT_M = 2, SHARING_LABEL_LIFT_M = 62, RANK_INK = '#1f2421';
+  // 13 Dec 2026 (Daria): the labels on the buildings grow when you zoom in and shrink when you zoom out, so they do not
+  // hide the buildings. Size factor = (LABEL_REF_SCALE / view scale)^0.6, kept between 0.45 and 1.7; 1 = the old size,
+  // at about the 150 m ring frame. labelBase: each label's symbol at factor 1.
+  const LABEL_REF_SCALE = 2000, LABEL_MIN = 0.45, LABEL_MAX = 1.7;
+  const labelBase = new WeakMap();
+  let labelFactor = null, labelFrame = 0;
+  function scaleLabels() {
+    labelFrame = 0;
+    if (!sharingLabels || !sceneView || !Number.isFinite(sceneView.scale) || sceneView.scale <= 0) return;
+    const f = Math.min(LABEL_MAX, Math.max(LABEL_MIN, Math.pow(LABEL_REF_SCALE / sceneView.scale, 0.6)));
+    if (labelFactor !== null && Math.abs(f - labelFactor) < 0.04) return;
+    labelFactor = f;
+    sharingLabels.graphics.forEach(g => {
+      const base = labelBase.get(g);
+      if (!base) return;
+      const s = base.clone();
+      s.symbolLayers.forEach(l => { if (Number.isFinite(l.size)) l.size = l.size * f; });
+      if (s.verticalOffset && Number.isFinite(s.verticalOffset.screenLength)) s.verticalOffset.screenLength *= f;
+      g.symbol = s;
+    });
+    $('map').dataset.labelScale = f.toFixed(2);
+  }
+  function scheduleLabelScale() { if (!labelFrame) labelFrame = requestAnimationFrame(scaleLabels); }
+  // 13 Dec 2026 (Daria): on a computer screen the info panel floats over the map's right side (owner.css); the strip it
+  // covers is the SceneView's right padding, so goTo and the camera centre on the part of the map that can be seen.
+  // Phone layout (panel under the map): no padding.
+  function syncViewPadding() {
+    if (!sceneView) return;
+    const panel = document.querySelector('.workspace > .panel'), stage = document.querySelector('.map-stage');
+    let right = 0;
+    if (panel && stage && matchMedia('(min-width: 901px)').matches && !document.body.classList.contains('panels-hidden')) {
+      const p = panel.getBoundingClientRect(), s = stage.getBoundingClientRect();
+      if (p.width > 0) right = Math.max(0, Math.round(s.right - p.left));
+    }
+    const now = sceneView.padding || {};
+    if (now.right !== right) sceneView.padding = {top:0, left:0, bottom:0, right};
+    $('map').dataset.padRight = String(right);
+  }
   let labelToken = 0;
   async function placeLabels(labels, sharingTab) {
     const token = ++labelToken;
@@ -2215,6 +2521,8 @@
           callout:{type:'line', size:1.5, color:l.rank ? RANK_INK : s.color, border:{color:[255,255,255,0.9]}}}});
     });
     sharingLabels.addMany(placed);
+    placed.forEach(g => labelBase.set(g, g.symbol.clone()));
+    labelFactor = null; scaleLabels();                  // 13 Dec 2026: sized to the current zoom
     $('map').dataset.labelAt = placed.map(g => `${g.attributes.rank ? g.attributes.rank + ' ' : ''}${g.attributes.label}:${g.geometry.longitude.toFixed(5)},${g.geometry.latitude.toFixed(5)}`).join('|');
   }
   // a partner's colour: [r, g, b, alpha] from ARC_COLORS' hex, for the footprint fill; shade: the same colour darker
@@ -2292,7 +2600,7 @@
     const hostPolygon = hostFeature && sharingFeaturePolygon(hostFeature);
     if (hostPolygon) sharingFootprints.add(new Graphic({geometry:hostPolygon,
       symbol:{type:'simple-fill',color:[176,24,39,0.42],outline:{color:'#7e1020',width:3}},
-      attributes:{name:current.b.name,refcat:hostFeature.properties.refcat,source:hostFeature.properties.footprint_source},
+      attributes:{name:current.b.name,refcat:hostFeature.properties.refcat,source:hostFeature.properties.footprint_source,paintKey:paintKey(host)},
       popupTemplate:{title:'{name}',content:'Host footprint · {source} geometry.'}}));
     sharingGraphics.add(new Graphic({geometry: new Point({longitude:host[0], latitude:host[1]}),
       symbol: {type:'simple-marker', style:'circle', color:'#a7192b', size:18, outline:{color:'#fff',width:2.5}},
@@ -2353,7 +2661,7 @@
           : coloured ? {type:'simple-fill',color:rgba(color, 0.3),outline:{color,width:2.5,style:catastro ? 'solid' : 'dash'}}
           : {type:'simple-fill',color:catastro ? [229,87,96,0.34] : [232,135,111,0.3],
           outline:{color:catastro ? '#c52b3c' : '#a85243',width:2.5,style:catastro ? 'solid' : 'dash'}},
-        attributes:{name,typology,refcat:feature.properties.refcat,source:feature.properties.footprint_source,...partner},
+        attributes:{name,typology,refcat:feature.properties.refcat,source:feature.properties.footprint_source,paintKey:paintKey(sharingFeaturePoint(feature)),...partner},
         ...(clickable ? {} : {popupTemplate:{title:'{typology}',content:`${namePrefix}Participant footprint · {source} geometry. Sharing is a proposed scenario, not confirmed consent.${fixedText}`}})}));
       if (invest) continue;     // the Investment map: footprints only here; arcs and labels for the shown partners below
       // 8 Dec 2026: the Investment map's coloured 3D arc and type word (colour by rank), in place of the straight link
@@ -2369,7 +2677,7 @@
         ...(clickable ? {} : {popupTemplate:{title:'{typology}',content:namePrefix + (cep9 ? CEP9_FIXED : 'Potential participant in the modelled sharing scenario. Position, eligibility and participation are not verified.')}})}));
       labelTexts.push(removed ? `${typology} · removed` : typology);
       labels.push({point:[lon, lat], footprint:cadastralPolygon,
-        symbol:{type:'text',text:labelTexts[labelTexts.length - 1],color:removed ? '#666' : linked ? color : '#8b2631',haloColor:'#fff',haloSize:2,font:{size:10,weight:'bold'}},
+        symbol:{type:'text',text:labelTexts[labelTexts.length - 1],color:removed ? '#666' : linked ? shade(color, LABEL_TEXT_SHADE) : '#8b2631',haloColor:'#fff',haloSize:2,font:{size:10,weight:'bold'}},
         attributes:{name,typology,refcat:feature.properties.refcat || '',...partner}});
     }
     if (invest) {
@@ -2385,7 +2693,7 @@
         labelTexts.push(word);
         const rank = ranked.indexOf(id) + 1 || i + 1;     // its place in the partner list (CEP9: its order)
         labels.push({point:[lon, lat], footprint, rank,
-          symbol:{type:'text',text:word,color,haloColor:'#fff',haloSize:2,font:{size:10,weight:'bold'}},
+          symbol:{type:'text',text:word,color:shade(color, LABEL_TEXT_SHADE),haloColor:'#fff',haloSize:2,font:{size:10,weight:'bold'}},
           attributes:{name:feature.properties.name || id,typology:word,arc:id}});
         arcIds.push(id);
       });
@@ -2403,6 +2711,7 @@
     radarTargets = {host, neighbours: shownFeatures};
     colourMapPartners();
     highlightSharingBuildings(host, window.SharingRadar && window.SharingRadar.scanning() ? [] : shownFeatures);
+    return refit;     // 14 Dec 2026: true when it moved the camera itself (syncMapView then doesn't)
   }
   // the Investment map's partners: the partners in play still kept (first 5, ranking order); CEP9 (not clickable): its
   // real members with a position; a worked example with no partners left: none. Also framed by flyTo (13 Dec 2026)
@@ -2420,6 +2729,7 @@
     const token = ++sharingRenderToken;
     sharingHighlightHandles.forEach(handle => handle.remove());
     sharingHighlightHandles = [];
+    const groups = [];
     try {
       sharingSceneLayerView = sharingSceneLayerView || await sceneView.whenLayerView(bcnBuildings);
       const hostFeature = (neighbourGeoJSON?.features || []).find(feature => feature.properties?.role === 'host');
@@ -2431,11 +2741,20 @@
       for (const target of targets) {
         const ids = await buildingObjectIds(target.point, target.footprint);
         if (token !== sharingRenderToken) return;
-        if (ids.length) sharingHighlightHandles.push(buildingHighlight(ids, target.name));
+        if (ids.length) {
+          groups.push({name:target.name, ids});
+          // 13 Dec 2026: painted (applyPaint), not highlighted; hide/show are kept for hoverPartner, which draws the
+          // hovered row's yellow highlight over the painted building
+          sharingHighlightHandles.push({ids, remove() {}, hide() {}, show() {}});
+          hideFootprintAt(target.point);
+        }
       }
+      paintedGroups = groups;
+      applyPaint();
     } catch (error) {
       // Markers and proposed links remain as a fallback if the municipal scene layer cannot be queried.
       console.warn('Could not highlight sharing buildings in the 3D layer', error);
+      if (token === sharingRenderToken) { paintedGroups = groups; applyPaint(); }   // the buildings found before the error
     }
   }
   // the Barcelona 3D parts of the building at a point (its footprint when known, else within 18 m); kept per position
@@ -2523,7 +2842,8 @@
       const query = bcnBuildings.createQuery();
       query.geometry = area;
       query.spatialRelationship = 'intersects';
-      query.outFields = ['bldgheight','baseelev'];
+      const oidField = bcnBuildings.objectIdField || 'OBJECTID';
+      query.outFields = ['bldgheight','baseelev', oidField];
       query.returnGeometry = true;
       query.outSpatialReference = {wkid:4326};
       const result = await withTimeout(bcnBuildings.queryFeatures(query), 3500, 'roof section query');
@@ -2532,7 +2852,7 @@
         const clipped = feature.geometry && geometryEngine.intersect(feature.geometry, area);
         if (!clipped || !Number.isFinite(height) || !Number.isFinite(base)) return null;
         if (geometryEngine.geodesicArea(clipped, 'square-meters') < ROOF_SLIVER_M2) return null;
-        return {polygon: clipped, roofZ: base + height};
+        return {polygon: clipped, roofZ: base + height, oid: feature.attributes[oidField]};   // oid: to paint the building
       }).filter(Boolean);
       if (sections.length) return {source:'bcn', sections, elevation:{mode:'absolute-height'}};
     } catch (error) {
@@ -2640,6 +2960,7 @@
       (roof ? ` (roof z ${roof.sections.map(s => s.roofZ.toFixed(2) + (s.mesh != null ? ` (mesh ${s.mesh.toFixed(2)})` : '')).join(', ')} m, ${roof.elevation.mode})` : ''));
     const height = roof ? null : await roofHeight(selected.b);
     if (!current || current.b.id !== selected.b.id) return;
+    paintSelectedRoof();     // 14 Dec 2026: the building in light green (not on Sharing / Investment)
     ownerGraphics.removeAll();
     // z is written into each polygon (roof height + a small lift); without sections, the old single offset
     ownerElevation = roof ? roof.elevation : {mode:'relative-to-ground',offset:height + 4};
@@ -2665,12 +2986,12 @@
       return new Graphic({geometry:sections.length ? withZ(geometry.coordinates, sectionFor(flat).roofZ + lift) : flat,
         symbol:symbolForFeature(feature),...(extra ? extra(feature) : {})});
     }).filter(Boolean);
-    const outlineSymbol = {type:'simple-fill',color:[0,0,0,0],outline:{color:'#edb84c',width:2.5}};
+    const outlineSymbol = roofOutlineSymbol();    // gold; red while the host is painted red (13 Dec 2026, applyPaint)
     if (sections.length) ownerGraphics.addMany(sections.map(s => new Graphic({geometry:withZ(s.polygon.rings, s.roofZ + ROOF_LIFT.outline),
-      symbol:outlineSymbol,attributes:{roofZ:s.roofZ}})));
-    else ownerGraphics.addMany(polygonGraphics(o.outline, () => outlineSymbol));
+      symbol:outlineSymbol,attributes:{roofZ:s.roofZ,roofOutline:true}})));
+    else ownerGraphics.addMany(polygonGraphics(o.outline, () => outlineSymbol, () => ({attributes:{roofOutline:true}})));
     ownerGraphics.addMany(polygonGraphics(v?.geojson, feature => ({type:'simple-fill',
-      color:feature.properties?.half === 0 ? [244,112,32,1] : [255,202,45,1],outline:{color:'#173f34',width:1.25}})));
+      color:feature.properties?.half === 0 ? [244,112,32,1] : [255,202,45,1],outline:{color:'#111111',width:0.5}})));   // 14 Dec 2026 (Daria): a very thin black line (was thick dark green)
     // real blocks with in_use false (CEP9 block A, 4 Dec 2026) are greyed out: real panels, assumed to be a separate system, not in CEP9's 108
     const pink = realPlantRGB();
     if (o.real && state.showReal) ownerGraphics.addMany(polygonGraphics(o.real.outline, feature => feature.properties?.in_use === false
@@ -2753,15 +3074,21 @@
     const pts = [...outlineRings.flat(2), ...[...panels, ...blocks, ...ex].flatMap(f => f.geometry.coordinates.flat())];
     const lons = pts.map(p => p[0]), lats = pts.map(p => p[1]);
     const lat0 = (Math.min(...lats) + Math.max(...lats)) / 2, mLon = M_PER_DEG_LAT * Math.cos(lat0 * Math.PI / 180);
-    const west = Math.min(...lons) - PLAN_MARGIN_M / mLon, east = Math.max(...lons) + PLAN_MARGIN_M / mLon;
-    const south = Math.min(...lats) - PLAN_MARGIN_M / M_PER_DEG_LAT, north = Math.max(...lats) + PLAN_MARGIN_M / M_PER_DEG_LAT;
+    let west = Math.min(...lons) - PLAN_MARGIN_M / mLon, east = Math.max(...lons) + PLAN_MARGIN_M / mLon;
+    let south = Math.min(...lats) - PLAN_MARGIN_M / M_PER_DEG_LAT, north = Math.max(...lats) + PLAN_MARGIN_M / M_PER_DEG_LAT;
+    // 14 Dec 2026 (Daria): the aerial photo fills the column's whole width, about 70% of the screen high. The box around
+    // the roof grows to the figure's shape (wider; taller on a phone), so more of the street shows and the roof stays centred
+    const boxW = host.clientWidth || Math.round(window.innerWidth * 0.6), boxH = Math.max(320, Math.round(window.innerHeight * 0.7));
+    const want = boxW / boxH, w0 = (east - west) * mLon, h0 = (north - south) * M_PER_DEG_LAT;
+    if (w0 / h0 < want) { const add = (want * h0 - w0) / 2 / mLon; west -= add; east += add; }
+    else { const add = (w0 / want - h0) / 2 / M_PER_DEG_LAT; south -= add; north += add; }
     const W = (east - west) * mLon, H = (north - south) * M_PER_DEG_LAT;
     const xy = ([lon, lat]) => `${((lon - west) * mLon).toFixed(2)},${((north - lat) * M_PER_DEG_LAT).toFixed(2)}`;
     const path = polygonRings => polygonRings.map(r => `M${r.map(xy).join('L')}Z`).join('');
     const fig = el('div', {class: 'spare-plan-figure'}, host);
-    // the figure has the plan's own proportions (at most 70% of the screen height), so the overlays line up with it
+    // the figure has the plan's own proportions, so the overlays line up with it; full width (14 Dec 2026)
     fig.style.aspectRatio = `${W.toFixed(2)} / ${H.toFixed(2)}`;
-    fig.style.width = `min(100%, ${(70 * W / H).toFixed(1)}vh)`;
+    fig.style.width = '100%';
     const svg = svgNode('svg', {viewBox: `0 0 ${W.toFixed(2)} ${H.toFixed(2)}`, role: 'img', id: 'spare-plan-svg',
       'aria-label': `Plan of the roof, north up: ${facts.textContent}`}, fig);
     svgNode('rect', {x: 0, y: 0, width: W.toFixed(2), height: H.toFixed(2), class: 'plan-bg'}, svg);
@@ -2769,7 +3096,9 @@
     const pat = svgNode('pattern', {id: 'plan-real-hatch', patternUnits: 'userSpaceOnUse', width: REAL_HATCH_M, height: REAL_HATCH_M, patternTransform: 'rotate(45)'}, svgNode('defs', {}, svg));
     svgNode('rect', {width: REAL_HATCH_M, height: REAL_HATCH_M, class: 'plan-real-hatch-bg'}, pat);
     svgNode('line', {x1: 0, y1: 0, x2: 0, y2: REAL_HATCH_M, class: 'plan-real-hatch-line', 'stroke-width': REAL_HATCH_M / 3}, pat);
-    const px = Math.min(1400, Math.max(600, Math.round(W * 12)));
+    // the photo as sharp as the screen shows it (at most 2000 px a side, which the ICGC service accepts)
+    let px = Math.min(2000, Math.max(800, Math.round(boxW * (window.devicePixelRatio || 1))));
+    if (px * H / W > 2000) px = Math.floor(2000 * W / H);
     const url = `${ORTHO_WMS}?SERVICE=WMS&VERSION=1.1.1&REQUEST=GetMap&LAYERS=ortofoto_color_vigent&STYLES=&SRS=EPSG:4326` +
       `&BBOX=${west.toFixed(7)},${south.toFixed(7)},${east.toFixed(7)},${north.toFixed(7)}&WIDTH=${px}&HEIGHT=${Math.round(px * H / W)}&FORMAT=image/jpeg`;
     const img = svgNode('image', {href: url, x: 0, y: 0, width: W.toFixed(2), height: H.toFixed(2), preserveAspectRatio: 'none', class: 'plan-photo'}, svg);
@@ -2801,6 +3130,32 @@
     if (ex.length) key2('existing', 'Panels already on the roof (not ours)');
     key2('outline', rings ? 'Roof sections' : 'Building outline');
   }
+  // 13 Dec 2026 (Daria): one button hides / shows every panel on the map (partners, legend, scan card, range chips,
+  // options card) and, on a computer screen, the floating info card on the right, so the 3D buildings can be seen
+  // clearly. Key H does the same. The choice is kept for the next visit.
+  function setPanelsHidden(hide) {
+    document.body.classList.toggle('panels-hidden', hide);
+    if (typeof syncViewPadding === 'function') syncViewPadding();     // the map takes the card's place
+    const btn = $('panels-toggle');
+    if (btn) {
+      const label = hide ? 'Show the panels and the info card' : 'Hide the panels and the info card';
+      btn.setAttribute('aria-pressed', String(hide));
+      btn.setAttribute('aria-label', label);
+      btn.title = label + ' (H)';
+    }
+    try { localStorage.setItem('rooftops-panels-hidden', hide ? '1' : '0'); } catch (e) { /* storage off: fine */ }
+  }
+  if ($('panels-toggle')) {
+    let saved = false;
+    try { saved = localStorage.getItem('rooftops-panels-hidden') === '1'; } catch (e) { saved = false; }
+    setPanelsHidden(saved);
+    $('panels-toggle').addEventListener('click', () => setPanelsHidden(!document.body.classList.contains('panels-hidden')));
+    document.addEventListener('keydown', e => {
+      if ((e.key === 'h' || e.key === 'H') && !e.ctrlKey && !e.metaKey && !e.altKey &&
+          !/^(INPUT|TEXTAREA|SELECT)$/.test((e.target && e.target.tagName) || '') && !(e.target && e.target.isContentEditable))
+        setPanelsHidden(!document.body.classList.contains('panels-hidden'));
+    });
+  }
   $('recenter').addEventListener('click', () => {
     if (!sceneView) return;
     if (current) flyTo(current.b); else goHome();
@@ -2819,15 +3174,36 @@
           geometryEngine = GeometryEngine; reactiveUtils = ReactiveUtils; MultipointClass = Multipoint;
           window.Graphic = Graphic; window.Point = Point; window.Polyline = Polyline; window.Polygon = Polygon;
           // 9 Dec 2026 (Daria): no raster street picture under the city any more (it looked pixelated, above all in the
-          // tilted 3D view). The ground is drawn from vector tiles, sharp at every zoom, in the look of Daria's reference
-          // picture: white blocks, grey roads with white kerbs (Esri's Light Gray Canvas Base style, recoloured by
-          // styleGround), and the street names on top (Light Gray Reference style, road names larger and darker)
-          const ground = new VectorTileLayer({portalItem:{id:'291da5eab3a0412593b66d384379f89f'},title:'Ground: white blocks, grey roads · Esri Light Gray Canvas Base'});
-          ground.when(() => styleGround(ground)).catch(error => console.warn('Ground layer could not load', error));
-          const streetNames = new VectorTileLayer({portalItem:{id:'1768e8369a214dfab4e2167d5c5f2454'},title:'Street names · Esri Light Gray Reference'});
-          streetNames.when(() => styleStreetNames(streetNames)).catch(error => console.warn('Street names could not load', error));
-          map = new EsriMap({basemap:new Basemap({baseLayers:[ground],referenceLayers:[streetNames],title:'White blocks, grey roads, street names'}),ground:'world-elevation'});
+          // tilted 3D view). The ground is drawn from vector tiles, sharp at every zoom.
+          // 13 Dec 2026 (Daria): the ground is Barcelona City Council's own base map again, as on the first site (Old
+          // Preview/website, config.js BASEMAP_STYLE): its blocks have the Eixample's cut corners (xamfrans) and it has
+          // its own street names. Every colour in it is turned into grey (styleGround). If it does not load, the
+          // Esri Light Gray Canvas ground with Esri's street names takes its place, also in greys.
+          const esriGround = () => {
+            const g = new VectorTileLayer({portalItem:{id:'291da5eab3a0412593b66d384379f89f'},title:'Ground (fallback): Esri Light Gray Canvas Base, in greys'});
+            g.when(() => styleGround(g)).catch(error => console.warn('Ground layer could not load', error));
+            const names = new VectorTileLayer({portalItem:{id:'1768e8369a214dfab4e2167d5c5f2454'},title:'Street names · Esri Light Gray Reference'});
+            names.when(() => styleStreetNames(names)).catch(error => console.warn('Street names could not load', error));
+            return new Basemap({baseLayers:[g],referenceLayers:[names],title:'Esri light grey, in greys'});
+          };
+          // 13 Dec 2026: the city's style is read first and drawn already in greys (greyStyleJson), so no colour is ever
+          // shown (changing the colours after it loaded left its parks and areas in colour)
+          map = new EsriMap({basemap:new Basemap({baseLayers:[],title:'Barcelona City Council base map, in greys'}),ground:'world-elevation'});
           map.ground.surfaceColor = GROUND_COLOR;
+          greyVectorLayer(VectorTileLayer, BCN_BASEMAP_STYLE, 'Ground: Barcelona City Council base map, in greys')
+            .then(layer => { map.basemap.baseLayers.add(layer); return layer.load(); })
+            .catch(async error => {
+              console.warn('Barcelona base map did not load; using Esri light grey', error);
+              const item = id => `https://www.arcgis.com/sharing/rest/content/items/${id}/resources/styles/root.json`;
+              try {     // Esri's ground and street names, also greyed before they are drawn
+                const g = await greyVectorLayer(VectorTileLayer, item('291da5eab3a0412593b66d384379f89f'), 'Ground (fallback): Esri Light Gray Canvas Base, in greys');
+                const names = await greyVectorLayer(VectorTileLayer, item('1768e8369a214dfab4e2167d5c5f2454'), 'Street names · Esri Light Gray Reference, in greys');
+                names.when(() => styleStreetNames(names)).catch(() => {});
+                map.basemap = new Basemap({baseLayers:[g],referenceLayers:[names],title:'Esri light grey, in greys'});
+              } catch (error2) {
+                map.basemap = esriGround();     // last resort: Esri's layers greyed after they load
+              }
+            });
           bcnBuildings = new SceneLayer({url:'https://geo.bcn.cat/agisserver/rest/services/Hosted/BCN_3DtoFeat/SceneServer/layers/0',
             title:'Barcelona municipal 3D buildings · query and height reference',popupEnabled:false,outFields:['bldgheight'],visible:false,
             renderer:cityRenderer()});
@@ -2854,9 +3230,13 @@
           orthophotoLayer.when().catch(error => console.error('ICGC orthophoto could not load', error));
           sceneView = new SceneView({container:'map',map,qualityProfile:'medium',
             camera:homeCamera,
-            environment:{starsEnabled:false,atmosphereEnabled:false,background:{type:'color',color:'#e4eee6'}}});
+            environment:{starsEnabled:false,atmosphereEnabled:false,background:{type:'color',color:LOOK.sky}}});
+          // 14 Dec 2026: the map camera test (tests/map-camera.spec.js) reads the view; only with ?debug=camera
+          if (new URLSearchParams(location.search).get('debug') === 'camera') window.__ownerView = sceneView;
           // 9 Dec 2026 (Daria): soft sun shadows under the grey buildings, so the 3D city is not so pale (default sun date)
           sceneView.environment.lighting.directShadowsEnabled = true;
+          // 13 Dec 2026 (Daria): a late-afternoon sun (LOOK.sunDate) for soft, longer shadows that give the city depth
+          try { sceneView.environment.lighting.date = new Date(LOOK.sunDate); } catch (e) { /* default sun */ }
           // the OpenStreetMap layer drew nothing (only its shadows) with the grey renderer given in its constructor while
           // hidden (ArcGIS 4.33, seen 9 Dec 2026); given once the layer is first shown, it draws
           sceneView.whenLayerView(osmBuildings).then(view => ReactiveUtils.whenOnce(() => !view.suspended))
@@ -2865,11 +3245,11 @@
           // carry the guests' pink and the hovered row's yellow: with 7 groups added, the fifth partner was never drawn
           sceneView.highlights = [
             {name:'temporary',color:'#f5ca71',haloColor:'#173e34',haloOpacity:1,fillOpacity:0.85},    // a hovered row of "Partners found"
-            {name:'sharing-host',color:'#bd1e32',haloColor:'#5e0f19',haloOpacity:1,fillOpacity:0.72},
+            {name:'sharing-host',color:HOST_PAINT,haloColor:'#5e0f19',haloOpacity:1,fillOpacity:0.72},
             // 9 Dec 2026 (Daria): a partner's building in the colour of its link, outlined in a darker shade of it (one
             // group per ARC_COLORS entry)
             ...ARC_COLORS.map((color, i) => ({name:`partner-${i}`,color,haloColor:shade(color, 0.55),haloOpacity:1,fillOpacity:0.7})),
-            {name:'default',color:'#ed7c83',haloOpacity:0.98,fillOpacity:0.5},
+            {name:'default',color:GUEST_PAINT,haloOpacity:0.98,fillOpacity:0.5},
           ];
           sceneView.when(() => {
             $('map-fallback').hidden = true;
@@ -2889,6 +3269,13 @@
             sceneView.watch('camera', updateHomeDots);
             sceneView.watch('stationary', updateHomeDots);
             sceneView.watch('size', updateHomeDots);
+            sceneView.watch('scale', scheduleLabelScale);     // 13 Dec 2026: labels sized by the zoom
+            // 13 Dec 2026 (Daria): the hide / show button sits in the map's own controls, top left, under the compass
+            if ($('panels-toggle')) { sceneView.ui.add($('panels-toggle'), 'top-left'); $('panels-toggle').classList.add('in-esri-ui'); }
+            // 13 Dec 2026: the floating info panel covers the right of the map; the view keeps that strip as padding
+            syncViewPadding();
+            window.addEventListener('resize', syncViewPadding);
+            if (window.ResizeObserver && document.querySelector('.panel')) new ResizeObserver(syncViewPadding).observe(document.querySelector('.panel'));
             sceneView.on('click', event => {
               // home map: a click on an icon opens its building (10 Dec 2026; the 3D dots lie behind the buildings)
               const dot = current ? null : homeDotAt(event.x, event.y);
@@ -2963,4 +3350,39 @@
   }).catch(() => {
     $('building-list').textContent = 'The list of studied buildings could not be loaded. Open the page through a web server (see README).';
   });
+})();
+
+// 14 Dec 2026 (phone, width 500 px or less): the map is only about 265 px tall there, so the cards that float on it
+// (the neighbour scan's panel, "Where could the value go?" and the map's legend / partners dock) are moved into
+// #map-under-slot, right under the map, and moved back when the screen is wider. Same idea as #spare-stage-slot.
+(function () {
+  const PHONE = window.matchMedia('(max-width: 500px)');
+  const slot = document.getElementById('map-under-slot');
+  const stage = document.querySelector('.map-stage');
+  if (!slot || !stage) return;
+  const homes = new Map();      // moved node -> the comment left where it was
+  function park(node) {
+    if (!node || node.parentElement === slot) return;
+    const mark = document.createComment('phone: ' + (node.id || node.className));
+    node.before(mark);
+    homes.set(node, mark);
+    slot.append(node);
+  }
+  function unpark(node, mark) {
+    if (mark.isConnected) mark.replaceWith(node); else node.remove();     // its overlay is gone: so is it
+    homes.delete(node);
+  }
+  function arrange() {
+    if (PHONE.matches) {
+      park(document.getElementById('map-dock'));
+      park(document.getElementById('map-investment'));
+      stage.querySelectorAll('.radar-overlay .radar-panel').forEach(park);
+      for (const [node, mark] of [...homes]) if (!mark.isConnected) { node.remove(); homes.delete(node); }
+    } else {
+      for (const [node, mark] of [...homes]) unpark(node, mark);
+    }
+  }
+  PHONE.addEventListener('change', arrange);
+  new MutationObserver(arrange).observe(stage, {childList: true, subtree: true});
+  arrange();
 })();

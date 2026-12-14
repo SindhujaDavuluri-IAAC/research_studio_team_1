@@ -140,3 +140,55 @@ body{font-size:16px;line-height:1.65}h1,h2{font-weight:400;letter-spacing:-.025e
 .stat .stat-alt{display:block;margin-top:6px;color:#637c6c;font-size:.75rem}.stat .stat-note{margin:8px 0 0;font-size:.72rem;line-height:1.4}
 /* one Limitations box on the CEP9 overview (13 Dec 2026) */
 .limitations-box ul{margin:.4rem 0 0;padding-left:1.1rem}.limitations-box li{margin:.3rem 0}.limitations-box li small{display:block;opacity:.75}
+
+/* 14 Dec 2026: system architecture graphic */
+.sysarch-card{margin:22px 0 6px;padding-top:18px;border-top:1px solid var(--rule)}
+.sysarch-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:8px 18px;margin-bottom:14px}
+.sysarch-head h4{margin:0;font:400 1.35rem/1.2 var(--display);color:var(--title)}
+.sysarch-legend{display:flex;flex-wrap:wrap;gap:6px;margin:0;padding:0;list-style:none;font:700 10.5px/1 var(--body)}
+.sysarch-legend li{padding:5px 9px;border-radius:20px;border:1px solid transparent}
+.sysarch-sprite{position:absolute;width:0;height:0;overflow:hidden}
+.sysarch{position:relative;display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) minmax(0,1.2fr);column-gap:46px;row-gap:12px;
+  grid-template-areas:"a f . m" "b f . m" "c g j x" "d h k n" "e i l n";font-family:var(--body)}
+#sa-a{grid-area:a}#sa-b{grid-area:b}#sa-c{grid-area:c}#sa-d{grid-area:d}#sa-e{grid-area:e}#sa-f{grid-area:f}#sa-g{grid-area:g}
+#sa-h{grid-area:h}#sa-i{grid-area:i}#sa-j{grid-area:j}#sa-k{grid-area:k}#sa-l{grid-area:l}#sa-m{grid-area:m}#sa-x{grid-area:x}#sa-n{grid-area:n}
+.sysarch-arrows{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible;z-index:1}
+.sysarch-arrows path{fill:none;stroke:var(--ink-3);stroke-width:1.5}.sysarch-arrows path.dash{stroke:#4a6fa5;stroke-dasharray:5 4}
+.sa-box{position:relative;z-index:2;display:flex;align-items:center;gap:10px;min-height:62px;padding:10px 12px;border:1px solid;border-radius:9px;min-width:0}
+.sa-box span{display:flex;flex-direction:column;gap:3px;min-width:0}
+.sa-box b{font-size:12.5px;line-height:1.3;font-weight:700}.sa-box small{font-size:11px;line-height:1.35;opacity:.8}
+.sa-ic{flex:none;width:28px;height:28px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+.sa-big{flex-direction:column;justify-content:center;text-align:center;padding:16px 14px}.sa-big .sa-ic{width:34px;height:34px}.sa-big b{font-size:14px}
+.sa-big span{align-items:center}
+.k-data{background:#f0f5ef;border-color:#e1eae1;color:#173b35}
+.k-model{background:#f7efdc;border-color:#d6a649;color:#173b35}
+.k-ai{background:#e8eef6;border:1px dashed #4a6fa5;color:#173b35}
+.k-analysis{background:#173e34;border-color:#173e34;color:#fff}
+.k-output{background:#eaf3e9;border-color:#285a45;color:#173b35}
+.sa-items{position:relative;z-index:2;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;align-self:center}
+.sa-item{display:flex;flex-direction:column;align-items:center;gap:5px;padding:8px 4px;border:1px solid var(--rule);border-radius:9px;background:var(--paper);
+  color:#173b35;font-size:11px;line-height:1.25;text-align:center}
+.sa-down{display:none}
+.sysarch-card>p.small{margin-top:12px}
+@media(max-width:860px){
+  .sysarch{grid-template-columns:minmax(0,1fr);grid-template-areas:none;row-gap:8px}
+  .sysarch>*{grid-area:auto!important}
+  .sysarch-arrows{display:none}
+  .sa-down{display:block;text-align:center;color:var(--ink-3);font-weight:700;line-height:1;margin:2px 0}
+  .sa-box{min-height:0}
+}
+
+/* 14 Dec 2026: phone layout fixes (UI/ux-phone-14dec-log.md) */
+@media(max-width:860px){
+  /* 9. the step rail is one sideways-scrolling row: fade its right edge so it reads as "more this way" */
+  .steps{-webkit-mask-image:linear-gradient(90deg,#000 85%,transparent);mask-image:linear-gradient(90deg,#000 85%,transparent)}
+}
+@media(max-width:500px){
+  /* 1. header links: one line each, no arrow, a clear gap */
+  .research-header-right{gap:14px}
+  .research-header-right a{font-size:11px;white-space:nowrap}
+  .research-header-right a span[aria-hidden="true"]{display:none}
+  .research-wordmark .brand-logo{height:34px}
+}
+@media(max-width:380px){.research-wordmark small{display:none}}
+@media(max-width:380px){.research-header-right{gap:10px}}

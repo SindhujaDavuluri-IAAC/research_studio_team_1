@@ -49,7 +49,12 @@
   const hideTip = () => { tip.hidden = true; };
 
   // ---- chart helpers ---------------------------------------------------------
-  function frame(host, w, h, m) {
+  // 14 Dec 2026 (phone): with fit, a chart shown narrower than 500 px gets a viewBox as wide as it is shown, so its
+  // 11 px text stays 11 px (a 720-wide viewBox shrunk to 350 px made 5-8 px text). Charts whose code reads the width from
+  // the frame (f.w, f.iw) only.
+  const shownNarrow = (host) => { const w = host.getBoundingClientRect().width; return w && w < 500 && matchMedia("(max-width: 500px)").matches ? Math.floor(w) : 0; };   // phone screens only: desktop charts keep their size
+  function frame(host, w, h, m, fit = false) {
+    if (fit && shownNarrow(host)) w = shownNarrow(host);
     host.replaceChildren();
     const svg = el("svg", { class: "chart", viewBox: `0 0 ${w} ${h}`, role: "img" }, host);
     return { svg, w, h, m, iw: w - m.l - m.r, ih: h - m.t - m.b };
@@ -74,7 +79,7 @@
     if (label) el("text", { x: f.m.l, y: f.m.t - 10, text: label }, f.svg);
   }
   function hourAxis(f, n) {
-    const step = n > 24 ? 6 : 3;
+    const step = n > 24 || f.w < 500 ? 6 : 3;   // 14 Dec 2026 (phone): every 6 hours on narrow charts
     for (let h = 0; h <= n; h += step) {
       const x = f.m.l + (h / n) * f.iw;
       el("text", { x, y: f.h - 8, "text-anchor": "middle", text: String(h % 24).padStart(2, "0") + ":00" }, f.svg);
@@ -340,16 +345,16 @@
     $("gaps-resolved-count").textContent = String(done.length);
   }
 
-  // 12 Dec 2026: the owner tabs' map colours (owner.js): host red #bd1e32; a partner's colour = ARC_COLORS by its place
+  // 12 Dec 2026: the owner tabs' map colours (owner.js; 13 Dec 2026 Daria's palette): host red #e3888b (14 Dec 2026: "Sage steps", darkest = first partner); a partner's colour = ARC_COLORS by its place
   // in the case's neighbour list (CEP9: Can Felipa, Maria Espinalt, the fire station, as in cep9_sharing.geojson; the
-  // 30 homes, never on a map, take the next colour); a neighbour that is not a partner #c9b8a8. The same member colours
+  // 30 homes, never on a map, take the next colour); a neighbour that is not a partner #c4c6c8. The same member colours
   // are used in this page's Sharing charts.
-  const HOST_MAP = "#bd1e32", NOT_PARTNER = "#c9b8a8";
+  const HOST_MAP = "#e3888b", NOT_PARTNER = "#c4c6c8";
   const MEMBER = {
-    can_felipa: { color: "#1f5fd6", name: "Can Felipa (social services)" },
-    maria_espinalt: { color: "#18a6c9", name: "Institut Maria Espinalt" },
-    bombers_llevant: { color: "#3fcf74", name: "Llevant fire station" },
-    homes_30: { color: "#5b1a8f", name: "30 homes" },
+    can_felipa: { color: "#5d8a73", name: "Can Felipa (social services)" },
+    maria_espinalt: { color: "#76a08a", name: "Institut Maria Espinalt" },
+    bombers_llevant: { color: "#91b6a2", name: "Llevant fire station" },
+    homes_30: { color: "#adcbbb", name: "30 homes" },
   };
   function icgcMap(id, opts = {}) {
     const map = L.map(id, { scrollWheelZoom: false, ...opts });
@@ -372,62 +377,50 @@
     }
   }
 
-  // Step 1: where the host and participant buildings are, on a street map. Two projects only (12 Dec 2026).
+  // Step 1: where the host and participant buildings are, on a street map. CEP9 only (14 Dec 2026: A160 was not used
+  // for validation, so it is no longer drawn here).
   function siteMap(D) {
-    const cases = ((D.step01 && D.step01.cases) || []).filter((c) => PROJECT[c.case]).sort((a, b) => (b.case === "cep9") - (a.case === "cep9"));
-    if (!cases.length || !window.L) return;
+    const c = ((D.step01 && D.step01.cases) || []).find((x) => x.case === "cep9");
+    if (!c || !window.L) return;
     $("s1-map-card").hidden = false;
     const map = icgcMap("s1-map");
     const layer = L.layerGroup().addTo(map);
     const short = (n) => n.replace(/\s*\(.*\)\s*/, "").replace(/^Oficines /, "");
     const colorOf = (c, p) => (p.role === "host" ? HOST_MAP : c.case === "cep9" && MEMBER[p.id] ? MEMBER[p.id].color : NOT_PARTNER);
-    const pick = $("s1-casepick");
-    const buttons = cases.map((c) => {
-      const b = el("button", { type: "button", text: PROJECT[c.case] }, pick);
-      b.addEventListener("click", () => draw(c));
-      return b;
-    });
-
-    function draw(c) {
-      buttons.forEach((b, i) => b.setAttribute("aria-pressed", String(cases[i] === c)));
-      layer.clearLayers();
-      const ring = L.circle([c.host.lat, c.host.lon], { radius: 100, color: css("--ink-3"), weight: 1.5, dashArray: "4 4", fill: false, interactive: false }).addTo(layer);
-      for (const f of c.map.features) {
-        const p = f.properties, col = colorOf(c, p);
-        const traced = p.footprint_source === "lidar";
-        const name = p.role === "host" ? PROJECT[c.case] : p.name;
-        const tip = `${name}<br>${p.refcat || "no cadastral ref"} · footprint: ${traced ? "LiDAR trace" : p.footprint_source}`;
-        const shape = f.geometry.type === "Point"
-          ? L.circleMarker([p.lat, p.lon], { radius: 7, color: col, weight: 2, fillOpacity: 0.5 })
-          : L.geoJSON(f, { style: { color: col, weight: 2, fillColor: col, fillOpacity: 0.35, dashArray: traced ? "5 4" : null } });
-        shape.bindPopup(tip).addTo(layer);
-        const at = f.geometry.type === "Point" ? [p.lat, p.lon] : shape.getBounds().getCenter();
-        L.marker(at, { opacity: 0, interactive: false, keyboard: false })
-          .bindTooltip(p.role === "host" ? PROJECT[c.case] : short(p.name), { permanent: true, direction: "top", className: "map-label", offset: [0, -4] }).addTo(layer);
-      }
-      const bounds = L.featureGroup(layer.getLayers().filter((l) => l !== ring)).getBounds()
-        .extend(L.latLng(c.host.lat, c.host.lon).toBounds(220));
-      map.fitBounds(bounds, { padding: [24, 24] });
-      const rows = [["", HOST_MAP, PROJECT[c.case] + " (host)"]];
-      if (c.case === "cep9") for (const f of c.map.features) { const m = MEMBER[f.properties.id]; if (m) rows.push(["", m.color, m.name + " (member)"]); }
-      else rows.push(["", NOT_PARTNER, c.group_note ? "member of the A160 research group (fixed member list, Nov 2026)" : "candidate guest in the step 1 case (not one of the Sharing tab's partners)"]);
-      rows.push(["dash", "", "dashed outline: footprint traced from LiDAR (no building in Catastro)"], ["ring", "", "100 m: the tool's default reach"]);
-      mapLegend($("s1-map-legend"), rows);
-      $("s1-map-note").textContent = PROJECT[c.case] + ". " + (c.group_note ? c.group_note + ". " : "") + "Click a building for its cadastral reference." +
-        (c.unlocated.length ? ` Not on the map (location private or unknown): ${c.unlocated.join(", ")}.` : "");
-      const t = $("s1-case-table");
-      t.replaceChildren();
-      const hr = el("tr", {}, el("thead", {}, t));
-      for (const h of ["Participant", "Role", "Address", "Cadastral ref", "Distance", "Footprint"]) el("th", { text: h }, hr);
-      const tb = el("tbody", {}, t);
-      for (const p of c.participants) {
-        const r = el("tr", {}, tb);
-        const name = /\(host/.test(p.name) || p.role === "host" ? PROJECT[c.case] + " (host)" : p.name;
-        for (const v of [name, p.role, p.address || "unknown", p.refcat || "unknown",
-          p.distance_m != null ? fmt(p.distance_m, 0) + " m" : "–", p.footprint_m2 != null ? fmt(p.footprint_m2, 0) + " m²" : "–"]) el("td", { text: v }, r);
-      }
+    const ring = L.circle([c.host.lat, c.host.lon], { radius: 100, color: css("--ink-3"), weight: 1.5, dashArray: "4 4", fill: false, interactive: false }).addTo(layer);
+    for (const f of c.map.features) {
+      const p = f.properties, col = colorOf(c, p);
+      const traced = p.footprint_source === "lidar";
+      const name = p.role === "host" ? PROJECT[c.case] : p.name;
+      const tip = `${name}<br>${p.refcat || "no cadastral ref"} · footprint: ${traced ? "LiDAR trace" : p.footprint_source}`;
+      const shape = f.geometry.type === "Point"
+        ? L.circleMarker([p.lat, p.lon], { radius: 7, color: col, weight: 2, fillOpacity: 0.5 })
+        : L.geoJSON(f, { style: { color: col, weight: 2, fillColor: col, fillOpacity: 0.35, dashArray: traced ? "5 4" : null } });
+      shape.bindPopup(tip).addTo(layer);
+      const at = f.geometry.type === "Point" ? [p.lat, p.lon] : shape.getBounds().getCenter();
+      L.marker(at, { opacity: 0, interactive: false, keyboard: false })
+        .bindTooltip(p.role === "host" ? PROJECT[c.case] : short(p.name), { permanent: true, direction: "top", className: "map-label", offset: [0, -4] }).addTo(layer);
     }
-    draw(cases.find((c) => c.case === "cep9") || cases[0]);
+    const bounds = L.featureGroup(layer.getLayers().filter((l) => l !== ring)).getBounds()
+      .extend(L.latLng(c.host.lat, c.host.lon).toBounds(220));
+    map.fitBounds(bounds, { padding: [24, 24] });
+    const rows = [["", HOST_MAP, PROJECT[c.case] + " (host)"]];
+    for (const f of c.map.features) { const m = MEMBER[f.properties.id]; if (m) rows.push(["", m.color, m.name + " (member)"]); }
+    rows.push(["dash", "", "dashed outline: footprint traced from LiDAR (no building in Catastro)"], ["ring", "", "100 m: the tool's default reach"]);
+    mapLegend($("s1-map-legend"), rows);
+    $("s1-map-note").textContent = PROJECT[c.case] + ". " + (c.group_note ? c.group_note + ". " : "") + "Click a building for its cadastral reference." +
+      (c.unlocated.length ? ` Not on the map (location private or unknown): ${c.unlocated.join(", ")}.` : "");
+    const t = $("s1-case-table");
+    t.replaceChildren();
+    const hr = el("tr", {}, el("thead", {}, t));
+    for (const h of ["Participant", "Role", "Address", "Cadastral ref", "Distance", "Footprint"]) el("th", { text: h }, hr);
+    const tb = el("tbody", {}, t);
+    for (const p of c.participants) {
+      const r = el("tr", {}, tb);
+      const name = /\(host/.test(p.name) || p.role === "host" ? PROJECT[c.case] + " (host)" : p.name;
+      for (const v of [name, p.role, p.address || "unknown", p.refcat || "unknown",
+        p.distance_m != null ? fmt(p.distance_m, 0) + " m" : "–", p.footprint_m2 != null ? fmt(p.footprint_m2, 0) + " m²" : "–"]) el("td", { text: v }, r);
+    }
   }
 
   // 12 Dec 2026 part 2: "How is energy shared with neighbours": CEP9's real community, the same 5 members every time.
@@ -644,7 +637,7 @@
       // monthly bars
       // one y-axis for every layout, so switching layouts compares like with like
       const m = v.monthly_kwh || D.roof.monthly_kwh;
-      const f = frame($("monthly"), 560, 240, { l: 48, r: 8, t: 22, b: 26 });
+      const f = frame($("monthly"), 560, 240, { l: 48, r: 8, t: 22, b: 26 }, true);
       const southM = owner ? Object.values(owner.layouts).filter((x) => x.orientation === "south").map((x) => x.monthly_kwh) : [];
       const max = niceMax(Math.max(...V.flatMap((x) => x.monthly_kwh || m), ...southM.flat()));
       const full = v.south ? (southOf({ panel_wp: v.panel_wp, option: "max" }) || {}).monthly_kwh
@@ -949,10 +942,12 @@
     }
     const days = SP.days;
     const nd = days.length;
-    const W = 730, m = { l: 48, t: 22, b: 44 }, ch = 7, H = m.t + 24 * ch + m.b;
+    const m = { l: 48, t: 22, b: 44 }, ch = 7, H = m.t + 24 * ch + m.b;
+    let W = 730;
 
     function draw() {
       const V = SP.views[view];
+      W = shownNarrow($("heatmap")) || 730;      // 14 Dec 2026 (phone): true-pixel text, as frame(..., true)
       const f = frame($("heatmap"), W, H, { l: m.l, r: 6, t: m.t, b: m.b });
       const cw = (W - m.l - 6) / nd;
       const top = m.t, bottom = m.t + 24 * ch;
@@ -972,7 +967,7 @@
       // weekends: a row of marks under the grid
       days.forEach((d, i) => { if (d.weekend) el("rect", { x: m.l + i * cw, y: bottom + 3, width: Math.max(cw, 1.2), height: 5, fill: css("--ink-3") }, f.svg); });
       // hour labels centred on their row (row h = h:00 to h+1:00, local time)
-      for (let h = 0; h < 24; h += 3) el("text", { x: m.l - 6, y: top + (h + 0.5) * ch + 4, "text-anchor": "end", text: String(h).padStart(2, "0") + ":00" }, f.svg);
+      for (let h = 0; h < 24; h += (W < 500 ? 6 : 3)) el("text", { x: m.l - 6, y: top + (h + 0.5) * ch + 4, "text-anchor": "end", text: String(h).padStart(2, "0") + ":00" }, f.svg);
       days.forEach((d, i) => { if (d.date.endsWith("-01")) el("text", { x: m.l + i * cw + 2, y: H - 14, text: MONTHS[+d.date.slice(5, 7) - 1] }, f.svg); });
       const hit = el("rect", { x: m.l, y: top, width: nd * cw, height: 24 * ch, fill: "transparent" }, f.svg);
       hit.addEventListener("pointermove", (evt) => {
@@ -1014,7 +1009,7 @@
       const d = H.days[day], scen = H.scenarios.includes("base") ? "base" : H.scenarios[0];
       const solar = d.production_kwh, host = d.demand_kwh[scen];
       const members = B.filter((b) => b.id !== "host" && d.partner_demand_kwh && d.partner_demand_kwh[b.id]);
-      const f = frame($("profiles"), 720, 280, { l: 44, r: 10, t: 24, b: 26 });
+      const f = frame($("profiles"), 720, 280, { l: 44, r: 10, t: 24, b: 26 }, true);
       f.svg.setAttribute("aria-label", `${PROJECT.cep9}: solar and members' use, ${d.label}`);
       const all = [solar, host, ...members.map((b) => d.partner_demand_kwh[b.id])];
       const max = niceMax(Math.max(...all.flat()));
@@ -1100,7 +1095,7 @@
     const P = D.prices.by_local_hour, F = D.facts;
     const years = ["2023", "2024", "2025"].filter((y) => P[y]);
     const cols = { "2023": css("--s1"), "2024": css("--s2"), "2025": css("--s3") };
-    const f = frame($("pricechart"), 560, 260, { l: 44, r: 10, t: 24, b: 26 });
+    const f = frame($("pricechart"), 560, 260, { l: 44, r: 10, t: 24, b: 26 }, true);
     const max = niceMax(Math.max(...years.flatMap((y) => P[y])));
     yAxis(f, max, 4, (v) => fmt(v, 2), "€/kWh");
     hourAxis(f, 24);
@@ -1117,7 +1112,7 @@
       {key:"typical_year",label:"Typical year",color:css("--s3")},
     ];
     const forecastMax = niceMax(Math.max(...horizons.flatMap(([,r]) => series.map(s => r[s.key].mae))));
-    const forecastFrame = frame($("forecast-chart"), 620, 270, {l:58,r:16,t:30,b:32});
+    const forecastFrame = frame($("forecast-chart"), 620, 270, {l:58,r:16,t:30,b:32}, true);
     forecastFrame.svg.setAttribute("aria-label", "Mean absolute price error for model and two baselines across two to seven days ahead");
     yAxis(forecastFrame, forecastMax, 4, v => fmt(v, 3), "MAE · €/kWh");
     for (let i=0;i<horizons.length;i++) {
@@ -1336,7 +1331,7 @@
       const lo = Math.min(0, ...all), hi = Math.max(0, ...all);
       const span = niceMax(hi - lo), step = span / 5;
       const yMin = Math.floor(lo / step) * step, yMax = Math.ceil(hi / step) * step;
-      const f = frame($("roi-chart"), 720, 300, { l: 64, r: 14, t: 22, b: 28 });
+      const f = frame($("roi-chart"), 720, 300, { l: 64, r: 14, t: 22, b: 28 }, true);
       const X = (t) => f.m.l + (t / n) * f.iw, Y = (v) => f.m.t + f.ih - ((v - yMin) / (yMax - yMin)) * f.ih;
       const g = el("g", { class: "grid" }, f.svg);
       for (let v = yMin; v <= yMax + 1e-6; v += step) {
@@ -1541,10 +1536,22 @@
   // options = #neighbours + #synthetic-replay; Investment = #prices + #money + #roi)
   function trackSteps() {
     const links = [...document.querySelectorAll("#steps a")];
+    // 14 Dec 2026 (phone): when the rail is one sideways-scrolling row, keep the lit step in view (scrolls the row only,
+    // never the page)
+    const showStep = (a) => {
+      if (!a) return;
+      let row = a.parentElement;
+      while (row && row !== document.body && row.scrollWidth <= row.clientWidth + 1) row = row.parentElement;
+      if (!row || row === document.body) return;
+      const r = a.getBoundingClientRect(), q = row.getBoundingClientRect();
+      if (r.left < q.left + 8) row.scrollBy({ left: r.left - q.left - 16, behavior: "smooth" });
+      else if (r.right > q.right - 8) row.scrollBy({ left: r.right - q.right + 32, behavior: "smooth" });
+    };
     const io = new IntersectionObserver((entries) => {
       for (const e of entries) if (e.isIntersecting) {
         const key = e.target.dataset.rail || e.target.id;
         for (const a of links) a.classList.toggle("on", a.getAttribute("href") === "#" + key);
+        showStep(links.find((a) => a.classList.contains("on")));
       }
     }, { rootMargin: "-40% 0px -55% 0px" });
     document.querySelectorAll("main section[id]").forEach((s) => io.observe(s));

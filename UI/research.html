@@ -39,7 +39,7 @@
 <header class="research-topbar">
   <a class="research-wordmark" href="./" aria-label="Rooftops (Re)Powered home"><img class="brand-logo" src="assets/logo-rooftops-repowered.png" alt=""><span>ROOFTOPS<small>(RE)POWERED</small></span></a>
   <span class="research-divider" aria-hidden="true"></span><span class="research-header-copy">The evidence behind the idea.</span>
-  <div class="research-header-right"><span>BARCELONA RESEARCH PROJECT</span><a href="./">Owner view <span aria-hidden="true">↗</span></a></div>
+  <div class="research-header-right"><span>BARCELONA RESEARCH PROJECT</span><a href="./">Owner view <span aria-hidden="true">↗</span></a><a href="ai-beta.html">AI estimate (beta) <span aria-hidden="true">↗</span></a></div>
 </header>
 <div class="shell">
   <nav class="rail" aria-label="Research topics">
@@ -73,20 +73,69 @@
         <h2>Start with the roof. Finish with a clear choice.</h2>
         <p class="lede">We estimate how much solar fits, when the building can use it, whether neighbours could use the surplus, and how the main investment options compare. The owner remains the decision-maker.</p>
         <div class="card pipeline-card">
-          <div class="card-head"><h3>The pipeline, from roof to decision</h3><span class="small">nine steps in <code>Pipeline/</code>, run in this order</span></div>
+          <div class="card-head"><h3>The pipeline, from roof to decision</h3><span class="small">nine steps in <code>Pipeline/</code>; folder numbers are the code names</span></div>
           <ol class="pipeline" id="pipeline" aria-label="The nine pipeline steps">
           <li><span class="pipe-n" aria-hidden="true">1</span><b>Choose a building</b><span class="pipe-d">Catastro outline + ICGC LiDAR</span><code class="pipe-f">step01_select_host</code></li>
           <li><span class="pipe-n" aria-hidden="true">2</span><b>Roof potential</b><span class="pipe-d">Panel layout on the roof</span><code class="pipe-f">step02_pv_capacity</code></li>
           <li><span class="pipe-n" aria-hidden="true">3</span><b>Solar output</b><span class="pipe-d">PVGIS hour by hour, LiDAR shade</span><code class="pipe-f">step03_simulate_generation</code></li>
           <li><span class="pipe-n" aria-hidden="true">4</span><b>Energy to spare</b><span class="pipe-d">Production minus host use, every hour</span><code class="pipe-f">step04_read_host_demand</code></li>
           <li><span class="pipe-n" aria-hidden="true">5</span><b>Building demand <span class="pipe-ai" title="Trained models (gradient boosting) were built and tested in this step; the active demand shape is the GoiEner type average">AI</span></b><span class="pipe-d">Barcelona averages + GoiEner hourly shapes</span><code class="pipe-f">step05_forecast_demand</code></li>
-          <li><span class="pipe-n" aria-hidden="true">6</span><b>Prices</b><span class="pipe-d">REE PVPC, hour by hour</span><code class="pipe-f">step06_prices_and_battery</code></li>
-          <li><span class="pipe-n" aria-hidden="true">7</span><b>Sharing partners <span class="pipe-opt" title="An optimiser: it tries every group of neighbours within reach and keeps the one that uses the most solar; no trained model">optimiser</span></b><span class="pipe-d">Neighbours within 100 m, hourly coefficients</span><code class="pipe-f">step07_share_energy</code></li>
+          <li><span class="pipe-n" aria-hidden="true">6</span><b>Sharing partners <span class="pipe-opt" title="An optimiser: it tries every group of neighbours within reach and keeps the one that uses the most solar; no trained model">optimiser</span></b><span class="pipe-d">Neighbours within 100 m, hourly coefficients</span><code class="pipe-f">step07_share_energy</code></li>
+          <li><span class="pipe-n" aria-hidden="true">7</span><b>Prices</b><span class="pipe-d">REE PVPC, hour by hour</span><code class="pipe-f">step06_prices_and_battery</code></li>
           <li><span class="pipe-n" aria-hidden="true">8</span><b>Investment</b><span class="pipe-d">25-year NPV, options A and B</span><code class="pipe-f">step08_compare_investment</code></li>
           <li><span class="pipe-n" aria-hidden="true">9</span><b>Website</b><span class="pipe-d">Every number with its source</span><code class="pipe-f">step09_publish_report</code></li>
           </ol>
           <p class="small"><span class="pipe-ai">AI</span> marks a step where trained models were built and tested; <span class="pipe-opt">optimiser</span> marks a step that searches for the best group with stated rules. Every other step is a calculation with stated rules. They were trained on synthetic data; real meter data is the next step.</p>
-          <details class="model-details arch-details"><summary>How the program is built (system architecture)</summary>
+          <div class="sysarch-card">
+            <div class="sysarch-head"><h4>How the system fits together</h4>
+              <ul class="sysarch-legend" aria-label="Legend">
+                <li class="k-data">Data</li><li class="k-model">Models</li><li class="k-ai">AI beta</li><li class="k-analysis">Analysis</li><li class="k-output">Output</li>
+              </ul>
+            </div>
+            <svg class="sysarch-sprite" aria-hidden="true" focusable="false"><defs>
+              <symbol id="ic-roof" viewBox="0 0 24 24"><path d="M3 21h18M5 21V11h14v10M5 11l3-5h8l3 5M10 6l-1 5M14 6l1 5M6.5 8.5h11M9 15h2v3H9zM13 15h2v3h-2z"/></symbol>
+              <symbol id="ic-sun" viewBox="0 0 24 24"><circle cx="8" cy="8" r="3"/><path d="M8 2v1.5M2 8h1.5M3.8 3.8l1 1M12.2 3.8l-1 1M3.8 12.2l1-1M9.5 20h8.5a3.5 3.5 0 0 0 .3-7 5 5 0 0 0-9.4 1.6A2.8 2.8 0 0 0 9.5 20z"/></symbol>
+              <symbol id="ic-db" viewBox="0 0 24 24"><ellipse cx="12" cy="5.5" rx="7" ry="2.5"/><path d="M5 5.5v13c0 1.4 3.1 2.5 7 2.5s7-1.1 7-2.5v-13M5 12c0 1.4 3.1 2.5 7 2.5s7-1.1 7-2.5"/></symbol>
+              <symbol id="ic-coins" viewBox="0 0 24 24"><circle cx="9.5" cy="9.5" r="6.5"/><path d="M16.6 7.4a6.5 6.5 0 1 1-9.2 9.2M11.6 7.3a2.6 2.6 0 1 0 0 4.4M6.4 8.8h4M6.4 10.4h4"/></symbol>
+              <symbol id="ic-tree" viewBox="0 0 24 24"><rect x="9" y="2.5" width="6" height="4" rx="1"/><path d="M12 6.5v4M5.5 14v-3.5h13V14"/><rect x="3" y="14" width="5" height="4" rx="1"/><rect x="16" y="14" width="5" height="4" rx="1"/><path d="M12 10.5V18"/><circle cx="12" cy="19.5" r="1.5"/></symbol>
+              <symbol id="ic-clockbars" viewBox="0 0 24 24"><circle cx="8" cy="8" r="5"/><path d="M8 5.5V8l1.8 1.2M14 21v-5M17.5 21v-8M21 21V9.5M3 21h18.5"/></symbol>
+              <symbol id="ic-pricechart" viewBox="0 0 24 24"><path d="M3 3v18h18M6 16l4-5 3 3 6-7M18.7 15.3a2.3 2.3 0 1 0 0 3.4M15.4 16.3h2.6M15.4 17.7h2.6"/></symbol>
+              <symbol id="ic-city" viewBox="0 0 24 24"><path d="M3 21h18M4 21v-8h5v8M10 21V5h5v16M16 21V10h4v11M12 8h1M12 11h1M12 14h1M12 17h1M6 16h1M18 13h.5M18 16h.5"/></symbol>
+              <symbol id="ic-scale" viewBox="0 0 24 24"><path d="M12 3v17M8 20h8M5 6.5h14M5 6.5L2 13h6zM19 6.5L16 13h6zM2 13a3 3 0 0 0 6 0M16 13a3 3 0 0 0 6 0"/><circle cx="12" cy="4.5" r="1.3"/></symbol>
+              <symbol id="ic-battery" viewBox="0 0 24 24"><rect x="2.5" y="7" width="17" height="10" rx="2"/><path d="M21.5 10.5v3M6.5 10v4M10 10v4M13.5 10v4"/></symbol>
+              <symbol id="ic-share" viewBox="0 0 24 24"><path d="M2 21h20M3 21V10h6v11M15 21V8h6v13M5 13h2M5 16h2M17 11h2M17 14h2M12.6 8.5l-1.8 3.2h2.6l-1.8 3.3"/></symbol>
+              <symbol id="ic-pylon" viewBox="0 0 24 24"><path d="M12 2L7 22M12 2l5 20M8.6 15.5h6.8M9.6 11h4.8M4.5 6.5h15M7 22l7.3-6.5M17 22l-7.3-6.5M4.5 6.5v2M19.5 6.5v2"/></symbol>
+              <symbol id="ic-charts" viewBox="0 0 24 24"><rect x="2.5" y="3" width="8.5" height="7" rx="1"/><rect x="13" y="3" width="8.5" height="7" rx="1"/><rect x="7.7" y="13.5" width="8.5" height="7" rx="1"/><path d="M4.5 8l2-2.2 1.5 1.3 1.5-1.8M15 8.3v-2M17.2 8.3V5M19.4 8.3V6.3M9.7 18.5l2-2 1.6 1 1.4-2"/></symbol>
+            </defs></svg>
+            <div class="sysarch" id="sysarch" role="img" aria-label="How the system fits together. Roof data and sun and weather data feed the roof layout and solar yield model. Energy demand data feeds the demand-profile model, which gives hourly demand profiles. Prices feed the price model, which gives a price forecast. Solar yield and hourly demand meet in the spare energy balance, which splits into localised storage, sharing nearby and grid export; these and the price forecast feed the investment scenarios. AI beta: Barcelona roofs and modelled demand data train a surrogate model that gives fast estimates across Barcelona, which feed the spare energy balance and the investment scenarios.">
+              <svg class="sysarch-arrows" aria-hidden="true" focusable="false"></svg>
+              <div class="sa-box k-data" id="sa-a"><svg class="sa-ic"><use href="#ic-roof"/></svg><span><b>Roof data + panel specs</b><small>Catastro + ICGC LiDAR</small></span></div>
+              <div class="sa-box k-data" id="sa-b"><svg class="sa-ic"><use href="#ic-sun"/></svg><span><b>Sun + weather</b><small>PVGIS</small></span></div>
+              <div class="sa-box k-data" id="sa-c"><svg class="sa-ic"><use href="#ic-db"/></svg><span><b>Energy demand data</b><small>GoiEner + Barcelona averages</small></span></div>
+              <div class="sa-box k-data" id="sa-d"><svg class="sa-ic"><use href="#ic-coins"/></svg><span><b>Prices</b><small>REE + OMIE</small></span></div>
+              <div class="sa-box k-ai" id="sa-e"><svg class="sa-ic"><use href="#ic-city"/></svg><span><b>Barcelona roofs + modelled demand data</b><small>AI beta</small></span></div>
+              <div class="sa-down" aria-hidden="true">↓</div>
+              <div class="sa-box k-model sa-tall" id="sa-f"><svg class="sa-ic"><use href="#ic-roof"/></svg><span><b>Roof layout + solar yield</b><small>Geometry + shading + rules</small></span></div>
+              <div class="sa-box k-model" id="sa-g"><svg class="sa-ic"><use href="#ic-tree"/></svg><span><b>Demand-profile model</b><small>Gradient boosting regressor</small></span></div>
+              <div class="sa-box k-model" id="sa-h"><svg class="sa-ic"><use href="#ic-tree"/></svg><span><b>Price model</b><small>Gradient boosting regressor</small></span></div>
+              <div class="sa-box k-ai" id="sa-i"><svg class="sa-ic"><use href="#ic-tree"/></svg><span><b>AI beta surrogate model</b><small>HistGradientBoosting</small></span></div>
+              <div class="sa-down" aria-hidden="true">↓</div>
+              <div class="sa-box k-data" id="sa-j"><svg class="sa-ic"><use href="#ic-clockbars"/></svg><span><b>Hourly demand profiles</b></span></div>
+              <div class="sa-box k-data" id="sa-k"><svg class="sa-ic"><use href="#ic-pricechart"/></svg><span><b>Price forecast</b></span></div>
+              <div class="sa-box k-ai" id="sa-l"><svg class="sa-ic"><use href="#ic-city"/></svg><span><b>Fast estimates across Barcelona</b><small>Surplus · payback · best option</small></span></div>
+              <div class="sa-down" aria-hidden="true">↓</div>
+              <div class="sa-box k-analysis sa-big" id="sa-m"><svg class="sa-ic"><use href="#ic-scale"/></svg><span><b>Spare energy balance</b><small>Analysis</small></span></div>
+              <div class="sa-items" id="sa-x">
+                <div class="sa-item" id="sa-x1"><svg class="sa-ic"><use href="#ic-battery"/></svg><span>Localised storage</span></div>
+                <div class="sa-item" id="sa-x2"><svg class="sa-ic"><use href="#ic-share"/></svg><span>Share nearby</span></div>
+                <div class="sa-item" id="sa-x3"><svg class="sa-ic"><use href="#ic-pylon"/></svg><span>Grid export</span></div>
+              </div>
+              <div class="sa-down" aria-hidden="true">↓</div>
+              <div class="sa-box k-output sa-big" id="sa-n"><svg class="sa-ic"><use href="#ic-charts"/></svg><span><b>Investment scenarios</b><small>Gradient boosting classifier</small></span></div>
+            </div>
+            <p class="small">Solid arrows: the pipeline that feeds the owner view. Dashed arrows: the AI beta surrogate (fast estimate for any Barcelona roof), trained on synthetic data; real meter data is the next step.</p>
+          </div>
+          <details class="model-details arch-details"><summary>Files and folders behind it</summary>
             <div class="arch" role="img" aria-label="System architecture: open data sources feed the Python pipeline, which writes data files that the website reads">
               <div class="arch-col arch-src"><h4>Open data sources</h4><ul>
                 <li><b>Catastro</b> outlines, building parts, floors, use</li>
@@ -100,7 +149,7 @@
               <div class="arch-arrow" aria-hidden="true"></div>
               <div class="arch-col arch-pipe"><h4>Python pipeline <code>Pipeline/</code></h4><ol>
                 <li>01 Choose a building</li><li>02 Roof potential</li><li>03 Solar output</li><li>04 Energy to spare</li>
-                <li>05 Building demand <span class="pipe-ai">AI</span></li><li>06 Prices</li><li>07 Sharing partners</li><li>08 Investment</li><li>09 Website</li>
+                <li>05 Building demand <span class="pipe-ai">AI</span></li><li>06 Sharing partners</li><li>07 Prices</li><li>08 Investment</li><li>09 Website</li>
               </ol><p class="arch-run">runner: <code>run_all_properties.py</code></p></div>
               <div class="arch-arrow" aria-hidden="true"></div>
               <div class="arch-col arch-data"><h4>Data files <code>UI/data/</code></h4><ul>
@@ -162,8 +211,7 @@
         </div>
         <div class="card" id="s1-map-card" hidden>
           <div class="card-head">
-            <div><span class="eyebrow">Institut Quatre Cantons (CEP9) or A160 (Almogàvers 160)</span><h3>Where the buildings are</h3></div>
-            <div class="seg" role="group" aria-label="Test case" id="s1-casepick"></div>
+            <div><span class="eyebrow">Institut Quatre Cantons (CEP9)</span><h3>Where the buildings are</h3></div>
           </div>
           <p class="note" id="s1-map-note"></p>
           <div id="s1-map" role="img" aria-label="Map of the host and participant buildings"></div>
@@ -486,7 +534,7 @@
         <div class="card">
           <div class="card-head"><h3>Roof, sharing and investment</h3><span class="chip" data-kind="modelled">simulation + rules · AI trained on synthetic data</span></div>
           <p class="note"><b>Roof and solar:</b> Catastro/ICGC geometry, panel-layout rules and weather simulation produce feasible layouts and hourly solar kWh. <b>Sharing:</b> hourly solar and demand are matched with explicit eligibility and allocation rules; an optimiser compares candidate groups. <b>Investment:</b> NPV, payback and cost sensitivities compare grid export and sharing. These modules do not use a trained model to pick the best investment.</p>
-          <p class="small"><b>Where AI is used:</b> the demand and price models (step 5 and step 6) were trained and tested on synthetic and proxy data: GoiEner smart-meter shapes from other buildings, scaled to Barcelona's 2025 city consumption (Open Data BCN). They were not trained on meters from these buildings. <b>Next step:</b> refine the models with real meter data from hosts and neighbours. Review the <a href="https://github.com/SindhujaDavuluri-IAAC/rooftops_repowered_v2/tree/main/Models" target="_blank" rel="noopener noreferrer">model files</a> and <a href="https://github.com/SindhujaDavuluri-IAAC/rooftops_repowered_v2/tree/main/Pipeline" target="_blank" rel="noopener noreferrer">pipeline source</a>.</p>
+          <p class="small"><b>Where AI is used:</b> the demand and price models (step 5 and step 7) were trained and tested on synthetic and proxy data: GoiEner smart-meter shapes from other buildings, scaled to Barcelona's 2025 city consumption (Open Data BCN). They were not trained on meters from these buildings. <b>Next step:</b> refine the models with real meter data from hosts and neighbours. Review the <a href="https://github.com/SindhujaDavuluri-IAAC/rooftops_repowered_v2/tree/main/Models" target="_blank" rel="noopener noreferrer">model files</a> and <a href="https://github.com/SindhujaDavuluri-IAAC/rooftops_repowered_v2/tree/main/Pipeline" target="_blank" rel="noopener noreferrer">pipeline source</a>.</p>
         </div>
       </section>
 
@@ -505,6 +553,7 @@
 <script src="option-labels.js"></script>
 <script src="hourly-charts.js"></script>
 <script src="app.js"></script>
+<script src="arch-graphic.js"></script>
 <script src="latest-host-runs.js"></script>
 <script src="research-experiment.js"></script>
 </body>
