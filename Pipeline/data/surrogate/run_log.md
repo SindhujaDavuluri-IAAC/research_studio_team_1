@@ -1,5 +1,28 @@
 # AI surrogate run log
 
+## Hybrid model: AI energy, roi.py money (14 Dec 2026)
+
+Chunk B. **Stopped at step 2: the formula check failed**, as the prompt says to. No model, estimate file or page changed; `predict.py` is untouched.
+
+**What was built:** `surrogate/hybrid.py`. It turns yearly flows into NPV A, NPV B and payback with roi.py's own `build_option` (25-year cash flows, degradation, escalation, upkeep, inverter replacement, discount rate), `grid_income` and `connection_terms`, and the values in `costs.csv`. roi.py prices every hour, so each yearly kWh gets an effective price: the pipeline's year-1 EUR divided by the yearly kWh, per run (ASSUMPTION). Five rates: A own use, A grid, B host own use, B guest sales, B grid. In option B the host's own use is yearly − shared − grid, because on the fixed-share routes the host only gets its share each hour.
+
+**Step 2 check:** the pipeline's own flows for all 1,494 real runs of the 24 buildings (1,247 with an option B), with its own cable length and member count. Rates are medians looked up by kind × demand case × route × grid rule (roi.py's simplified-compensation limit: under it capped compensation, over it the market price), falling back to coarser groups under 6 runs (ASSUMPTION).
+
+| Rates used | NPV A within 5% or €1,000 | NPV B within 5% or €1,000 |
+|---|---|---|
+| Group medians, as the prompt specifies | **24.4%** | **41.1%** |
+| Same groups + weekend schedule | 34.9% | 47.6% |
+| Each building's own medians (upper bound, not available for a new roof) | 67.1% | 74.7% |
+| Each run's own rates (formula check) | 99.8% | 99.8% |
+
+Needed: 95%. Where it misses:
+- **The formula is right.** With each run's own rates it matches 99.8% of runs; the misses are the 3 old Mar Bella runs made with older costs (panels €1,061/kWp, compensation €0.06/kWh).
+- **The rates vary too much between runs.** p10–p90 spread as a share of the median: A own use 18%, B own use 15%, B guest sales 49%, A grid 74%, B grid 123%. They depend on how each building's hourly demand lines up with the sun and the hourly prices, which a yearly lookup can't see.
+- **NPV magnifies the error.** NPV is a small difference between large sums (A160: €649,000 of 25-year income, NPV €118,000), so a 4% error in the own-use price becomes about 20% in NPV. Median NPV error: A 12.4%, B 7.3%.
+- **Worst cases:** over 100 kWp (market price for exports), NPV A is within 5% in only 15% of runs (compensation: 37%). Wired NPV B: 20% (legal 64%, legal hourly 42%).
+
+**So:** steps 3–6 were not run, the hybrid isn't used for any target, and `models/meta.json` is unchanged. `hybrid_check.csv` has the per-run comparison. To pass, the rates would have to come from something that sees the hourly match (for example learned per building like the flows, or computed from the kind's hourly demand shape against the roof's PV profile and the prices), which is a separate piece of work.
+
 ## Roof-size models on 24 buildings (14 Dec 2026)
 
 Chunk A: the three roof sub-models (`surrogate/roof_shape.py`) rescored on the 24 training buildings (the 20 + Ramon Turró 133, Ciutat de Granada 47, Roc Boronat 99, Avinguda Litoral 49; off_pamplona86 and off_tanger43 stay excluded). About 20 min in all, most of it the Barcelona refresh.
