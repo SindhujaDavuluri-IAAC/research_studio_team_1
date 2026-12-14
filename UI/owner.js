@@ -1789,6 +1789,7 @@
       flyTo(current.b);
     } else {
       clearSharingMap();
+      paintSelectedRoof();   // 14 Dec 2026: back to the light green building
       if (was === 'sharing' && savedCamera) sceneView.goTo(savedCamera, {duration:reducedMotion ? 0 : 1200}).catch(() => {});
       else flyTo(current.b);
     }
@@ -2007,7 +2008,7 @@
   // 13 Dec 2026 (Daria): a chosen building's line is black and a little thicker than the city's (0.25 pt)
   const PAINT_EDGES = () => ({type:'solid',color:[17,17,17,0.95],size:0.4});
   const paintSymbol = color => ({type:'mesh-3d',symbolLayers:[{type:'fill',material:{color,colorMixMode:'replace'},edges:PAINT_EDGES()}]});
-  const paintColor = name => name === 'sharing-host' ? HOST_PAINT : name === 'default' ? GUEST_PAINT
+  const paintColor = name => name === 'selected' ? SELECTED_PAINT : name === 'sharing-host' ? HOST_PAINT : name === 'default' ? GUEST_PAINT
     : /^partner-\d+$/.test(name) ? ARC_COLORS[Number(name.slice(8))] : null;
   let paintedGroups = [], paintedOn = false;
   function applyPaint() {
@@ -2024,13 +2025,13 @@
       ? {type:'unique-value', field:bcnBuildings.objectIdField || 'OBJECTID', defaultSymbol:citySymbol(), uniqueValueInfos:infos}
       : cityRenderer();
     $('map').dataset.painted = paintedGroups.map(g => `${g.name}:${g.ids.length}`).join('|');
-    setRoofOutlineColor(paintedGroups.some(g => g.name === 'sharing-host' && g.ids.length) ? ROOF_OUTLINE_RED : ROOF_OUTLINE_GREEN);
+    setRoofOutlineColor(paintedGroups.some(g => g.name === 'sharing-host' && g.ids.length) ? ROOF_OUTLINE_RED : ROOF_OUTLINE_GOLD);
   }
   // 13 Dec 2026 (Daria): the gold line around the roof sections under the panels turns red while the host is painted red
   // (Sharing and Investment maps), so the panels sit on a red roof; gold again on the other tabs (grey building)
-  // 14 Dec 2026 (Daria): the roof's outline in the panel's dark green (was gold); dark red on the red host (Sharing, Investment)
-  const ROOF_OUTLINE_GREEN = '#1d503f', ROOF_OUTLINE_RED = '#7d1419';
-  let roofOutlineColor = ROOF_OUTLINE_GREEN;
+  // the roof's outline: gold; dark red on the red host (Sharing, Investment). 14 Dec 2026: green for a moment, then gold again
+  const ROOF_OUTLINE_GOLD = '#edb84c', ROOF_OUTLINE_RED = '#7d1419';
+  let roofOutlineColor = ROOF_OUTLINE_GOLD;
   const roofOutlineSymbol = () => ({type:'simple-fill',color:[0,0,0,0],outline:{color:roofOutlineColor,width:2.5}});
   function setRoofOutlineColor(color) {
     if (color === roofOutlineColor) return;
@@ -2038,6 +2039,18 @@
     if (ownerGraphics) ownerGraphics.graphics.forEach(g => { if (g.attributes && g.attributes.roofOutline) g.symbol = roofOutlineSymbol(); });
   }
   // 14 Dec 2026 (Daria): the home map's red studied buildings (13 Dec) were taken out again
+  // 14 Dec 2026 (Daria): on the Roof potential and Energy to spare tabs the selected building is painted a very light
+  // green, close to the panel's light greens; its parts are the Barcelona 3D parts under its roof sections (roofSections)
+  const SELECTED_PAINT = '#778377';   // Daria's sage green (14 Dec 2026; the very light #d5e7d3 did not read well)
+  async function paintSelectedRoof() {
+    if (!current || !current.owner || !current.owner.outline || mapTab === 'sharing' || mapTab === 'investment') return;
+    const b = current.b;
+    const roof = await roofSections(b, current.owner.outline).catch(() => null);
+    if (!current || current.b !== b || mapTab === 'sharing' || mapTab === 'investment') return;
+    const ids = roof && roof.source === 'bcn' ? [...new Set(roof.sections.map(s => s.oid).filter(Number.isFinite))] : [];
+    paintedGroups = ids.length ? [{name:'selected', ids}] : [];
+    applyPaint();
+  }
   // a painted building's own footprint on the ground (its outline) is hidden: the building shows it
   const paintKey = point => point ? `${Number(point[0]).toFixed(6)},${Number(point[1]).toFixed(6)}` : '';
   function hideFootprintAt(point) {
@@ -2777,7 +2790,8 @@
       const query = bcnBuildings.createQuery();
       query.geometry = area;
       query.spatialRelationship = 'intersects';
-      query.outFields = ['bldgheight','baseelev'];
+      const oidField = bcnBuildings.objectIdField || 'OBJECTID';
+      query.outFields = ['bldgheight','baseelev', oidField];
       query.returnGeometry = true;
       query.outSpatialReference = {wkid:4326};
       const result = await withTimeout(bcnBuildings.queryFeatures(query), 3500, 'roof section query');
@@ -2786,7 +2800,7 @@
         const clipped = feature.geometry && geometryEngine.intersect(feature.geometry, area);
         if (!clipped || !Number.isFinite(height) || !Number.isFinite(base)) return null;
         if (geometryEngine.geodesicArea(clipped, 'square-meters') < ROOF_SLIVER_M2) return null;
-        return {polygon: clipped, roofZ: base + height};
+        return {polygon: clipped, roofZ: base + height, oid: feature.attributes[oidField]};   // oid: to paint the building
       }).filter(Boolean);
       if (sections.length) return {source:'bcn', sections, elevation:{mode:'absolute-height'}};
     } catch (error) {
@@ -2894,6 +2908,7 @@
       (roof ? ` (roof z ${roof.sections.map(s => s.roofZ.toFixed(2) + (s.mesh != null ? ` (mesh ${s.mesh.toFixed(2)})` : '')).join(', ')} m, ${roof.elevation.mode})` : ''));
     const height = roof ? null : await roofHeight(selected.b);
     if (!current || current.b.id !== selected.b.id) return;
+    paintSelectedRoof();     // 14 Dec 2026: the building in light green (not on Sharing / Investment)
     ownerGraphics.removeAll();
     // z is written into each polygon (roof height + a small lift); without sections, the old single offset
     ownerElevation = roof ? roof.elevation : {mode:'relative-to-ground',offset:height + 4};

@@ -107,3 +107,9 @@
 ## 23. 14 Dec 2026: thin black panel lines, green roof outline
 - Roof tab: each panel's outline is a very thin black line (`#111111`, 0.5 px) instead of the thick dark green one (1.25 px).
 - The roof's outline (`ROOF_OUTLINE_GREEN = #1d503f`, the panel's dark green text colour) instead of gold; the legend's "Building outline" key too. On the red host (Sharing, Investment) it stays dark red.
+- Then thinner: the roof outline is 1.2 px (`roofOutlineSymbol`, was 2.5 px); the legend key 1.5 px.
+- Then back: the roof outline is gold again (`ROOF_OUTLINE_GOLD = #edb84c`, 2.5 px, as before) and the legend key too. The thin black panel lines stay.
+
+## 24. 14 Dec 2026: the selected building in very light green (Roof potential, Energy to spare)
+- On the Roof potential and Energy to spare tabs the selected building is painted `#d5e7d3` (`SELECTED_PAINT`, close to the panel's light greens), with the same black edges as the painted partners. Its parts are the Barcelona 3D parts under its roof sections: `queryRoofSections` now keeps each part's object id (`oid`). `paintSelectedRoof` runs from `drawMap` and when the map comes back from Sharing / Investment. Buildings drawn from OpenStreetMap (A160, One Parc) are not painted.
+- Then Daria's colour: `SELECTED_PAINT = #778377` (a sage green); the very light green did not read well.
