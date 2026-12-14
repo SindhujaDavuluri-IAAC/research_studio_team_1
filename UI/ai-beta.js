@@ -68,17 +68,22 @@
   function notes(b) {
     const ul = $('ai-notes'); ul.textContent = '';
     const add = (text, warn) => { const li = document.createElement('li'); li.textContent = text; if (warn) li.className = 'ai-note-warn'; ul.appendChild(li); };
+    if (b.check_size) add('Very large site: estimate may cover several buildings', true);
     if (b.extrapolated) add('Outside the area the model was trained on', true);
     if (b.kind_estimated) add('Building type estimated');
     if (b.host_area === 'bulk_estimate') add('Floor area estimated from Catastro bulk data');
     ul.hidden = !ul.children.length;
   }
 
+  // the street address from Catastro's Addresses download; the plot reference when a plot has none
+  const title = b => b.address || b.name;
+
   function show(b) {
     $('ai-card').hidden = false;
-    $('ai-name').textContent = b.name;
+    $('ai-name').textContent = title(b);
+    $('ai-ref').textContent = `Catastro ${b.id}`;
     const where = b.barri ? `${b.barri}, ${b.district} · ` : '';
-    $('ai-sub').textContent = `${where}Estimated as ${(KIND[b.kind] || b.kind).toLowerCase()} · Catastro use: ${b.catastro_use} · roof footprint ${num(b.footprint_m2)} m² · ${guestsText(b)} · Catastro ${b.id}`;
+    $('ai-sub').textContent = `${where}Estimated as ${(KIND[b.kind] || b.kind).toLowerCase()} · Catastro use: ${b.catastro_use} · roof footprint ${num(b.footprint_m2)} m² · ${guestsText(b)}`;
     notes(b);
     const dl = $('ai-values'); dl.textContent = '';
     dl.append(
@@ -162,18 +167,25 @@
       + (nEst ? ` For ${roofs(nEst)} the neighbours were estimated, not searched; ${nEst === 1 ? 'it is' : 'they are'} taken as offices.` : '');
   }
 
+  // case- and accent-free text for the search box ("bolivia" finds "Carrer de Bolívia")
+  const fold = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+
   function fillSelect() {
     const d = sets[current].data, dist = current === 'bcn' ? $('ai-district').value : '';
-    const sel = $('ai-select');
+    const sel = $('ai-select'), q = fold($('ai-search').value.trim());
     sel.textContent = '';
-    const first = document.createElement('option'); first.value = ''; first.textContent = 'Largest roofs first…';
+    const first = document.createElement('option'); first.value = '';
     const frag = document.createDocumentFragment(); frag.appendChild(first);
+    let n = 0;
     for (const b of d.buildings) {
       if (dist && b.district !== dist) continue;
+      if (q && !fold(`${title(b)} ${b.id}`).includes(q)) continue;
       const o = document.createElement('option');
-      o.value = b.id; o.textContent = `${b.name} · ${num(b.footprint_m2)} m² · ${b.recommended}`;
-      frag.appendChild(o);
+      const where = current === 'bcn' && !dist && b.district ? ` · ${b.district}` : '';
+      o.value = b.id; o.textContent = `${title(b)}${where} · ${num(b.footprint_m2)} m² · ${b.recommended}`;
+      frag.appendChild(o); n++;
     }
+    first.textContent = q ? (n ? `${nf.format(n)} ${n === 1 ? 'match' : 'matches'}…` : 'No building matches') : 'Largest roofs first…';
     sel.appendChild(frag);
   }
 
@@ -315,6 +327,7 @@
   });
   $('ai-all').addEventListener('change', () => switchTo($('ai-all').checked ? 'bcn' : 'poblenou'));
   $('ai-district').addEventListener('change', setDistrictFilter);
+  $('ai-search').addEventListener('input', () => { if (sets[current]) fillSelect(); });
 
   fetch('data/ai_bulk_check.json').then(r => r.ok ? r.json() : null).then(c => { if (c) bulkCheck(c); }).catch(() => {});
 

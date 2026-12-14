@@ -24,7 +24,8 @@ import traceback
 from surrogate import catastro_cache, districts, local_catastro
 from surrogate.catastro_atom import CITY_INDEX
 from surrogate.collect_runs import DATA, PIPELINE, _load
-from surrogate.poblenou import KEEP_USES, _atom_date, _r, _rng, studied_plots, to_wgs
+from surrogate import addresses
+from surrogate.poblenou import CHECK_SIZE_M2, KEEP_USES, _atom_date, _r, _rng, studied_plots, to_wgs
 
 OUT = DATA / "surrogate"
 HOSTS = OUT / "bcn_hosts.json"
@@ -190,8 +191,11 @@ def _entry(r: dict, ratios: dict, version: str, names: dict) -> dict:
     ir = pr.size_ranges(i["kwp"], i["yearly_kwh"], ratios)
     opt = e["recommended"]["estimate"]
     pay = e["payback_b"] if opt == "B" else e["payback_a"]
+    ad = addresses.lookup().get(r["refcat"]) or {}
     return {
-        "id": r["refcat"], "name": names.get(r["refcat"]) or f"Catastro {r['refcat']}",
+        "id": r["refcat"], "name": ad.get("address") or names.get(r["refcat"]) or f"Catastro {r['refcat']}",
+        "address": ad.get("address"), "postcode": ad.get("postcode"),
+        "check_size": h["footprint_m2"] > CHECK_SIZE_M2,
         "lat": h["lat"], "lon": h["lon"], "kind": res["kind"], "catastro_use": h["use_label"],
         "footprint_m2": _r(h["footprint_m2"], 1),
         "kwp": {"estimate": round(i["kwp"], 1), "low": round(ir["kwp"][0], 1), "high": round(ir["kwp"][1], 1)},

@@ -20,10 +20,12 @@ import traceback
 import numpy as np
 from pyproj import Transformer
 
-from surrogate import catastro_cache
+from surrogate import addresses, catastro_cache
 from surrogate.collect_runs import DATA, PIPELINE, _load
 
 OUT = DATA / "surrogate"
+# ASSUMPTION: a footprint above this is probably a whole site (port, fair, campus), not one roof: flagged on the card
+CHECK_SIZE_M2 = 30_000
 BOX = {"lat": (41.392, 41.412), "lon": (2.185, 2.215)}    # ASSUMPTION: the Poblenou core
 MIN_FOOTPRINT_M2 = 400.0                                  # ASSUMPTION: a "large" roof
 MAX_BUILDINGS = 400                                       # ASSUMPTION: cap, largest footprints first
@@ -402,8 +404,11 @@ def write():
         ir = pr.size_ranges(i["kwp"], i["yearly_kwh"], ratios)      # recomputed: the range rule changed after some runs
         opt = e["recommended"]["estimate"]
         pay = e["payback_b"] if opt == "B" else e["payback_a"]
+        ad = addresses.lookup().get(r["refcat"]) or {}
         entries.append({
-            "id": r["refcat"], "name": r.get("address") or f"Catastro {r['refcat']}",
+            "id": r["refcat"], "name": ad.get("address") or r.get("address") or f"Catastro {r['refcat']}",
+            "address": ad.get("address"), "postcode": ad.get("postcode"),
+            "check_size": c["footprint_m2"] > CHECK_SIZE_M2,
             "lat": c["lat"], "lon": c["lon"], "kind": res["kind"], "catastro_use": c["use_label"],
             "footprint_m2": _r(c["footprint_m2"], 1),
             "kwp": {"estimate": round(i["kwp"], 1), "low": round(ir["kwp"][0], 1), "high": round(ir["kwp"][1], 1)},

@@ -1,5 +1,41 @@
 # AI surrogate run log
 
+## Report: street addresses on the AI beta (14 Dec 2026)
+
+1. **Address source:** Catastro's INSPIRE Addresses bulk download, found on the INSPIRE download page next to Buildings and Parcels.
+   - Top feed: `https://www.catastro.hacienda.gob.es/INSPIRE/Addresses/ES.SDGC.AD.atom.xml`, then province 08, then 08900-BARCELONA.
+   - Zip: `https://www.catastro.hacienda.gob.es/INSPIRE/Addresses/08/08900-BARCELONA/A.ES.SDGC.AD.08900.zip`, 3.7 MB (130 MB of GML unzipped), feed date 21 Aug 2026, downloaded 14 Dec 2026 into `data/surrogate/atom/` (git-ignored).
+   - It holds 90,233 addresses on 76,293 plots, of which 7,494 plots have more than one address. Parsing takes 2 s. None of the fallbacks were needed.
+2. **Coverage:** Poblenou 393 of 394 roofs have an address (99.7%); Barcelona 3,949 of 3,955 (99.8%). The 6 without one keep "Catastro <ref>": 31458C6DF3834E, 1995727DF3819F, 6425701DF2862E, and three rural-cadastre plots (08900A…), which have no street address.
+   - Choices (ASSUMPTION):
+     - The connector ("de", "d'", "del", "dels", "de la", "de l'") is added after Carrer and Passatge only. Avenues and squares keep the bare name ("Avinguda Diagonal").
+     - The 9 Catastro names that put the article last ("RD PORT, DEL") are turned round ("Ronda del Port").
+     - Catastro's names carry no accents ("Carrer d'Alaba", "Carrer de Bolivia"). The search box ignores accents, so typing "bolívia" still finds them.
+     - "Carrer de Treball" should be "Carrer del Treball". Catastro's name has no article, so this rule can't know.
+     - Lettered or numbered streets (Zona Franca) take no connector: "Carrer E Zona Franca".
+3. **Roof size:** `footprint_m2` was the right field.
+   - For each of the top 50, the plot holds a single Catastro building, and its outline equals the union of its building parts (checked against the plot area and the official area `value`, which differ widely).
+   - So no entry was re-estimated. Catastro itself draws one building outline over whole sites: port terminals, Zona Franca, the Fira, Montjuïc.
+   - 34 roofs over 30,000 m² (ASSUMPTION) are now flagged `check_size`, with "Very large site: estimate may cover several buildings" on the card (0 in Poblenou).
+   - Top 10 by size (the same before and after, since nothing was changed):
+
+| # | Address | Plot | District | Footprint m² |
+|---|---|---|---|---|
+| 1 | Ronda del Port 424, 08039 (+10) | 8465401DF2786E | Sants-Montjuïc | 531,770 |
+| 2 | Moll Adossat 1, 08039 | 1185901DF3718E | (none) | 432,735 |
+| 3 | Ronda del Port 89, 08039 (+4) | 0591301DF3709B | Sants-Montjuïc | 350,326 |
+| 4 | Avinguda Moll de l'Energia 1, 08040 (+1) | 9365508DF2796E | Sants-Montjuïc | 338,672 |
+| 5 | Carrer E Zona Franca 41, 08040 (+1) | 6666101DF2766F | Sants-Montjuïc | 287,733 |
+| 6 | Carrer A Zona Franca 61, 08040 | 7870716DF2777B | Sants-Montjuïc | 263,203 |
+| 7 | Moll Pescadors 1, 08039 (+6) | 2204301DF3820C | Ciutat Vella | 163,549 |
+| 8 | Avinguda Numero 3 1, 08040 | 7870744DF2777B | Sants-Montjuïc | 146,835 |
+| 9 | Ronda del Port 599, 08039 (+2) | 8465419DF2786E | Sants-Montjuïc | 141,646 |
+| 10 | Moll Espanya 2U, 08039 | 1813202DF3811D | Ciutat Vella | 139,838 |
+
+4. **Page:** the list and card title show the address ("Carrer de Pallars 78, 08018 · 5,816 m² · B"). The card shows the plot reference in small grey text, and the list adds the district when "All districts" is shown. A search box above the list filters by address or reference: "Pallars" gives 23 Poblenou roofs.
+   - Headless Chrome check: no console errors (not even the ICGC aerial layer, which this page doesn't load).
+   - Tests: `test_surrogate.py` 12 passed (new: two addresses on one plot give one label with "(+1)").
+
 ## Report: per-building ranges and the next buildings to study (14 Dec 2026)
 
 Only Part 1 of the "improve the AI in about 3 hours" prompt was run; the user stopped it there. No new building went through the full pipeline, and the models were not retrained.
