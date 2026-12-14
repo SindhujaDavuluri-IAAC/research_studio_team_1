@@ -103,7 +103,7 @@ def fit_final(d: pd.DataFrame, cover: dict):
 def main():
     t0 = time.time()
     tr.set_features(*settings())
-    d = tr.load(None)
+    d = tr.load(None)      # skips the buildings in excluded_buildings.json
     print(f"{len(d)} rows, {d.base_building.nunique()} buildings, inputs {tr.FEATURES}", flush=True)
     cover = leave_one_building_out(d)
     fit_final(d, cover)

@@ -1,5 +1,253 @@
 # AI surrogate run log
 
+## Merge main + PR (14 Dec 2026)
+
+- **Merge:** `git merge --no-edit origin/main` (main at its PR #40 merge, 32 commits) into `ai-more-buildings-14dec`: no conflicts. Main changed 18 files (UI code, logs, tests, `.gitignore`), none of which the branch had changed.
+- **Left off the website:** `off_pamplona86` and `off_tanger43` (4 panels each, rejected for training): their entries in `UI/data/buildings.json` and `UI/data/candidate_offices.json`, and their 12 `UI/data/` files (owner, case, 8 coefficient files; they had no `UI/data/hourly/` files). Their `Pipeline/data/` outputs and `excluded_buildings.json` entries stay, as the record of why they were rejected.
+  - They don't come back as AI pins: neither plot (2533306DF3823D, 2337306DF3823G) is in `ai_estimates.json` or `ai_estimates_bcn.json`, so the AI page needs no list of its own. They simply no longer show as grey studied squares.
+  - Choice: the two shared files were staged from their committed versions minus these entries, so the runner's uncommitted label edits in the working copies stay out of the commit (as before).
+- **Removed:** `variants_rejected_14dec.csv` (in git history).
+- **`hybrid.py`:** first line now says it is an experiment that failed its check on 14 Dec and isn't used.
+- **Large files:** the branch adds no committed file over 20 MB. The two over 20 MB in the tree (`energy_clean23-25_daria.csv`, 40 MB; `barcelona_buildings.gml.zip`, 50 MB) have been on main since 3 Dec.
+- **Tests:** `test_surrogate.py` 13 passed; `UI/tests` 58 passed (50 + main's new ones); `research_smoke.py` passed.
+- **Headless browser:** the 4 new buildings open on `index.html` labelled "Screening only, not a worked example", no console errors; Pamplona and Tànger no longer listed. `ai-beta.html`: footer "1,494 runs of 24 studied buildings and 26,500 simulated variants", accuracy panel 100 / 87 / 68 / 53 / 82 / 93, Poblenou A 176 / B 212 and all-Barcelona views load, no console errors. `research.html` loads, no errors.
+- **Numbers checked for the PR:** `metrics.json` (after, 24 buildings) and the metrics file from before chunk 5 (20 buildings) match the prompt's table. The prompt's hybrid figures (35% / 48%) are the version with the weekend schedule added; the lookup specified in chunk B got 24% / 41%. The PR gives both.
+
+## Hybrid model: AI energy, roi.py money (14 Dec 2026)
+
+Chunk B. **Stopped at step 2: the formula check failed**, as the prompt says to. No model, estimate file or page changed; `predict.py` is untouched.
+
+**What was built:** `surrogate/hybrid.py`. It turns yearly flows into NPV A, NPV B and payback with roi.py's own `build_option` (25-year cash flows, degradation, escalation, upkeep, inverter replacement, discount rate), `grid_income` and `connection_terms`, and the values in `costs.csv`. roi.py prices every hour, so each yearly kWh gets an effective price: the pipeline's year-1 EUR divided by the yearly kWh, per run (ASSUMPTION). Five rates: A own use, A grid, B host own use, B guest sales, B grid. In option B the host's own use is yearly − shared − grid, because on the fixed-share routes the host only gets its share each hour.
+
+**Step 2 check:** the pipeline's own flows for all 1,494 real runs of the 24 buildings (1,247 with an option B), with its own cable length and member count. Rates are medians looked up by kind × demand case × route × grid rule (roi.py's simplified-compensation limit: under it capped compensation, over it the market price), falling back to coarser groups under 6 runs (ASSUMPTION).
+
+| Rates used | NPV A within 5% or €1,000 | NPV B within 5% or €1,000 |
+|---|---|---|
+| Group medians, as the prompt specifies | **24.4%** | **41.1%** |
+| Same groups + weekend schedule | 34.9% | 47.6% |
+| Each building's own medians (upper bound, not available for a new roof) | 67.1% | 74.7% |
+| Each run's own rates (formula check) | 99.8% | 99.8% |
+
+Needed: 95%. Where it misses:
+- **The formula is right.** With each run's own rates it matches 99.8% of runs; the misses are the 3 old Mar Bella runs made with older costs (panels €1,061/kWp, compensation €0.06/kWh).
+- **The rates vary too much between runs.** p10–p90 spread as a share of the median: A own use 18%, B own use 15%, B guest sales 49%, A grid 74%, B grid 123%. They depend on how each building's hourly demand lines up with the sun and the hourly prices, which a yearly lookup can't see.
+- **NPV magnifies the error.** NPV is a small difference between large sums (A160: €649,000 of 25-year income, NPV €118,000), so a 4% error in the own-use price becomes about 20% in NPV. Median NPV error: A 12.4%, B 7.3%.
+- **Worst cases:** over 100 kWp (market price for exports), NPV A is within 5% in only 15% of runs (compensation: 37%). Wired NPV B: 20% (legal 64%, legal hourly 42%).
+
+**So:** steps 3–6 were not run, the hybrid isn't used for any target, and `models/meta.json` is unchanged. `hybrid_check.csv` has the per-run comparison. To pass, the rates would have to come from something that sees the hourly match (for example learned per building like the flows, or computed from the kind's hourly demand shape against the roof's PV profile and the prices), which is a separate piece of work.
+
+## Roof-size models on 24 buildings (14 Dec 2026)
+
+Chunk A: the three roof sub-models (`surrogate/roof_shape.py`) rescored on the 24 training buildings (the 20 + Ramon Turró 133, Ciutat de Granada 47, Roc Boronat 99, Avinguda Litoral 49; off_pamplona86 and off_tanger43 stay excluded). About 20 min in all, most of it the Barcelona refresh.
+
+**Scores:** mean absolute % error of each ratio, each building left out in turn (the same measure `roof_models.json` has always stored).
+
+| Sub-model | Median rule (24) | Current, from 20 buildings (on 24) | Best new, from 24 | Kept |
+|---|---|---|---|---|
+| Usable m² / footprint m² | 71.6 | 64.49 (gradient boosting) | 64.53 (ridge) | current (20 buildings): the new one is not lower |
+| kWp / usable m² | 34.9 | 32.98 (gradient boosting) | 32.84 (gradient boosting) | **new (24 buildings)** |
+| kWh / kWp (LiDAR roofs) | 5.7 | 5.7 (median rule) | 5.7 (median; gradient boosting 7.1, ridge 6.3) | median rule, as before |
+
+- How "current on 24" is scored (choice): its own leave-one-out error on the 20 buildings, plus the frozen 20-building model on the 4 new ones, which it never saw. Refitting it on 24 would just be the new model.
+- The current models did badly on the new buildings' usable area (122% error on the 4), but a 24-building model doesn't do better overall, so it stays.
+- The kWp model's gain is small (0.14 points). It was kept because the rule only asks for a lower error.
+- `roof_models.json` now records per sub-model which buildings it was trained on and the 24-building check.
+- The size ranges (kWp and yearly kWh factors) and the kWh/kWp median already used all 24 buildings since chunk 5, because `predict.py` computes them live from the studied buildings.
+
+**Refresh** (offline, 0 Catastro requests, 0 failures), model version 3ed220ba:
+- Poblenou: 388 roofs, A 176 / B 212 (before A 184 / B 204). 10 roofs changed option (9 A to B). kWp changed on 387 roofs; median change +1.4 kWp (+2.6%), median size of the change 5.5 kWp. 111 s.
+- Barcelona: 3,949 roofs, A 1,716 / B 2,233 (before A 1,749 / B 2,200). 91 roofs changed option (62 A to B). Median change −0.1 kWp (−0.2%), median size of the change 3.9 kWp. 837 s (0.21 s per roof).
+- The accuracy panel is unchanged: it shows the energy and money models' scores, which this chunk doesn't touch.
+- Headless check of `ai-beta.html`, Poblenou and all-Barcelona views: no console errors. `test_surrogate.py`: 13 passed.
+
+## 4 pre-checked buildings (14 Dec 2026)
+
+Four roofs that passed the roof pre-check, run one per chunk. No variants and no retraining until chunk 5.
+
+### Report: chunks 1-5 (14 Dec 2026, evening)
+
+1. **Buildings and minutes** (full pipeline, all 4 layouts, 72 runs each, LiDAR roofs):
+
+| Chunk | Id | Kind | kWp full run (pre-check) | Minutes |
+|---|---|---|---|---|
+| 1 | ind_ramonturro133 | industrial, run as an office | 123.12 (141.48) | 29.1 |
+| 2 | off_ciutatdegranada47 | office | 71.28 (108.0) | 26.7 |
+| 3 | ind_rocboronat99 | industrial, run as an office | 45.36 (88.56) | 21.2 |
+| 4 | ind_litoral49 | industrial, run as an office | 248.4 (265.68) | 21.0 |
+
+   The full run reports its main layout (540 W neat blocks); the pre-check reported the best 540 W layout (fill the roof). Usable roof area is the same in both. All 4 are over 20 kWp and kept. None failed.
+
+2. **Data:** `real_runs.csv` 1,566 rows (+288, 72 per building; 1,494 used in training, because the two 4-panel offices stay excluded). 1,500 new variants (`make_variants --start 25000 --max-variants 1500 --seed 4 --bases` the 4 new buildings), numbered 25,000-26,499, 0 failed: Litoral 396, Roc Boronat 386, Granada 363, Ramon Turró 355. 26,500 variants in all. `features.py` rerun on both files.
+
+3. **Before / after** (% within 10%, each building left out in turn; final settings: all variants, base inputs):
+
+| | Self-use | Surplus | NPV A | NPV B | Payback B | Option right |
+|---|---|---|---|---|---|---|
+| Before: current models, old 20 buildings | 99.5 | 88.1 | 67.3 | 52.1 | 78.7 | 90.0 |
+| After: old 20 buildings | 99.8 | 88.9 | 64.7 | 50.9 | 78.4 | 92.6 |
+| After: all 24 | 99.8 | 87.2 | 67.8 | 53.5 | 81.7 | 93.0 |
+| Current models on the 4 new buildings (never seen) | 100 | 81.9 | 81.3 | 64.8 | 94.8 | 93.1 |
+| After: the 4 new buildings, each left out | 100 | 79.9 | 80.9 | 63.0 | 93.7 | 94.8 |
+
+   - **Kept: the new models.** Option accuracy on the old 20 rises 2.6 points; the largest drop is NPV A, -2.6 points (NPV B -1.2, payback B -0.3), all inside the 3-point limit.
+   - Option right per new building, left out: Ramon Turró 88.9%, Granada 97.2%, Roc Boronat 93.1%, Litoral 100%.
+   - Final training `py -m surrogate.train --no-extra` (187 s) and quantile models `py -m surrogate.quantiles` (208 s). Calibrated 10-90 coverage: NPV A 79.7%, NPV B 79.6%, payback B 79.8%.
+   - Roof sub-models (`roof_shape.py`) were not retrained; `predict` keeps the 20-building ones.
+
+4. **Beta estimates refreshed** offline (0 Catastro requests, 0 failures), model version d5d1d1f9: Poblenou 388 roofs, A 184 / B 204 (before: 392, A 185 / B 207); Barcelona 3,949 roofs, A 1,749 / B 2,200 (before: 3,953, A 1,739 / B 2,214). The 4 new buildings left the AI map (they are studied buildings now). The page footer reads "1,494 runs of 24 studied buildings and 26,500 simulated variants"; the "How accurate is it?" panel shows the new numbers; headless check: no console errors.
+
+5. Tests: `test_surrogate.py` 13 passed.
+
+
+**Chunk 1: Carrer de Ramon Turró 133 (plot 3033518DF3833C), id `ind_ramonturro133`**
+- Catastro INSPIRE use industrial. It runs as an office on its covered floor area: `"floor": "covered"`, 4,138 m² = footprint x floors from the INSPIRE building parts (ASSUMPTION, as for the other industrial picks).
+- Added to `surrogate/extra_properties.json`, and to `UI/data/candidate_offices.json` (the runner needs its name, address and pin), then run with `py run_all_properties.py --config surrogate/extra_properties.json --only ind_ramonturro133 --all-layouts` (through `surrogate.run_extra`, 40 min limit).
+- Result: done in 29.1 min, LiDAR roof, all 4 layouts fit, 72 runs (4 layouts x low/base/high x typical/closed at weekends x 3 sharing routes).
+- kWp: 123.12 in the full run (main layout 540 W neat, 228 panels, 146,124 kWh a year, 1,187 kWh/kWp) against 141.48 in the pre-check (the best 540 W layout, fill the roof, 262 panels). Usable roof 907 m² in both. Over 20 kWp, so it is kept as a training building.
+- Committed: the same kinds of files as Pamplona 86 (host summaries and hourly files, neighbour shortlists and legal lists, PV hourly files and yield, ROI and sharing summaries, the website's owner, case and coefficient files), for all 4 layouts: 264 files, none over 20 MB. Shared files: only its new entries in `status.json`, `extra_runs.json`, `buildings.json`, `candidate_offices.json`, `offices_demand_inputs.csv` and `offices_demand_cases.csv`.
+- The runner again switched the "Worked example" labels of 8 studied buildings in `buildings.json` and 6 in `candidate_offices.json`; those changes were left out, so the labels are unchanged.
+- Not committed: charts, cashflows, the Catastro cache, the hourly demand dataset (over 20 MB) and its provenance file, the step 01 map and the roof files.
+
+**Chunk 2: Carrer de Ciutat de Granada 47 (plot 2934608DF3823D), id `off_ciutatdegranada47`**
+- Catastro use office (Consulta_DNPRC office floor 4,638 m²). Added to `surrogate/extra_properties.json` and `UI/data/candidate_offices.json`, run through `surrogate.run_extra`.
+- First attempt paused by hand at 16:11 (36 of 72 results) and stopped at 16:53, because the runner's limit counts clock time and the pause had used it up. Its partial files were overwritten by a clean rerun.
+- Choice: the rerun (and chunks 3-4) used a 60-minute limit instead of 40, because the paused run was pacing to about 40-45 min and would likely have been cut off. In the end every run took under 27 min.
+- Result: done in 26.7 min, LiDAR roof, all 4 layouts fit, 72 runs.
+- kWp: 71.28 in the full run (main layout 540 W neat, 132 panels, 90,204 kWh a year) against 108.0 in the pre-check (540 W fill the roof, 200 panels). Usable roof 735 m² in both. Over 20 kWp: kept.
+- Committed: the same kinds of files as chunk 1, and only its new entries in the shared files. "Worked example" labels unchanged.
+
+**Chunk 3: Carrer de Roc Boronat 99 (plot 2739616DF3823H), id `ind_rocboronat99`**
+- Catastro INSPIRE use industrial, run as an office on its covered floor area, 2,956 m² (ASSUMPTION).
+- Result: done in 21.2 min, LiDAR roof, all 4 layouts fit, 72 runs.
+- kWp: 45.36 in the full run (540 W neat, 84 panels, 55,070 kWh a year) against 88.56 in the pre-check (540 W fill the roof, 164 panels). Usable roof 556 m² in both. Over 20 kWp: kept.
+- Committed as chunk 1; "Worked example" labels unchanged.
+
+**Chunk 4: Avinguda Litoral 49 (plot 3529801DF3832H), id `ind_litoral49`**
+- Catastro INSPIRE use industrial, run as an office on its covered floor area, 1,844 m² (one floor; ASSUMPTION).
+- Result: done in 21.0 min, LiDAR roof, all 4 layouts fit, 72 runs.
+- kWp: 248.4 in the full run (540 W neat, 460 panels, 337,224 kWh a year, against 178,868 kWh of base demand, so 239,486 kWh is spare) against 265.68 in the pre-check (540 W fill the roof, 492 panels). Usable roof 1,719 m² in both. Over 20 kWp: kept.
+- Committed as chunk 1; "Worked example" labels unchanged.
+
+
+**Chunk 5: variants, retrain and score**
+- The prompt for chunk 5 was only a one-line description ("makes variants, retrains and scores"), so it follows the group 1 steps and keep rule: collect, variants from the new buildings only, retrain, before/after leave one building out, keep the new models only if NPV B or option accuracy improves and no target drops more than 3 points on the old 20, and if kept refresh both beta files offline. Results in the report above.
+- Choice: 1,500 variants, as for group 1.
+- The models were committed first, then both estimate files rewritten, so their `model_version` is the commit that holds the new models.
+- Not committed: `real_footprints.json` (a cache), the runner's edits to `status.json`, `buildings.json` and `candidate_offices.json` beyond the 4 buildings' entries, the hourly demand datasets, the Catastro cache and the console logs.
+
+## Restore + roof pre-check (14 Dec 2026)
+
+No full pipeline run, no new training building.
+
+**Fix 1: training data back to the kept models' state**
+- `variants.csv` holds exactly variants 0-24,999 again (written through a temp file). The 1,500 variants built on `off_pamplona86` and `off_tanger43` (25,000-26,499) are in `variants_rejected_14dec.csv`. Neither file is git-ignored, so both are committed (the prompt's rule: commit them unless ignored).
+- `surrogate/excluded_buildings.json` lists the two offices ("4 panels (2.16 kWp); retrain rejected 14 Dec"), read by `surrogate/excluded.py`. Their real runs stay in `real_runs.csv` and on the website. `train.load` drops them (real runs and any variant built on them), so `train.py` and `quantiles.py` skip them; `roof_shape.real_buildings` and the kWp / kWh range rule (`predict.real_ratios`, used by the Poblenou and city writers) skip them too. `train.py --include-excluded` puts them back.
+- Choice: `train.py` also got `--out DIR` (metrics, charts and models written there, inputs still read from data/surrogate), so the check could train into a temp folder without touching `models/`.
+- **Check** (retrain with the final settings: 25,000 variants, no extra or shape inputs; leave one building out, 20 buildings, 1,206 real runs; 281 s):
+
+| % within 10% | Current metrics.json | Retrained | Difference |
+|---|---|---|---|
+| Self-use | 99.5 | 99.5 | 0 |
+| Surplus | 88.1 | 88.1 | 0 |
+| NPV A | 67.3 | 67.3 | 0 |
+| NPV B | 52.1 | 52.1 | 0 |
+| Payback B | 78.7 | 78.7 | 0 |
+| Option right | 90.0 | 90.0 | 0 |
+
+  All within 0.5 points (identical), so the restore is right. `models/` and `metrics.json` weren't touched, and the beta estimate files weren't rewritten.
+- kWp range for roof 2037101DF3823E (estimate 600.6 kWp): 192.5-1,874.2 kWp, the same as published (it would have been 147-2,450 kWp with the two offices in). `real_footprints.json` gained the two offices' footprints during group 1; it is a cache, left uncommitted.
+- Test: `test_training_rows_skip_excluded_buildings`.
+
+**Fix 2: roof pre-check** (`py -m surrogate.precheck_roof <refcat> ...` -> `precheck.csv`)
+- It calls `run_all_properties.run_building` itself, so steps 01-03 are the full run's own code and settings (Catastro roofs, step 02 `read_roof` at 540 W with the roof treated as empty, step 03 `shade_yield` East-West neat and fill at 420 and 540 W, `combine_roofs`). Inside a `with` block it stops where step 05 would start, skips the step 09 website export and the website's pending marks. Catastro outlines come from the local bulk index (live only if a plot is missing; none was).
+- Reported kWp and panels: the best 540 W layout (neat or fill). Outputs go to `data/roof/pre_<refcat>*` and `data/pv/pre_<refcat>_blocks*`, run data that isn't committed. 5-70 s a plot.
+- PASS needs kWp >= 20 and usable/footprint >= 0.15 (both ASSUMPTIONS, set so the 4-panel roofs fail). They are strict: 3 of the 20 studied roofs would fail too (esc_acacies 14.0 kWp, sa65 18.4 kWp, esc_marbella usable/footprint 0.149).
+- The 4 group-1 plots, all FAIL as required:
+
+| Plot | Address | Footprint m2 | Usable m2 | Panels | kWp | Result |
+|---|---|---|---|---|---|---|
+| 3342303DF3834C | Lope de Vega 125 | 745.8 | none | 0 | 0 | FAIL: no usable roof found |
+| 2636203DF3823F | Badajoz 121 | 2,312.6 | none | 0 | 0 | FAIL: no usable roof found |
+| 2533306DF3823D | Pamplona 86 | 865.5 | 80.8 (0.093) | 4 | 2.16 | FAIL: kWp and usable share too low |
+| 2337306DF3823G | Tanger 43 | 1,816.2 | 22.8 (0.013) | 4 | 2.16 | FAIL: kWp and usable share too low |
+
+- `pick_next --n 6 --precheck`: candidates in ranking order with the same mix (at least 2 offices, at least 1 sports or industrial), only PASS kept. 33 roofs checked, 27 FAIL (19 with no usable roof, 8 too small), all listed with reasons in `next_picks.json` under `precheck.fails`. Distance is to the el Poblenou barri centroid.
+
+| Plot | Address | Kind | Pre-check kWp | Footprint m2 | Distance to Poblenou | Uncertainty |
+|---|---|---|---|---|---|---|
+| 3529801DF3832H | Avinguda Litoral 49 | industrial | 265.7 | 1,844 | 771 m | 0.82 |
+| 3135313DF3833E | Passatge de Masoliver 24 | industrial | 20.5 | 714 | 324 m | 0.76 |
+| 2739616DF3823H | Carrer de Roc Boronat 99 | industrial | 88.6 | 770 | 622 m | 0.66 |
+| 3033518DF3833C | Carrer de Ramon Turro 133 | industrial | 141.5 | 1,078 | 481 m | 0.59 |
+| 2934608DF3823D | Carrer de Ciutat de Granada 47 (+1) | office | 108.0 | 4,362 | 455 m | 0.26 |
+| 2332111DF3823A | Carrer d'Almogavers 86 (+1) | office | 116.6 | 1,086 | 1,235 m | 0.25 |
+
+- Notes: Ciutat de Granada 47 is the third group-1 substitute stopped on request earlier; it passes. Masoliver 24 passes only just (20.52 kWp, the same size as esc_marbella). The industrial roofs would run as offices on their covered floor (ASSUMPTION, as before). None of the 6 was run.
+
+**Tests:** `test_surrogate.py` 13 passed.
+
+## Report: group 1 of the 6 more training buildings (14 Dec 2026)
+
+Stopped at two buildings on request ("do only two buildings for now"). Group 2 hasn't been run.
+
+**Buildings and minutes** (full pipeline, all layouts):
+
+| Id | Plot | Kind | Result | Minutes |
+|---|---|---|---|---|
+| off_lopedevega125 | 3342303DF3834C | office | failed: no usable roof (LiDAR reads the whole 725 m² roof as one raised obstacle, no flat surface) | 0.1 |
+| off_badajoz121 | 2636203DF3823F | office | failed: no usable roof (the whole 2,313 m² roof is one obstacle) | 0.2 |
+| off_pamplona86 | 2533306DF3823D | office | done: 36 runs, 4 panels (2.16 kWp) on 81 m² usable | 12.8 |
+| off_tanger43 | 2337306DF3823G | office | done: 36 runs, 4 panels (2.16 kWp) on 23 m² usable | 12.9 |
+| off_ciutatdegranada47 | 2934608DF3823D | office | stopped by hand after it started (only two buildings wanted); its files are left out | - |
+
+- Substitutes: after the two failures, the next most uncertain offices inside the LiDAR tiles were tried in order. Tànger 43 (uncertainty 0.274, 1,050 m from the el Poblenou centroid) was first; Ciutat de Granada 47 was next.
+- The failed and stopped buildings were taken back out of `extra_properties.json`, `candidate_offices.json` and `status.json`. They stay on the AI map. Only Pamplona 86 and Tànger 43 were added to the shared files, and the other buildings' "Worked example" labels are unchanged.
+- Committed: their outputs that `collect_runs.py` reads, their website files, and only their new rows in `offices_demand_inputs.csv` and `offices_demand_cases.csv`. Not committed: `offices_hourly_demand_scenarios.csv` (28 MB, over 20 MB) and its provenance, charts, cashflows, the Catastro cache, and the closed-weekend schedule files.
+- Why their AI estimates were so uncertain: both roofs fit only 4 panels. The AI, sizing the roof from the footprint, expected far more.
+
+**Data:** `real_runs.csv` 1,278 rows (+36 per building). 1,500 new variants (seed 3, numbered 25,000-26,499), drawn only from the two new offices (new `--bases` option in `make_variants.py`), 0 failed. 26,500 variants in all.
+
+**Before / after** (% within 10%, each building left out in turn; final settings: all variants, base inputs):
+
+| | Self-use | Surplus | NPV A | NPV B | Payback B | Option right |
+|---|---|---|---|---|---|---|
+| Before: current models, old 20 buildings | 99.5 | 88.1 | 67.3 | 52.1 | 78.7 | 90.0 |
+| After: old 20 buildings | 99.8 | 88.1 | 59.9 | 43.5 | 74.1 | 90.6 |
+| After: all 22 | 99.8 | 87.7 | 60.7 | 43.0 | 73.2 | 91.2 |
+| Current models on the 2 new offices (never seen) | 100 | 81.9 | 75.0 | 0 | 75.0 | 100 |
+| After: the 2 new offices, each left out | 100 | 81.9 | 75.0 | 0 | 0 | 100 |
+
+- **Kept: the current models.** Option accuracy improves (+0.7), but on the old 20 NPV A drops 7.5 points, NPV B 8.6 and payback B 4.6, all more than the 3-point limit.
+- Likely reason: the 1,500 new variants are all scaled copies of two 2.16 kWp roofs (about 1-4 kWp), so the per-kWp NPV models learn from many tiny systems whose money barely moves.
+- On the 2 new offices, NPV B is never within 10%, for the old and new models alike. With 2 kWp shared, NPV B is a few hundred euros, so small absolute errors are large in %.
+- Models, quantile ranges, both beta estimate files and the accuracy panel are unchanged.
+- **Caution for the next retrain:** `variants.csv` now holds the 1,500 tiny-roof variants. Running `train` on all variants reproduces the "after" numbers above, not the kept models. The kept models used variants 0-24,999 and the 1,206 runs of the old 20 buildings.
+- `roof_shape.py` was rerun with the 22 buildings: the usable-area model's error rose to 277-333% because of these two roofs. The previous roof sub-models (20 buildings) were restored and are still the ones `predict` uses. `roof_shapes.csv` now also lists the 2 offices.
+- The 2 offices left the AI map: they are studied buildings now (grey squares). Poblenou 392 roofs (A 185 / B 207), Barcelona 3,953 (A 1,739 / B 2,214). Every other entry is unchanged.
+- Re-running the writers would also widen every roof's kWp and yearly-kWh range, because the range rule reads all real buildings and these two roofs fit far less than their footprint suggests (one example: 193-1,874 kWp becomes 147-2,450 kWp). The published ranges were kept as they were, since the models weren't changed. The wider ranges will come with the next accepted retrain.
+- Tests: `test_surrogate.py` 12 passed.
+
+## 6 more training buildings: picks and groups (14 Dec 2026)
+
+- Branch `ai-more-buildings-14dec`, from `origin/main` (PR #34 was merged at 11:26).
+- Picks: from the Part 1 uncertainty ranking (`pick_next.py`, rerun on the current estimates), 4 offices and 2 industrial buildings.
+  - Kept: industrial 3147501DF3834G and 3848611DF3834H, offices 2636203DF3823F and 3147505DF3834G.
+  - Dropped: industrial 2732501DF3823D (Carrer d'Alaba 64) and 3334512DF3833C (Passatge de Bori 10). In their place, the next 2 most uncertain eligible offices inside the LiDAR tiles: 2533306DF3823D (Carrer de Pamplona 86, uncertainty 0.597) and 3342303DF3834C (Carrer de Lope de Vega 125, 0.428).
+- Groups by distance to the centroid of the barri "el Poblenou" (Open Data BCN boundaries in `data/surrogate/atom/`, EPSG:25831 centroid 433327, 4583468): group 1 = the 3 closest, group 2 = the other 3. The list is also in `data/surrogate/more_buildings_picks.json`.
+
+| Group | Id | Plot | Kind | Address | Footprint | Uncertainty | Distance |
+|---|---|---|---|---|---|---|---|
+| 1 | off_lopedevega125 | 3342303DF3834C | office | Carrer de Lope de Vega 125 | 746 m² | 0.428 | 658 m |
+| 1 | off_badajoz121 | 2636203DF3823F | office | Carrer de Badajoz 121 | 2,313 m² | 1.008 | 800 m |
+| 1 | off_pamplona86 | 2533306DF3823D | office | Carrer de Pamplona 86 | 866 m² | 0.597 | 963 m |
+| 2 | off_bolivia197 | 3147505DF3834G | office | Carrer de Bolívia 197 | 1,172 m² | 0.977 | 1,140 m |
+| 2 | ind_espronceda190 | 3147501DF3834G | industrial | Carrer d'Espronceda 190 | 1,926 m² | 1.05 | 1,172 m |
+| 2 | ind_treball95 | 3848611DF3834H | industrial | Carrer del Treball 95 | 981 m² | 1.13 | 1,316 m |
+
+- ASSUMPTION: the 2 industrial buildings run as offices on their covered floor area (`"floor": "covered"`), the same office shape the AI uses for industrial roofs.
+- Offices run with step 05's office rule: Consulta_DNPRC OFICINA floor area, which is small on these plots (133-451 m² for 3 of the 4). Their demand rows go to `Pipeline/examples/offices_demand_inputs.csv`, the offices' version of `hosts_demand_inputs.csv`.
+- Group 1 is therefore 3 offices; both industrial buildings are in group 2.
+
 ## Report: street addresses on the AI beta (14 Dec 2026)
 
 1. **Address source:** Catastro's INSPIRE Addresses bulk download, found on the INSPIRE download page next to Buildings and Parcels.

@@ -1,6 +1,10 @@
 """Which real buildings to run next: the Poblenou AI estimates the model is least sure about.
 
-    py -m surrogate.pick_next [--n 6]      -> data/surrogate/next_picks.json (and a ranked table)
+    py -m surrogate.pick_next [--n 6] [--precheck]   -> data/surrogate/next_picks.json (and a ranked table)
+
+With --precheck, each ranked candidate is first put through the roof pre-check (surrogate/precheck_roof.py: the full
+run's own steps 01-03 only), in ranking order, and only PASS roofs are kept until there are --n picks. Every FAIL
+is listed in next_picks.json with its reason.
 
 Uncertainty = the width of the NPV B range (its own 10-90 range, surrogate/quantiles.py) divided by |NPV B|.
 Only roofs whose footprint the LiDAR tiles in data/lidar cover in full count (step 02's own test), so the full run
@@ -106,21 +110,82 @@ def pick(rows: list[dict], n: int = 6) -> list[dict]:
     return sorted(picks, key=lambda x: -x["uncertainty"])
 
 
+def distance_to_poblenou(lat: float, lon: float) -> int:
+    """Metres from the centroid of the barri "el Poblenou" (Open Data BCN boundaries); if they aren't on disk, from
+    Rambla del Poblenou at Carrer de Pujades, lat 41.3995, lon 2.2005 (ASSUMPTION)."""
+    from pyproj import Transformer
+    from surrogate import districts
+    t = Transformer.from_crs("EPSG:4326", "EPSG:25831", always_xy=True)
+    x, y = t.transform(lon, lat)
+    if districts.available():
+        _, polys, names = districts._barris()
+        c = next(polys[i] for i, (_, b) in enumerate(names) if b == "el Poblenou").centroid
+        cx, cy = c.x, c.y
+    else:
+        cx, cy = t.transform(2.2005, 41.3995)
+    return round(((x - cx) ** 2 + (y - cy) ** 2) ** 0.5)
+
+
+def pick_prechecked(rows: list[dict], n: int = 6) -> tuple[list[dict], list[dict]]:
+    """pick()'s mix (at least 2 offices, at least 1 sports or industrial, then the most uncertain of any kind), taking
+    candidates in ranking order and keeping only roofs that PASS the roof pre-check. -> (picks, fails)."""
+    from surrogate.precheck_roof import precheck
+    ok = [r for r in rows if not r["excluded"]]
+    picks, fails, tried = [], [], set()
+
+    def take(cond, k):
+        for r in ok:
+            if k <= 0 or len(picks) >= n:
+                return
+            if r["refcat"] in tried or not cond(r):
+                continue
+            tried.add(r["refcat"])
+            c = precheck([r["refcat"]])[0]
+            pre = {k2: c[k2] for k2 in ("footprint_m2", "usable_m2", "usable_per_footprint", "panels", "kwp", "layout",
+                                         "seconds", "result", "reason")}
+            if c["result"] == "PASS":
+                picks.append({**r, "precheck": pre})
+                k -= 1
+            else:
+                fails.append({"refcat": r["refcat"], "name": r["name"], "run_kind": r["run_kind"],
+                              "uncertainty": r["uncertainty"], "reason": c["reason"], "precheck": pre})
+
+    take(lambda r: r["run_kind"] == "office", 2)
+    take(lambda r: r["run_kind"] in ("sports", "industrial"), 1)
+    take(lambda r: True, n - len(picks))
+    return sorted(picks, key=lambda x: -x["uncertainty"]), fails
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--n", type=int, default=6)
+    ap.add_argument("--precheck", action="store_true", help="keep only roofs that pass surrogate/precheck_roof.py")
     a = ap.parse_args(argv)
     rows = ranked()
-    picks = pick(rows, a.n)
+    fails = None
+    if a.precheck:
+        picks, fails = pick_prechecked(rows, a.n)
+    else:
+        picks = pick(rows, a.n)
+    for r in picks:
+        r["distance_to_poblenou_m"] = distance_to_poblenou(r["lat"], r["lon"])
     from collections import Counter
     res = {"rule": __doc__.split("\n\n")[1], "excluded_counts": dict(Counter(r["excluded"] or "eligible" for r in rows)),
            "eligible_by_kind": dict(Counter(r.get("run_kind") for r in rows if not r["excluded"])),
            "picks": picks, "top_eligible": [r for r in rows if not r["excluded"]][:20]}
+    if fails is not None:
+        from surrogate.precheck_roof import MIN_KWP, MIN_USABLE_SHARE
+        res["precheck"] = {"rule": f"PASS needs kWp >= {MIN_KWP:g} (best 540 W layout) and usable/footprint >= "
+                                   f"{MIN_USABLE_SHARE:g} (ASSUMPTIONS)", "fails": fails}
     (OUT / "next_picks.json").write_text(json.dumps(res, indent=1, ensure_ascii=False), encoding="utf-8")
     print(json.dumps(res["excluded_counts"], ensure_ascii=False), res["eligible_by_kind"])
     for r in picks:
         print(f"{r['refcat']} {r['run_kind']:10s} unc {r['uncertainty']:6.2f}  {r['footprint_m2']:>6,} m2  "
-              f"NPV B {r['npv_b']['low']:,}..{r['npv_b']['high']:,} (est {r['npv_b']['estimate']:,})  {r['name']}")
+              f"NPV B {r['npv_b']['low']:,}..{r['npv_b']['high']:,} (est {r['npv_b']['estimate']:,})  "
+              f"{r['distance_to_poblenou_m']:,} m  {r['name']}"
+              + (f"  pre-check {r['precheck']['kwp']} kWp" if "precheck" in r else ""))
+    for r in fails or []:
+        print(f"FAIL {r['refcat']} {r['run_kind']:10s} {r['reason']}  {r['name']}")
     return res
 
 

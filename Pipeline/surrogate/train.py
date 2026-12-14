@@ -23,6 +23,7 @@ from sklearn.inspection import permutation_importance
 from sklearn.model_selection import GroupKFold
 
 from surrogate.collect_runs import DATA
+from surrogate.excluded import ids as excluded_ids
 
 OUT = DATA / "surrogate"
 MODELS = OUT / "models"
@@ -75,11 +76,16 @@ HGB = dict(max_iter=400, learning_rate=0.06, max_leaf_nodes=31, min_samples_leaf
            random_state=SEED)   # ASSUMPTION: hand-picked settings, not tuned
 
 
-def load(n_variants: int | None = None) -> pd.DataFrame:
+def load(n_variants: int | None = None, include_excluded: bool = False) -> pd.DataFrame:
     """Real runs + variants. n_variants: the first n of the variants in a fixed shuffled order (seed SEED), so the
-    learning curve's smaller sets are nested inside the bigger ones."""
+    learning curve's smaller sets are nested inside the bigger ones. Rows of the buildings in
+    excluded_buildings.json (real runs and variants built on them) are dropped unless include_excluded."""
     real = pd.read_csv(OUT / "real_runs.csv")
     var = pd.read_csv(OUT / "variants.csv", low_memory=False)
+    if not include_excluded:
+        skip = excluded_ids()
+        real = real[~real["base_building"].isin(skip)]
+        var = var[~var["base_building"].isin(skip)]
     var = var.sample(frac=1.0, random_state=SEED)
     if n_variants is not None:
         var = var.head(n_variants)
@@ -378,10 +384,19 @@ def main(argv=None):
                     help="add the three sharing inputs of surrogate/features.py")
     ap.add_argument("--shape", action=argparse.BooleanOptionalAction, default=False,
                     help="add the roof shape inputs of surrogate/roof_shape.py (roof_shapes.csv)")
+    ap.add_argument("--include-excluded", action="store_true",
+                    help="also train on the buildings in surrogate/excluded_buildings.json")
+    ap.add_argument("--out", type=Path, help="write metrics, charts and models here instead of data/surrogate "
+                                             "(the inputs are still read from data/surrogate)")
     args = ap.parse_args(argv)
     t0 = time.time()
+    global MODELS
+    out = args.out or OUT
+    if args.out:
+        out.mkdir(parents=True, exist_ok=True)
+        MODELS = out / "models"
     set_features(args.extra, args.shape)
-    d = load(args.variants)
+    d = load(args.variants, args.include_excluded)
     print(f"{len(d)} rows: {(d.source == 'real').sum()} real, {(d.source == 'variant').sum()} variants; "
           f"{d.base_building.nunique()} buildings")
 
@@ -403,11 +418,11 @@ def main(argv=None):
         "error_bands": bands,
     }
     fit_final(d, bands)
-    chart_pred_vs_pipeline(real, lobo, OUT / "pred_vs_pipeline.png")
-    metrics["permutation_importance"] = chart_importance(d, OUT / "feature_importance.png")
-    lobo.assign(run=real["run"], building=real["base_building"]).to_csv(OUT / "lobo_predictions.csv", index=False)
+    chart_pred_vs_pipeline(real, lobo, out / "pred_vs_pipeline.png")
+    metrics["permutation_importance"] = chart_importance(d, out / "feature_importance.png")
+    lobo.assign(run=real["run"], building=real["base_building"]).to_csv(out / "lobo_predictions.csv", index=False)
     metrics["seconds"] = round(time.time() - t0, 1)
-    (OUT / "metrics.json").write_text(json.dumps(metrics, indent=2), encoding="utf-8")
+    (out / "metrics.json").write_text(json.dumps(metrics, indent=2), encoding="utf-8")
 
     for name, block in (("GroupKFold (all rows)", metrics["group_kfold"]["all_rows"]),
                         ("GroupKFold (real rows)", metrics["group_kfold"]["real_rows"]),
@@ -418,7 +433,7 @@ def main(argv=None):
                 print(f"  {t:15s} accuracy {s['accuracy']:.1%} (n {s['n']})")
             else:
                 print(f"  {t:15s} MAE {s['mae']:>12,.2f}  within 10% {s['within_10pct']:.1%} (n {s['n']})")
-    print(f"-> {OUT} ({metrics['seconds']} s)")
+    print(f"-> {out} ({metrics['seconds']} s)")
 
 
 if __name__ == "__main__":

@@ -27,6 +27,7 @@ import numpy as np
 import pandas as pd
 
 from surrogate.catastro_atom import CITY_INDEX, INDEX
+from surrogate.excluded import ids as excluded_ids
 from surrogate.collect_runs import DATA, _load
 
 OUT = DATA / "surrogate"
@@ -95,9 +96,10 @@ def roof_features(refcat) -> dict:
 def real_buildings() -> pd.DataFrame:
     """One row per real building with its plots' shape features and the three roof ratios (from status.json)."""
     status = _load(DATA / "run_all" / "status.json")
+    skip = excluded_ids()
     rows = []
     for b, s in status.items():
-        if b == "cep9" or not s.get("plots") or not s.get("usable_m2") or not s.get("kwp"):
+        if b == "cep9" or b in skip or not s.get("plots") or not s.get("usable_m2") or not s.get("kwp"):
             continue
         try:
             f = roof_features(s["plots"])

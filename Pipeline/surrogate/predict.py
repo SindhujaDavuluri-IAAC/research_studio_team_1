@@ -25,6 +25,7 @@ from step05_forecast_demand.use_demand import USES
 from surrogate import features as F
 from surrogate import train as tr
 from surrogate.collect_runs import DATA, PIPELINE, _load
+from surrogate.excluded import ids as excluded_ids
 from surrogate.train import MODELS, OPTION, OUT, X, from_scale
 
 NOTE = "AI estimate. Run the full pipeline to confirm."
@@ -45,7 +46,8 @@ def real_ratios(status: dict) -> dict:
     """Medians over the real buildings (ASSUMPTIONS, printed): usable m2 per footprint m2, kWp per usable m2,
     kWh per kWp of the LiDAR runs. Footprints are fetched once and cached in real_footprints.json."""
     cache = json.loads(FOOTPRINTS.read_text(encoding="utf-8")) if FOOTPRINTS.exists() else {}
-    real = {b: s for b, s in status.items() if s.get("usable_m2") and s.get("kwp") and b != "cep9"}
+    skip = excluded_ids()      # buildings in excluded_buildings.json don't set the roof rule or its range
+    real = {b: s for b, s in status.items() if s.get("usable_m2") and s.get("kwp") and b != "cep9" and b not in skip}
     for b, s in real.items():
         if b not in cache:
             cache[b] = sum(footprint_m2(p) for p in s["plots"])
