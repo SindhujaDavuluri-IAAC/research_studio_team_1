@@ -1,7 +1,7 @@
 {
   "rows": {
-    "real": 702,
-    "variant": 10000
+    "real": 1206,
+    "variant": 25000
   },
   "features": [
     "kind",
@@ -19,8 +19,9 @@
     "guest_demand_kwh"
   ],
   "setting": {
-    "variants": 10000,
-    "extra_features": false
+    "variants": 25000,
+    "extra_features": false,
+    "shape_features": false
   },
   "error_bands_from": "leave-one-building-out errors on the real runs (80th percentile)",
   "within_10pct_rule": "|estimate - pipeline| <= max(10% of |pipeline|, floor); floors (ASSUMPTION): 1% of yearly PV kWh, EUR 1,000, 0.5 years, 0.01 share",
@@ -28,117 +29,117 @@
     "folds": 5,
     "all_rows": {
       "self_use_share": {
-        "mae": 0.0037,
-        "within_10pct": 0.9922,
-        "median_abs_error": 0.0019,
-        "n": 10702
+        "mae": 0.0038,
+        "within_10pct": 0.9932,
+        "median_abs_error": 0.002,
+        "n": 26206
       },
       "surplus_kwh": {
-        "mae": 1150.1049,
-        "within_10pct": 0.9855,
-        "median_abs_error": 291.9499,
-        "n": 10702
+        "mae": 1045.4554,
+        "within_10pct": 0.9857,
+        "median_abs_error": 299.3716,
+        "n": 26206
       },
       "shared_kwh": {
-        "mae": 5359.8686,
-        "within_10pct": 0.8589,
-        "median_abs_error": 559.6974,
-        "n": 10702
+        "mae": 4736.5955,
+        "within_10pct": 0.8803,
+        "median_abs_error": 492.2236,
+        "n": 26206
       },
       "grid_kwh": {
-        "mae": 5867.2325,
-        "within_10pct": 0.8494,
-        "median_abs_error": 811.6614,
-        "n": 10702
+        "mae": 5269.2943,
+        "within_10pct": 0.878,
+        "median_abs_error": 662.4255,
+        "n": 26206
       },
       "npv_a": {
-        "mae": 3803.0324,
-        "within_10pct": 0.7981,
-        "median_abs_error": 1581.3646,
-        "n": 10702
+        "mae": 3377.785,
+        "within_10pct": 0.8115,
+        "median_abs_error": 1293.7389,
+        "n": 26206
       },
       "npv_b": {
-        "mae": 12189.7529,
-        "within_10pct": 0.7515,
-        "median_abs_error": 2034.9402,
-        "n": 8817
+        "mae": 11422.8018,
+        "within_10pct": 0.7632,
+        "median_abs_error": 1955.3864,
+        "n": 21858
       },
       "payback_a": {
-        "mae": 0.1898,
-        "within_10pct": 0.998,
-        "median_abs_error": 0.1056,
-        "n": 10702
+        "mae": 0.1942,
+        "within_10pct": 0.9946,
+        "median_abs_error": 0.0924,
+        "n": 26206
       },
       "payback_b": {
-        "mae": 0.4065,
-        "within_10pct": 0.9339,
-        "median_abs_error": 0.1161,
-        "n": 8632
+        "mae": 0.375,
+        "within_10pct": 0.9493,
+        "median_abs_error": 0.1147,
+        "n": 21390
       },
       "recommended": {
-        "accuracy": 0.9681,
-        "n": 10702,
+        "accuracy": 0.9766,
+        "n": 26206,
         "labels": {
-          "A": 7623,
-          "B": 3079
+          "A": 18734,
+          "B": 7472
         }
       }
     },
     "real_rows": {
       "self_use_share": {
-        "mae": 0.0073,
-        "within_10pct": 1.0,
-        "median_abs_error": 0.003,
-        "n": 702
+        "mae": 0.0098,
+        "within_10pct": 0.9959,
+        "median_abs_error": 0.0047,
+        "n": 1206
       },
       "surplus_kwh": {
-        "mae": 1373.0511,
-        "within_10pct": 0.8533,
-        "median_abs_error": 626.8468,
-        "n": 702
+        "mae": 1273.7224,
+        "within_10pct": 0.864,
+        "median_abs_error": 722.1507,
+        "n": 1206
       },
       "shared_kwh": {
-        "mae": 5777.8043,
-        "within_10pct": 0.6211,
-        "median_abs_error": 3607.2781,
-        "n": 702
+        "mae": 6242.9239,
+        "within_10pct": 0.5191,
+        "median_abs_error": 3977.9948,
+        "n": 1206
       },
       "grid_kwh": {
-        "mae": 5667.3175,
-        "within_10pct": 0.4658,
-        "median_abs_error": 3461.9773,
-        "n": 702
+        "mae": 5752.8045,
+        "within_10pct": 0.3806,
+        "median_abs_error": 3106.1874,
+        "n": 1206
       },
       "npv_a": {
-        "mae": 4406.1423,
-        "within_10pct": 0.6325,
-        "median_abs_error": 2575.3054,
-        "n": 702
+        "mae": 4500.7817,
+        "within_10pct": 0.6012,
+        "median_abs_error": 2216.9905,
+        "n": 1206
       },
       "npv_b": {
-        "mae": 16170.9309,
-        "within_10pct": 0.4971,
-        "median_abs_error": 6520.5451,
-        "n": 513
+        "mae": 12170.3873,
+        "within_10pct": 0.4831,
+        "median_abs_error": 6034.5428,
+        "n": 977
       },
       "payback_a": {
-        "mae": 0.3051,
-        "within_10pct": 0.9872,
-        "median_abs_error": 0.1843,
-        "n": 702
+        "mae": 0.2999,
+        "within_10pct": 0.9917,
+        "median_abs_error": 0.1657,
+        "n": 1206
       },
       "payback_b": {
-        "mae": 1.2518,
-        "within_10pct": 0.7407,
-        "median_abs_error": 0.3736,
-        "n": 513
+        "mae": 1.1761,
+        "within_10pct": 0.7922,
+        "median_abs_error": 0.4161,
+        "n": 977
       },
       "recommended": {
-        "accuracy": 0.8689,
-        "n": 702,
+        "accuracy": 0.9063,
+        "n": 1206,
         "labels": {
-          "B": 364,
-          "A": 338
+          "B": 709,
+          "A": 497
         }
       }
     }
@@ -146,114 +147,114 @@
   "leave_one_building_out": {
     "real_rows": {
       "self_use_share": {
-        "mae": 0.0075,
-        "within_10pct": 1.0,
-        "median_abs_error": 0.0033,
-        "n": 702
+        "mae": 0.0094,
+        "within_10pct": 0.995,
+        "median_abs_error": 0.0043,
+        "n": 1206
       },
       "surplus_kwh": {
-        "mae": 1444.1624,
-        "within_10pct": 0.8675,
-        "median_abs_error": 662.6801,
-        "n": 702
+        "mae": 1214.6735,
+        "within_10pct": 0.8806,
+        "median_abs_error": 727.3889,
+        "n": 1206
       },
       "shared_kwh": {
-        "mae": 4986.6763,
-        "within_10pct": 0.6368,
-        "median_abs_error": 2608.9675,
-        "n": 702
+        "mae": 6107.0193,
+        "within_10pct": 0.5522,
+        "median_abs_error": 3240.3091,
+        "n": 1206
       },
       "grid_kwh": {
-        "mae": 4802.1762,
-        "within_10pct": 0.4444,
-        "median_abs_error": 3298.2556,
-        "n": 702
+        "mae": 5644.4839,
+        "within_10pct": 0.4096,
+        "median_abs_error": 2742.4698,
+        "n": 1206
       },
       "npv_a": {
-        "mae": 4537.4458,
-        "within_10pct": 0.641,
-        "median_abs_error": 2816.7238,
-        "n": 702
+        "mae": 3714.2726,
+        "within_10pct": 0.6733,
+        "median_abs_error": 1973.876,
+        "n": 1206
       },
       "npv_b": {
-        "mae": 13152.6306,
-        "within_10pct": 0.5867,
-        "median_abs_error": 5508.7759,
-        "n": 513
+        "mae": 11850.6336,
+        "within_10pct": 0.521,
+        "median_abs_error": 5194.601,
+        "n": 977
       },
       "payback_a": {
-        "mae": 0.2734,
-        "within_10pct": 0.9872,
-        "median_abs_error": 0.1712,
-        "n": 702
+        "mae": 0.2459,
+        "within_10pct": 0.9934,
+        "median_abs_error": 0.1541,
+        "n": 1206
       },
       "payback_b": {
-        "mae": 1.1086,
-        "within_10pct": 0.7973,
-        "median_abs_error": 0.3009,
-        "n": 513
+        "mae": 1.0795,
+        "within_10pct": 0.7871,
+        "median_abs_error": 0.3235,
+        "n": 977
       },
       "recommended": {
-        "accuracy": 0.8689,
-        "n": 702,
+        "accuracy": 0.8997,
+        "n": 1206,
         "labels": {
-          "B": 364,
-          "A": 338
+          "B": 709,
+          "A": 497
         }
       }
     },
     "per_building": {
       "a160": {
         "self_use_share": {
-          "mae": 0.0171,
+          "mae": 0.017,
           "within_10pct": 1.0,
-          "median_abs_error": 0.0119,
+          "median_abs_error": 0.0104,
           "n": 84
         },
         "surplus_kwh": {
-          "mae": 3840.007,
-          "within_10pct": 0.5833,
-          "median_abs_error": 2319.3703,
+          "mae": 3881.7071,
+          "within_10pct": 0.619,
+          "median_abs_error": 2740.6495,
           "n": 84
         },
         "shared_kwh": {
-          "mae": 5879.8627,
-          "within_10pct": 0.3929,
-          "median_abs_error": 6379.7019,
+          "mae": 5967.5426,
+          "within_10pct": 0.4167,
+          "median_abs_error": 3993.2396,
           "n": 84
         },
         "grid_kwh": {
-          "mae": 6346.9472,
-          "within_10pct": 0.2738,
-          "median_abs_error": 4077.0591,
+          "mae": 6075.1806,
+          "within_10pct": 0.2976,
+          "median_abs_error": 4246.9564,
           "n": 84
         },
         "npv_a": {
-          "mae": 4578.4469,
-          "within_10pct": 1.0,
-          "median_abs_error": 4428.6959,
+          "mae": 6524.9441,
+          "within_10pct": 0.9762,
+          "median_abs_error": 6532.3788,
           "n": 84
         },
         "npv_b": {
-          "mae": 6069.8518,
-          "within_10pct": 0.8452,
-          "median_abs_error": 5235.6813,
+          "mae": 17520.828,
+          "within_10pct": 0.7143,
+          "median_abs_error": 3994.4208,
           "n": 84
         },
         "payback_a": {
-          "mae": 0.1293,
+          "mae": 0.1344,
           "within_10pct": 1.0,
-          "median_abs_error": 0.1326,
+          "median_abs_error": 0.1276,
           "n": 84
         },
         "payback_b": {
-          "mae": 0.1663,
-          "within_10pct": 1.0,
-          "median_abs_error": 0.1453,
+          "mae": 0.5321,
+          "within_10pct": 0.7143,
+          "median_abs_error": 0.1376,
           "n": 84
         },
         "recommended": {
-          "accuracy": 0.7619,
+          "accuracy": 0.7738,
           "n": 84,
           "labels": {
             "B": 49,
@@ -263,51 +264,51 @@
       },
       "atrium_22": {
         "self_use_share": {
-          "mae": 0.0111,
+          "mae": 0.0109,
           "within_10pct": 1.0,
-          "median_abs_error": 0.0021,
+          "median_abs_error": 0.0017,
           "n": 18
         },
         "surplus_kwh": {
-          "mae": 4658.3346,
+          "mae": 4344.3906,
           "within_10pct": 0.6667,
-          "median_abs_error": 999.123,
+          "median_abs_error": 605.87,
           "n": 18
         },
         "shared_kwh": {
-          "mae": 2228.2226,
+          "mae": 2405.9908,
           "within_10pct": 0.7778,
-          "median_abs_error": 1225.0581,
+          "median_abs_error": 838.8394,
           "n": 18
         },
         "grid_kwh": {
-          "mae": 4126.1981,
-          "within_10pct": 0.6667,
-          "median_abs_error": 1397.0803,
+          "mae": 4026.5846,
+          "within_10pct": 0.7222,
+          "median_abs_error": 960.0252,
           "n": 18
         },
         "npv_a": {
-          "mae": 6129.1485,
+          "mae": 7051.2959,
           "within_10pct": 1.0,
-          "median_abs_error": 4367.5196,
+          "median_abs_error": 5608.3985,
           "n": 18
         },
         "npv_b": {
-          "mae": 26010.2034,
-          "within_10pct": 0.3333,
-          "median_abs_error": 33255.0815,
+          "mae": 55753.0871,
+          "within_10pct": 0.2222,
+          "median_abs_error": 73457.3421,
           "n": 9
         },
         "payback_a": {
-          "mae": 0.0607,
+          "mae": 0.0933,
           "within_10pct": 1.0,
-          "median_abs_error": 0.0403,
+          "median_abs_error": 0.0805,
           "n": 18
         },
         "payback_b": {
-          "mae": 0.2722,
-          "within_10pct": 1.0,
-          "median_abs_error": 0.2918,
+          "mae": 0.6628,
+          "within_10pct": 0.4444,
+          "median_abs_error": 0.7983,
           "n": 9
         },
         "recommended": {
@@ -321,51 +322,51 @@
       },
       "cem_bogatell": {
         "self_use_share": {
-          "mae": 0.0021,
+          "mae": 0.0019,
           "within_10pct": 1.0,
-          "median_abs_error": 0.0014,
+          "median_abs_error": 0.0013,
           "n": 84
         },
         "surplus_kwh": {
-          "mae": 100.6596,
+          "mae": 101.6887,
           "within_10pct": 1.0,
-          "median_abs_error": 79.204,
+          "median_abs_error": 79.2528,
           "n": 84
         },
         "shared_kwh": {
-          "mae": 957.5164,
-          "within_10pct": 0.9524,
-          "median_abs_error": 501.8851,
+          "mae": 1890.769,
+          "within_10pct": 0.7976,
+          "median_abs_error": 1828.6673,
           "n": 84
         },
         "grid_kwh": {
-          "mae": 2516.9113,
-          "within_10pct": 0.1905,
-          "median_abs_error": 2180.4973,
+          "mae": 2169.0648,
+          "within_10pct": 0.2381,
+          "median_abs_error": 1825.3403,
           "n": 84
         },
         "npv_a": {
-          "mae": 1468.7629,
-          "within_10pct": 0.4762,
-          "median_abs_error": 1373.592,
+          "mae": 1224.7358,
+          "within_10pct": 0.5357,
+          "median_abs_error": 1092.8286,
           "n": 84
         },
         "npv_b": {
-          "mae": 9285.494,
-          "within_10pct": 0.4881,
-          "median_abs_error": 1867.9498,
+          "mae": 9188.6848,
+          "within_10pct": 0.5595,
+          "median_abs_error": 1478.7996,
           "n": 84
         },
         "payback_a": {
-          "mae": 0.5803,
-          "within_10pct": 0.9643,
-          "median_abs_error": 0.46,
+          "mae": 0.6052,
+          "within_10pct": 0.9762,
+          "median_abs_error": 0.5151,
           "n": 84
         },
         "payback_b": {
-          "mae": 1.9575,
-          "within_10pct": 0.6905,
-          "median_abs_error": 0.3896,
+          "mae": 2.2496,
+          "within_10pct": 0.631,
+          "median_abs_error": 0.663,
           "n": 84
         },
         "recommended": {
@@ -379,39 +380,39 @@
       },
       "cem_marbella": {
         "self_use_share": {
-          "mae": 0.0028,
+          "mae": 0.0017,
           "within_10pct": 1.0,
-          "median_abs_error": 0.003,
+          "median_abs_error": 0.0015,
           "n": 84
         },
         "surplus_kwh": {
-          "mae": 2118.0635,
+          "mae": 1274.4682,
           "within_10pct": 1.0,
-          "median_abs_error": 1693.078,
+          "median_abs_error": 1071.1219,
           "n": 84
         },
         "shared_kwh": {
-          "mae": 6802.8751,
-          "within_10pct": 0.5714,
-          "median_abs_error": 2745.3358,
+          "mae": 5111.9668,
+          "within_10pct": 0.7143,
+          "median_abs_error": 2657.8126,
           "n": 84
         },
         "grid_kwh": {
-          "mae": 5914.9136,
+          "mae": 6892.8324,
           "within_10pct": 1.0,
-          "median_abs_error": 4629.4373,
+          "median_abs_error": 5089.4255,
           "n": 84
         },
         "npv_a": {
-          "mae": 13381.7825,
-          "within_10pct": 0.3929,
-          "median_abs_error": 9984.0811,
+          "mae": 14890.0397,
+          "within_10pct": 0.2857,
+          "median_abs_error": 11509.4609,
           "n": 84
         },
         "payback_a": {
-          "mae": 0.4077,
-          "within_10pct": 0.9643,
-          "median_abs_error": 0.318,
+          "mae": 0.3996,
+          "within_10pct": 1.0,
+          "median_abs_error": 0.3222,
           "n": 84
         },
         "recommended": {
@@ -422,53 +423,111 @@
           }
         }
       },
+      "esc_acacies": {
+        "self_use_share": {
+          "mae": 0.0167,
+          "within_10pct": 0.9167,
+          "median_abs_error": 0.0046,
+          "n": 72
+        },
+        "surplus_kwh": {
+          "mae": 247.7917,
+          "within_10pct": 0.7083,
+          "median_abs_error": 65.1298,
+          "n": 72
+        },
+        "shared_kwh": {
+          "mae": 260.2103,
+          "within_10pct": 0.7083,
+          "median_abs_error": 63.1328,
+          "n": 72
+        },
+        "grid_kwh": {
+          "mae": 327.0121,
+          "within_10pct": 0.6111,
+          "median_abs_error": 108.5125,
+          "n": 72
+        },
+        "npv_a": {
+          "mae": 246.3402,
+          "within_10pct": 1.0,
+          "median_abs_error": 207.3397,
+          "n": 72
+        },
+        "npv_b": {
+          "mae": 13411.4889,
+          "within_10pct": 0.3125,
+          "median_abs_error": 19625.739,
+          "n": 32
+        },
+        "payback_a": {
+          "mae": 0.1311,
+          "within_10pct": 1.0,
+          "median_abs_error": 0.1152,
+          "n": 72
+        },
+        "payback_b": {
+          "mae": 7.0927,
+          "within_10pct": 0.375,
+          "median_abs_error": 10.4267,
+          "n": 32
+        },
+        "recommended": {
+          "accuracy": 0.9861,
+          "n": 72,
+          "labels": {
+            "A": 71,
+            "B": 1
+          }
+        }
+      },
       "esc_bogatell": {
         "self_use_share": {
-          "mae": 0.0032,
+          "mae": 0.0023,
           "within_10pct": 1.0,
-          "median_abs_error": 0.0028,
+          "median_abs_error": 0.0018,
           "n": 84
         },
         "surplus_kwh": {
-          "mae": 708.6857,
+          "mae": 619.4326,
           "within_10pct": 1.0,
-          "median_abs_error": 523.4062,
+          "median_abs_error": 501.7442,
           "n": 84
         },
         "shared_kwh": {
-          "mae": 11545.3357,
-          "within_10pct": 0.5952,
-          "median_abs_error": 9560.4193,
+          "mae": 10913.3549,
+          "within_10pct": 0.619,
+          "median_abs_error": 7913.2243,
           "n": 84
         },
         "grid_kwh": {
-          "mae": 9737.1813,
-          "within_10pct": 0.4643,
-          "median_abs_error": 7920.4102,
+          "mae": 10917.8124,
+          "within_10pct": 0.3929,
+          "median_abs_error": 9074.7635,
           "n": 84
         },
         "npv_a": {
-          "mae": 4933.6048,
-          "within_10pct": 0.369,
-          "median_abs_error": 4506.1971,
+          "mae": 3208.2624,
+          "within_10pct": 0.4405,
+          "median_abs_error": 3235.9931,
           "n": 84
         },
         "npv_b": {
-          "mae": 41996.0067,
-          "within_10pct": 0.2143,
-          "median_abs_error": 25299.4232,
+          "mae": 37610.5103,
+          "within_10pct": 0.4643,
+          "median_abs_error": 14238.444,
           "n": 84
         },
         "payback_a": {
-          "mae": 0.3177,
+          "mae": 0.1811,
           "within_10pct": 1.0,
-          "median_abs_error": 0.3219,
+          "median_abs_error": 0.178,
           "n": 84
         },
         "payback_b": {
-          "mae": 3.0892,
-          "within_10pct": 0.5357,
-          "median_abs_error": 0.7498,
+          "mae": 2.9487,
+          "within_10pct": 0.7024,
+          "median_abs_error": 0.4284,
           "n": 84
         },
         "recommended": {
@@ -479,57 +538,172 @@
           }
         }
       },
+      "esc_catalonia": {
+        "self_use_share": {
+          "mae": 0.0163,
+          "within_10pct": 1.0,
+          "median_abs_error": 0.0174,
+          "n": 72
+        },
+        "surplus_kwh": {
+          "mae": 1768.1389,
+          "within_10pct": 1.0,
+          "median_abs_error": 1868.2231,
+          "n": 72
+        },
+        "shared_kwh": {
+          "mae": 4346.781,
+          "within_10pct": 0.5694,
+          "median_abs_error": 2941.5801,
+          "n": 72
+        },
+        "grid_kwh": {
+          "mae": 3468.791,
+          "within_10pct": 0.3333,
+          "median_abs_error": 1894.3368,
+          "n": 72
+        },
+        "npv_a": {
+          "mae": 6605.9349,
+          "within_10pct": 0.3472,
+          "median_abs_error": 5396.2726,
+          "n": 72
+        },
+        "npv_b": {
+          "mae": 8307.0484,
+          "within_10pct": 0.2778,
+          "median_abs_error": 4175.4744,
+          "n": 72
+        },
+        "payback_a": {
+          "mae": 0.6069,
+          "within_10pct": 0.9583,
+          "median_abs_error": 0.7867,
+          "n": 72
+        },
+        "payback_b": {
+          "mae": 0.7356,
+          "within_10pct": 0.75,
+          "median_abs_error": 0.3605,
+          "n": 72
+        },
+        "recommended": {
+          "accuracy": 0.9028,
+          "n": 72,
+          "labels": {
+            "B": 52,
+            "A": 20
+          }
+        }
+      },
+      "esc_fluvia": {
+        "self_use_share": {
+          "mae": 0.005,
+          "within_10pct": 1.0,
+          "median_abs_error": 0.0032,
+          "n": 72
+        },
+        "surplus_kwh": {
+          "mae": 1024.2288,
+          "within_10pct": 1.0,
+          "median_abs_error": 902.5222,
+          "n": 72
+        },
+        "shared_kwh": {
+          "mae": 14799.5556,
+          "within_10pct": 0.4028,
+          "median_abs_error": 13439.3885,
+          "n": 72
+        },
+        "grid_kwh": {
+          "mae": 13561.4881,
+          "within_10pct": 0.1111,
+          "median_abs_error": 14232.2184,
+          "n": 72
+        },
+        "npv_a": {
+          "mae": 3055.4456,
+          "within_10pct": 0.5556,
+          "median_abs_error": 2210.1868,
+          "n": 72
+        },
+        "npv_b": {
+          "mae": 15781.9529,
+          "within_10pct": 0.1667,
+          "median_abs_error": 14212.7311,
+          "n": 72
+        },
+        "payback_a": {
+          "mae": 0.2128,
+          "within_10pct": 1.0,
+          "median_abs_error": 0.1849,
+          "n": 72
+        },
+        "payback_b": {
+          "mae": 0.764,
+          "within_10pct": 0.7083,
+          "median_abs_error": 0.6851,
+          "n": 72
+        },
+        "recommended": {
+          "accuracy": 0.9444,
+          "n": 72,
+          "labels": {
+            "B": 72
+          }
+        }
+      },
       "esc_marbella": {
         "self_use_share": {
-          "mae": 0.0113,
+          "mae": 0.0144,
           "within_10pct": 1.0,
-          "median_abs_error": 0.0028,
+          "median_abs_error": 0.0104,
           "n": 24
         },
         "surplus_kwh": {
-          "mae": 312.7147,
-          "within_10pct": 0.75,
-          "median_abs_error": 112.28,
+          "mae": 343.9956,
+          "within_10pct": 0.625,
+          "median_abs_error": 217.9907,
           "n": 24
         },
         "shared_kwh": {
-          "mae": 1025.6842,
-          "within_10pct": 0.5417,
-          "median_abs_error": 275.6695,
+          "mae": 908.4859,
+          "within_10pct": 0.5,
+          "median_abs_error": 278.3821,
           "n": 24
         },
         "grid_kwh": {
-          "mae": 823.4786,
-          "within_10pct": 0.375,
-          "median_abs_error": 502.2574,
+          "mae": 694.3473,
+          "within_10pct": 0.4583,
+          "median_abs_error": 347.1244,
           "n": 24
         },
         "npv_a": {
-          "mae": 974.4004,
-          "within_10pct": 0.75,
-          "median_abs_error": 817.8361,
+          "mae": 706.4568,
+          "within_10pct": 0.875,
+          "median_abs_error": 329.2188,
           "n": 24
         },
         "npv_b": {
-          "mae": 4719.64,
-          "within_10pct": 0.5238,
-          "median_abs_error": 929.4471,
+          "mae": 1244.5172,
+          "within_10pct": 0.619,
+          "median_abs_error": 753.8768,
           "n": 21
         },
         "payback_a": {
-          "mae": 0.2224,
+          "mae": 0.2262,
           "within_10pct": 0.875,
-          "median_abs_error": 0.076,
+          "median_abs_error": 0.0862,
           "n": 24
         },
         "payback_b": {
-          "mae": 1.7494,
-          "within_10pct": 0.5714,
-          "median_abs_error": 0.1452,
+          "mae": 0.5276,
+          "within_10pct": 0.7143,
+          "median_abs_error": 0.1445,
           "n": 21
         },
         "recommended": {
-          "accuracy": 0.75,
+          "accuracy": 0.8333,
           "n": 24,
           "labels": {
             "A": 22,
@@ -539,112 +713,170 @@
       },
       "esc_pereiv": {
         "self_use_share": {
-          "mae": 0.0056,
+          "mae": 0.0054,
           "within_10pct": 1.0,
           "median_abs_error": 0.0044,
           "n": 84
         },
         "surplus_kwh": {
-          "mae": 750.3415,
+          "mae": 898.899,
           "within_10pct": 1.0,
-          "median_abs_error": 572.8893,
+          "median_abs_error": 837.0176,
           "n": 84
         },
         "shared_kwh": {
-          "mae": 8657.6625,
-          "within_10pct": 0.7143,
-          "median_abs_error": 7195.7753,
+          "mae": 8037.8504,
+          "within_10pct": 0.7024,
+          "median_abs_error": 6108.0419,
           "n": 84
         },
         "grid_kwh": {
-          "mae": 7661.5029,
-          "within_10pct": 0.131,
-          "median_abs_error": 7399.9721,
+          "mae": 7560.1528,
+          "within_10pct": 0.2024,
+          "median_abs_error": 7643.2358,
           "n": 84
         },
         "npv_a": {
-          "mae": 3906.3229,
-          "within_10pct": 0.2857,
-          "median_abs_error": 3820.4931,
+          "mae": 4226.1985,
+          "within_10pct": 0.3929,
+          "median_abs_error": 3616.8478,
           "n": 84
         },
         "npv_b": {
-          "mae": 11125.1632,
-          "within_10pct": 0.4167,
-          "median_abs_error": 9260.4142,
+          "mae": 8712.8604,
+          "within_10pct": 0.5119,
+          "median_abs_error": 7500.9361,
           "n": 84
         },
         "payback_a": {
-          "mae": 0.3965,
+          "mae": 0.3305,
           "within_10pct": 1.0,
-          "median_abs_error": 0.412,
+          "median_abs_error": 0.2523,
           "n": 84
         },
         "payback_b": {
-          "mae": 0.5325,
-          "within_10pct": 0.7976,
-          "median_abs_error": 0.3548,
+          "mae": 0.2692,
+          "within_10pct": 0.9762,
+          "median_abs_error": 0.1675,
           "n": 84
         },
         "recommended": {
-          "accuracy": 1.0,
+          "accuracy": 0.9762,
           "n": 84,
           "labels": {
             "B": 84
           }
         }
       },
+      "esc_provencals": {
+        "self_use_share": {
+          "mae": 0.0166,
+          "within_10pct": 1.0,
+          "median_abs_error": 0.0126,
+          "n": 72
+        },
+        "surplus_kwh": {
+          "mae": 886.233,
+          "within_10pct": 0.8333,
+          "median_abs_error": 609.6635,
+          "n": 72
+        },
+        "shared_kwh": {
+          "mae": 3014.5037,
+          "within_10pct": 0.3194,
+          "median_abs_error": 2125.1425,
+          "n": 72
+        },
+        "grid_kwh": {
+          "mae": 1687.4353,
+          "within_10pct": 0.3333,
+          "median_abs_error": 1051.6847,
+          "n": 72
+        },
+        "npv_a": {
+          "mae": 1745.8798,
+          "within_10pct": 0.5972,
+          "median_abs_error": 955.7727,
+          "n": 72
+        },
+        "npv_b": {
+          "mae": 3386.9983,
+          "within_10pct": 0.5139,
+          "median_abs_error": 1780.9371,
+          "n": 72
+        },
+        "payback_a": {
+          "mae": 0.2486,
+          "within_10pct": 1.0,
+          "median_abs_error": 0.1483,
+          "n": 72
+        },
+        "payback_b": {
+          "mae": 0.5081,
+          "within_10pct": 0.8889,
+          "median_abs_error": 0.296,
+          "n": 72
+        },
+        "recommended": {
+          "accuracy": 0.9306,
+          "n": 72,
+          "labels": {
+            "B": 38,
+            "A": 34
+          }
+        }
+      },
       "incubadora_165": {
         "self_use_share": {
-          "mae": 0.0114,
+          "mae": 0.014,
           "within_10pct": 1.0,
-          "median_abs_error": 0.0082,
+          "median_abs_error": 0.0139,
           "n": 84
         },
         "surplus_kwh": {
-          "mae": 1388.2594,
-          "within_10pct": 0.8929,
-          "median_abs_error": 998.5242,
+          "mae": 1820.112,
+          "within_10pct": 0.869,
+          "median_abs_error": 1756.1223,
           "n": 84
         },
         "shared_kwh": {
-          "mae": 5409.8492,
-          "within_10pct": 0.3571,
-          "median_abs_error": 4783.426,
+          "mae": 6271.1565,
+          "within_10pct": 0.131,
+          "median_abs_error": 5777.7367,
           "n": 84
         },
         "grid_kwh": {
-          "mae": 4639.5268,
-          "within_10pct": 0.0952,
-          "median_abs_error": 4981.6414,
+          "mae": 3748.8482,
+          "within_10pct": 0.2143,
+          "median_abs_error": 3543.45,
           "n": 84
         },
         "npv_a": {
-          "mae": 4443.3859,
-          "within_10pct": 0.6429,
-          "median_abs_error": 3914.282,
+          "mae": 2343.9852,
+          "within_10pct": 0.9048,
+          "median_abs_error": 1445.7268,
           "n": 84
         },
         "npv_b": {
-          "mae": 3189.9797,
-          "within_10pct": 0.8333,
-          "median_abs_error": 2680.477,
+          "mae": 3737.654,
+          "within_10pct": 0.7024,
+          "median_abs_error": 2897.4532,
           "n": 84
         },
         "payback_a": {
-          "mae": 0.2359,
+          "mae": 0.1629,
           "within_10pct": 1.0,
-          "median_abs_error": 0.2234,
+          "median_abs_error": 0.1417,
           "n": 84
         },
         "payback_b": {
-          "mae": 0.2446,
+          "mae": 0.19,
           "within_10pct": 1.0,
-          "median_abs_error": 0.202,
+          "median_abs_error": 0.1482,
           "n": 84
         },
         "recommended": {
-          "accuracy": 0.8095,
+          "accuracy": 0.881,
           "n": 84,
           "labels": {
             "B": 64,
@@ -652,53 +884,226 @@
           }
         }
       },
+      "ins_frontmaritim": {
+        "self_use_share": {
+          "mae": 0.0091,
+          "within_10pct": 1.0,
+          "median_abs_error": 0.0058,
+          "n": 72
+        },
+        "surplus_kwh": {
+          "mae": 1083.1393,
+          "within_10pct": 0.9444,
+          "median_abs_error": 610.6193,
+          "n": 72
+        },
+        "shared_kwh": {
+          "mae": 7152.0486,
+          "within_10pct": 0.5417,
+          "median_abs_error": 4422.0311,
+          "n": 72
+        },
+        "grid_kwh": {
+          "mae": 5684.3266,
+          "within_10pct": 0.2917,
+          "median_abs_error": 3515.9666,
+          "n": 72
+        },
+        "npv_a": {
+          "mae": 2056.5896,
+          "within_10pct": 0.6806,
+          "median_abs_error": 1865.3366,
+          "n": 72
+        },
+        "npv_b": {
+          "mae": 5814.1943,
+          "within_10pct": 0.5,
+          "median_abs_error": 4960.181,
+          "n": 72
+        },
+        "payback_a": {
+          "mae": 0.1995,
+          "within_10pct": 1.0,
+          "median_abs_error": 0.1883,
+          "n": 72
+        },
+        "payback_b": {
+          "mae": 0.353,
+          "within_10pct": 1.0,
+          "median_abs_error": 0.32,
+          "n": 72
+        },
+        "recommended": {
+          "accuracy": 1.0,
+          "n": 72,
+          "labels": {
+            "B": 64,
+            "A": 8
+          }
+        }
+      },
+      "ins_icaria": {
+        "self_use_share": {
+          "mae": 0.0025,
+          "within_10pct": 1.0,
+          "median_abs_error": 0.0022,
+          "n": 72
+        },
+        "surplus_kwh": {
+          "mae": 711.4518,
+          "within_10pct": 1.0,
+          "median_abs_error": 640.3592,
+          "n": 72
+        },
+        "shared_kwh": {
+          "mae": 21060.9687,
+          "within_10pct": 0.5833,
+          "median_abs_error": 16008.1012,
+          "n": 72
+        },
+        "grid_kwh": {
+          "mae": 20248.928,
+          "within_10pct": 0.1667,
+          "median_abs_error": 14396.0995,
+          "n": 72
+        },
+        "npv_a": {
+          "mae": 3385.224,
+          "within_10pct": 0.5417,
+          "median_abs_error": 3440.0661,
+          "n": 72
+        },
+        "npv_b": {
+          "mae": 14825.1547,
+          "within_10pct": 0.6111,
+          "median_abs_error": 11621.9792,
+          "n": 72
+        },
+        "payback_a": {
+          "mae": 0.191,
+          "within_10pct": 1.0,
+          "median_abs_error": 0.1997,
+          "n": 72
+        },
+        "payback_b": {
+          "mae": 0.4135,
+          "within_10pct": 0.8611,
+          "median_abs_error": 0.2559,
+          "n": 72
+        },
+        "recommended": {
+          "accuracy": 1.0,
+          "n": 72,
+          "labels": {
+            "B": 72
+          }
+        }
+      },
+      "ins_poblenou": {
+        "self_use_share": {
+          "mae": 0.0169,
+          "within_10pct": 1.0,
+          "median_abs_error": 0.0146,
+          "n": 72
+        },
+        "surplus_kwh": {
+          "mae": 1060.113,
+          "within_10pct": 0.8194,
+          "median_abs_error": 885.4369,
+          "n": 72
+        },
+        "shared_kwh": {
+          "mae": 3907.0652,
+          "within_10pct": 0.2361,
+          "median_abs_error": 4234.5639,
+          "n": 72
+        },
+        "grid_kwh": {
+          "mae": 2359.1042,
+          "within_10pct": 0.2083,
+          "median_abs_error": 1855.2671,
+          "n": 72
+        },
+        "npv_a": {
+          "mae": 1632.7804,
+          "within_10pct": 0.7639,
+          "median_abs_error": 1693.4143,
+          "n": 72
+        },
+        "npv_b": {
+          "mae": 4413.7775,
+          "within_10pct": 0.4167,
+          "median_abs_error": 2956.3137,
+          "n": 72
+        },
+        "payback_a": {
+          "mae": 0.1842,
+          "within_10pct": 1.0,
+          "median_abs_error": 0.1825,
+          "n": 72
+        },
+        "payback_b": {
+          "mae": 0.5935,
+          "within_10pct": 0.8056,
+          "median_abs_error": 0.372,
+          "n": 72
+        },
+        "recommended": {
+          "accuracy": 0.7361,
+          "n": 72,
+          "labels": {
+            "B": 46,
+            "A": 26
+          }
+        }
+      },
       "mediatic": {
         "self_use_share": {
-          "mae": 0.0102,
+          "mae": 0.0079,
           "within_10pct": 1.0,
-          "median_abs_error": 0.0052,
+          "median_abs_error": 0.003,
           "n": 18
         },
         "surplus_kwh": {
-          "mae": 1558.748,
+          "mae": 1312.0975,
           "within_10pct": 0.6667,
-          "median_abs_error": 533.7225,
+          "median_abs_error": 426.6495,
           "n": 18
         },
         "shared_kwh": {
-          "mae": 1256.0488,
-          "within_10pct": 0.8333,
-          "median_abs_error": 333.8558,
+          "mae": 1380.8122,
+          "within_10pct": 0.7778,
+          "median_abs_error": 597.6064,
           "n": 18
         },
         "grid_kwh": {
-          "mae": 1619.0326,
-          "within_10pct": 0.7222,
-          "median_abs_error": 991.3856,
+          "mae": 1560.6041,
+          "within_10pct": 0.7778,
+          "median_abs_error": 483.7073,
           "n": 18
         },
         "npv_a": {
-          "mae": 1182.3916,
+          "mae": 1254.4404,
           "within_10pct": 1.0,
-          "median_abs_error": 391.355,
+          "median_abs_error": 565.7886,
           "n": 18
         },
         "npv_b": {
-          "mae": 13594.5234,
+          "mae": 14025.5139,
           "within_10pct": 0.3333,
-          "median_abs_error": 18880.8135,
+          "median_abs_error": 19283.7865,
           "n": 9
         },
         "payback_a": {
-          "mae": 0.0444,
+          "mae": 0.0333,
           "within_10pct": 1.0,
-          "median_abs_error": 0.0152,
+          "median_abs_error": 0.0149,
           "n": 18
         },
         "payback_b": {
-          "mae": 0.8033,
-          "within_10pct": 0.3333,
-          "median_abs_error": 1.1174,
+          "mae": 0.3191,
+          "within_10pct": 1.0,
+          "median_abs_error": 0.3885,
           "n": 9
         },
         "recommended": {
@@ -712,39 +1117,39 @@
       },
       "one_parc": {
         "self_use_share": {
-          "mae": 0.0003,
+          "mae": 0.001,
           "within_10pct": 1.0,
-          "median_abs_error": 0.0001,
+          "median_abs_error": 0.001,
           "n": 18
         },
         "surplus_kwh": {
-          "mae": 16.1745,
+          "mae": 79.2136,
           "within_10pct": 1.0,
-          "median_abs_error": 16.3205,
+          "median_abs_error": 90.4058,
           "n": 18
         },
         "shared_kwh": {
-          "mae": 14.0784,
+          "mae": 104.7411,
           "within_10pct": 1.0,
-          "median_abs_error": 8.915,
+          "median_abs_error": 84.7585,
           "n": 18
         },
         "grid_kwh": {
-          "mae": 150.8848,
+          "mae": 40.4426,
           "within_10pct": 1.0,
-          "median_abs_error": 169.6824,
+          "median_abs_error": 28.9914,
           "n": 18
         },
         "npv_a": {
-          "mae": 980.8791,
+          "mae": 100.1168,
           "within_10pct": 1.0,
-          "median_abs_error": 988.7434,
+          "median_abs_error": 90.9497,
           "n": 18
         },
         "payback_a": {
-          "mae": 0.0922,
+          "mae": 0.0476,
           "within_10pct": 1.0,
-          "median_abs_error": 0.0876,
+          "median_abs_error": 0.0458,
           "n": 18
         },
         "recommended": {
@@ -757,51 +1162,51 @@
       },
       "p180": {
         "self_use_share": {
-          "mae": 0.0121,
+          "mae": 0.0124,
           "within_10pct": 1.0,
-          "median_abs_error": 0.0038,
+          "median_abs_error": 0.0026,
           "n": 84
         },
         "surplus_kwh": {
-          "mae": 1722.8156,
-          "within_10pct": 0.631,
-          "median_abs_error": 715.2582,
+          "mae": 1693.1448,
+          "within_10pct": 0.6429,
+          "median_abs_error": 437.1816,
           "n": 84
         },
         "shared_kwh": {
-          "mae": 1338.515,
-          "within_10pct": 0.5952,
-          "median_abs_error": 548.2676,
+          "mae": 1563.7652,
+          "within_10pct": 0.619,
+          "median_abs_error": 885.3357,
           "n": 84
         },
         "grid_kwh": {
-          "mae": 1752.2186,
-          "within_10pct": 0.5833,
-          "median_abs_error": 683.2409,
+          "mae": 1643.3419,
+          "within_10pct": 0.6786,
+          "median_abs_error": 546.8887,
           "n": 84
         },
         "npv_a": {
-          "mae": 2987.1893,
-          "within_10pct": 0.9048,
-          "median_abs_error": 1790.1406,
+          "mae": 2747.2425,
+          "within_10pct": 0.9643,
+          "median_abs_error": 1796.3713,
           "n": 84
         },
         "npv_b": {
-          "mae": 5032.5725,
-          "within_10pct": 0.9074,
-          "median_abs_error": 4332.1795,
+          "mae": 4887.72,
+          "within_10pct": 1.0,
+          "median_abs_error": 5515.6242,
           "n": 54
         },
         "payback_a": {
-          "mae": 0.0853,
+          "mae": 0.0632,
           "within_10pct": 1.0,
-          "median_abs_error": 0.0448,
+          "median_abs_error": 0.0372,
           "n": 84
         },
         "payback_b": {
-          "mae": 0.3543,
-          "within_10pct": 0.8704,
-          "median_abs_error": 0.2474,
+          "mae": 0.841,
+          "within_10pct": 0.5556,
+          "median_abs_error": 0.2445,
           "n": 54
         },
         "recommended": {
@@ -815,39 +1220,39 @@
       },
       "sa65": {
         "self_use_share": {
-          "mae": 0.0012,
+          "mae": 0.0013,
           "within_10pct": 1.0,
-          "median_abs_error": 0.0001,
+          "median_abs_error": 0.0014,
           "n": 18
         },
         "surplus_kwh": {
-          "mae": 27.0142,
+          "mae": 27.8917,
           "within_10pct": 1.0,
-          "median_abs_error": 19.8286,
+          "median_abs_error": 9.2728,
           "n": 18
         },
         "shared_kwh": {
-          "mae": 93.1229,
+          "mae": 49.9527,
           "within_10pct": 1.0,
-          "median_abs_error": 97.1928,
+          "median_abs_error": 31.5418,
           "n": 18
         },
         "grid_kwh": {
-          "mae": 188.6614,
-          "within_10pct": 0.6667,
-          "median_abs_error": 159.5326,
+          "mae": 46.0392,
+          "within_10pct": 1.0,
+          "median_abs_error": 53.5692,
           "n": 18
         },
         "npv_a": {
-          "mae": 334.6863,
+          "mae": 214.7498,
           "within_10pct": 1.0,
-          "median_abs_error": 254.2384,
+          "median_abs_error": 167.7425,
           "n": 18
         },
         "payback_a": {
-          "mae": 0.0899,
+          "mae": 0.1159,
           "within_10pct": 1.0,
-          "median_abs_error": 0.0336,
+          "median_abs_error": 0.1367,
           "n": 18
         },
         "recommended": {
@@ -860,39 +1265,39 @@
       },
       "smart22": {
         "self_use_share": {
-          "mae": 0.0007,
+          "mae": 0.0003,
           "within_10pct": 1.0,
-          "median_abs_error": 0.0005,
+          "median_abs_error": 0.0003,
           "n": 18
         },
         "surplus_kwh": {
-          "mae": 43.8908,
+          "mae": 19.039,
           "within_10pct": 1.0,
-          "median_abs_error": 27.1347,
+          "median_abs_error": 23.3323,
           "n": 18
         },
         "shared_kwh": {
-          "mae": 93.7808,
-          "within_10pct": 1.0,
-          "median_abs_error": 98.7492,
+          "mae": 323.0553,
+          "within_10pct": 0.6667,
+          "median_abs_error": 143.9776,
           "n": 18
         },
         "grid_kwh": {
-          "mae": 112.5174,
+          "mae": 198.8605,
           "within_10pct": 1.0,
-          "median_abs_error": 81.4662,
+          "median_abs_error": 52.3113,
           "n": 18
         },
         "npv_a": {
-          "mae": 436.4369,
+          "mae": 275.699,
           "within_10pct": 1.0,
-          "median_abs_error": 414.3668,
+          "median_abs_error": 277.947,
           "n": 18
         },
         "payback_a": {
-          "mae": 0.034,
+          "mae": 0.0272,
           "within_10pct": 1.0,
-          "median_abs_error": 0.0306,
+          "median_abs_error": 0.0234,
           "n": 18
         },
         "recommended": {
@@ -908,173 +1313,173 @@
   "error_bands": {
     "self_use_share": {
       "scale": "none",
-      "p80_abs_error": 0.010799816725591637
+      "p80_abs_error": 0.0158334107952246
     },
     "surplus_kwh": {
       "scale": "per_yearly_kwh",
-      "p80_abs_error": 0.010483529505138903
+      "p80_abs_error": 0.016947266121066173
     },
     "shared_kwh": {
       "scale": "per_yearly_kwh",
-      "p80_abs_error": 0.03988140881734482
+      "p80_abs_error": 0.06614691489195612
     },
     "grid_kwh": {
       "scale": "per_yearly_kwh",
-      "p80_abs_error": 0.0470489653037799
+      "p80_abs_error": 0.054252857754082354
     },
     "npv_a": {
       "scale": "per_kwp",
-      "p80_abs_error": 43.223715689260246
+      "p80_abs_error": 39.773398472781594
     },
     "npv_b": {
       "scale": "per_kwp",
-      "p80_abs_error": 128.39630741888925
+      "p80_abs_error": 125.53858193463071
     },
     "payback_a": {
       "scale": "none",
-      "p80_abs_error": 0.4622240053128395
+      "p80_abs_error": 0.33371298398733806
     },
     "payback_b": {
       "scale": "none",
-      "p80_abs_error": 0.7964911542101452
+      "p80_abs_error": 1.0838480651289057
     }
   },
   "permutation_importance": {
     "self_use_share": {
-      "demand_ratio": 2.0033,
-      "weekend": 0.0076,
-      "kind": 0.0052,
-      "kwh_per_kwp": 0.0006,
+      "demand_ratio": 1.9244,
+      "weekend": 0.0069,
+      "kind": 0.0055,
+      "kwh_per_kwp": 0.0009,
       "kwp": 0.0001,
-      "floor_m2": 0.0,
+      "floor_m2": 0.0001,
       "route": 0.0,
       "guest_demand_kwh": 0.0,
-      "guests_shop": 0.0,
       "guests_home": 0.0,
-      "guests_office": 0.0,
+      "guests_shop": 0.0,
       "guests_school": 0.0,
-      "guests_other": 0.0
+      "guests_other": 0.0,
+      "guests_office": -0.0
     },
     "surplus_kwh": {
-      "demand_ratio": 2.0041,
-      "weekend": 0.0076,
-      "kind": 0.0052,
-      "kwh_per_kwp": 0.0006,
+      "demand_ratio": 1.9223,
+      "weekend": 0.0069,
+      "kind": 0.0056,
+      "kwh_per_kwp": 0.0009,
       "kwp": 0.0001,
-      "floor_m2": 0.0,
+      "floor_m2": 0.0001,
       "route": 0.0,
       "guest_demand_kwh": 0.0,
       "guests_home": 0.0,
-      "guests_shop": 0.0,
       "guests_office": 0.0,
+      "guests_shop": 0.0,
       "guests_school": 0.0,
       "guests_other": 0.0
     },
     "shared_kwh": {
-      "demand_ratio": 1.3041,
-      "guest_demand_kwh": 1.2111,
-      "kwp": 0.2512,
-      "weekend": 0.0102,
-      "floor_m2": 0.0079,
-      "kind": 0.0073,
-      "kwh_per_kwp": 0.0017,
-      "guests_school": 0.001,
+      "demand_ratio": 1.3742,
+      "guest_demand_kwh": 1.286,
+      "kwp": 0.2697,
+      "kind": 0.0117,
+      "weekend": 0.0106,
+      "floor_m2": 0.0033,
+      "kwh_per_kwp": 0.0025,
+      "guests_school": 0.0023,
+      "guests_office": 0.0008,
       "guests_shop": 0.0008,
-      "route": 0.0004,
-      "guests_office": 0.0004,
+      "route": 0.0008,
       "guests_home": 0.0003,
       "guests_other": 0.0
     },
     "grid_kwh": {
-      "demand_ratio": 1.4551,
-      "guest_demand_kwh": 0.5284,
-      "kwp": 0.1322,
-      "weekend": 0.0085,
-      "kind": 0.0039,
-      "route": 0.0019,
+      "demand_ratio": 1.3196,
+      "guest_demand_kwh": 0.5433,
+      "kwp": 0.1357,
+      "weekend": 0.0075,
+      "kind": 0.0043,
+      "route": 0.002,
+      "guests_school": 0.0011,
+      "kwh_per_kwp": 0.0007,
       "floor_m2": 0.0007,
-      "guests_school": 0.0006,
-      "kwh_per_kwp": 0.0006,
+      "guests_home": 0.0006,
       "guests_shop": 0.0004,
-      "guests_home": 0.0004,
-      "guests_office": 0.0002,
+      "guests_office": 0.0004,
       "guests_other": 0.0
     },
     "npv_a": {
-      "demand_ratio": 2.285,
-      "kwh_per_kwp": 0.1355,
-      "kwp": 0.0341,
-      "weekend": 0.0044,
-      "kind": 0.0035,
-      "floor_m2": 0.0005,
-      "route": 0.0001,
-      "guest_demand_kwh": 0.0,
+      "demand_ratio": 2.1103,
+      "kwh_per_kwp": 0.1465,
+      "kwp": 0.0348,
+      "kind": 0.0042,
+      "weekend": 0.004,
+      "floor_m2": 0.0003,
+      "route": 0.0002,
       "guests_shop": 0.0,
-      "guests_school": 0.0,
+      "guest_demand_kwh": 0.0,
       "guests_home": 0.0,
+      "guests_school": 0.0,
       "guests_office": 0.0,
       "guests_other": 0.0
     },
     "npv_b": {
-      "demand_ratio": 1.3006,
-      "guest_demand_kwh": 0.504,
-      "kwp": 0.1742,
-      "kwh_per_kwp": 0.078,
-      "route": 0.01,
-      "weekend": 0.0051,
-      "kind": 0.003,
+      "demand_ratio": 1.1623,
+      "guest_demand_kwh": 0.4916,
+      "kwp": 0.1829,
+      "kwh_per_kwp": 0.0972,
+      "route": 0.0514,
+      "weekend": 0.0038,
+      "kind": 0.0038,
+      "guests_office": 0.0012,
       "floor_m2": 0.0012,
-      "guests_office": 0.0009,
       "guests_shop": 0.0007,
-      "guests_school": 0.0007,
-      "guests_home": 0.0003,
+      "guests_school": 0.0006,
+      "guests_home": 0.0004,
       "guests_other": 0.0
     },
     "payback_a": {
-      "demand_ratio": 2.6104,
-      "kwp": 0.1622,
-      "kwh_per_kwp": 0.1201,
-      "floor_m2": 0.0025,
-      "kind": 0.0019,
-      "weekend": 0.0018,
-      "route": 0.0001,
-      "guest_demand_kwh": 0.0001,
+      "demand_ratio": 2.4416,
+      "kwp": 0.1544,
+      "kwh_per_kwp": 0.1381,
+      "kind": 0.0024,
+      "floor_m2": 0.0016,
+      "weekend": 0.0015,
+      "route": 0.0002,
+      "guest_demand_kwh": 0.0,
       "guests_home": 0.0,
-      "guests_shop": 0.0,
       "guests_school": 0.0,
+      "guests_shop": 0.0,
       "guests_office": 0.0,
       "guests_other": 0.0
     },
     "payback_b": {
-      "demand_ratio": 1.2455,
-      "guest_demand_kwh": 0.7711,
-      "kwp": 0.2865,
-      "kwh_per_kwp": 0.022,
-      "route": 0.0205,
-      "weekend": 0.0022,
-      "guests_office": 0.0022,
-      "floor_m2": 0.0015,
-      "kind": 0.0015,
-      "guests_shop": 0.0011,
+      "demand_ratio": 1.1239,
+      "guest_demand_kwh": 0.7277,
+      "kwp": 0.2768,
+      "route": 0.0323,
+      "kwh_per_kwp": 0.0274,
+      "guests_office": 0.0027,
+      "kind": 0.0022,
+      "weekend": 0.0021,
+      "floor_m2": 0.0016,
+      "guests_shop": 0.0012,
       "guests_home": 0.0008,
-      "guests_school": 0.0003,
+      "guests_school": 0.0005,
       "guests_other": 0.0
     },
     "recommended": {
-      "guest_demand_kwh": 0.2683,
-      "demand_ratio": 0.2359,
-      "kwp": 0.1049,
+      "guest_demand_kwh": 0.2797,
+      "demand_ratio": 0.2447,
+      "kwp": 0.1169,
       "kind": 0.0096,
-      "route": 0.0091,
-      "weekend": 0.0052,
-      "guests_shop": 0.0048,
-      "guests_office": 0.0048,
-      "floor_m2": 0.0043,
-      "kwh_per_kwp": 0.0039,
-      "guests_school": 0.0019,
-      "guests_home": 0.0017,
+      "route": 0.0093,
+      "weekend": 0.0084,
+      "guests_office": 0.0055,
+      "kwh_per_kwp": 0.0053,
+      "floor_m2": 0.004,
+      "guests_home": 0.0025,
+      "guests_shop": 0.0024,
+      "guests_school": 0.0017,
       "guests_other": 0.0
     }
   },
-  "seconds": 147.8
+  "seconds": 206.3
 }
