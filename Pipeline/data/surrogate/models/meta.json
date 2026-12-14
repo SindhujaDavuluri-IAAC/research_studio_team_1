@@ -1,0 +1,90 @@
+{
+  "features": [
+    "kind",
+    "weekend",
+    "route",
+    "kwp",
+    "kwh_per_kwp",
+    "floor_m2",
+    "demand_ratio",
+    "guests_office",
+    "guests_shop",
+    "guests_school",
+    "guests_home",
+    "guests_other",
+    "guest_demand_kwh"
+  ],
+  "categorical": [
+    "kind",
+    "weekend",
+    "route"
+  ],
+  "categories": {
+    "kind": [
+      "office",
+      "school",
+      "sports"
+    ],
+    "weekend": [
+      "open",
+      "closed"
+    ],
+    "route": [
+      "legal",
+      "legal_hourly",
+      "wired"
+    ]
+  },
+  "targets": {
+    "self_use_share": "none",
+    "surplus_kwh": "per_yearly_kwh",
+    "shared_kwh": "per_yearly_kwh",
+    "grid_kwh": "per_yearly_kwh",
+    "npv_a": "per_kwp",
+    "npv_b": "per_kwp",
+    "payback_a": "none",
+    "payback_b": "none"
+  },
+  "option_classes": [
+    "A",
+    "B"
+  ],
+  "error_bands": {
+    "self_use_share": {
+      "scale": "none",
+      "p80_abs_error": 0.0158334107952246
+    },
+    "surplus_kwh": {
+      "scale": "per_yearly_kwh",
+      "p80_abs_error": 0.016947266121066173
+    },
+    "shared_kwh": {
+      "scale": "per_yearly_kwh",
+      "p80_abs_error": 0.06614691489195612
+    },
+    "grid_kwh": {
+      "scale": "per_yearly_kwh",
+      "p80_abs_error": 0.054252857754082354
+    },
+    "npv_a": {
+      "scale": "per_kwp",
+      "p80_abs_error": 39.773398472781594
+    },
+    "npv_b": {
+      "scale": "per_kwp",
+      "p80_abs_error": 125.53858193463071
+    },
+    "payback_a": {
+      "scale": "none",
+      "p80_abs_error": 0.33371298398733806
+    },
+    "payback_b": {
+      "scale": "none",
+      "p80_abs_error": 1.0838480651289057
+    }
+  },
+  "rows": {
+    "real": 1206,
+    "variant": 25000
+  }
+}

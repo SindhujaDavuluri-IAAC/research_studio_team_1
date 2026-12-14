@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#102e2a"><title>AI estimate (beta) | Rooftops (Re)Powered</title>
+  <link rel="icon" href="assets/logo-rooftops-repowered-256.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=DM+Serif+Display:ital@0;1&display=swap">
+  <link rel="stylesheet" href="https://js.arcgis.com/4.33/esri/themes/light/main.css">
+  <link rel="stylesheet" href="owner.css">
+  <link rel="stylesheet" href="ai-beta.css">
+  <script id="arcgis-script" defer src="https://js.arcgis.com/4.33/"></script>
+  <script defer src="ai-beta.js"></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="topbar">
+    <a class="brand" href="./" aria-label="Rooftops (Re)Powered home"><img class="brand-logo" src="assets/logo-rooftops-repowered.png" alt=""><span>ROOFTOPS<small>(RE)POWERED</small></span></a>
+    <span class="brand-divider"></span><span class="header-copy">A clearer way to explore solar.</span>
+    <div class="top-right"><span class="project-label">BARCELONA RESEARCH PROJECT</span><a href="index.html">Studied buildings <span aria-hidden="true">↗</span></a><a href="research.html">Project research <span aria-hidden="true">↗</span></a></div>
+  </header>
+  <main id="main" class="workspace">
+    <section class="map-stage" aria-label="Map of Poblenou">
+      <div id="map" class="map" aria-label="Map of Poblenou with one pin per estimated roof"></div>
+      <div id="map-fallback" class="map-fallback" hidden><span>The map is unavailable. You can still pick a building from the list on the right.</span></div>
+      <div class="map-tint" aria-hidden="true"></div>
+      <div class="map-caption"><span class="location-dot"></span> BARCELONA <span class="caption-sep">/</span> <span id="ai-caption-area">POBLENOU</span> <span class="caption-sep">/</span> AI ESTIMATE · BETA</div>
+      <div class="ai-legend" aria-label="Map legend">
+        <span><i class="ai-dot ai-dot-a"></i>Best option A · sell the surplus</span>
+        <span><i class="ai-dot ai-dot-b"></i>Best option B · share with neighbours</span>
+        <span><i class="ai-dot ai-dot-studied"></i>Studied in full (opens its page)</span>
+        <span id="ai-cluster-note" class="ai-cluster-note" hidden>Numbered circles are groups of roofs, coloured by their most common best option. Click one to zoom in.</span>
+      </div>
+    </section>
+    <section class="panel">
+      <div class="panel-inner">
+        <div class="overline"><span class="overline-line"></span>AI ESTIMATE <span class="ai-beta-tag">BETA</span></div>
+        <h1>Every large roof<br><em id="ai-h1-area">in Poblenou.</em></h1>
+        <p class="lead">An AI model learnt from our full studies and gives an instant first estimate for roofs we have not studied. Click a pin, or pick a building below.</p>
+        <p id="ai-summary" class="ai-summary">Loading the estimates…</p>
+
+        <div class="ai-scope">
+          <label class="ai-switch"><input id="ai-all" type="checkbox" role="switch"> Show all Barcelona</label>
+          <label class="ai-pick" for="ai-district">District
+            <select id="ai-district" disabled><option value="">All districts</option></select>
+          </label>
+        </div>
+
+        <label class="ai-pick" for="ai-select">Pick a building
+          <select id="ai-select"><option value="">Largest roofs first…</option></select>
+        </label>
+
+        <article id="ai-card" class="ai-card" aria-live="polite" hidden>
+          <div class="ai-card-head">
+            <p class="ai-card-kicker">AI estimate · Beta</p>
+            <h2 id="ai-name"></h2>
+            <p id="ai-sub" class="ai-card-sub"></p>
+            <ul id="ai-notes" class="ai-notes" hidden></ul>
+          </div>
+          <dl id="ai-values" class="ai-values"></dl>
+          <p id="ai-rough" class="ai-rough" hidden>rough: sharing money is the least certain part of the estimate</p>
+          <p id="ai-footer" class="ai-card-foot"></p>
+        </article>
+
+        <section class="ai-accuracy" aria-labelledby="ai-acc-title">
+          <h2 id="ai-acc-title">How accurate is it?</h2>
+          <p class="ai-acc-copy">We hid each studied building from the model in turn, asked it to estimate that building, and compared the answer with our full study. Share of cases within 10% of the study:</p>
+          <table id="ai-acc-table" class="ai-acc-table"><tbody></tbody></table>
+          <p id="ai-acc-note" class="ai-acc-copy"></p>
+          <div id="ai-bulk" hidden>
+            <h3 class="ai-acc-sub">Floor area from Catastro's bulk data</h3>
+            <p class="ai-acc-copy">Outside Poblenou the floor area by use comes from Catastro's bulk download, not from the per-building request. For the roofs where we have both, we compared the two:</p>
+            <table id="ai-bulk-table" class="ai-acc-table ai-acc-bulk"><thead></thead><tbody></tbody></table>
+            <p id="ai-bulk-note" class="ai-acc-copy"></p>
+          </div>
+          <figure class="ai-curve">
+            <img src="data/ai_learning_curve.png" alt="Learning curve: accuracy on hidden buildings as the number of simulated variants grows, one line per result">
+            <figcaption>Does more simulated data help? Accuracy on the hidden buildings as the number of simulated variants grows.</figcaption>
+          </figure>
+        </section>
+        <p id="ai-source" class="ai-acc-copy ai-source">Building data: Dirección General del Catastro.</p>
+      </div>
+      <footer class="panel-footer"><span>ROOFTOPS (RE)POWERED · AI BETA</span><span id="ai-version"></span></footer>
+    </section>
+  </main>
+</body>
+</html>

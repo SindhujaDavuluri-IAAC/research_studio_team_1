@@ -1,0 +1,67 @@
+/* AI estimate (beta) page: only what owner.css does not already give. Colours from the site: gold #d59c37 (pins,
+   accents), dark green #1b493b (main node), grey-green inks. Option A = gold, option B = dark green: far apart in
+   lightness, so they stay apart for colour-blind readers too, and the card always names the option in words. */
+:root { --ai-a: #d59c37; --ai-b: #1b493b; --ai-studied: #d3d9d5; }
+.top-right a + a { margin-left: -8px; }
+.ai-beta-tag { background: #f4ead2; color: #8a6420; border-radius: 4px; padding: 2px 6px; font-size: 9px; letter-spacing: .12em; }
+.ai-legend { position: absolute; left: 38px; bottom: 25px; display: flex; flex-direction: column; gap: 6px; background: #ffffffee;
+  padding: 10px 14px; border-radius: 8px; font-size: 11px; color: #34574a; box-shadow: 0 6px 18px #17372b22; z-index: 2; }
+.ai-legend span { display: inline-flex; align-items: center; gap: 8px; }
+.ai-dot { display: inline-block; width: 12px; height: 12px; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 0 0 1px #0002; }
+.ai-dot-a { background: var(--ai-a); }
+.ai-dot-b { background: var(--ai-b); }
+.ai-dot-studied { background: var(--ai-studied); border-radius: 2px; border-color: #4f6158; }
+.ai-summary { font-size: 13px; color: #5f7a6c; line-height: 1.6; margin: -12px 0 18px; }
+.ai-pick { display: block; font-size: 10px; font-weight: 700; letter-spacing: .13em; color: #507365; text-transform: uppercase; }
+.ai-pick select { display: block; width: 100%; margin-top: 8px; height: 44px; border: 1px solid #dae6db; border-radius: 6px; padding: 0 10px;
+  font: inherit; font-size: 13px; letter-spacing: 0; text-transform: none; color: #20483d; background: #fff; }
+.ai-card { margin-top: 22px; background: #fff; border: 1px solid #e1e9e2; border-radius: 10px; padding: 20px 22px; box-shadow: 0 12px 35px #29433109; }
+.ai-card-kicker { font-size: 10px; font-weight: 700; letter-spacing: .14em; color: #b0832f; text-transform: uppercase; }
+.ai-card h2 { font-size: 27px; line-height: 1.15; margin-top: 6px; color: #173d35; }
+.ai-card-sub { font-size: 12px; color: #7d9185; margin-top: 6px; }
+.ai-values { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 18px; margin: 18px 0 6px; }
+.ai-values div { border-top: 1px solid #e7eee7; padding-top: 10px; }
+.ai-values dt { font-size: 10px; color: #86998e; letter-spacing: .06em; }
+.ai-values dd { margin: 4px 0 0; }
+.ai-values strong { font-size: 18px; color: #173d35; font-weight: 600; }
+.ai-values small { display: block; font-size: 11px; color: #7d9185; margin-top: 2px; }
+.ai-opt { display: inline-flex; align-items: center; gap: 7px; }
+.ai-opt .ai-dot { width: 11px; height: 11px; }
+.ai-rough { font-size: 12px; color: #8a6420; background: #f8f1e1; border-radius: 6px; padding: 8px 10px; margin-top: 10px; }
+.ai-card-foot { font-size: 11px; line-height: 1.55; color: #819388; border-top: 1px solid #e7eee7; margin-top: 14px; padding-top: 12px; }
+.ai-accuracy { margin-top: 38px; }
+.ai-accuracy h2 { font-size: 27px; color: #173d35; }
+.ai-acc-copy { font-size: 12px; line-height: 1.6; color: #6f8679; margin: 10px 0; }
+.ai-acc-table { width: 100%; border-collapse: collapse; font-size: 12px; color: #2e5145; }
+.ai-acc-table th, .ai-acc-table td { text-align: left; padding: 7px 0; border-bottom: 1px solid #e7eee7; font-weight: 400; }
+.ai-acc-table td { text-align: right; font-weight: 700; }
+.ai-curve { margin: 14px 0 0; }
+.ai-curve img { width: 100%; height: auto; border: 1px solid #e7eee7; border-radius: 6px; background: #fff; }
+.ai-curve figcaption { font-size: 11px; color: #819388; margin-top: 6px; }
+.esri-view .esri-view-surface--inset-outline:focus::after { outline: none; }
+@media (max-width: 900px) { .ai-legend { left: 23px; bottom: 18px; font-size: 10px; } .ai-values { grid-template-columns: 1fr; } }
+/* all-Barcelona view: switch, district filter, card notes, cluster legend */
+.ai-scope { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 18px; margin: 0 0 18px; }
+.ai-switch { display: inline-flex; align-items: center; gap: 10px; font-size: 13px; color: #20483d; cursor: pointer; }
+.ai-switch input { appearance: none; width: 38px; height: 22px; border-radius: 11px; background: #cfdcd2; position: relative; cursor: pointer;
+  transition: background .15s; margin: 0; flex: none; }
+.ai-switch input::after { content: ""; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: #fff;
+  box-shadow: 0 1px 3px #0003; transition: left .15s; }
+.ai-switch input:checked { background: var(--ai-b); }
+.ai-switch input:checked::after { left: 19px; }
+.ai-switch input:focus-visible { outline: 2px solid #b0832f; outline-offset: 2px; }
+.ai-scope .ai-pick { flex: 1 1 180px; }
+.ai-scope .ai-pick select { height: 38px; margin-top: 6px; }
+.ai-scope .ai-pick select:disabled { color: #9aaba1; background: #f4f7f4; }
+.ai-notes { list-style: none; padding: 0; margin: 10px 0 0; display: flex; flex-direction: column; gap: 6px; }
+.ai-notes li { font-size: 12px; color: #4d5f55; background: #eef3ef; border-radius: 6px; padding: 7px 10px; }
+.ai-notes li::before { content: "i"; display: inline-block; width: 16px; height: 16px; margin-right: 8px; border-radius: 50%; background: #5f7a6c;
+  color: #fff; font: 700 10px/16px "DM Serif Display", serif; text-align: center; font-style: italic; }
+.ai-notes li.ai-note-warn { background: #f8f1e1; color: #6e5019; }
+.ai-notes li.ai-note-warn::before { content: "!"; background: #b0832f; font-style: normal; font-family: inherit; }
+.ai-legend .ai-cluster-note { color: #6f8679; font-size: 10px; }
+.ai-legend .ai-cluster-note[hidden] { display: none; }
+.ai-acc-table thead th { font-size: 10px; letter-spacing: .06em; color: #86998e; font-weight: 700; }
+.ai-acc-table.ai-acc-bulk td { font-weight: 400; }
+.ai-acc-table.ai-acc-bulk td.ai-kept { font-weight: 700; }
+.ai-acc-sub { font-size: 15px; color: #173d35; margin: 22px 0 0; font-weight: 700; }

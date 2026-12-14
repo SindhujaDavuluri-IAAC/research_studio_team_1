@@ -1,0 +1,105 @@
+{
+  "catastro": "2936566DF3823F",
+  "kind": "office",
+  "note": "AI estimate. Run the full pipeline to confirm.",
+  "inputs": {
+    "footprint_m2": 1581.8,
+    "usable_m2": 1139.9,
+    "kwp": 110.07,
+    "yearly_kwh": 139239,
+    "est_surplus_kwh": 621,
+    "floor_m2": 9351,
+    "n_guests": 2.0,
+    "lat": null,
+    "lon": null,
+    "host_demand_kwh": 907047,
+    "catastro_uses_m2": {
+      "ALMACEN": 1187,
+      "APARCAMIENTO": 4379,
+      "OFICINA": 9351
+    },
+    "kind": "office",
+    "weekend": "open",
+    "route": "legal",
+    "pv_offday_share": 0.3255,
+    "est_surplus_share": 0.0045,
+    "guest_daytime_share": 0.4851619072071474,
+    "kwh_per_kwp": 1265.0,
+    "demand_ratio": 6.5143011662141195,
+    "guests_office": 1.0,
+    "guests_shop": 0.0,
+    "guests_school": 1.0,
+    "guests_home": 0.0,
+    "guests_other": 0.0,
+    "guest_demand_kwh": 1131456.0
+  },
+  "assumptions": {
+    "usable_m2": "footprint 1,582 m2 x 0.721 (median usable/footprint of the real buildings) (ASSUMPTION)",
+    "kwp": "usable m2 x 0.0966 kWp/m2 (median of the real buildings) (ASSUMPTION)",
+    "kwh_per_kwp": "1265 (median of the LiDAR runs) (ASSUMPTION)",
+    "pv_profile": "hour-by-hour median of the studied roofs' normalised PV profiles, scaled to the yearly kWh (ASSUMPTION); it gives pv_offday_share and est_surplus_kwh",
+    "demand_kwh": "9,351 m2 (Catastro values stored in status.json / real_footprints.json (Catastro refused new requests)) x 97 kWh/m2 (office, base, step 05)",
+    "guests": "median guest count and demand of the real 100 m searches (ASSUMPTION)"
+  },
+  "input_ranges": {
+    "kwp": [
+      32.23,
+      375.9
+    ],
+    "yearly_kwh": [
+      37189,
+      521331
+    ],
+    "how": "estimate / 3.42 to x 3.42 (kWp) and / 3.74 to x 3.74 (kWh): 80th percentile of the error when each studied building's kWp and kWh come from the other buildings' medians"
+  },
+  "estimate": {
+    "self_use_share": {
+      "estimate": 0.9957,
+      "low": 0.9849,
+      "high": 1.0
+    },
+    "surplus_kwh": {
+      "estimate": 608.1,
+      "low": 0.0,
+      "high": 2067.9
+    },
+    "shared_kwh": {
+      "estimate": 853.0,
+      "low": 0.0,
+      "high": 6406.1
+    },
+    "grid_kwh": {
+      "estimate": 481.8,
+      "low": 0.0,
+      "high": 7032.8
+    },
+    "npv_a": {
+      "estimate": 92411.9,
+      "low": 87654.2,
+      "high": 97169.6
+    },
+    "npv_b": {
+      "estimate": 90967.0,
+      "low": 76834.4,
+      "high": 105099.7
+    },
+    "payback_a": {
+      "estimate": 6.7,
+      "low": 6.3,
+      "high": 7.2
+    },
+    "payback_b": {
+      "estimate": 6.9,
+      "low": 6.1,
+      "high": 7.7
+    },
+    "recommended": {
+      "estimate": "A",
+      "probabilities": {
+        "A": 1.0,
+        "B": 0.0
+      }
+    }
+  },
+  "seconds": 0.32
+}

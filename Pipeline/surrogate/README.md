@@ -1,0 +1,226 @@
+# AI surrogate: an instant estimate for a new building (experiment)
+
+This is an experiment kept apart from the pipeline. It lives in `Pipeline/surrogate/`, writes to `Pipeline/data/surrogate/` and changes no pipeline file.
+
+## What it does
+
+The full pipeline (steps 01 to 09) takes minutes to hours for a new building: LiDAR, panel layout, PV simulation, demand, the neighbour search and the money. This model learns from the pipeline's own results and gives a rough answer in about 1-2 seconds from a 14-character Catastro reference:
+
+- host self-use share, surplus kWh, kWh shared with guests, kWh left to the grid
+- NPV and simple payback for option A (own use + grid) and option B (share with neighbours)
+- the recommended option, A or B: whichever has the higher NPV (no guests means A)
+
+Each number comes with a ± range. The output always says: **"AI estimate. Run the full pipeline to confirm."**
+
+## What it learned from
+
+| Data | Rows | What it is |
+|---|---|---|
+| Real runs (`real_runs.csv`) | 1,206 | Every finished run on disk for 20 buildings (the first 13, plus 7 schools run on 14 Dec 2026): layouts 420/540 max/neat (main roof and South), demand low/base/high, open or closed at weekends, routes legal / legal hourly / wired. CEP9 is left out (its split is fixed by the real community). The 87 `*_legal_fee0` fee-sensitivity runs are left out. |
+| Virtual variants (`variants.csv`) | 25,000 made, all used | New cases made by changing the real ones and re-running steps 04, 07 and 08 for real (in-process, 0.23 s each). Made in three batches: 5,000 with seed 0, 15,000 with seed 1, and 5,000 with seed 2 that also use the 7 new schools as bases. The final models use all 25,000 (see "Seven more schools" below). |
+
+How a variant is made (`make_variants.py`):
+- **Roof:** a real building's hourly PV, scaled by 0.5-2.0. # ASSUMPTION: linear scaling, so shading does not change with roof size.
+- **Host:** office, school or sports, with floor m2 drawn from the real buildings' range for that kind. Demand = a real host's hourly shape on disk × floor m2 × the step 05 kWh/m2 (office 79/97/115, school 19.54/40.69/50.84, sports 40/50/60 for low/base/high), open or closed at weekends.
+- **Guests:** 0-5, drawn from all 449 guests in every building's step 07 shortlist pooled. Their hourly use is rebuilt with step 07's own `demand_for`. # ASSUMPTION: a pooled guest keeps the distance it had to its own host.
+- **Route:** legal, fixed shares (`host_first`).
+- **Battery:** the base building's step 06 result is kept, so step 08 picks option C in 6,534 of the 20,000 variants (3,195 of the 10,000 used). Real runs never pick C.
+- **Option label used for training:** for every row, real or variant, the label is whichever of A and B has the higher NPV (no guests means A). C is dropped. On the 702 real runs this equals the pipeline's own pick in every row. The 10,000 variants used come out A 7,285 and B 2,715.
+
+### Three extra inputs for sharing (`features.py`)
+
+Three inputs were added to help the sharing estimate (option B). All three can be worked out for a new address without hourly files, from step 05's rule-of-thumb shape for the building's kind and a PV profile scaled to the roof's yearly kWh:
+- **PV on weekends and holidays:** the share of the yearly PV that falls on Saturdays, Sundays and Barcelona's 2025 public holidays. It turned out to be almost the same for every roof (32.5-32.6%), because it depends on the calendar and the weather, not the roof.
+- **Estimated surplus:** hour by hour, PV minus the host's use from the step 05 shape, added up over the year. It tracks the pipeline's surplus closely (correlation 0.999). # ASSUMPTION: "open at weekends" copies Friday's hours onto Saturday and Sunday; a sports host uses the office shape.
+- **Guests' daytime share:** the share of the guests' yearly use that falls between 10:00 and 17:00 (# ASSUMPTION: those hours), weighted by each guest's demand. It is office 55%, school 61%, shop 41% and home 34%.
+
+A new address uses the hour-by-hour median of the studied roofs' PV profiles (`pv_shape_median.csv`, # ASSUMPTION).
+
+### Does more data help? (`learning_curve.py`)
+
+The models were retrained with 0 to 20,000 variants (always plus the 702 real runs), with and without the three extra inputs, and scored with each building left out in turn. The numbers are the share within 10% (and % right for the option); see `learning_curve.csv` and `learning_curve.png`.
+
+| Variants | Base inputs: surplus / NPV A / NPV B / payback B / option | With the 3 extra inputs |
+|---|---|---|
+| 0 | 69 / 35 / 34 / 58 / 76 | 70 / 35 / 31 / 60 / 75 |
+| 500 | 82 / 52 / 47 / 66 / 88 | 86 / 54 / 51 / 69 / 87 |
+| 1,000 | 84 / 54 / 47 / 65 / 87 | 84 / 55 / 50 / 69 / 86 |
+| 2,000 | 86 / 62 / 57 / 78 / 87 | 88 / 57 / 54 / 78 / 87 |
+| 5,000 | 87 / 62 / 60 / 76 / 87 | 87 / 60 / 54 / 81 / 88 |
+| 10,000 | 87 / 64 / 59 / 80 / 87 | 86 / 63 / 58 / 79 / 88 |
+| 20,000 | 86 / 63 / 58 / 83 / 86 | 84 / 67 / 57 / 86 / 87 |
+
+- **More variants help, up to a point.** NPV B rose from 34% within 10% with no variants to about 60% with 5,000, then stayed flat. Payback B kept improving up to 20,000.
+- **The three extra inputs did not help NPV B.** They helped NPV A and payback B a little at 20,000, and nothing else.
+- **Kept:** the fewest variants whose overall score (the mean of the five numbers) is within 1 point of the best (# ASSUMPTION: the rule asked for). That is 10,000 variants with the base inputs (75.2, against a best of 76.0 with 20,000 variants and the extra inputs). `predict` still works out the three extra inputs and prints them, but these models do not use them.
+
+## How accurate it is
+
+The numbers come from `metrics.json` and are scored on the real runs only. "Within 10%" means the estimate is within 10% of the pipeline value. Near zero there is a floor instead (# ASSUMPTION: 1% of the yearly PV kWh, EUR 1,000, 0.5 years, 0.01 share).
+
+There are two checks:
+- **GroupKFold:** 5 folds by building, so no building (nor its variants) is in both training and testing.
+- **Leave one building out:** for each real building, train on every other building (real runs and variants), then test on its real runs.
+
+| Target | GroupKFold MAE | within 10% | Leave-one-out MAE | within 10% |
+|---|---|---|---|---|
+| Self-use share | 0.01 | 100% | 0.01 | 100% |
+| Surplus kWh | 1,274 | 86% | 1,215 | 88% |
+| Shared kWh | 6,243 | 52% | 6,107 | 55% |
+| kWh to the grid | 5,753 | 38% | 5,644 | 41% |
+| NPV A (EUR) | 4,501 | 60% | 3,714 | 67% |
+| NPV B (EUR) | 12,170 | 48% | 11,851 | 52% |
+| Payback A (years) | 0.30 | 99% | 0.25 | 99% |
+| Payback B (years) | 1.18 | 79% | 1.08 | 79% |
+| Recommended option (A or B) | 91% right | | 90% right | |
+
+These are the final models (1,206 real runs of 20 buildings and 25,000 variants, 14 Dec 2026). They are scored on all 20 buildings, which include 7 new schools; the like-for-like comparison with the previous models (702 runs of 13 buildings and 10,000 variants) is in the next section. Always guessing B would be right 59% of the time on these real runs.
+
+On the first 13 buildings alone, always guessing B would be right 52% of the time. The option was 72% / 76% right when C was still a label (see `data/surrogate/run_log.md`).
+
+How to read this:
+- **Reliable:** self-use share, surplus kWh, payback A, and NPV A for offices.
+- **Rough:** shared kWh, kWh to the grid, NPV B and payback B. These depend on the guests, and the model only sees the guests' count by kind and their total demand, not their hourly shapes.
+- **Worst on buildings unlike the rest.** With each building left out, the option is right only 71% of the time for Escola del Bogatell, 75% for Escola del Mar Bella, 76% for A160 and 80% for CEM Bogatell. See `pred_vs_pipeline.png`.
+
+The ± range in `predict` is the 80th percentile of the leave-one-building-out error on the real runs, on each model's own scale (share of the yearly kWh, EUR per kWp, or years). It covers about 4 in 5 cases and is too narrow for unusual buildings. It does not include the uncertainty in the roof size itself. kWp and yearly kWh get their own range: the 80th percentile of the error when each studied building's kWp and kWh come from the other buildings' medians.
+
+What drives the answers (`feature_importance.png`, permutation importance):
+- the demand/production ratio drives self-use, surplus, NPV A and payback A;
+- the guests' total demand drives shared kWh, NPV B and payback B;
+- the guests' total demand, the demand ratio and kWp drive the recommended option.
+
+Payback is capped at 25 years, the panel life in step 08. The pipeline's simple payback reaches thousands of years when an option barely earns, so 25 means "does not pay back within the life".
+
+## Checked on two real buildings
+
+`predict --check` (Catastro inputs only, median guests; the pipeline column is the real run on the main layout, base demand, open weekends, legal route). Final models, 13 Dec 2026. Catastro was refusing requests that evening, so the footprint and floor area came from the Catastro values already stored on disk (`real_footprints.json`, `status.json`), the same values a live request gives:
+
+| | P180 estimate | P180 pipeline | Pere IV estimate | Pere IV pipeline |
+|---|---|---|---|---|
+| kWp | 110.1 | 97.2 | 99.0 | 108.0 |
+| Self-use share | 1.00 | 1.00 | 0.47 | 0.43 |
+| Surplus kWh | 608 | 137 | 66,346 | 78,475 |
+| NPV A (EUR) | 92,412 | 95,616 | 23,904 | 20,505 |
+| NPV B (EUR) | 90,967 | no guests | 58,470 | 60,917 |
+| Payback A / B (years) | 6.7 / 6.9 | 6.2 / – | 9.9 / 7.8 | 10.5 / 7.9 |
+| Option | A | A | B | B |
+
+The run time is 1.2-1.7 s with live Catastro requests (0.3 s from stored values), or about 9 s with `--find-guests`.
+
+## Every large roof in Poblenou (`poblenou.py`) and the beta page
+
+`poblenou.py find` lists every Catastro plot in the box lat 41.392-41.412, lon 2.185-2.215 (# ASSUMPTION: the Poblenou core) with step 01's parcel and building calls. It keeps buildings with a footprint of at least 400 m2 (# ASSUMPTION) whose main INSPIRE use is industrial, office, retail or public services, and skips the 14 studied buildings. INSPIRE has no separate education or sports use: both sit in "public services", so that whole class is kept. Of 3,889 plots, 488 buildings were kept, and the 400 with the largest footprints were estimated (# ASSUMPTION: cap).
+
+- **164 buildings** got the full estimate: `predict --find-guests`, with the real neighbour search within 100 m.
+- **236 buildings** first got an estimate without a neighbour search (since replaced, see the next section: 234 were searched again on Catastro's bulk data, and 2 keep the estimate). Catastro allows only so many requests per hour, and refused this address for the rest of the evening. Their neighbours are the median guest count and demand of the real 100 m searches (# ASSUMPTION). Their floor area is the covered floor from the Catastro building parts already found (part footprint × floors above ground), and they are all taken as offices (# ASSUMPTION: INSPIRE's use cannot tell a school or sports hall from other public services). They are marked `"guests": "estimated"`, and the page says "Neighbours estimated, not searched".
+- Every Catastro reply is cached in `data/surrogate/catastro_cache/` (not committed). `prefetch_catastro.py` fetches the replies for a list of buildings, for example on a teammate's machine, and can zip them.
+
+The beta page (`UI/ai-beta.html`) reads `UI/data/ai_estimates.json`: one pin per roof, gold for option A and dark green for B, with the studied buildings as grey squares that open their page. A card shows the estimate with its ranges. When B is best, NPV B is shown only as a range, with "rough: sharing money is the least certain part of the estimate".
+
+kWp and yearly kWh carry a wide range, from the estimate divided by 3.4 to the estimate times 3.4. That is how far off the footprint rule is for the studied buildings, each left out in turn (80th percentile): for SA65 and Escola La Mar Bella the usable roof is a small part of the footprint. The other targets' ranges assume the kWp is right.
+
+## Catastro bulk data instead of live requests (`catastro_atom.py`, `local_catastro.py`)
+
+Catastro's web services allow only so many requests per hour, and a neighbour search costs about 30 of them. Catastro's official bulk download (INSPIRE ATOM) has the same buildings, building parts and parcels for all of Barcelona in two zips (buildings 49.7 MB, parcels 16.9 MB, extract of 21 Aug 2026).
+
+- `catastro_atom.py download` follows the ATOM feeds (top feed, then province 08, then the BARCELONA entry) and saves the zips to `data/surrogate/atom/` (git-ignored).
+- `catastro_atom.py index` streams the GML and keeps the Poblenou box + 200 m (# ASSUMPTION: lat 41.390-41.414, lon 2.182-2.218), parsed with step 01's own parsers: 5,131 buildings, 22,965 building parts and 5,691 parcels, in about 30 s.
+- `local_catastro.py` answers step 01's `buildings_for_refcat` and `download_parcels` from that index, through a context-managed patch inside `surrogate/`. Step 07's 100 m neighbour search then runs unchanged on local data. `--catastro auto` (Part B) or `--catastro-data auto` (`predict`, where `--catastro` is already the reference) uses the local copy first and the web only for what the bulk files lack.
+- What the bulk files lack: the floor area per use (Consulta_DNPRC). With `--host-area live` the host still needs that one request (cache first); `--host-area auto` needs none (next section). Guests need none: step 07 works out a guest's floor area from its building parts, which the bulk files have.
+- **Check against the live searches:** on the 164 buildings searched live, the local copy gives the same option for all 164, the same guest count for 92%, a median guest-demand difference of 0.1% and a median shared-kWh difference of 0.4 kWh.
+- **Known gap:** 2 of the 488 candidate plots have a building in the live service but none in the 21 Aug 2026 extract (probably newer). A plot inside the box with no building in the extract counts as empty (choice: otherwise every empty plot costs a live request).
+
+## No network at all, and every large roof in Barcelona (`local_catastro.py`, `bcn.py`, `districts.py`)
+
+The last live request was the host's floor area by use (Consulta_DNPRC). `local_catastro.host_use_area_estimate(refcat)` now builds it from the bulk Buildings file: the building's official area (`value`), or, when that is missing, its building parts' footprint × floors above ground. `--host-area auto` (in `predict` and the city run) uses the cached Consulta_DNPRC reply when there is one, otherwise the bulk estimate, and never sends a request. Each estimate says which one it used (`"host_area": "dnprc"` or `"bulk_estimate"`).
+
+- **Building type from the INSPIRE use** (# ASSUMPTION): office → office; public services → school (sports halls, health centres and other public services can't be told apart in the bulk file); industrial and retail → the office shape, marked `kind_estimated`; residential and agricultural are not hosts.
+- **Check against Consulta_DNPRC** on the 411 buildings where we have both (`bulk_check.py`, `data/surrogate/bulk_vs_dnprc.csv`): same building type for 88%, a typical (median) floor-area difference of 0.1%, but over 371% for the worst 10%, because the bulk area counts every use in the building while Consulta_DNPRC counts only the kind's own uses. The best option matched for 90% (13 of 13 studied buildings). Reading public services as offices instead matched slightly worse (87% type, 90% option, 12 of 13), so school was kept.
+- **City-wide index:** `catastro_atom.py index --city` keeps the whole municipality: 69,911 buildings, 319,559 building parts and 78,062 parcels, in about 100 s (`atom/barcelona_city_index.pkl`, 140 MB, git-ignored). The Poblenou index is kept as it is.
+- **District and barri:** `districts.py` takes the Ajuntament's boundaries from Open Data BCN (dataset `20170706-districtes-barris`, file found through the CKAN API) and tags each roof by point in polygon. A point up to 50 m outside every barri (on the coast line) takes the nearest one (# ASSUMPTION).
+- **The city run** (`bcn.py`): every plot with at least 400 m² of footprint (# ASSUMPTION) whose main building is not residential or agricultural, the studied buildings left out. Each gets `predict --find-guests --catastro-data local --host-area auto`. Every socket connection is blocked while it runs, and a Catastro reply that isn't on disk stops the whole run at once, so nothing is quietly skipped. Step 07's neighbour answers are kept in memory for the whole run, so a neighbour found for one roof is reused for the next.
+- **Extrapolated:** every studied building is in Sant Martí, so a roof in any other district is marked `"extrapolated": true`, and the page says "Outside the area the model was trained on".
+
+## Seven more schools and roof shape (14 Dec 2026)
+
+- **More real buildings.** Seven Poblenou schools went through the full pipeline (`run_extra.py`, config `extra_properties.json`): esc_fluvia, esc_provencals, ins_frontmaritim, ins_icaria, esc_acacies, esc_catalonia and ins_poblenou, about 21 minutes each, 72 runs each. The three pools in the candidate list were left out because pool demand isn't modelled.
+- **Roof shape** (`roof_shape.py`). From the local Catastro copy: footprint, perimeter, compactness, main axis angle, rectangle fill, floors, number of parts and the share in the tallest part. Two small models from these beat the medians with each building left out (usable m2 per footprint m2: 53% typical error against 59%; kWp per usable m2: 35% against 38%) and are used by `predict`. kWh per kWp did not beat its median (6.0%), so the median stays. As inputs to the main models the shape features made NPV A worse (65% → 60% within 10% on the first 13 buildings), so they were left out.
+- **Before and after, on the first 13 buildings only** (each left out in turn, % within 10%):
+
+| | Self-use | Surplus | NPV A | NPV B | Payback B | Option right |
+|---|---|---|---|---|---|---|
+| Before (13 buildings, 10,000 variants) | 100 | 87 | 64 | 59 | 80 | 87 |
+| After (20 buildings, 25,000 variants) | 100 | 87 | 70 | 62 | 77 | 88 |
+
+- **On the 7 new schools**, which the old models never saw: NPV A 41% → 64%, NPV B 33% → 41%, payback B 64% → 80%, option 88% → 93%.
+
+## Per-building ranges (`quantiles.py`, 14 Dec 2026)
+
+- For surplus, NPV A, NPV B and payback B, each estimate now has its own range: the 10th and 90th percentile from two extra models per target (HistGradientBoostingRegressor with `loss="quantile"`), instead of one shared ± for every building. The other values keep the shared ±.
+- Checked with each studied building left out: on their own the quantile ranges held only 37-70% of the real runs, not the 80% they should, because they learn the spread between variants of known buildings, not the extra error on an unseen building. So each range is widened by a margin learnt from the other buildings (conformalised quantile regression). With that, the ranges hold 79-80% of the real runs:
+
+| Target | Raw 10-90 range | Widened |
+|---|---|---|
+| Surplus kWh | 70% | 80% |
+| NPV A | 37% | 79% |
+| NPV B | 57% | 80% |
+| Payback B | 55% | 79% |
+
+- `pick_next.py` ranks the Poblenou estimates by how unsure the model is (width of the NPV B range / NPV B), to choose which buildings to run through the full pipeline next. See `data/surrogate/next_picks.json`.
+
+## Limits
+
+- **It copies the pipeline, so it cannot be more accurate than the pipeline.** Every assumption in steps 02-08 (synthetic demand, PVPC prices, costs.csv, the host-first share rule) is inside it.
+- **No option C.** The model only chooses between A and B. Whether a battery pays needs the full run (step 06).
+- **Linear PV scaling.** A roof twice as big gets exactly twice the hourly PV, with the same shading. Orientation and shade of a new roof are not seen. `predict` uses median kWh/kWp (1,221, # ASSUMPTION: median of the 20 real buildings) for every new roof; a roof-shape model did not beat it.
+- **Roof size from the footprint.** For a roof in the local Catastro copy, usable m2 / footprint and kWp / usable m2 come from two small models on the roof's shape (`roof_shape.py`, trained on only 20 buildings, typical error still 53% and 35%). Otherwise the medians: usable m2 = footprint × 0.645 and kWp = usable m2 × 0.0969 (# ASSUMPTION: medians of the 20 real buildings). Heritage, roof plant and odd shapes are not seen.
+- **A Catastro plot is not always one roof.** Footprints are added up per plot, and some plots hold a whole campus, port area or industrial estate: 57 of the 3,962 Barcelona hosts are over 20,000 m² and 13 over 100,000 m² (the largest, 531,770 m² in la Marina del Prat Vermell). Their kWp and kWh are far outside anything the model learnt from.
+- **Only 20 real buildings**, all in Poblenou, and only 3 kinds (office, school, sports). Anything else is extrapolation.
+- **Variants use the legal route only**, so estimates for `--route wired` or `legal_hourly` rest on the real runs alone.
+- **Guests in the variants follow a typical week** (no closed-at-weekends guest schedule), and pooled guests keep their old distance.
+
+## Commands
+
+Run from `Pipeline/`. Set `PYTHONUTF8=1` on Windows, because `status.json` holds accented names.
+
+```
+py -m surrogate.collect_runs                       # step 1: real runs -> data/surrogate/real_runs.csv
+py -m surrogate.make_variants --max-variants 5000  # step 2: variants -> variants.csv (about 20 min; --max-hours, --seed; restarts skip saved rows)
+py -m surrogate.make_variants --start 5000 --max-variants 15000 --seed 1   # the second batch (about 60 min)
+py -m surrogate.features                           # the three extra inputs, added to real_runs.csv and variants.csv
+py -m surrogate.learning_curve                     # does more data help? learning_curve.csv / .png (about 10 min)
+py -m surrogate.train --variants 10000 --no-extra  # step 3 as first run (13 Dec): 10,000 variants
+py -m surrogate.run_extra                          # the 7 extra schools through the full pipeline (about 21 min each)
+py -m surrogate.roof_shape                         # roof shape inputs and the roof sub-models -> roof_shapes.csv, models/roof_*
+py -m surrogate.make_variants --start 20000 --max-variants 5000 --seed 2   # the third batch, with the new schools
+py -m surrogate.train --no-extra                   # the final models (14 Dec): all variants, about 4 min
+py -m surrogate.predict --catastro 3241427DF3834A --kind school
+py -m surrogate.predict --catastro 2936566DF3823F --closed-weekends --guests 3 --guest-demand-kwh 400000
+py -m surrogate.predict --catastro 3241427DF3834A --find-guests   # step 07's 100 m search instead of the median guests
+py -m surrogate.predict --check                    # P180 and Escola Pere IV next to their pipeline results
+py -m surrogate.poblenou find                      # Poblenou buildings from Catastro (cached in catastro_cache/)
+py -m surrogate.poblenou estimate --wait-hours 2.5 # predict --find-guests for each, waits out Catastro's hourly limit
+py -m surrogate.poblenou estimate-without-search   # the rest, with no Catastro request (median guests)
+py -m surrogate.catastro_atom download             # Catastro INSPIRE ATOM bulk zips for Barcelona -> data/surrogate/atom/
+py -m surrogate.catastro_atom index                # local index of the Poblenou box + 200 m (about 30 s)
+py -m surrogate.poblenou compare-local             # local copy vs the live searches -> local_vs_live.csv
+py -m surrogate.poblenou estimate --redo-estimated --find-guests --catastro auto --wait-hours 2
+py -m surrogate.poblenou write                     # -> UI/data/ai_estimates.json
+py -m surrogate.bulk_check                         # floor area by use: bulk files vs Consulta_DNPRC -> bulk_vs_dnprc.csv
+py -m surrogate.catastro_atom index --city         # the whole municipality (about 100 s)
+py -m surrogate.districts                          # district / barri boundaries from Open Data BCN (once)
+py -m surrogate.bcn hosts                          # large non-residential roofs in Barcelona -> bcn_hosts.json
+py -m surrogate.bcn estimate                       # each one, no network at all (restarts skip the saved ones)
+py -m surrogate.bcn write                          # -> UI/data/ai_estimates_bcn.json and ai_bulk_check.json
+py -m surrogate.refresh_estimates                  # Poblenou roofs again with new models, offline (then poblenou write)
+py -m surrogate.quantiles                          # per-building 10-90 ranges and their coverage (about 7 min)
+py -m surrogate.pick_next                          # the 6 most uncertain Poblenou roofs to run next -> next_picks.json
+py -m surrogate.predict --catastro 2646101DF3824F --catastro-data local --host-area auto --find-guests   # no request
+py -m pytest tests/test_surrogate.py               # offline tests: variants/train/predict, sharing inputs, ai_estimates.json,
+                                                   # the bulk index, host floor area from the bulk files, the no-network guard
+
+# the beta page, from UI/:  py -m http.server 8000   then open http://localhost:8000/ai-beta.html
+```
+
+`predict` needs internet for Catastro and writes `data/surrogate/predict_<ref>.json`. `--find-guests` keeps its own copy of step 07's Catastro cache in `data/surrogate/catastro_cache.json`.

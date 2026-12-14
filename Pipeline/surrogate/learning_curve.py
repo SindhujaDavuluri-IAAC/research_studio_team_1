@@ -1,0 +1,124 @@
+"""Does more data help? Retrain with 0 to 20,000 variants (always plus the 702 real runs), with and without the three
+sharing inputs of surrogate/features.py, and score each on the real runs with leave-one-building-out.
+
+    py -m surrogate.learning_curve [--sizes 0,500,1000,2000,5000,10000,20000]
+
+Writes data/surrogate/learning_curve.csv and learning_curve.png, and prints the setting to keep: the fewest variants
+(and, at equal size, the smaller input set) whose overall score is within 1 point of the best overall score.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import time
+
+import numpy as np
+import pandas as pd
+
+from surrogate import train as tr
+
+SIZES = [0, 500, 1000, 2000, 5000, 10000, 20000]
+SCORED = ["surplus_kwh", "npv_a", "npv_b", "payback_b"]     # % within 10%; plus option accuracy
+TOLERANCE = 1.0     # ASSUMPTION: "within 1 point" of the best overall score, as asked; overall = mean of the 5 scores
+CSV = tr.OUT / "learning_curve.csv"
+PNG = tr.OUT / "learning_curve.png"
+
+
+def run(sizes, extras=(False, True)) -> pd.DataFrame:
+    rows = []
+    done = pd.read_csv(CSV) if CSV.exists() else pd.DataFrame(columns=["variants", "extra_features"])
+    for extra in extras:
+        for n in sizes:
+            hit = done[(done.variants == n) & (done.extra_features == extra)]
+            if len(hit):                       # restart: keep what is already scored
+                rows.append(hit.iloc[0].to_dict())
+                continue
+            t0 = time.time()
+            tr.set_features(extra)
+            d = tr.load(n)
+            real, pred = tr.leave_one_building_out(d, SCORED)
+            sc = tr.scores(real, pred)
+            row = {"variants": int((d.source == "variant").sum()), "extra_features": extra,
+                   **{f"{t}_within_10pct": round(100 * sc[t]["within_10pct"], 1) for t in SCORED},
+                   "option_accuracy": round(100 * sc[tr.OPTION]["accuracy"], 1),
+                   **{f"{t}_mae": round(sc[t]["mae"], 2) for t in SCORED},
+                   "seconds": round(time.time() - t0, 1)}
+            row["overall"] = round(float(np.mean([row[f"{t}_within_10pct"] for t in SCORED] + [row["option_accuracy"]])), 2)
+            rows.append(row)
+            print(json.dumps(row))
+            pd.DataFrame(rows).to_csv(CSV, index=False)
+    out = pd.DataFrame(rows)
+    out.to_csv(CSV, index=False)
+    return out
+
+
+def best_setting(lc: pd.DataFrame) -> dict:
+    top = lc["overall"].max()
+    ok = lc[lc["overall"] >= top - TOLERANCE].sort_values(["variants", "extra_features"])
+    r = ok.iloc[0]
+    return {"variants": int(r.variants), "extra_features": bool(r.extra_features), "overall": float(r.overall),
+            "best_overall": float(top)}
+
+
+# ---- chart (Pillow, as train.py): x = variants on a log scale, y = % within 10% / accuracy, one line per target ----
+LINES = [("surplus_kwh_within_10pct", "Surplus"), ("npv_a_within_10pct", "NPV A"), ("npv_b_within_10pct", "NPV B"),
+         ("payback_b_within_10pct", "Payback B"), ("option_accuracy", "Option right")]
+# dataviz reference palette, fixed order (blue, orange, green, purple, gold); identity also by direct end label
+COLOURS = [(37, 125, 224), (244, 114, 48), (0, 184, 148), (125, 86, 214), (196, 150, 0)]
+
+
+def chart(lc: pd.DataFrame, path=PNG):
+    from PIL import Image, ImageDraw
+    S, f = tr.S, tr._font
+    W, H = 1300 * S, 560 * S
+    img = Image.new("RGB", (W, H), tr.SURFACE)
+    d = ImageDraw.Draw(img)
+    d.text((12 * S, 10 * S), "Does more data help? Leave-one-building-out on the 702 real runs "
+                             "(% within 10%; option: % right)", fill=tr.INK, font=f(15))
+    pw = (W - 40 * S) // 2
+    xs = sorted(lc.variants.unique())
+    lx = lambda n: np.log10(n + 100)          # log scale; +100 so that 0 variants has a place on the axis
+    lo, hi = 20.0, 100.0
+    for i, extra in enumerate((False, True)):
+        x0, y0 = 20 * S + i * pw, 44 * S
+        px0, py0, px1, py1 = x0 + 50 * S, y0 + 30 * S, x0 + pw - 110 * S, H - 50 * S
+        fx = lambda n: px0 + (lx(n) - lx(xs[0])) / (lx(xs[-1]) - lx(xs[0])) * (px1 - px0)
+        fy = lambda v: py1 - (v - lo) / (hi - lo) * (py1 - py0)
+        d.text((x0, y0), "With the 3 sharing inputs" if extra else "Base inputs only", fill=tr.INK, font=f(13))
+        for v in range(20, 101, 20):
+            d.line([px0, fy(v), px1, fy(v)], fill=tr.GRID, width=1)
+            d.text((px0 - 6 * S, fy(v)), f"{v}%", fill=tr.INK2, font=f(10), anchor="rm")
+        for n in xs:
+            d.text((fx(n), py1 + 6 * S), f"{n:,}", fill=tr.INK2, font=f(10), anchor="ma")
+        d.text(((px0 + px1) / 2, py1 + 24 * S), "simulated variants (log scale)", fill=tr.INK2, font=f(10), anchor="ma")
+        sub = lc[lc.extra_features == extra].sort_values("variants")
+        ends = []
+        for (col, label), c in zip(LINES, COLOURS):
+            pts = [(fx(n), fy(v)) for n, v in zip(sub.variants, sub[col])]
+            d.line(pts, fill=c, width=2 * S, joint="curve")
+            for x, y in pts:
+                d.ellipse([x - 4 * S, y - 4 * S, x + 4 * S, y + 4 * S], fill=c, outline=tr.SURFACE, width=S)
+            ends.append([pts[-1][1], label, c, sub[col].iloc[-1]])
+        ends.sort()
+        for k in range(1, len(ends)):                       # keep end labels apart
+            ends[k][0] = max(ends[k][0], ends[k - 1][0] + 15 * S)
+        for y, label, c, v in ends:
+            d.ellipse([px1 + 8 * S, y - 4 * S, px1 + 16 * S, y + 4 * S], fill=c)
+            d.text((px1 + 20 * S, y), f"{label} {v:.0f}%", fill=tr.INK, font=f(10), anchor="lm")
+    img.save(path)
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap.add_argument("--sizes", default=",".join(map(str, SIZES)))
+    a = ap.parse_args(argv)
+    lc = run([int(x) for x in a.sizes.split(",")])
+    chart(lc)
+    best = best_setting(lc)
+    print(lc.drop(columns=[c for c in lc if c.endswith("_mae")]).to_string(index=False))
+    print("keep:", best)
+    return lc, best
+
+
+if __name__ == "__main__":
+    main()
