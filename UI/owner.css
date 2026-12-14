@@ -106,7 +106,7 @@ body[data-map-view="sharing"] .map-legend,body[data-map-view="investment"] .map-
 body[data-map-view="sharing"] #legend-outline,body[data-map-view="investment"] #legend-outline{display:none}
 .map-legend .sharing-legend>span{display:flex;align-items:center;gap:6px}
 .map-legend i.sharing-host,.map-legend i.sharing-guest{width:10px;height:10px;border-radius:50%}
-.map-legend i.sharing-host{background:#bd1e32}.map-legend i.sharing-guest{background:conic-gradient(#1f5fd6 0 20%,#18a6c9 0 40%,#3fcf74 0 60%,#5b1a8f 0 80%,#e08a1e 0)}
+.map-legend i.sharing-host{background:#e3888b}.map-legend i.sharing-guest{background:conic-gradient(#8fb9d8 0 20%,#8fcfba 0 40%,#b5d69c 0 60%,#f3d88b 0 80%,#f2b483 0)}
 .map-legend i.sharing-line{height:0;width:17px;border-top:3px solid #c52b3c;border-radius:0}
 .map-legend i.radius-100,.map-legend i.radius-500{width:13px;height:13px;border:1.5px solid #ad1425;border-radius:50%;background:#dc2d371c}
 .map-legend i.radius-500{border-color:#be1c2a;border-style:dashed}.map-legend i.radius-100{border:1.5px dashed #173e34;background:none}
@@ -252,8 +252,8 @@ body.spare-view .map-stage>:not(.spare-left){display:none}body.spare-view .map-s
 /* 9 Dec 2026: the numbered circle on each partner of the Investment map (owner.js placeLabels) */
 .map-legend i.rank-key{width:13px;height:13px;border-radius:50%;border:1.5px solid #1f2421;background:#fff;color:#1f2421;font-style:normal;font-size:8px;font-weight:700;line-height:1;display:inline-grid;place-items:center;box-sizing:border-box}
 .sharing-legend:not(.investment) [data-legend="rank"] { display: none; }
-/* 8 Dec 2026: both maps draw the coloured 3D arcs (owner.js ARC_COLORS: blue, cyan, green, purple, orange) */
-.map-legend i.sharing-arc{height:0;width:17px;border-top:3px solid;border-image:linear-gradient(90deg,#1f5fd6,#18a6c9,#3fcf74,#5b1a8f,#e08a1e) 1;border-radius:0}
+/* 8 Dec 2026: both maps draw the coloured 3D arcs (owner.js ARC_COLORS; 13 Dec 2026 Daria's palette: blue, teal, green, yellow, orange) */
+.map-legend i.sharing-arc{height:0;width:17px;border-top:3px solid;border-image:linear-gradient(90deg,#8fb9d8,#8fcfba,#b5d69c,#f3d88b,#f2b483) 1;border-radius:0}
 
 /* Panel type + Layout on Energy to spare and Sharing (8 Dec 2026): the two switches side by side, wrapping when narrow */
 .layout-picker{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 18px;align-items:flex-start}.layout-picker .hourly-control{flex-direction:column;align-items:center;gap:6px}.layout-picker>.range-note{flex-basis:100%}
@@ -324,3 +324,50 @@ body.spare-view .map-stage>:not(.spare-left){display:none}body.spare-view .map-s
 .map-partner>svg{color:var(--pc,currentColor)}.map-partner .switch[aria-checked=true]{background:var(--pc,#2f7d4a)}
 .map-partner.off{--pc:#a9b3ad}.map-partner.off>span{color:#8a948e}
 .map-partner:has(.kind-note){height:auto;min-height:26px;padding-top:2px;padding-bottom:2px}
+
+/* 13 Dec 2026 (Daria): the hide / show panels button, above the recenter button; body.panels-hidden hides every panel on the map */
+.panels-toggle{bottom:122px;display:grid;place-items:center;padding:0;z-index:7}
+.panels-toggle .eye-off{display:none}
+body.panels-hidden .panels-toggle .eye-off{display:inline}
+body.panels-hidden .panels-toggle{background:#373737;color:#fff}
+body.panels-hidden .map-dock,body.panels-hidden .radar-panel,body.panels-hidden .radar-chips,body.panels-hidden .map-investment,body.panels-hidden .home-legend,body.panels-hidden #map-source-control{display:none!important}
+@media(max-width:500px){.panels-toggle{bottom:102px}}
+/* 13 Dec 2026 (Daria, the first site's look): on a computer screen the 3D map fills the whole width and the info panel
+   floats over it on the right as a rounded card that scrolls inside. The map's own controls on the right move left of
+   the card (--float-room); owner.js gives the SceneView the same room on the right (view padding), so the camera centres
+   on the part of the map you can see. Phone and small tablet (900 px and less): the old layout, map above the panel. */
+@media(min-width:901px){
+  .workspace{--float-w:clamp(400px,34vw,560px);--float-gap:18px;--float-room:calc(var(--float-w) + 2 * var(--float-gap));grid-template-columns:minmax(0,1fr);position:relative}
+  .workspace>.map-stage{grid-area:1/1;position:relative;top:auto;height:calc(100vh - 74px);min-height:600px}
+  .workspace>.panel{grid-area:1/1;justify-self:end;align-self:start;position:relative;z-index:9;width:var(--float-w);height:calc(100vh - 74px - 2 * var(--float-gap));min-height:calc(600px - 2 * var(--float-gap));margin:var(--float-gap);overflow-y:auto;overscroll-behavior:contain;border-radius:16px;background:#fbfcf9f5;border:1px solid #e9e9e9;box-shadow:0 18px 50px #3131312e,0 2px 8px #31313114;backdrop-filter:blur(8px);scrollbar-width:thin;scrollbar-color:#c9d6cc transparent}
+  .workspace>.panel .panel-inner{width:100%;padding:38px 8% 34px;margin:0 auto}
+  .workspace>.panel .panel-footer{padding:16px 8%}
+  .map-stage .map-control{right:calc(var(--float-room) + 10px)}
+  .map-stage .radar-chips{right:calc(var(--float-room) - 6px)}
+  .map-stage .map-investment{right:calc(var(--float-room) + 4px)}
+  .map-stage .map-source-control{right:calc(var(--float-room) + 6px)}
+  .map-stage .map-bottom{right:calc(var(--float-room) + 12px)}
+  body.spare-view .map-stage .spare-left{right:var(--float-room)}
+}
+/* 13 Dec 2026 (Daria): a chosen building's card title takes its map colour (owner.js colourMapPartners sets --pc-ink);
+   a switched-off card keeps the normal text colour */
+#member-list .neighbour-row.pc:not(.off)>div:first-of-type>strong{color:var(--pc-ink)}
+/* 13 Dec 2026 (Daria): the hide / show button in the map's controls, top left under the compass (owner.js
+   sceneView.ui.add), round and white like the compass; it also hides the floating info card on a computer screen,
+   and the map's own controls on the right go back to the edge */
+.panels-toggle.in-esri-ui{position:relative;right:auto;bottom:auto;width:36px;height:36px;margin:0;border-radius:50%;font-size:0;box-shadow:0 1px 2px #0000004d}
+.panels-toggle.in-esri-ui svg{width:19px;height:19px}
+@media(min-width:901px){
+  body.panels-hidden .workspace>.panel{display:none}
+  body.panels-hidden .workspace{--float-room:18px}
+}
+/* 13 Dec 2026: the panel's backgrounds and text were turned grey for a day; 14 Dec 2026 (Daria): back to the site's
+   original greens (every colour above is as on main again, except the partner palette) */
+/* 13 Dec 2026 (Daria): a very light grey ground, so the dark shade over the map is much lighter and the captions on the
+   map are dark grey (white text did not read on the light ground) */
+.map-tint{background:linear-gradient(180deg,rgba(24,24,24,.06),transparent 22%,transparent 80%,rgba(24,24,24,.1))}
+body[data-map-view="sharing"] .map-tint,body[data-map-view="investment"] .map-tint{background:linear-gradient(180deg,rgba(24,24,24,.04),transparent 22%,transparent 80%,rgba(24,24,24,.08))}
+.map-caption{color:#4a4a4a;text-shadow:0 1px 3px #ffffffd9}
+.map-bottom{color:#5c5c5c;text-shadow:0 1px 3px #ffffffd9}
+/* 13 Dec 2026 (Daria): the architecture-model look: the map's frame in the same warm light tone as the sky (owner.js LOOK) */
+.map-stage{background:#f2efe9}
