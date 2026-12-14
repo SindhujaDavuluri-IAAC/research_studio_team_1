@@ -100,3 +100,10 @@
 ## 21. 14 Dec 2026: the panel's greens are back
 - Daria preferred the original greens: sections 10 (text in black and greys) and 12 (backgrounds in greys) are undone. Every colour in owner.css is again as on main (209 rules restored from main's file), except the partner palette in the legend; chart text `LC_INK` / `LC_MUTED` back to green-grey.
 - Kept: the partners' card titles in their map colour, the floating card, the map's look and its captions.
+
+## 22. 14 Dec 2026: no red buildings on the home map
+- The red studied buildings on the home map (section 20) are taken out (`paintHome`, `stopHomePaint` and their helpers removed). The map still opens on Barcelona's 3D buildings.
+
+## 23. 14 Dec 2026: thin black panel lines, green roof outline
+- Roof tab: each panel's outline is a very thin black line (`#111111`, 0.5 px) instead of the thick dark green one (1.25 px).
+- The roof's outline (`ROOF_OUTLINE_GREEN = #1d503f`, the panel's dark green text colour) instead of gold; the legend's "Building outline" key too. On the red host (Sharing, Investment) it stays dark red.

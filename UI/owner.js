@@ -737,7 +737,6 @@
     if (!b) return;
     if (record) recordBuilding(id);
     current = {b, owner: null};
-    stopHomePaint();     // 13 Dec 2026: the home map's red studied buildings give way to the building's own view
     if (mapReady) mapDrawn();
     if (autoSwitched) state.citySource = 'osm';   // the next roof decides again (drawMap)
     autoSourceFor = null; autoSwitched = false;
@@ -834,7 +833,6 @@
     if (autoSwitched) state.citySource = 'osm';
     autoSourceFor = null; autoSwitched = false;
     clearMap();
-    paintHome();         // 13 Dec 2026: the studied buildings in red again
     goHome();
     $('building-search').focus({preventScroll: true});
   }
@@ -2009,7 +2007,7 @@
   // 13 Dec 2026 (Daria): a chosen building's line is black and a little thicker than the city's (0.25 pt)
   const PAINT_EDGES = () => ({type:'solid',color:[17,17,17,0.95],size:0.4});
   const paintSymbol = color => ({type:'mesh-3d',symbolLayers:[{type:'fill',material:{color,colorMixMode:'replace'},edges:PAINT_EDGES()}]});
-  const paintColor = name => name === 'sharing-host' || name === 'studied' ? HOST_PAINT : name === 'default' ? GUEST_PAINT
+  const paintColor = name => name === 'sharing-host' ? HOST_PAINT : name === 'default' ? GUEST_PAINT
     : /^partner-\d+$/.test(name) ? ARC_COLORS[Number(name.slice(8))] : null;
   let paintedGroups = [], paintedOn = false;
   function applyPaint() {
@@ -2026,82 +2024,20 @@
       ? {type:'unique-value', field:bcnBuildings.objectIdField || 'OBJECTID', defaultSymbol:citySymbol(), uniqueValueInfos:infos}
       : cityRenderer();
     $('map').dataset.painted = paintedGroups.map(g => `${g.name}:${g.ids.length}`).join('|');
-    setRoofOutlineColor(paintedGroups.some(g => g.name === 'sharing-host' && g.ids.length) ? ROOF_OUTLINE_RED : ROOF_OUTLINE_GOLD);
+    setRoofOutlineColor(paintedGroups.some(g => g.name === 'sharing-host' && g.ids.length) ? ROOF_OUTLINE_RED : ROOF_OUTLINE_GREEN);
   }
   // 13 Dec 2026 (Daria): the gold line around the roof sections under the panels turns red while the host is painted red
   // (Sharing and Investment maps), so the panels sit on a red roof; gold again on the other tabs (grey building)
-  const ROOF_OUTLINE_GOLD = '#edb84c', ROOF_OUTLINE_RED = '#7d1419';   // dark red: it shows on the red roof
-  let roofOutlineColor = ROOF_OUTLINE_GOLD;
+  // 14 Dec 2026 (Daria): the roof's outline in the panel's dark green (was gold); dark red on the red host (Sharing, Investment)
+  const ROOF_OUTLINE_GREEN = '#1d503f', ROOF_OUTLINE_RED = '#7d1419';
+  let roofOutlineColor = ROOF_OUTLINE_GREEN;
   const roofOutlineSymbol = () => ({type:'simple-fill',color:[0,0,0,0],outline:{color:roofOutlineColor,width:2.5}});
   function setRoofOutlineColor(color) {
     if (color === roofOutlineColor) return;
     roofOutlineColor = color;
     if (ownerGraphics) ownerGraphics.graphics.forEach(g => { if (g.attributes && g.attributes.roofOutline) g.symbol = roofOutlineSymbol(); });
   }
-  // 13 Dec 2026 (Daria): on the home map every studied building (worked examples, screening roofs and screening
-  // candidates) is painted in the host's red. A building with an owner outline (b.map) is found by its outline, taken
-  // 1.5 m in so the neighbours that touch it are left out; a candidate with only a point, by the parts within 3 m.
-  let homeIds = null, homePaintToken = 0;
-  async function homeObjectIds(b, footprint) {
-    const objectIdField = bcnBuildings.objectIdField || 'OBJECTID', query = bcnBuildings.createQuery();
-    query.geometry = footprint || new Point({longitude:b.lon, latitude:b.lat});
-    if (!footprint) { query.distance = 3; query.units = 'meters'; }
-    query.spatialRelationship = 'intersects';
-    query.outFields = [objectIdField];
-    query.returnGeometry = false;
-    const result = await bcnBuildings.queryFeatures(query);
-    return result.features.map(f => f.attributes[objectIdField]).filter(Number.isFinite);
-  }
-  // the one 3D part nearest to a screening candidate's point (it has no outline), within about 15 m
-  async function nearestPartIds(b) {
-    const objectIdField = bcnBuildings.objectIdField || 'OBJECTID', query = bcnBuildings.createQuery();
-    const at = new Point({longitude:b.lon, latitude:b.lat});
-    query.geometry = at; query.distance = 25; query.units = 'meters';
-    query.spatialRelationship = 'intersects';
-    query.outFields = [objectIdField];
-    query.returnGeometry = true;
-    query.outSpatialReference = {wkid:4326};
-    const result = await bcnBuildings.queryFeatures(query);
-    let best = null, bestD = Infinity;
-    for (const f of result.features) {
-      const d = f.geometry ? geometryEngine.distance(f.geometry, at) : Infinity;     // in degrees: only to rank them
-      if (d < bestD) { bestD = d; best = f.attributes[objectIdField]; }
-    }
-    return Number.isFinite(best) && bestD < 0.00014 ? [best] : [];                    // 0.00014 deg: about 12 to 15 m
-  }
-  async function studiedObjectIds() {
-    const out = new Set();
-    await Promise.all(buildings.filter(b => Number.isFinite(b.lat) && Number.isFinite(b.lon)).map(async b => {
-      try {
-        let footprint = null;
-        if (b.map) {
-          const o = await loadJSON(`data/${b.map}`);
-          const poly = o && o.outline && outlinePolygon(o.outline);
-          if (poly) footprint = geometryEngine.geodesicBuffer(poly, -1.5, 'meters') || poly;
-        }
-        let ids = await homeObjectIds(b, footprint);
-        // a candidate's point in a courtyard or on the street: the nearest part. A building with an outline and no part is
-        // not in Barcelona's 3D model (A160 is drawn by OpenStreetMap): nothing is painted rather than a neighbour
-        if (!ids.length && !footprint) ids = await nearestPartIds(b);
-        ids.forEach(id => out.add(id));
-        if (!ids.length) console.warn('Studied building not found in the 3D layer', b.id);
-      } catch (e) { console.warn('Studied building not found in the 3D layer', b.id, e); }
-    }));
-    return [...out];
-  }
-  async function paintHome() {
-    if (current || !mapReady || !bcnBuildings || !geometryEngine) return;
-    const token = ++homePaintToken;
-    if (!homeIds) homeIds = studiedObjectIds();
-    const ids = await homeIds;
-    if (token !== homePaintToken || current) return;
-    paintedGroups = ids.length ? [{name:'studied', ids}] : [];
-    applyPaint();
-  }
-  function stopHomePaint() {
-    homePaintToken++;
-    if (paintedGroups.some(g => g.name === 'studied')) { paintedGroups = []; applyPaint(); }
-  }
+  // 14 Dec 2026 (Daria): the home map's red studied buildings (13 Dec) were taken out again
   // a painted building's own footprint on the ground (its outline) is hidden: the building shows it
   const paintKey = point => point ? `${Number(point[0]).toFixed(6)},${Number(point[1]).toFixed(6)}` : '';
   function hideFootprintAt(point) {
@@ -2988,7 +2924,7 @@
       symbol:outlineSymbol,attributes:{roofZ:s.roofZ,roofOutline:true}})));
     else ownerGraphics.addMany(polygonGraphics(o.outline, () => outlineSymbol, () => ({attributes:{roofOutline:true}})));
     ownerGraphics.addMany(polygonGraphics(v?.geojson, feature => ({type:'simple-fill',
-      color:feature.properties?.half === 0 ? [244,112,32,1] : [255,202,45,1],outline:{color:'#173f34',width:1.25}})));
+      color:feature.properties?.half === 0 ? [244,112,32,1] : [255,202,45,1],outline:{color:'#111111',width:0.5}})));   // 14 Dec 2026 (Daria): a very thin black line (was thick dark green)
     // real blocks with in_use false (CEP9 block A, 4 Dec 2026) are greyed out: real panels, assumed to be a separate system, not in CEP9's 108
     const pink = realPlantRGB();
     if (o.real && state.showReal) ownerGraphics.addMany(polygonGraphics(o.real.outline, feature => feature.properties?.in_use === false
@@ -3253,7 +3189,6 @@
                 attributes:{buildingId:b.id,name:b.name},popupTemplate:{title:'{name}',content:b.showcase?'Full study (worked example)':b.map?'Screening only: rooftop estimate':'Screening candidate; roof analysis not yet available.'}}));
             }
             makeHomeDots();
-            paintHome();     // 13 Dec 2026 (Daria): every studied building in the host's red on the home map
             sceneView.watch('camera', updateHomeDots);
             sceneView.watch('stationary', updateHomeDots);
             sceneView.watch('size', updateHomeDots);
