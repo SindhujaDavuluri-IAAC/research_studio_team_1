@@ -1,5 +1,46 @@
 # AI surrogate run log
 
+## Report: group 1 of the 6 more training buildings (14 Dec 2026)
+
+Stopped at two buildings on request ("do only two buildings for now"). Group 2 hasn't been run.
+
+**Buildings and minutes** (full pipeline, all layouts):
+
+| Id | Plot | Kind | Result | Minutes |
+|---|---|---|---|---|
+| off_lopedevega125 | 3342303DF3834C | office | failed: no usable roof (LiDAR reads the whole 725 m² roof as one raised obstacle, no flat surface) | 0.1 |
+| off_badajoz121 | 2636203DF3823F | office | failed: no usable roof (the whole 2,313 m² roof is one obstacle) | 0.2 |
+| off_pamplona86 | 2533306DF3823D | office | done: 36 runs, 4 panels (2.16 kWp) on 81 m² usable | 12.8 |
+| off_tanger43 | 2337306DF3823G | office | done: 36 runs, 4 panels (2.16 kWp) on 23 m² usable | 12.9 |
+| off_ciutatdegranada47 | 2934608DF3823D | office | stopped by hand after it started (only two buildings wanted); its files are left out | - |
+
+- Substitutes: after the two failures, the next most uncertain offices inside the LiDAR tiles were tried in order. Tànger 43 (uncertainty 0.274, 1,050 m from the el Poblenou centroid) was first; Ciutat de Granada 47 was next.
+- The failed and stopped buildings were taken back out of `extra_properties.json`, `candidate_offices.json` and `status.json`. They stay on the AI map. Only Pamplona 86 and Tànger 43 were added to the shared files, and the other buildings' "Worked example" labels are unchanged.
+- Committed: their outputs that `collect_runs.py` reads, their website files, and only their new rows in `offices_demand_inputs.csv` and `offices_demand_cases.csv`. Not committed: `offices_hourly_demand_scenarios.csv` (28 MB, over 20 MB) and its provenance, charts, cashflows, the Catastro cache, and the closed-weekend schedule files.
+- Why their AI estimates were so uncertain: both roofs fit only 4 panels. The AI, sizing the roof from the footprint, expected far more.
+
+**Data:** `real_runs.csv` 1,278 rows (+36 per building). 1,500 new variants (seed 3, numbered 25,000-26,499), drawn only from the two new offices (new `--bases` option in `make_variants.py`), 0 failed. 26,500 variants in all.
+
+**Before / after** (% within 10%, each building left out in turn; final settings: all variants, base inputs):
+
+| | Self-use | Surplus | NPV A | NPV B | Payback B | Option right |
+|---|---|---|---|---|---|---|
+| Before: current models, old 20 buildings | 99.5 | 88.1 | 67.3 | 52.1 | 78.7 | 90.0 |
+| After: old 20 buildings | 99.8 | 88.1 | 59.9 | 43.5 | 74.1 | 90.6 |
+| After: all 22 | 99.8 | 87.7 | 60.7 | 43.0 | 73.2 | 91.2 |
+| Current models on the 2 new offices (never seen) | 100 | 81.9 | 75.0 | 0 | 75.0 | 100 |
+| After: the 2 new offices, each left out | 100 | 81.9 | 75.0 | 0 | 0 | 100 |
+
+- **Kept: the current models.** Option accuracy improves (+0.7), but on the old 20 NPV A drops 7.5 points, NPV B 8.6 and payback B 4.6, all more than the 3-point limit.
+- Likely reason: the 1,500 new variants are all scaled copies of two 2.16 kWp roofs (about 1-4 kWp), so the per-kWp NPV models learn from many tiny systems whose money barely moves.
+- On the 2 new offices, NPV B is never within 10%, for the old and new models alike. With 2 kWp shared, NPV B is a few hundred euros, so small absolute errors are large in %.
+- Models, quantile ranges, both beta estimate files and the accuracy panel are unchanged.
+- **Caution for the next retrain:** `variants.csv` now holds the 1,500 tiny-roof variants. Running `train` on all variants reproduces the "after" numbers above, not the kept models. The kept models used variants 0-24,999 and the 1,206 runs of the old 20 buildings.
+- `roof_shape.py` was rerun with the 22 buildings: the usable-area model's error rose to 277-333% because of these two roofs. The previous roof sub-models (20 buildings) were restored and are still the ones `predict` uses. `roof_shapes.csv` now also lists the 2 offices.
+- The 2 offices left the AI map: they are studied buildings now (grey squares). Poblenou 392 roofs (A 185 / B 207), Barcelona 3,953 (A 1,739 / B 2,214). Every other entry is unchanged.
+- Re-running the writers would also widen every roof's kWp and yearly-kWh range, because the range rule reads all real buildings and these two roofs fit far less than their footprint suggests (one example: 193-1,874 kWp becomes 147-2,450 kWp). The published ranges were kept as they were, since the models weren't changed. The wider ranges will come with the next accepted retrain.
+- Tests: `test_surrogate.py` 12 passed.
+
 ## 6 more training buildings: picks and groups (14 Dec 2026)
 
 - Branch `ai-more-buildings-14dec`, from `origin/main` (PR #34 was merged at 11:26).

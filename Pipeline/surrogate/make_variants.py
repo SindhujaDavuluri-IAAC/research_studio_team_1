@@ -283,11 +283,17 @@ def main(argv=None):
     ap.add_argument("--start", type=int, default=0, help="first variant number (to append a batch with a new seed)")
     ap.add_argument("--out", default=str(OUT_DIR / "variants.csv"))
     ap.add_argument("--timing", action="store_true", help="print the seconds spent per step")
+    ap.add_argument("--bases", nargs="+", help="draw only from these base buildings (e.g. the newest real ones)")
     args = ap.parse_args(argv)
 
     os.chdir(PIPELINE)      # the steps resolve data/ paths from the Pipeline folder
     out = Path(args.out)
     pool = Pool()
+    if args.bases:
+        missing = set(args.bases) - set(pool.buildings)
+        if missing:
+            raise SystemExit(f"not base buildings: {sorted(missing)}")
+        pool.buildings = sorted(args.bases)
     rng = random.Random(args.seed)
     plan = [draw(pool, rng, i) for i in range(args.start, args.start + args.max_variants)]   # same seed -> same plan, so restarts line up
     rows = _saved(out)
