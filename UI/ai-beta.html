@@ -46,14 +46,16 @@
           </label>
         </div>
 
-        <label class="ai-pick" for="ai-select">Pick a building
-          <select id="ai-select"><option value="">Largest roofs first…</option></select>
+        <label class="ai-pick" for="ai-search">Pick a building
+          <input id="ai-search" type="search" autocomplete="off" spellcheck="false" placeholder="Type an address or a Catastro reference">
         </label>
+        <select id="ai-select" class="ai-select" aria-label="Buildings matching the search"><option value="">Largest roofs first…</option></select>
 
         <article id="ai-card" class="ai-card" aria-live="polite" hidden>
           <div class="ai-card-head">
             <p class="ai-card-kicker">AI estimate · Beta</p>
             <h2 id="ai-name"></h2>
+            <p id="ai-ref" class="ai-card-ref"></p>
             <p id="ai-sub" class="ai-card-sub"></p>
             <ul id="ai-notes" class="ai-notes" hidden></ul>
           </div>

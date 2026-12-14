@@ -360,3 +360,38 @@ def test_quantile_ranges_are_ordered(isolated, monkeypatch):
         assert out["self_use_share"]["range_from"] == "shared_band"
     lo, hi = q.to_range(with_guests, "npv_b", np.full(len(with_guests), 50.0), np.full(len(with_guests), -50.0))
     assert (lo <= hi).all()                       # crossed quantiles come back ordered
+
+
+# ---- street addresses (Catastro INSPIRE Addresses) ----
+
+def _address_gml(street_code, number, plot, postcode, ident):
+    return f"""<gml:featureMember><AD:Address gml:id="ES.SDGC.AD.{ident}">
+  <AD:inspireId><base:Identifier><base:localId>08.900.{street_code}.{number}.{plot}</base:localId></base:Identifier></AD:inspireId>
+  <AD:position><AD:GeographicPosition><AD:geometry><gml:Point><gml:pos>432000 4583000</gml:pos></gml:Point></AD:geometry></AD:GeographicPosition></AD:position>
+  <AD:component xlink:href="#ES.SDGC.PD.08.900.{postcode}" />
+  <AD:component xlink:href="#ES.SDGC.TN.08.900.{street_code}" />
+  <AD:component xlink:href="#ES.SDGC.AU.08.900" />
+</AD:Address></gml:featureMember>"""
+
+
+def test_addresses_one_label_per_plot():
+    """2 addresses on one plot -> one label, lowest number, "(+1)"; the street name gets Catalan case and connector."""
+    from surrogate import addresses as ad
+    gml = ("<gml:FeatureCollection>"
+           + _address_gml(1590, "209", "3038443DF3833G", 8005, "a")
+           + _address_gml(1590, "207", "3038443DF3833G", 8005, "b")
+           + _address_gml(77, "S-N", "1111111DF1111A", 8018, "c")
+           + """<gml:featureMember><AD:ThoroughfareName gml:id="ES.SDGC.TN.08.900.1590"><AD:name><GN:GeographicalName>
+                <GN:spelling><GN:SpellingOfName><GN:text> CL PALLARS</GN:text></GN:SpellingOfName></GN:spelling>
+                </GN:GeographicalName></AD:name></AD:ThoroughfareName></gml:featureMember>
+                <gml:featureMember><AD:ThoroughfareName gml:id="ES.SDGC.TN.08.900.77"><AD:name><GN:GeographicalName>
+                <GN:spelling><GN:SpellingOfName><GN:text> RD PORT, DEL</GN:text></GN:SpellingOfName></GN:spelling>
+                </GN:GeographicalName></AD:name></AD:ThoroughfareName></gml:featureMember>
+           </gml:FeatureCollection>""")
+    res = ad.parse(gml)
+    assert res["3038443DF3833G"]["address"] == "Carrer de Pallars 207, 08005 (+1)"
+    assert res["3038443DF3833G"]["postcode"] == "08005" and res["3038443DF3833G"]["more"] == 1
+    assert res["1111111DF1111A"]["address"] == "Ronda del Port s/n, 08018"
+    assert ad.street_label("AV DIAGONAL") == "Avinguda Diagonal"
+    assert ad.street_label("CL ALABA") == "Carrer d'Alaba"
+    assert ad.street_label("CL BORI I FONTESTA") == "Carrer de Bori i Fontesta"

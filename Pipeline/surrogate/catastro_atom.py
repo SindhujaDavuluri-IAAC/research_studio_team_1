@@ -22,7 +22,8 @@ from surrogate.collect_runs import DATA
 
 ATOM_DIR = DATA / "surrogate" / "atom"
 FEEDS = {"buildings": "https://www.catastro.hacienda.gob.es/INSPIRE/buildings/ES.SDGC.BU.atom.xml",
-         "parcels": "https://www.catastro.hacienda.gob.es/INSPIRE/CadastralParcels/ES.SDGC.CP.atom.xml"}
+         "parcels": "https://www.catastro.hacienda.gob.es/INSPIRE/CadastralParcels/ES.SDGC.CP.atom.xml",
+         "addresses": "https://www.catastro.hacienda.gob.es/INSPIRE/Addresses/ES.SDGC.AD.atom.xml"}   # 14 Dec 2026
 PROVINCE = "08"
 MUNICIPALITY = "BARCELONA"
 TIMEOUT, RETRIES = 120, 3

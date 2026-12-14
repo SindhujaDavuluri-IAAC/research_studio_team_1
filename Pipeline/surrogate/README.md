@@ -169,6 +169,12 @@ The last live request was the host's floor area by use (Consulta_DNPRC). `local_
 
 - `pick_next.py` ranks the Poblenou estimates by how unsure the model is (width of the NPV B range / NPV B), to choose which buildings to run through the full pipeline next. See `data/surrogate/next_picks.json`.
 
+## Street addresses (`addresses.py`, 14 Dec 2026)
+
+- The beta page now shows a street address instead of the Catastro number, for example "Carrer de Pallars 207, 08005". The addresses come from Catastro's INSPIRE **Addresses** bulk download (the third zip next to Buildings and Parcels), so there are still no live requests.
+- One label per plot: the street with the most addresses on the plot, its lowest number, and "(+N)" for the plot's other addresses. Catastro gives names as "CL PALLARS". The type code becomes the Catalan word, and the name gets Catalan case. "de" / "d'" / "del" is added after Carrer and Passatge only (# ASSUMPTION: avenues and squares often take none, as in "Avinguda Diagonal"). Accents aren't in Catastro's names, so "Carrer d'Alaba" reads without its accent.
+- Roofs over 30,000 m² (# ASSUMPTION) are flagged `check_size` and their card says "Very large site: estimate may cover several buildings". In Catastro's own data these are one building outline covering a whole site (the port, Zona Franca, the Fira).
+
 ## Limits
 
 - **It copies the pipeline, so it cannot be more accurate than the pipeline.** Every assumption in steps 02-08 (synthetic demand, PVPC prices, costs.csv, the host-first share rule) is inside it.
@@ -214,6 +220,7 @@ py -m surrogate.bcn hosts                          # large non-residential roofs
 py -m surrogate.bcn estimate                       # each one, no network at all (restarts skip the saved ones)
 py -m surrogate.bcn write                          # -> UI/data/ai_estimates_bcn.json and ai_bulk_check.json
 py -m surrogate.refresh_estimates                  # Poblenou roofs again with new models, offline (then poblenou write)
+py -m surrogate.addresses                          # plot -> street address, from the Addresses zip (catastro_atom download)
 py -m surrogate.quantiles                          # per-building 10-90 ranges and their coverage (about 7 min)
 py -m surrogate.pick_next                          # the 6 most uncertain Poblenou roofs to run next -> next_picks.json
 py -m surrogate.predict --catastro 2646101DF3824F --catastro-data local --host-area auto --find-guests   # no request
