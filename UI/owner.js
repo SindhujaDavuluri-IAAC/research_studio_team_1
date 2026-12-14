@@ -575,6 +575,8 @@
       tab.tabIndex = active ? 0 : -1;
       $(`view-${tab.dataset.view}`).hidden = !active;
       if (active && focus) tab.focus();
+      // 14 Dec 2026 (phone): the tab row scrolls sideways there; bring the chosen tab into view
+      if (active && tab.parentElement.scrollWidth > tab.parentElement.clientWidth + 1) tab.scrollIntoView({inline: 'nearest', block: 'nearest'});
     });
     $('map-investment').hidden = name !== 'investment';
     $('roof-imagery-control').hidden = name !== 'roof' || !current?.owner?.outline;
@@ -999,6 +1001,18 @@
     monthsWidth = width;
     const room = width / 12 - 2;
     const fits = ([gap, px]) => labels.every(l => textWidth(gap === '\n' ? l.dataset.kwh : `${l.dataset.kwh}${gap}kWh`, px) <= room);
+    // 14 Dec 2026 (phone, 500 px or less): the number only at 9 px, the unit said once under the axis (#months-unit);
+    // where even the numbers would touch (about 360 px), every other month and the highest month only
+    const phone = window.matchMedia('(max-width: 500px)').matches;
+    months.classList.toggle('numbers-only', phone);
+    if (phone) {
+      months.classList.remove('two-lines');
+      const crowded = labels.some(l => textWidth(l.dataset.kwh, 9) > room);
+      const top = labels.reduce((b, l) => (parseFloat(l.dataset.kwh.replace(/[^0-9.]/g, '')) > parseFloat(b.dataset.kwh.replace(/[^0-9.]/g, '')) ? l : b), labels[0]);
+      labels.forEach((l, i) => { l.textContent = l.dataset.kwh; l.style.fontSize = '9px'; l.hidden = crowded && i % 2 === 1 && l !== top; });
+      return;
+    }
+    labels.forEach(l => { l.hidden = false; });
     const [gap, size] = [[' ', 11], ['', 11], ['', 10.5], ['', 10], ['', 9.5], ['\n', 11], ['\n', 10], ['\n', 9]].find(fits) || ['\n', 8];
     months.classList.toggle('two-lines', gap === '\n');
     for (const l of labels) { l.textContent = `${l.dataset.kwh}${gap}kWh`; l.style.fontSize = `${size}px`; }
@@ -1446,7 +1460,20 @@
     const n = cum.length - 1, today = CEP9_TODAY - start, even = cum.findIndex(v => v >= 0);
     box.dataset.state = straight ? 'straight' : 'yearly';
     box.dataset.breakEven = String(even);
-    const W = 560, H = 210, L = 58, Rm = 14, T = 16, B = 30, pw = W - L - Rm, ph = H - T - B;
+    // 14 Dec 2026 (phone): narrower than 500 px, the viewBox is the width shown, so the 10-11 px text stays true pixels;
+    // drawn again when the width crosses 500 px (or when it first shows, if drawn while the tab was hidden)
+    const shownW = chart.getBoundingClientRect().width;
+    const W = shownW && shownW < 500 && matchMedia("(max-width: 500px)").matches ? Math.floor(shownW) : 560, H = 210, L = 58, Rm = 14, T = 16, B = 30, pw = W - L - Rm, ph = H - T - B;
+    chart._msNarrow = W < 500;
+    if (!chart._msWatch && window.ResizeObserver) {
+      let t;
+      chart._msWatch = new ResizeObserver(() => { clearTimeout(t); t = setTimeout(() => {
+        const w = chart.getBoundingClientRect().width;
+        if (w && (w < 500 && matchMedia("(max-width: 500px)").matches) !== chart._msNarrow && chart._msRedraw) chart._msRedraw();
+      }, 200); });
+      chart._msWatch.observe(chart);
+    }
+    chart._msRedraw = () => moneySoFar(R, opt);
     const lo = Math.min(0, ...cum), hi = Math.max(0, ...cum), step = niceStep(hi - lo || 1);
     const y0 = Math.floor(lo / step) * step, y1v = Math.ceil(hi / step) * step;
     const X = t => L + t / n * pw, Y = v => T + ph - (v - y0) / (y1v - y0 || 1) * ph;
@@ -3299,4 +3326,39 @@
   }).catch(() => {
     $('building-list').textContent = 'The list of studied buildings could not be loaded. Open the page through a web server (see README).';
   });
+})();
+
+// 14 Dec 2026 (phone, width 500 px or less): the map is only about 265 px tall there, so the cards that float on it
+// (the neighbour scan's panel, "Where could the value go?" and the map's legend / partners dock) are moved into
+// #map-under-slot, right under the map, and moved back when the screen is wider. Same idea as #spare-stage-slot.
+(function () {
+  const PHONE = window.matchMedia('(max-width: 500px)');
+  const slot = document.getElementById('map-under-slot');
+  const stage = document.querySelector('.map-stage');
+  if (!slot || !stage) return;
+  const homes = new Map();      // moved node -> the comment left where it was
+  function park(node) {
+    if (!node || node.parentElement === slot) return;
+    const mark = document.createComment('phone: ' + (node.id || node.className));
+    node.before(mark);
+    homes.set(node, mark);
+    slot.append(node);
+  }
+  function unpark(node, mark) {
+    if (mark.isConnected) mark.replaceWith(node); else node.remove();     // its overlay is gone: so is it
+    homes.delete(node);
+  }
+  function arrange() {
+    if (PHONE.matches) {
+      park(document.getElementById('map-dock'));
+      park(document.getElementById('map-investment'));
+      stage.querySelectorAll('.radar-overlay .radar-panel').forEach(park);
+      for (const [node, mark] of [...homes]) if (!mark.isConnected) { node.remove(); homes.delete(node); }
+    } else {
+      for (const [node, mark] of [...homes]) unpark(node, mark);
+    }
+  }
+  PHONE.addEventListener('change', arrange);
+  new MutationObserver(arrange).observe(stage, {childList: true, subtree: true});
+  arrange();
 })();

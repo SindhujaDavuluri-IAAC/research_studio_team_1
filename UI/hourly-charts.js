@@ -162,6 +162,28 @@
     }
   }
   const tick = v => fmt(v, Number.isInteger(Math.round(v * 1000) / 1000) ? 0 : 1);
+  // 14 Dec 2026 (phone): a chart narrower than 500 px is drawn with a viewBox as wide as it is shown, so the font sizes
+  // in the code and CSS are true pixels (a 520-wide viewBox shrunk to 350 px made 6 px text). It is drawn again only when
+  // its width crosses 500 px (or it first shows, if it was drawn while its tab was hidden).
+  const NARROW_W = 500;
+  function chartWidth(host, desktopW) {
+    const w = host.getBoundingClientRect().width;
+    return w && w < NARROW_W && matchMedia("(max-width: 500px)").matches ? Math.floor(w) : desktopW;   // phone screens only
+  }
+  function redrawOnCross(host, redraw) {
+    host._chartRedraw = redraw;
+    host._chartNarrow = chartWidth(host, 0) > 0;
+    if (host._chartWatch || !window.ResizeObserver) return;
+    let t;
+    host._chartWatch = new ResizeObserver(() => {
+      clearTimeout(t);
+      t = setTimeout(() => {
+        const w = host.getBoundingClientRect().width;
+        if (w && (chartWidth(host, 0) > 0) !== host._chartNarrow && host.isConnected) host._chartRedraw();
+      }, 200);
+    });
+    host._chartWatch.observe(host);
+  }
   function dayChart(host, series, aria, partners) {
     const n = series[0].vals.length;
     const own = Math.max(...series.filter(s => s !== partners).flatMap(s => s.vals));
@@ -170,7 +192,8 @@
     const yTop = log ? lg.max : lin.max, ticks = log ? lg.ticks : Array.from({length: lin.n + 1}, (_, i) => lin.step * i);
     // 9 Dec 2026 (Daria): the left axis has its own title (L 42 -> 54 makes room), in place of "kWh each hour" at the
     // card's top right
-    const W = 520, H = 210, L = 54, R = 12, T = 12, B = 30, plotW = W - L - R, plotH = H - T - B;
+    const W = chartWidth(host, 520), H = 210, L = 54, R = 12, T = 12, B = 30, plotW = W - L - R, plotH = H - T - B;
+    redrawOnCross(host, () => dayChart(host, series, aria, partners));
     const x = i => L + (i / (n - 1)) * plotW;
     const y = log ? v => T + plotH - Math.log10(Math.max(v, LOG_FLOOR) / LOG_FLOOR) / Math.log10(yTop / LOG_FLOOR) * plotH
       : v => T + plotH - (v / yTop) * plotH;
@@ -402,17 +425,20 @@
     const cuts = D.colour_kwh;
     const colorOf = v => (v < 0.05 ? STEPS[0] : STEPS[1 + Math.min(cuts.length - 1, cuts.slice(1).filter(c => v >= c).length)]);
     const grid = localGrid(D, D.spare_kwh[scen]);
-    const W = 900, m = {l: 46, r: 8, t: 8, b: 26}, ch = 12, cw = (W - m.l - m.r) / 365, H = m.t + 24 * ch + m.b;
+    const W = chartWidth(host, 900), narrow = W < NARROW_W;
+    redrawOnCross(host, () => heatmap(host, readout, D, scen));
+    const m = {l: narrow ? 26 : 46, r: 8, t: 8, b: 26}, ch = 12, cw = (W - m.l - m.r) / 365, H = m.t + 24 * ch + m.b;
     const svg = svgEl('svg', {viewBox: `0 0 ${W} ${H}`, role: 'img', preserveAspectRatio: 'xMidYMid meet',
       'aria-label': `Spare solar every hour of ${D.calendar_year}, ${OL.scenario(scen)}: day of the year across, hour of the day down.`});
     const g = svgEl('g', {}, svg);
     grid.forEach((day, d) => day.forEach((v, h) => {
       svgEl('rect', {x: m.l + d * cw, y: m.t + h * ch, width: cw + 0.3, height: ch + 0.3, fill: colorOf(v)}, g);
     }));
-    for (let h = 0; h < 24; h += 3) svgEl('text', {x: m.l - 6, y: m.t + (h + 0.5) * ch + 4, 'text-anchor': 'end', class: 'spare-axis-label'}, svg).textContent = String(h).padStart(2, '0') + ':00';
+    // phone: 00 / 06 / 12 / 18 and one letter a month
+    for (let h = 0; h < 24; h += narrow ? 6 : 3) svgEl('text', {x: m.l - 6, y: m.t + (h + 0.5) * ch + 4, 'text-anchor': 'end', class: 'spare-axis-label'}, svg).textContent = String(h).padStart(2, '0') + (narrow ? '' : ':00');
     for (let mo = 0; mo < 12; mo++) {
       const d = Math.round((Date.UTC(D.calendar_year, mo, 1) - Date.UTC(D.calendar_year, 0, 1)) / 864e5);
-      svgEl('text', {x: m.l + d * cw + 2, y: H - 8, class: 'spare-axis-label'}, svg).textContent = MONTHS[mo];
+      svgEl('text', {x: m.l + d * cw + 2, y: H - 8, class: 'spare-axis-label'}, svg).textContent = narrow ? MONTHS[mo][0] : MONTHS[mo];
     }
     const hit = svgEl('rect', {x: m.l, y: m.t, width: 365 * cw, height: 24 * ch, fill: 'transparent'}, svg);
     const hh = h => String(h).padStart(2, '0') + ':00';
