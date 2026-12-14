@@ -117,3 +117,8 @@
 ## 25. 14 Dec 2026: a softer palette (the team)
 - Same hues, lighter: partners by rank #8fb9d8, #8fcfba, #b5d69c, #f3d88b, #f2b483 (light blue, teal, green, yellow, orange); the host light red #e3888b; listed guests without a link `#a9b8c9`. The legend (owner.css) and the research page charts (app.js `MEMBER`, `HOST_MAP`) follow.
 - So they still read: the map links are drawn a little deeper (`ARC_LINE_SHADE = 0.82`), the labels and the partner card titles much deeper (`LABEL_TEXT_SHADE = 0.58`); the line around the host's panels a softer dark red `#b04a4e`.
+
+## 26. 14 Dec 2026: "Blue steps" palette (no rainbow)
+- The softer rainbow looked faded, so the partners now share one blue family, from dark to light by rank: #3f7cc0, #5e93cf, #7eaadb, #9ec1e6, #bfd7f0. The darkest blue is the best partner. The host keeps its light red #e3888b.
+- Listed guests without a link (`GUEST_PAINT`) are a warm grey `#c8c2ba`, so they are not read as a blue partner.
+- The same colours in the map legend (owner.css), the research page charts (app.js `MEMBER`) and the radar's partner dots (sharing-radar.js `GUEST = #3f7cc0`).
