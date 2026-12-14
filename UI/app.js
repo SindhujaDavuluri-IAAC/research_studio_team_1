@@ -372,62 +372,50 @@
     }
   }
 
-  // Step 1: where the host and participant buildings are, on a street map. Two projects only (12 Dec 2026).
+  // Step 1: where the host and participant buildings are, on a street map. CEP9 only (14 Dec 2026: A160 was not used
+  // for validation, so it is no longer drawn here).
   function siteMap(D) {
-    const cases = ((D.step01 && D.step01.cases) || []).filter((c) => PROJECT[c.case]).sort((a, b) => (b.case === "cep9") - (a.case === "cep9"));
-    if (!cases.length || !window.L) return;
+    const c = ((D.step01 && D.step01.cases) || []).find((x) => x.case === "cep9");
+    if (!c || !window.L) return;
     $("s1-map-card").hidden = false;
     const map = icgcMap("s1-map");
     const layer = L.layerGroup().addTo(map);
     const short = (n) => n.replace(/\s*\(.*\)\s*/, "").replace(/^Oficines /, "");
     const colorOf = (c, p) => (p.role === "host" ? HOST_MAP : c.case === "cep9" && MEMBER[p.id] ? MEMBER[p.id].color : NOT_PARTNER);
-    const pick = $("s1-casepick");
-    const buttons = cases.map((c) => {
-      const b = el("button", { type: "button", text: PROJECT[c.case] }, pick);
-      b.addEventListener("click", () => draw(c));
-      return b;
-    });
-
-    function draw(c) {
-      buttons.forEach((b, i) => b.setAttribute("aria-pressed", String(cases[i] === c)));
-      layer.clearLayers();
-      const ring = L.circle([c.host.lat, c.host.lon], { radius: 100, color: css("--ink-3"), weight: 1.5, dashArray: "4 4", fill: false, interactive: false }).addTo(layer);
-      for (const f of c.map.features) {
-        const p = f.properties, col = colorOf(c, p);
-        const traced = p.footprint_source === "lidar";
-        const name = p.role === "host" ? PROJECT[c.case] : p.name;
-        const tip = `${name}<br>${p.refcat || "no cadastral ref"} · footprint: ${traced ? "LiDAR trace" : p.footprint_source}`;
-        const shape = f.geometry.type === "Point"
-          ? L.circleMarker([p.lat, p.lon], { radius: 7, color: col, weight: 2, fillOpacity: 0.5 })
-          : L.geoJSON(f, { style: { color: col, weight: 2, fillColor: col, fillOpacity: 0.35, dashArray: traced ? "5 4" : null } });
-        shape.bindPopup(tip).addTo(layer);
-        const at = f.geometry.type === "Point" ? [p.lat, p.lon] : shape.getBounds().getCenter();
-        L.marker(at, { opacity: 0, interactive: false, keyboard: false })
-          .bindTooltip(p.role === "host" ? PROJECT[c.case] : short(p.name), { permanent: true, direction: "top", className: "map-label", offset: [0, -4] }).addTo(layer);
-      }
-      const bounds = L.featureGroup(layer.getLayers().filter((l) => l !== ring)).getBounds()
-        .extend(L.latLng(c.host.lat, c.host.lon).toBounds(220));
-      map.fitBounds(bounds, { padding: [24, 24] });
-      const rows = [["", HOST_MAP, PROJECT[c.case] + " (host)"]];
-      if (c.case === "cep9") for (const f of c.map.features) { const m = MEMBER[f.properties.id]; if (m) rows.push(["", m.color, m.name + " (member)"]); }
-      else rows.push(["", NOT_PARTNER, c.group_note ? "member of the A160 research group (fixed member list, Nov 2026)" : "candidate guest in the step 1 case (not one of the Sharing tab's partners)"]);
-      rows.push(["dash", "", "dashed outline: footprint traced from LiDAR (no building in Catastro)"], ["ring", "", "100 m: the tool's default reach"]);
-      mapLegend($("s1-map-legend"), rows);
-      $("s1-map-note").textContent = PROJECT[c.case] + ". " + (c.group_note ? c.group_note + ". " : "") + "Click a building for its cadastral reference." +
-        (c.unlocated.length ? ` Not on the map (location private or unknown): ${c.unlocated.join(", ")}.` : "");
-      const t = $("s1-case-table");
-      t.replaceChildren();
-      const hr = el("tr", {}, el("thead", {}, t));
-      for (const h of ["Participant", "Role", "Address", "Cadastral ref", "Distance", "Footprint"]) el("th", { text: h }, hr);
-      const tb = el("tbody", {}, t);
-      for (const p of c.participants) {
-        const r = el("tr", {}, tb);
-        const name = /\(host/.test(p.name) || p.role === "host" ? PROJECT[c.case] + " (host)" : p.name;
-        for (const v of [name, p.role, p.address || "unknown", p.refcat || "unknown",
-          p.distance_m != null ? fmt(p.distance_m, 0) + " m" : "–", p.footprint_m2 != null ? fmt(p.footprint_m2, 0) + " m²" : "–"]) el("td", { text: v }, r);
-      }
+    const ring = L.circle([c.host.lat, c.host.lon], { radius: 100, color: css("--ink-3"), weight: 1.5, dashArray: "4 4", fill: false, interactive: false }).addTo(layer);
+    for (const f of c.map.features) {
+      const p = f.properties, col = colorOf(c, p);
+      const traced = p.footprint_source === "lidar";
+      const name = p.role === "host" ? PROJECT[c.case] : p.name;
+      const tip = `${name}<br>${p.refcat || "no cadastral ref"} · footprint: ${traced ? "LiDAR trace" : p.footprint_source}`;
+      const shape = f.geometry.type === "Point"
+        ? L.circleMarker([p.lat, p.lon], { radius: 7, color: col, weight: 2, fillOpacity: 0.5 })
+        : L.geoJSON(f, { style: { color: col, weight: 2, fillColor: col, fillOpacity: 0.35, dashArray: traced ? "5 4" : null } });
+      shape.bindPopup(tip).addTo(layer);
+      const at = f.geometry.type === "Point" ? [p.lat, p.lon] : shape.getBounds().getCenter();
+      L.marker(at, { opacity: 0, interactive: false, keyboard: false })
+        .bindTooltip(p.role === "host" ? PROJECT[c.case] : short(p.name), { permanent: true, direction: "top", className: "map-label", offset: [0, -4] }).addTo(layer);
     }
-    draw(cases.find((c) => c.case === "cep9") || cases[0]);
+    const bounds = L.featureGroup(layer.getLayers().filter((l) => l !== ring)).getBounds()
+      .extend(L.latLng(c.host.lat, c.host.lon).toBounds(220));
+    map.fitBounds(bounds, { padding: [24, 24] });
+    const rows = [["", HOST_MAP, PROJECT[c.case] + " (host)"]];
+    for (const f of c.map.features) { const m = MEMBER[f.properties.id]; if (m) rows.push(["", m.color, m.name + " (member)"]); }
+    rows.push(["dash", "", "dashed outline: footprint traced from LiDAR (no building in Catastro)"], ["ring", "", "100 m: the tool's default reach"]);
+    mapLegend($("s1-map-legend"), rows);
+    $("s1-map-note").textContent = PROJECT[c.case] + ". " + (c.group_note ? c.group_note + ". " : "") + "Click a building for its cadastral reference." +
+      (c.unlocated.length ? ` Not on the map (location private or unknown): ${c.unlocated.join(", ")}.` : "");
+    const t = $("s1-case-table");
+    t.replaceChildren();
+    const hr = el("tr", {}, el("thead", {}, t));
+    for (const h of ["Participant", "Role", "Address", "Cadastral ref", "Distance", "Footprint"]) el("th", { text: h }, hr);
+    const tb = el("tbody", {}, t);
+    for (const p of c.participants) {
+      const r = el("tr", {}, tb);
+      const name = /\(host/.test(p.name) || p.role === "host" ? PROJECT[c.case] + " (host)" : p.name;
+      for (const v of [name, p.role, p.address || "unknown", p.refcat || "unknown",
+        p.distance_m != null ? fmt(p.distance_m, 0) + " m" : "–", p.footprint_m2 != null ? fmt(p.footprint_m2, 0) + " m²" : "–"]) el("td", { text: v }, r);
+    }
   }
 
   // 12 Dec 2026 part 2: "How is energy shared with neighbours": CEP9's real community, the same 5 members every time.
