@@ -267,7 +267,9 @@ def _saved(path: Path) -> list[dict]:
 def _save(rows, path: Path):
     tmp = path.with_suffix(".tmp")
     with open(tmp, "w", newline="", encoding="utf-8") as f:
-        w = csv.DictWriter(f, fieldnames=VARIANT_FIELDS)
+        # keep columns added later by surrogate/features.py; new rows leave them blank until it runs again
+        extra = [k for r in rows[:1] for k in r if k not in VARIANT_FIELDS]
+        w = csv.DictWriter(f, fieldnames=VARIANT_FIELDS + extra, restval="")
         w.writeheader()
         w.writerows(rows)
     os.replace(tmp, path)

@@ -177,11 +177,26 @@ def add_features(write: bool = True):
         rows.append(f)
     real = _with(real, rows)
 
-    gids = _variant_guest_ids(var, pool)
+    # The first batch has no guest_ids column and its replay depends on the pooled guest list, which grows when
+    # new buildings are run. Once its guest share has been worked out (against the 13-building pool it was drawn
+    # from), keep it rather than replaying against a different pool.
+    kept = {}
+    if "guest_daytime_share" in var:
+        for v, g, n in zip(var.variant, var.guest_daytime_share, var.n_guests):
+            if int(v) < FIRST_BATCH and (pd.notna(g) or int(n) == 0):
+                kept[int(v)] = float(g) if pd.notna(g) else float("nan")    # NaN = no guests
+    gids = _variant_guest_ids(var[~var.variant.astype(int).isin(kept)], pool)
     check = 0
     rows = []
     for r in var.to_dict("records"):
-        ids = gids[int(r["variant"])]
+        v = int(r["variant"])
+        if v in kept:
+            check += 1
+            f = variant_features(pool, r, [])
+            f["guest_daytime_share"] = kept[v]
+            rows.append(f)
+            continue
+        ids = gids[v]
         check += len(ids) == int(r["n_guests"])
         rows.append(variant_features(pool, r, ids))
     var = _with(var, rows)
