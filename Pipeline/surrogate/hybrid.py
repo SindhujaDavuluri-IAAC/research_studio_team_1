@@ -1,4 +1,6 @@
-"""Hybrid estimate: the AI predicts the energy flows, the money comes from step 08's own rules (roi.py).
+"""EXPERIMENT, NOT USED: it failed its check on 14 Dec 2026 (see below and run_log.md); predict.py doesn't call it.
+
+Hybrid estimate: the AI predicts the energy flows, the money comes from step 08's own rules (roi.py).
 
     py -m surrogate.hybrid check      # step 2: the pipeline's own flows -> NPV A / NPV B, against the pipeline
 
