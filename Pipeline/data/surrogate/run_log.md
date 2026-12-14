@@ -1,5 +1,56 @@
 # AI surrogate run log
 
+## Restore + roof pre-check (14 Dec 2026)
+
+No full pipeline run, no new training building.
+
+**Fix 1: training data back to the kept models' state**
+- `variants.csv` holds exactly variants 0-24,999 again (written through a temp file). The 1,500 variants built on `off_pamplona86` and `off_tanger43` (25,000-26,499) are in `variants_rejected_14dec.csv`. Neither file is git-ignored, so both are committed (the prompt's rule: commit them unless ignored).
+- `surrogate/excluded_buildings.json` lists the two offices ("4 panels (2.16 kWp); retrain rejected 14 Dec"), read by `surrogate/excluded.py`. Their real runs stay in `real_runs.csv` and on the website. `train.load` drops them (real runs and any variant built on them), so `train.py` and `quantiles.py` skip them; `roof_shape.real_buildings` and the kWp / kWh range rule (`predict.real_ratios`, used by the Poblenou and city writers) skip them too. `train.py --include-excluded` puts them back.
+- Choice: `train.py` also got `--out DIR` (metrics, charts and models written there, inputs still read from data/surrogate), so the check could train into a temp folder without touching `models/`.
+- **Check** (retrain with the final settings: 25,000 variants, no extra or shape inputs; leave one building out, 20 buildings, 1,206 real runs; 281 s):
+
+| % within 10% | Current metrics.json | Retrained | Difference |
+|---|---|---|---|
+| Self-use | 99.5 | 99.5 | 0 |
+| Surplus | 88.1 | 88.1 | 0 |
+| NPV A | 67.3 | 67.3 | 0 |
+| NPV B | 52.1 | 52.1 | 0 |
+| Payback B | 78.7 | 78.7 | 0 |
+| Option right | 90.0 | 90.0 | 0 |
+
+  All within 0.5 points (identical), so the restore is right. `models/` and `metrics.json` weren't touched, and the beta estimate files weren't rewritten.
+- kWp range for roof 2037101DF3823E (estimate 600.6 kWp): 192.5-1,874.2 kWp, the same as published (it would have been 147-2,450 kWp with the two offices in). `real_footprints.json` gained the two offices' footprints during group 1; it is a cache, left uncommitted.
+- Test: `test_training_rows_skip_excluded_buildings`.
+
+**Fix 2: roof pre-check** (`py -m surrogate.precheck_roof <refcat> ...` -> `precheck.csv`)
+- It calls `run_all_properties.run_building` itself, so steps 01-03 are the full run's own code and settings (Catastro roofs, step 02 `read_roof` at 540 W with the roof treated as empty, step 03 `shade_yield` East-West neat and fill at 420 and 540 W, `combine_roofs`). Inside a `with` block it stops where step 05 would start, skips the step 09 website export and the website's pending marks. Catastro outlines come from the local bulk index (live only if a plot is missing; none was).
+- Reported kWp and panels: the best 540 W layout (neat or fill). Outputs go to `data/roof/pre_<refcat>*` and `data/pv/pre_<refcat>_blocks*`, run data that isn't committed. 5-70 s a plot.
+- PASS needs kWp >= 20 and usable/footprint >= 0.15 (both ASSUMPTIONS, set so the 4-panel roofs fail). They are strict: 3 of the 20 studied roofs would fail too (esc_acacies 14.0 kWp, sa65 18.4 kWp, esc_marbella usable/footprint 0.149).
+- The 4 group-1 plots, all FAIL as required:
+
+| Plot | Address | Footprint m2 | Usable m2 | Panels | kWp | Result |
+|---|---|---|---|---|---|---|
+| 3342303DF3834C | Lope de Vega 125 | 745.8 | none | 0 | 0 | FAIL: no usable roof found |
+| 2636203DF3823F | Badajoz 121 | 2,312.6 | none | 0 | 0 | FAIL: no usable roof found |
+| 2533306DF3823D | Pamplona 86 | 865.5 | 80.8 (0.093) | 4 | 2.16 | FAIL: kWp and usable share too low |
+| 2337306DF3823G | Tanger 43 | 1,816.2 | 22.8 (0.013) | 4 | 2.16 | FAIL: kWp and usable share too low |
+
+- `pick_next --n 6 --precheck`: candidates in ranking order with the same mix (at least 2 offices, at least 1 sports or industrial), only PASS kept. 33 roofs checked, 27 FAIL (19 with no usable roof, 8 too small), all listed with reasons in `next_picks.json` under `precheck.fails`. Distance is to the el Poblenou barri centroid.
+
+| Plot | Address | Kind | Pre-check kWp | Footprint m2 | Distance to Poblenou | Uncertainty |
+|---|---|---|---|---|---|---|
+| 3529801DF3832H | Avinguda Litoral 49 | industrial | 265.7 | 1,844 | 771 m | 0.82 |
+| 3135313DF3833E | Passatge de Masoliver 24 | industrial | 20.5 | 714 | 324 m | 0.76 |
+| 2739616DF3823H | Carrer de Roc Boronat 99 | industrial | 88.6 | 770 | 622 m | 0.66 |
+| 3033518DF3833C | Carrer de Ramon Turro 133 | industrial | 141.5 | 1,078 | 481 m | 0.59 |
+| 2934608DF3823D | Carrer de Ciutat de Granada 47 (+1) | office | 108.0 | 4,362 | 455 m | 0.26 |
+| 2332111DF3823A | Carrer d'Almogavers 86 (+1) | office | 116.6 | 1,086 | 1,235 m | 0.25 |
+
+- Notes: Ciutat de Granada 47 is the third group-1 substitute stopped on request earlier; it passes. Masoliver 24 passes only just (20.52 kWp, the same size as esc_marbella). The industrial roofs would run as offices on their covered floor (ASSUMPTION, as before). None of the 6 was run.
+
+**Tests:** `test_surrogate.py` 13 passed.
+
 ## Report: group 1 of the 6 more training buildings (14 Dec 2026)
 
 Stopped at two buildings on request ("do only two buildings for now"). Group 2 hasn't been run.

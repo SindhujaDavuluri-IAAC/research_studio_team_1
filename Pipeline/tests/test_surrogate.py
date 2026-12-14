@@ -395,3 +395,30 @@ def test_addresses_one_label_per_plot():
     assert ad.street_label("AV DIAGONAL") == "Avinguda Diagonal"
     assert ad.street_label("CL ALABA") == "Carrer d'Alaba"
     assert ad.street_label("CL BORI I FONTESTA") == "Carrer de Bori i Fontesta"
+
+
+def test_training_rows_skip_excluded_buildings(tmp_path, monkeypatch):
+    """train.load drops the real runs and the variants of buildings in excluded_buildings.json, unless asked."""
+    from surrogate import excluded
+    ex = tmp_path / "excluded_buildings.json"
+    ex.write_text(json.dumps({"bad_roof": "4 panels (2.16 kWp); retrain rejected 14 Dec"}), encoding="utf-8")
+    monkeypatch.setattr(excluded, "FILE", ex)
+    monkeypatch.setattr(tr, "OUT", tmp_path)
+
+    def rows(source, buildings):
+        return pd.DataFrame([{"run": f"{source}_{i}", "source": source, "base_building": b, "kwp": 50.0,
+                              "kwh_per_kwp": 1200.0, "npv_a": 1000.0, "npv_b": 2000.0, "payback_a": 8.0,
+                              "payback_b": 9.0, "guests_office": 1, "guests_shop": 0, "guests_school": 0,
+                              "guests_home": 0, "guests_other": 0, "guest_demand_kwh": 5000.0}
+                             for i, b in enumerate(buildings)])
+    rows("real", ["good_a", "good_b", "bad_roof"]).to_csv(tmp_path / "real_runs.csv", index=False)
+    rows("variant", ["good_a", "bad_roof", "bad_roof", "good_b"]).to_csv(tmp_path / "variants.csv", index=False)
+
+    d = tr.load()
+    assert "bad_roof" not in set(d["base_building"])
+    assert (d.source == "real").sum() == 2 and (d.source == "variant").sum() == 2
+    d_all = tr.load(include_excluded=True)
+    assert (d_all["base_building"] == "bad_roof").sum() == 3
+    # the committed list names the two 4-panel offices of 14 Dec
+    monkeypatch.setattr(excluded, "FILE", PIPELINE / "surrogate" / "excluded_buildings.json")
+    assert excluded.ids() == {"off_pamplona86", "off_tanger43"}
