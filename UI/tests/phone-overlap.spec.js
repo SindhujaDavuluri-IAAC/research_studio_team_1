@@ -68,7 +68,7 @@ const CHECKS = () => {
 
 for (const [sizeName, device] of SIZES) {
   test.describe(`phone ${sizeName} px`, () => {
-    test.use(device);
+    const { defaultBrowserType, ...opts } = device; test.use(opts);
     for (const [name, path] of PAGES) {
       test(`${name} at ${sizeName} px`, async ({ page }) => {
         await page.goto(BASE + path);
