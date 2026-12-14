@@ -6,9 +6,10 @@
 //     - Sharing tab (#sharing-profile in index.html): the same two lines plus "Sharing partners' consumption" (purple)
 //       = the summed demand of the partners chosen (N slider, route: opts.partners, re-summed from the hourly file's
 //       days[k].partner_demand_kwh), shaded "Shared nearby" = min(spare, partners) and "Still to the grid" = the rest.
-//       Under it (9 Dec 2026, Daria): two pies for the day shown in the chart (open weekday, closed weekend day or August
-//       weekday), the partners' use and the host's use, each split into "from the panels" and "from the grid"
-//       (#sharing-pies).
+//       With it (9 Dec 2026, Daria): two pies for the day shown in the chart (open weekday, closed weekend day or August
+//       weekday), the partners' use and the host's use, each split into "from the panels" and "from the grid".
+//       Since 14 Dec 2026 (Sindhu): small in the dark green card above the chart (#s-card), the full breakdown
+//       (#sharing-pies) in a pop-up (#sharing-pies-dialog).
 //       CEP9 the same, from its members' hourly demand (7 Dec 2026). Without partner data: the two lines and the
 //       note that the partners' hourly use is not exported yet. Same three days (open weekday, closed weekend day,
 //       August weekday), axes that fit every line and the same note structure on both tabs.
@@ -310,13 +311,13 @@
     return {host, partners};
   }
   // one pie: the "from the panels" slice clockwise from 12 o'clock, the grid the rest; a 2px card-coloured gap between
-  function pie(parent, part, aria) {
+  function pie(parent, part, aria, gap = '#f5f8f3') {      // gap: the colour between the slices (the card's)
     const c = 40, R = 37, svg = svgEl('svg', {viewBox: '0 0 80 80', class: 'share-pie', role: 'img', 'aria-label': aria}, parent);
     const f = part && part.use > 0 ? Math.min(1, part.solar / part.use) : null;
     if (f == null) { svgEl('circle', {cx: c, cy: c, r: R - 1, class: 'share-pie-empty'}, svg); return svg; }
     const at = t => [c + R * Math.sin(2 * Math.PI * t), c - R * Math.cos(2 * Math.PI * t)];
     const slice = (a, b, key) => {
-      const s = PIE[key], attrs = {fill: s.color, stroke: '#f5f8f3', 'stroke-width': 2, 'stroke-linejoin': 'round', 'data-slice': key};
+      const s = PIE[key], attrs = {fill: s.color, stroke: gap, 'stroke-width': 2, 'stroke-linejoin': 'round', 'data-slice': key};
       const e = b - a >= 1 - 1e-9 ? svgEl('circle', {cx: c, cy: c, r: R, ...attrs}, svg)
         : svgEl('path', {d: `M${c},${c} L${at(a).join(',')} A${R},${R} 0 ${b - a > 0.5 ? 1 : 0} 1 ${at(b).join(',')} Z`, ...attrs}, svg);
       svgEl('title', {}, e).textContent = `${s.label}: ${fmt(100 * (b - a))}%`;
@@ -326,19 +327,58 @@
     return svg;
   }
   const pct = f => f > 0 && f < 0.005 ? 'under 1' : fmt(100 * f);
+  // 14 Dec 2026 (Sindhu, Daria): the pies sit small in the dark green card ("Solar used nearby", ui.card) above the
+  // chart, for the day the chart shows; their full breakdown (kWh, legend, how they are worked out) opens in a pop-up
+  // (a <dialog>), so the chart comes right after the card. The full box keeps its id (#sharing-pies) and its data.
+  function piesDialog(ui) {
+    let dlg = $(`${ui.pies}-dialog`);
+    if (dlg) return dlg;
+    dlg = el('dialog', {id: `${ui.pies}-dialog`, class: 'share-dialog', 'aria-labelledby': `${ui.pies}-title`}, document.body);
+    const x = el('button', {type: 'button', class: 'share-dialog-close', 'aria-label': 'Close', text: '×'}, dlg);
+    x.addEventListener('click', () => dlg.close());
+    dlg.addEventListener('click', e => { if (e.target === dlg) dlg.close(); });     // a click on the dimmed page closes it
+    return dlg;
+  }
+  function clearPies(ui) {
+    const card = ui.card && $(ui.card);
+    if (card) { card.classList.remove('has-pies'); card.querySelector('.share-mini')?.remove(); }
+    const box = $(ui.pies), dlg = $(`${ui.pies}-dialog`);
+    if (box) box.replaceChildren();
+    if (dlg && dlg.open) dlg.close();
+  }
+  function miniPies(ui, label, rows) {
+    const card = ui.card && $(ui.card);
+    if (!card) return;
+    let mini = card.querySelector('.share-mini');
+    if (!mini) mini = el('div', {class: 'share-mini'}, card);
+    card.classList.add('has-pies');
+    mini.replaceChildren();
+    el('span', {class: 'share-mini-day', text: `${label} · from the panels`}, mini);
+    const row = el('div', {class: 'share-mini-row'}, mini);
+    for (const [who, name, part] of rows) {
+      const f = part && part.use > 0 ? part.solar / part.use : null;
+      const fig = el('figure', {class: 'share-mini-fig', 'data-who': who}, row);
+      pie(fig, part, f == null ? `${label}: ${name}, no partners` : `${label}: ${name}, ${pct(f)}% from the panels`, '#173e34');
+      const cap = el('figcaption', {}, fig);
+      el('span', {text: name}, cap);
+      el('b', {text: f == null ? '—' : `${pct(f)}%`}, cap);
+    }
+    const more = el('button', {type: 'button', class: 'share-mini-more', text: 'See the breakdown', 'aria-haspopup': 'dialog'}, mini);
+    more.addEventListener('click', () => piesDialog(ui).showModal());
+  }
   function drawPies(ui, src, active) {
-    const section = $(ui.section);
+    const dlg = piesDialog(ui);
     let box = $(ui.pies);
     if (!box) box = el('div', {id: ui.pies, class: 'share-pies'});
-    const note = $(ui.note);
-    note ? (note.closest('details') || note).after(box) : section.append(box);
+    if (box.parentNode !== dlg) dlg.append(box);
     box.replaceChildren();
     const head = el('div', {class: 'profile-heading'}, box), hd = el('div', {}, head);
     el('span', {class: 'tag', text: 'ENERGY SOURCES'}, hd);
-    el('h4', {text: "Where each building's energy comes from"}, hd);
+    el('h4', {id: `${ui.pies}-title`, text: "Where each building's energy comes from"}, hd);
     const grid = el('div', {class: 'share-pies-grid'}, box);
     for (const k of [active]) {
       const day = src.get(k), sh = dayShares(day);
+      miniPies(ui, src.label(k), [['partners', 'Partners', sh.partners], ['host', 'Host', sh.host]]);
       const col = el('div', {class: 'share-day is-active', 'data-day': k}, grid);
       el('strong', {text: src.label(k)}, col);
       const pair = el('div', {class: 'share-pair'}, col);
@@ -357,7 +397,7 @@
     }
     const lg = el('div', {class: 'profile-legend share-legend'}, box);
     for (const s of Object.values(PIE)) { const e = el('span', {}, lg), i = el('i', {class: 'swatch'}, e); i.style.background = s.color; el('span', {text: s.label}, e); }
-    el('p', {class: 'profile-note', text: `Each pie is the whole modelled day shown in the chart above. From the panels: for the host, ` +
+    el('p', {class: 'profile-note', text: `Each pie is the whole modelled day chosen in the hourly chart (Production vs consumption). From the panels: for the host, ` +
       `its own solar up to its use each hour; for the partners, the spare solar up to their use each hour (the most they could take; ` +
       `${src.fixedNote || "fixed hourly shares can give less"}). The rest comes from the grid. The pies change with the partners chosen.`}, box);
   }
@@ -366,7 +406,7 @@
   function drawDay(ui, key, src) {
     const section = $(ui.section), opt = $(ui.options);
     if (!section || !opt) return;
-    if (!src) { section.hidden = true; return; }
+    if (!src) { section.hidden = true; if (ui.pies) clearPies(ui); return; }
     section.hidden = false;
     const active = src.keys.includes(st.day[key]) ? st.day[key] : src.keys[0];
     st.day[key] = active;
@@ -396,7 +436,7 @@
       'the solar; under 1 kWh (night-time solar) is drawn on the bottom line, and the shaded areas are not to scale.' : ''}`;
     if (ui.pies) drawPies(ui, src, active);
   }
-  const SHARING_DAY = {section: 'sharing-profile', options: 'profile-day-options', chart: 'sharing-profile-chart', legend: 'sharing-profile-legend', note: 'sharing-profile-gap', pies: 'sharing-pies'};
+  const SHARING_DAY = {section: 'sharing-profile', options: 'profile-day-options', chart: 'sharing-profile-chart', legend: 'sharing-profile-legend', note: 'sharing-profile-gap', pies: 'sharing-pies', card: 's-card'};
   const SPARE_DAY = {section: 'spare-day', options: 'spare-day-options', chart: 'spare-day-chart', legend: 'spare-day-legend', note: 'spare-day-note'};
   // the Sharing tab's layout (8 Dec 2026, its Panel type + Layout switches): that layout's production and the host's
   // demand from the file's layouts block (the same data as Energy to spare); the partners' demand is the main block's

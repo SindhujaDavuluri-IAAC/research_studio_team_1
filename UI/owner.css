@@ -439,3 +439,32 @@ body[data-map-view="sharing"] .map-tint,body[data-map-view="investment"] .map-ti
   .map-under-slot .map-legend .sharing-legend{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 @media(max-width:380px){.topbar{padding:0 4%}.top-right{gap:10px}}
+/* 14 Dec 2026 (Sindhu, Daria): the Roof potential month bars get a title */
+.months-heading{margin-top:24px}
+/* 14 Dec 2026 (Sindhu, Daria): Sharing, the pies small in the dark green card (in place of the panel drawing), the full
+   breakdown in a pop-up (hourly-charts.js miniPies / piesDialog) */
+.metric-card.has-pies .metric-symbol{display:none}
+.metric-card.has-pies>div:first-child{flex:1;min-width:0}
+.share-mini{flex:none;display:flex;flex-direction:column;align-items:center;gap:8px;margin-left:16px}
+.share-mini-day{font-size:10px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:#a9c4b6;text-align:center}
+.share-mini-row{display:flex;gap:14px}
+.share-mini-fig{margin:0;display:flex;flex-direction:column;align-items:center;gap:5px}
+.share-mini-fig .share-pie{width:60px;height:60px}
+.share-mini-fig .share-pie-empty{stroke:#6f9384}
+.share-mini-fig figcaption{display:flex;flex-direction:column;align-items:center;font-size:11px;line-height:1.2;color:#cfe0d6}
+.share-mini-fig figcaption b{font-size:16px;color:#fff}
+.share-mini-more{background:none;border:1px solid rgba(255,255,255,.5);color:#fff;border-radius:999px;font-size:12px;padding:5px 12px}
+.share-mini-more:hover,.share-mini-more:focus-visible{background:rgba(255,255,255,.14)}
+.share-dialog{border:0;border-radius:14px;padding:0;width:min(560px,calc(100vw - 32px));color:#173b35;background:#fbfcfa;box-shadow:0 18px 50px rgba(23,62,52,.28)}
+.share-dialog::backdrop{background:rgba(23,62,52,.38)}
+.share-dialog .share-pies{margin:0;padding:26px 28px 20px;border-top:0}
+.share-dialog .share-pies h4{font-size:22px}
+.share-dialog .share-pie{width:104px;height:104px}
+.share-dialog .share-fig{gap:12px}
+.share-dialog .share-fig figcaption{font-size:12px}
+.share-dialog .share-fig figcaption b{font-size:22px}
+.share-dialog .share-day>strong{font-size:12px}
+.share-dialog-close{position:absolute;top:10px;right:12px;width:34px;height:34px;border:0;border-radius:50%;background:#eef3ee;color:#173b35;font-size:22px;line-height:1}
+.share-dialog-close:hover{background:#e0eadf}
+@media(max-width:500px){.metric-card.has-pies{flex-wrap:wrap;gap:14px}.metric-card.has-pies .share-mini{margin-left:0;width:100%}
+.share-dialog .share-pies{padding:22px 18px 16px}.share-dialog .share-pie{width:84px;height:84px}}

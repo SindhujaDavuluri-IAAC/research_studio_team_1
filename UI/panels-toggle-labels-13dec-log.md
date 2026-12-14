@@ -146,3 +146,9 @@
 
 ## 31. 14 Dec 2026: a larger break-even label (Investment)
 - In "If you install today: when you break even", the label "Breaks even in year … (…)" is the key fact, so it is larger: 16 px (was 11), with a white halo so the line does not cross it, and a slightly larger point. It sits under the point, or above it when the point is near the bottom of the chart; it flips to the left of the point when it would run off the right edge.
+
+## 32. 14 Dec 2026: Sindhu's notes (Roof potential title, Sharing pies)
+- **Roof potential:** the month bars now have a title, "Estimated yearly production" (tag "MONTH BY MONTH", `#months-title`, index.html).
+- **Sharing:** the two pies (partners' use and host's use, from the panels vs from the grid) moved up into the dark green card "Solar used nearby" (`#s-card`), small, in place of the panel drawing, with the day they are for ("Open weekday · from the panels"). They still follow the day buttons of the hourly chart and the partners chosen.
+- "See the breakdown" in the card opens a pop-up (`<dialog id="sharing-pies-dialog">`) with the full pies, the kWh, the legend and how they are worked out. It closes with ×, Esc or a click outside. The full box keeps its id (`#sharing-pies`) and data, so the tests still find it.
+- Buildings without hourly data keep the panel drawing in the card. Code: `hourly-charts.js` (`miniPies`, `piesDialog`, `clearPies`), CSS at the end of `owner.css`.
