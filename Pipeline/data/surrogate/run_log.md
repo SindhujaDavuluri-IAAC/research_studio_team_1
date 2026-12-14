@@ -1,5 +1,26 @@
 # AI surrogate run log
 
+## 6 more training buildings: picks and groups (14 Dec 2026)
+
+- Branch `ai-more-buildings-14dec`, from `origin/main` (PR #34 was merged at 11:26).
+- Picks: from the Part 1 uncertainty ranking (`pick_next.py`, rerun on the current estimates), 4 offices and 2 industrial buildings.
+  - Kept: industrial 3147501DF3834G and 3848611DF3834H, offices 2636203DF3823F and 3147505DF3834G.
+  - Dropped: industrial 2732501DF3823D (Carrer d'Alaba 64) and 3334512DF3833C (Passatge de Bori 10). In their place, the next 2 most uncertain eligible offices inside the LiDAR tiles: 2533306DF3823D (Carrer de Pamplona 86, uncertainty 0.597) and 3342303DF3834C (Carrer de Lope de Vega 125, 0.428).
+- Groups by distance to the centroid of the barri "el Poblenou" (Open Data BCN boundaries in `data/surrogate/atom/`, EPSG:25831 centroid 433327, 4583468): group 1 = the 3 closest, group 2 = the other 3. The list is also in `data/surrogate/more_buildings_picks.json`.
+
+| Group | Id | Plot | Kind | Address | Footprint | Uncertainty | Distance |
+|---|---|---|---|---|---|---|---|
+| 1 | off_lopedevega125 | 3342303DF3834C | office | Carrer de Lope de Vega 125 | 746 m² | 0.428 | 658 m |
+| 1 | off_badajoz121 | 2636203DF3823F | office | Carrer de Badajoz 121 | 2,313 m² | 1.008 | 800 m |
+| 1 | off_pamplona86 | 2533306DF3823D | office | Carrer de Pamplona 86 | 866 m² | 0.597 | 963 m |
+| 2 | off_bolivia197 | 3147505DF3834G | office | Carrer de Bolívia 197 | 1,172 m² | 0.977 | 1,140 m |
+| 2 | ind_espronceda190 | 3147501DF3834G | industrial | Carrer d'Espronceda 190 | 1,926 m² | 1.05 | 1,172 m |
+| 2 | ind_treball95 | 3848611DF3834H | industrial | Carrer del Treball 95 | 981 m² | 1.13 | 1,316 m |
+
+- ASSUMPTION: the 2 industrial buildings run as offices on their covered floor area (`"floor": "covered"`), the same office shape the AI uses for industrial roofs.
+- Offices run with step 05's office rule: Consulta_DNPRC OFICINA floor area, which is small on these plots (133-451 m² for 3 of the 4). Their demand rows go to `Pipeline/examples/offices_demand_inputs.csv`, the offices' version of `hosts_demand_inputs.csv`.
+- Group 1 is therefore 3 offices; both industrial buildings are in group 2.
+
 ## Report: street addresses on the AI beta (14 Dec 2026)
 
 1. **Address source:** Catastro's INSPIRE Addresses bulk download, found on the INSPIRE download page next to Buildings and Parcels.
