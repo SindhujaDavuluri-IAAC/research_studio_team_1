@@ -2,6 +2,8 @@
 
 ## Report: AI accuracy steps 1 + 2, more real buildings and roof shape (14 Dec 2026)
 
+**Update, 14 Dec 2026:** the 7 schools' website files are now committed (06e79d0b): `UI/data/<id>_owner.json`, `<id>_case.json`, their hourly coefficient files, and their entries in `buildings.json` and `candidate_offices.json`. The runner had also switched the existing buildings' "Worked example" marks off in those two files; that part was not committed. The schools now show as grey "studied" squares on the beta page.
+
 1. **New buildings:** all 7 schools ran through the full pipeline with no failures. Minutes: esc_fluvia 21.8, esc_provencals 19.8, ins_frontmaritim 22.5, ins_icaria 19.9, esc_acacies 23.3, esc_catalonia 19.5, ins_poblenou 22.9 (150 min in all).
 2. **real_runs.csv:** 1,206 rows (was 702), 72 for each new school. The 13 earlier buildings are unchanged.
 3. **Roof sub-models vs medians** (each building left out, mean absolute % error, 20 buildings):
