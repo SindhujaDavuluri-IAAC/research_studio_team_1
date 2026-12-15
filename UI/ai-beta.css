@@ -51,7 +51,14 @@
 .ai-curve-pop img { display: block; width: 100%; max-height: calc(100% - 90px); object-fit: contain; margin: 0 auto; }
 .ai-curve-cap { margin: 8px 0 0; font-size: 12px; line-height: 1.5; color: #6f8679; }
 @media (min-width: 901px) { .ai-curve-pop { padding-right: calc(var(--float-room, 0px) + 10px); } }
-@media (max-width: 900px) { .ai-curve-pop { position: fixed; z-index: 30; padding: 20px; } }
+.ai-curve-phone { display: none; }
+/* narrow screens: the two sides of the chart as two images, one under the other, so their text stays readable */
+@media (max-width: 900px) {
+  .ai-curve-pop { position: fixed; z-index: 30; padding: 20px; }
+  .ai-curve-pop .ai-curve-wide { display: none; }
+  .ai-curve-phone { display: grid; gap: 16px; }
+  .ai-curve-phone img { max-height: none; }
+}
 .esri-view .esri-view-surface--inset-outline:focus::after { outline: none; }
 @media (max-width: 900px) { .ai-legend { left: 23px; bottom: 18px; font-size: 10px; } .ai-values { grid-template-columns: 1fr; } }
 /* all-Barcelona view: switch, district filter, card notes, cluster legend */
