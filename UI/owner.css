@@ -468,3 +468,21 @@ body[data-map-view="sharing"] .map-tint,body[data-map-view="investment"] .map-ti
 .share-dialog-close:hover{background:#e0eadf}
 @media(max-width:500px){.metric-card.has-pies{flex-wrap:wrap;gap:14px}.metric-card.has-pies .share-mini{margin-left:0;width:100%}
 .share-dialog .share-pies{padding:22px 18px 16px}.share-dialog .share-pie{width:84px;height:84px}}
+
+/* 15 Dec 2026: "Compare the layouts" large over the map, the partner switches beside it (owner.js expandLayouts) */
+.layout-compare>.investment-chart-title{flex-wrap:wrap;gap:4px 12px}.lc-name{font-weight:inherit;white-space:nowrap}.layout-compare #lc-note{order:1;flex-basis:100%}.lc-pop-chart .layout-compare #lc-note{order:0;flex:1}.lc-expand{flex:none;margin-left:auto;padding:6px 9px;border:0;border-radius:5px;background:#173e34;color:#fff;font-size:11px;font-weight:700;letter-spacing:0}.lc-expand:hover{background:#22564a}
+.lc-expand:focus-visible,.lc-pop-close:focus-visible{outline:2px solid #c99435;outline-offset:2px}
+.lc-placeholder{margin:22px 0 0;padding:12px 14px;border-radius:8px;background:#f1f6ef;font-size:12px;color:#628071}
+.lc-pop{position:absolute;inset:0;z-index:8;padding:28px;overflow:auto;background:#fbfaf6}.lc-pop[hidden]{display:none}
+.lc-pop-head{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;margin-bottom:18px}
+.lc-pop-head h2{margin:5px 0 0;font:400 26px/1.1 'DM Serif Display',Georgia,serif;color:#193e35}
+.lc-pop-close{flex:none;width:36px;height:36px;padding:0;border:1px solid #dae6db;border-radius:6px;background:#fff;color:#173d35;font-size:22px;line-height:1}.lc-pop-close:hover{background:#edf2ed}
+.lc-pop-body{display:grid;grid-template-columns:minmax(220px,260px) minmax(0,1fr);gap:28px;align-items:start}
+.lc-pop-partners .map-partners{width:auto;background:#f1f6ef;box-shadow:none}
+/* no partner switches for this building or route: the chart takes the full width */
+.lc-pop-body:not(:has(.map-partners:not([hidden]))){grid-template-columns:minmax(0,1fr)}.lc-pop-partners:not(:has(.map-partners:not([hidden]))){display:none}
+/* the pop-out's own heading already says these two lines */
+.lc-pop-chart .layout-compare{margin-top:0}.lc-pop-chart .lc-name,.lc-pop-chart .lc-chart-title{display:none}
+/* under the floating card (z-index 9): the right padding keeps the chart clear of it */
+@media(min-width:901px){.lc-pop{padding-right:calc(var(--float-room,0px) + 10px)}}
+@media(max-width:900px){.lc-pop{position:fixed;z-index:30;padding:20px}.lc-pop-body{grid-template-columns:minmax(0,1fr);gap:18px}}
