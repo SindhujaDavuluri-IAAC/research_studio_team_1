@@ -4,8 +4,8 @@ score each on the real runs with leave-one-building-out.
 
     py -m surrogate.learning_curve [--sizes 0,500,1000,2000,5000,10000,26500] [--chart-only]
 
-Writes data/surrogate/learning_curve.csv, learning_curve.png and one image per side (learning_curve_base.png,
-learning_curve_sharing.png; --chart-only redraws them from the saved csv), and prints the setting to keep: the fewest variants
+Writes data/surrogate/learning_curve.csv, learning_curve.png, and one image per side for phones straight to
+UI/data (ai_learning_curve_base.png, ai_learning_curve_sharing.png; --chart-only redraws them from the saved csv), and prints the setting to keep: the fewest variants
 (and, at equal size, the smaller input set) whose overall score is within 1 point of the best overall score.
 A restart reuses the sizes already scored, but only if they were scored on the same real runs and buildings.
 """
@@ -25,8 +25,9 @@ SCORED = ["surplus_kwh", "npv_a", "npv_b", "payback_b"]     # % within 10%; plus
 TOLERANCE = 1.0     # ASSUMPTION: "within 1 point" of the best overall score, as asked; overall = mean of the 5 scores
 CSV = tr.OUT / "learning_curve.csv"
 PNG = tr.OUT / "learning_curve.png"
-PNG_BASE = tr.OUT / "learning_curve_base.png"           # one side each, for phones
-PNG_SHARING = tr.OUT / "learning_curve_sharing.png"
+UI_DATA = tr.OUT.parents[2] / "UI" / "data"
+PNG_BASE = UI_DATA / "ai_learning_curve_base.png"       # one side each, for phones: only the website uses them
+PNG_SHARING = UI_DATA / "ai_learning_curve_sharing.png"
 
 
 def run(sizes, extras=(False, True)) -> pd.DataFrame:

@@ -65,31 +65,29 @@ There are two checks:
 
 | Target | GroupKFold MAE | within 10% | Leave-one-out MAE | within 10% |
 |---|---|---|---|---|
-| Self-use share | 0.01 | 100% | 0.01 | 100% |
-| Surplus kWh | 1,274 | 86% | 1,215 | 88% |
-| Shared kWh | 6,243 | 52% | 6,107 | 55% |
-| kWh to the grid | 5,753 | 38% | 5,644 | 41% |
-| NPV A (EUR) | 4,501 | 60% | 3,714 | 67% |
-| NPV B (EUR) | 12,170 | 48% | 11,851 | 52% |
-| Payback A (years) | 0.30 | 99% | 0.25 | 99% |
-| Payback B (years) | 1.18 | 79% | 1.08 | 79% |
-| Recommended option (A or B) | 91% right | | 90% right | |
+| Self-use share | 0.010 | 99.5% | 0.009 | 99.8% |
+| Surplus kWh | 1,338 | 87.1% | 1,206 | 87.2% |
+| Shared kWh | 5,715 | 53.2% | 5,861 | 56.9% |
+| kWh to the grid | 5,220 | 38.8% | 4,943 | 43.8% |
+| NPV A (EUR) | 3,904 | 67.8% | 2,988 | 67.8% |
+| NPV B (EUR) | 11,817 | 48.3% | 10,413 | 53.5% |
+| Payback A (years) | 0.26 | 99.1% | 0.18 | 99.4% |
+| Payback B (years) | 0.97 | 77.4% | 0.92 | 81.7% |
+| Recommended option (A or B) | 92.5% right | | 93.0% right | |
 
-These are the final models (1,206 real runs of 20 buildings and 25,000 variants, 14 Dec 2026). They are scored on all 20 buildings, which include 7 new schools; the like-for-like comparison with the previous models (702 runs of 13 buildings and 10,000 variants) is in the next section. Always guessing B would be right 59% of the time on these real runs.
-
-On the first 13 buildings alone, always guessing B would be right 52% of the time. The option was 72% / 76% right when C was still a label (see `data/surrogate/run_log.md`).
+These are the final models: 1,494 real runs of 24 buildings and 26,500 variants (14 Dec 2026), scored on all 24 buildings. Two studied offices, Pamplona 86 and Tànger 43, are left out of the training and the scores because only 4 panels fit on each roof (`excluded.py`, `excluded_buildings.json`). Always guessing B would be right 58% of the time on these real runs.
 
 How to read this:
 - **Reliable:** self-use share, surplus kWh, payback A, and NPV A for offices.
 - **Rough:** shared kWh, kWh to the grid, NPV B and payback B. These depend on the guests, and the model only sees the guests' count by kind and their total demand, not their hourly shapes.
-- **Worst on buildings unlike the rest.** With each building left out, the option is right only 71% of the time for Escola del Bogatell, 75% for Escola del Mar Bella, 76% for A160 and 80% for CEM Bogatell. See `pred_vs_pipeline.png`.
+- **Worst on buildings unlike the rest.** With each building left out, the option is right only 71% of the time for Escola Bogatell, 80% for CEM Bogatell and 83% for Escola La Mar Bella. NPV A is within 10% in only 26% of the runs for Escola Fluvià and 26% for Avinguda Litoral 49. See `pred_vs_pipeline.png`.
 
 The ± range in `predict` is the 80th percentile of the leave-one-building-out error on the real runs, on each model's own scale (share of the yearly kWh, EUR per kWp, or years). It covers about 4 in 5 cases and is too narrow for unusual buildings. It does not include the uncertainty in the roof size itself. kWp and yearly kWh get their own range: the 80th percentile of the error when each studied building's kWp and kWh come from the other buildings' medians.
 
 What drives the answers (`feature_importance.png`, permutation importance):
-- the demand/production ratio drives self-use, surplus, NPV A and payback A;
-- the guests' total demand drives shared kWh, NPV B and payback B;
-- the guests' total demand, the demand ratio and kWp drive the recommended option.
+- the demand/production ratio matters most for every number;
+- the guests' total demand comes second for shared kWh, kWh to the grid, NPV B and payback B;
+- the guests' total demand, the demand/production ratio and kWp drive the recommended option.
 
 Payback is capped at 25 years, the panel life in step 08. The pipeline's simple payback reaches thousands of years when an option barely earns, so 25 means "does not pay back within the life".
 
