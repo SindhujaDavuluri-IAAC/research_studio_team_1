@@ -29,7 +29,16 @@
         <span><i class="ai-dot ai-dot-a"></i>Best option A · sell the surplus</span>
         <span><i class="ai-dot ai-dot-b"></i>Best option B · share with neighbours</span>
         <span><i class="ai-dot ai-dot-studied"></i>Studied in full (opens its page)</span>
+        <span><i class="ai-dot ai-dot-sel"></i>Selected building</span>
         <span id="ai-cluster-note" class="ai-cluster-note" hidden>Numbered circles are groups of roofs, coloured by their most common best option. Click one to zoom in.</span>
+      </div>
+      <div id="ai-curve-pop" class="ai-curve-pop" role="dialog" aria-modal="false" aria-labelledby="ai-curve-title" hidden>
+        <div class="ai-curve-pop-head">
+          <h2 id="ai-curve-title">Does more data help?</h2>
+          <button id="ai-curve-close" class="ai-curve-close" type="button" aria-label="Close">×</button>
+        </div>
+        <img src="data/ai_learning_curve.png" alt="Learning curve: accuracy on hidden buildings as the number of simulated variants grows, one line per result">
+        <p class="ai-curve-cap">Does more simulated data help? Accuracy on the hidden buildings as the number of simulated variants grows.</p>
       </div>
     </section>
     <section class="panel">
@@ -69,16 +78,13 @@
           <p class="ai-acc-copy">We hid each studied building from the model in turn, asked it to estimate that building, and compared the answer with our full study. Share of cases within 10% of the study:</p>
           <table id="ai-acc-table" class="ai-acc-table"><tbody></tbody></table>
           <p id="ai-acc-note" class="ai-acc-copy"></p>
+          <button id="ai-curve-open" class="ai-curve-btn" type="button" aria-controls="ai-curve-pop" aria-expanded="false">See how accuracy improved with more data</button>
           <div id="ai-bulk" hidden>
             <h3 class="ai-acc-sub">Floor area from Catastro's bulk data</h3>
             <p class="ai-acc-copy">Outside Poblenou the floor area by use comes from Catastro's bulk download, not from the per-building request. For the roofs where we have both, we compared the two:</p>
             <table id="ai-bulk-table" class="ai-acc-table ai-acc-bulk"><thead></thead><tbody></tbody></table>
             <p id="ai-bulk-note" class="ai-acc-copy"></p>
           </div>
-          <figure class="ai-curve">
-            <img src="data/ai_learning_curve.png" alt="Learning curve: accuracy on hidden buildings as the number of simulated variants grows, one line per result">
-            <figcaption>Does more simulated data help? Accuracy on the hidden buildings as the number of simulated variants grows.</figcaption>
-          </figure>
         </section>
         <p id="ai-source" class="ai-acc-copy ai-source">Building data: Dirección General del Catastro.</p>
       </div>

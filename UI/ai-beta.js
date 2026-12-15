@@ -5,9 +5,9 @@
 (function () {
   'use strict';
   const $ = id => document.getElementById(id);
-  // as --ai-a / --ai-b / --ai-studied in ai-beta.css. Checked in OKLab, normal and simulated colour-blind vision: every pair
+  // as --ai-a / --ai-b / --ai-studied / --ai-a-sel / --ai-b-sel in ai-beta.css. Checked in OKLab, normal and simulated colour-blind vision: every pair
   // at least 18 apart; studied pins are also squares with a dark outline, so they never rely on colour alone
-  const COLOR = {A: '#d59c37', B: '#1b493b', studied: '#d3d9d5'};
+  const COLOR = {A: '#d59c37', B: '#1b493b', studied: '#d3d9d5', A_SEL: '#9c6a17', B_SEL: '#0a261d'};
   const OPTION_NAME = {A: 'A · Sell the surplus', B: 'B · Share with neighbours'};
   const KIND = {office: 'Office', school: 'School', sports: 'Sports centre'};
   const VIEWS = {
@@ -16,7 +16,7 @@
   };
   const nf = new Intl.NumberFormat('en-GB');
   const sets = {};                       // view name -> {data, byId}
-  let current = 'poblenou', studied = [], view = null, studiedLayer = null, mods = null;
+  let current = 'poblenou', studied = [], view = null, studiedLayer = null, selectedLayer = null, selected = null, mods = null;
   const layers = {};                     // view name -> FeatureLayer
 
   const num = v => v == null ? '—' : nf.format(Math.round(v));
@@ -78,6 +78,21 @@
   // the street address from Catastro's Addresses download; the plot reference when a plot has none
   const title = b => b.address || b.name;
 
+  // the selected pin: bigger, darker, with a ring. Sizes are in the same unit as the pins (8-16).
+  function markSelected(b) {
+    selected = b;
+    if (!selectedLayer) return;              // map still loading: initMap() marks it
+    selectedLayer.removeAll();
+    if (!b) return;
+    const dark = b.recommended === 'A' ? COLOR.A_SEL : COLOR.B_SEL;
+    const at = (size, color, outline) => new mods.Graphic({geometry: {type: 'point', longitude: b.lon, latitude: b.lat},
+      symbol: {type: 'simple-marker', style: 'circle', size, color, outline}});
+    selectedLayer.addMany([at(32, [0, 0, 0, 0], {color: dark, width: 2}), at(22, dark, {color: '#ffffff', width: 3})]);
+  }
+
+  // no building selected: the mark and its card go together
+  function clearSelected() { markSelected(null); $('ai-card').hidden = true; }
+
   function show(b) {
     $('ai-card').hidden = false;
     $('ai-name').textContent = title(b);
@@ -102,6 +117,7 @@
     }
     $('ai-rough').hidden = b.recommended !== 'B';
     $('ai-select').value = b.id;
+    markSelected(b);
     if (view && window.innerWidth <= 900) $('ai-card').scrollIntoView({behavior: 'smooth', block: 'start'});
   }
 
@@ -227,6 +243,10 @@
     }
     first.textContent = q ? (n ? `${nf.format(n)} ${n === 1 ? 'match' : 'matches'}…` : 'No building matches') : 'Largest roofs first…';
     sel.appendChild(frag);
+    if (selected) {                          // filtered off the map: no mark; still listed: stays picked
+      if ((dist && selected.district !== dist) || !shown(selected)) clearSelected();
+      else if ([...sel.options].some(o => o.value === selected.id)) sel.value = selected.id;
+    }
   }
 
   function fill(d) {
@@ -300,7 +320,7 @@
     if (name === 'bcn' && !sets.bcn) $('ai-summary').textContent = 'Loading the estimates for all of Barcelona…';
     return load(name).then(s => {
       current = name;
-      $('ai-card').hidden = true;
+      clearSelected();
       $('ai-caption-area').textContent = VIEWS[name].area;
       $('ai-h1-area').textContent = VIEWS[name].h1;
       $('ai-cluster-note').hidden = name !== 'bcn';
@@ -335,8 +355,10 @@
         const names = new VectorTileLayer({portalItem: {id: '1768e8369a214dfab4e2167d5c5f2454'}});
         const map = new EsriMap({basemap: new Basemap({baseLayers: [ground], referenceLayers: [names]})});
         studiedLayer = new GraphicsLayer({title: 'Studied buildings'});
+        selectedLayer = new GraphicsLayer({title: 'Selected building'});   // stays last: switchTo() adds under studiedLayer
         layers[current] = makeLayer(current);
-        map.addMany([layers[current], studiedLayer]);
+        map.addMany([layers[current], studiedLayer, selectedLayer]);
+        if (selected) markSelected(selected);
         view = new MapView({container: 'map', map, center: VIEWS[current].center, zoom: VIEWS[current].zoom,
                             constraints: {snapToZoom: false}, popupEnabled: false});
         view.ui.move('zoom', 'top-right');      // the top-left corner holds the page caption
@@ -366,7 +388,19 @@
   $('ai-select').addEventListener('change', () => {
     const b = sets[current] && sets[current].byId.get($('ai-select').value);
     if (b) { show(b); if (view) view.goTo({center: [b.lon, b.lat], zoom: 17}, {duration: 600}).catch(() => {}); }
+    else clearSelected();
   });
+
+  // the learning-curve chart, opened over the map
+  function curve(open) {
+    $('ai-curve-pop').hidden = !open;
+    $('ai-curve-open').setAttribute('aria-expanded', String(open));
+    $(open ? 'ai-curve-close' : 'ai-curve-open').focus();
+  }
+  $('ai-curve-open').addEventListener('click', () => curve($('ai-curve-pop').hidden));
+  $('ai-curve-close').addEventListener('click', () => curve(false));
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('ai-curve-pop').hidden) curve(false); });
+
   $('ai-all').addEventListener('change', () => switchTo($('ai-all').checked ? 'bcn' : 'poblenou'));
   $('ai-district').addEventListener('change', setDistrictFilter);
   $('ai-search').addEventListener('input', () => { if (sets[current]) fillSelect(); });
