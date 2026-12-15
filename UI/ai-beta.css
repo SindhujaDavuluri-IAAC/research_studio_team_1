@@ -1,7 +1,7 @@
 /* AI estimate (beta) page: only what owner.css does not already give. Colours from the site: gold #d59c37 (pins,
    accents), dark green #1b493b (main node), grey-green inks. Option A = gold, option B = dark green: far apart in
    lightness, so they stay apart for colour-blind readers too, and the card always names the option in words. */
-:root { --ai-a: #d59c37; --ai-b: #1b493b; --ai-studied: #d3d9d5; }
+:root { --ai-a: #d59c37; --ai-b: #1b493b; --ai-studied: #d3d9d5; --ai-a-sel: #9c6a17; --ai-b-sel: #0a261d; }
 .top-right a + a { margin-left: -8px; }
 .ai-beta-tag { background: #f4ead2; color: #8a6420; border-radius: 4px; padding: 2px 6px; font-size: 9px; letter-spacing: .12em; }
 .ai-legend { position: absolute; left: 38px; bottom: 25px; display: flex; flex-direction: column; gap: 6px; background: #ffffffee;
@@ -10,6 +10,7 @@
 .ai-dot { display: inline-block; width: 12px; height: 12px; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 0 0 1px #0002; }
 .ai-dot-a { background: var(--ai-a); }
 .ai-dot-b { background: var(--ai-b); }
+.ai-dot-sel { background: var(--ai-b-sel); box-shadow: 0 0 0 2px var(--ai-b-sel); }
 .ai-dot-studied { background: var(--ai-studied); border-radius: 2px; border-color: #4f6158; }
 .ai-summary { font-size: 13px; color: #5f7a6c; line-height: 1.6; margin: -12px 0 18px; }
 .ai-pick { display: block; font-size: 10px; font-weight: 700; letter-spacing: .13em; color: #507365; text-transform: uppercase; }
@@ -35,9 +36,22 @@
 .ai-acc-table { width: 100%; border-collapse: collapse; font-size: 12px; color: #2e5145; }
 .ai-acc-table th, .ai-acc-table td { text-align: left; padding: 7px 0; border-bottom: 1px solid #e7eee7; font-weight: 400; }
 .ai-acc-table td { text-align: right; font-weight: 700; }
-.ai-curve { margin: 14px 0 0; }
-.ai-curve img { width: 100%; height: auto; border: 1px solid #e7eee7; border-radius: 6px; background: #fff; }
-.ai-curve figcaption { font-size: 11px; color: #819388; margin-top: 6px; }
+/* learning curve: green button (the site's selected-button green) and the pop-out over the map (15 Dec 2026) */
+.ai-curve-btn { display: block; width: 100%; margin: 14px 0 0; padding: 12px; border: 0; border-radius: 5px; background: #173e34; color: #fff;
+  font-size: 13px; font-weight: 700; }
+.ai-curve-btn:hover { background: #22564a; }
+.ai-curve-btn:focus-visible, .ai-curve-close:focus-visible { outline: 2px solid #b0832f; outline-offset: 2px; }
+/* above the caption, legend and zoom buttons, under the floating panel (z-index 9); the right padding keeps the chart clear of it */
+.ai-curve-pop { position: absolute; inset: 0; z-index: 8; padding: 28px; overflow: auto; background: #fff; }
+.ai-curve-pop-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; margin-bottom: 14px; }
+.ai-curve-pop h2 { margin: 0; font: 400 27px/1.15 'DM Serif Display', Georgia, serif; color: #173d35; }
+.ai-curve-close { flex: none; width: 36px; height: 36px; padding: 0; border: 1px solid #dae6db; border-radius: 6px; background: #fff; color: #173d35;
+  font-size: 22px; line-height: 1; }
+.ai-curve-close:hover { background: #edf2ed; }
+.ai-curve-pop img { display: block; width: 100%; max-height: calc(100% - 90px); object-fit: contain; margin: 0 auto; }
+.ai-curve-cap { margin: 8px 0 0; font-size: 12px; line-height: 1.5; color: #6f8679; }
+@media (min-width: 901px) { .ai-curve-pop { padding-right: calc(var(--float-room, 0px) + 10px); } }
+@media (max-width: 900px) { .ai-curve-pop { position: fixed; z-index: 30; padding: 20px; } }
 .esri-view .esri-view-surface--inset-outline:focus::after { outline: none; }
 @media (max-width: 900px) { .ai-legend { left: 23px; bottom: 18px; font-size: 10px; } .ai-values { grid-template-columns: 1fr; } }
 /* all-Barcelona view: switch, district filter, card notes, cluster legend */
