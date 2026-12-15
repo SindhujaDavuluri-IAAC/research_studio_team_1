@@ -38,21 +38,22 @@ A new address uses the hour-by-hour median of the studied roofs' PV profiles (`p
 
 ### Does more data help? (`learning_curve.py`)
 
-The models were retrained with 0 to 20,000 variants (always plus the 702 real runs), with and without the three extra inputs, and scored with each building left out in turn. The numbers are the share within 10% (and % right for the option); see `learning_curve.csv` and `learning_curve.png`.
+Remade on 15 Dec 2026 with today's training data. The models were retrained with 0 to 26,500 variants (always plus the 1,494 real runs of 24 buildings), with and without the three extra inputs, and scored with each building left out in turn. The numbers are the share within 10% (and % right for the option); see `learning_curve.csv` and `learning_curve.png`.
 
 | Variants | Base inputs: surplus / NPV A / NPV B / payback B / option | With the 3 extra inputs |
 |---|---|---|
-| 0 | 69 / 35 / 34 / 58 / 76 | 70 / 35 / 31 / 60 / 75 |
-| 500 | 82 / 52 / 47 / 66 / 88 | 86 / 54 / 51 / 69 / 87 |
-| 1,000 | 84 / 54 / 47 / 65 / 87 | 84 / 55 / 50 / 69 / 86 |
-| 2,000 | 86 / 62 / 57 / 78 / 87 | 88 / 57 / 54 / 78 / 87 |
-| 5,000 | 87 / 62 / 60 / 76 / 87 | 87 / 60 / 54 / 81 / 88 |
-| 10,000 | 87 / 64 / 59 / 80 / 87 | 86 / 63 / 58 / 79 / 88 |
-| 20,000 | 86 / 63 / 58 / 83 / 86 | 84 / 67 / 57 / 86 / 87 |
+| 0 | 76.4 / 51.7 / 36.6 / 65.5 / 88.1 | 76.6 / 51.0 / 33.6 / 67.9 / 87.2 |
+| 500 | 83.5 / 51.7 / 41.1 / 75.6 / 93.2 | 80.0 / 50.4 / 40.6 / 69.6 / 93.3 |
+| 1,000 | 83.4 / 52.6 / 49.3 / 74.7 / 93.2 | 82.2 / 53.4 / 46.9 / 70.2 / 93.5 |
+| 2,000 | 84.0 / 57.0 / 47.9 / 80.7 / 93.1 | 83.7 / 55.4 / 45.7 / 79.1 / 93.2 |
+| 5,000 | 86.2 / 58.8 / 51.5 / 82.8 / 92.6 | 84.4 / 55.8 / 52.0 / 82.0 / 92.5 |
+| 10,000 | 87.0 / 64.4 / 49.4 / 80.0 / 92.6 | 84.7 / 65.6 / 51.6 / 81.7 / 92.2 |
+| 26,500 | 87.2 / 67.8 / 53.5 / 81.7 / 93.0 | 85.2 / 68.9 / 52.5 / 82.6 / 92.8 |
 
-- **More variants help, up to a point.** NPV B rose from 34% within 10% with no variants to about 60% with 5,000, then stayed flat. Payback B kept improving up to 20,000.
-- **The three extra inputs did not help NPV B.** They helped NPV A and payback B a little at 20,000, and nothing else.
-- **Kept:** the fewest variants whose overall score (the mean of the five numbers) is within 1 point of the best (# ASSUMPTION: the rule asked for). That is 10,000 variants with the base inputs (75.2, against a best of 76.0 with 20,000 variants and the extra inputs). `predict` still works out the three extra inputs and prints them, but these models do not use them.
+- **More variants still help the money estimates.** With the base inputs, NPV A rose from 52% within 10% with no variants to 68% with all 26,500, and NPV B from 37% to 53.5%. Both are at their best with all the variants, though NPV B goes up and down by a few points on the way.
+- **The other results level off early.** The best option is right in about 93% of cases from 500 variants on, and payback B has stayed between 80% and 83% since 2,000.
+- **The three extra inputs make little difference.** With all variants they are about 1 point better on NPV A and payback B, and 1 to 2 points worse on surplus and NPV B.
+- **Kept:** the fewest variants whose overall score (the mean of the five numbers) is within 1 point of the best (# ASSUMPTION: the rule asked for). That is all 26,500 with the base inputs (76.6), the setting the final models already use. `predict` still works out the three extra inputs and prints them, but the models do not use them.
 
 ## How accurate it is
 
@@ -195,7 +196,7 @@ py -m surrogate.collect_runs                       # step 1: real runs -> data/s
 py -m surrogate.make_variants --max-variants 5000  # step 2: variants -> variants.csv (about 20 min; --max-hours, --seed; restarts skip saved rows)
 py -m surrogate.make_variants --start 5000 --max-variants 15000 --seed 1   # the second batch (about 60 min)
 py -m surrogate.features                           # the three extra inputs, added to real_runs.csv and variants.csv
-py -m surrogate.learning_curve                     # does more data help? learning_curve.csv / .png (about 10 min)
+py -m surrogate.learning_curve                     # does more data help? learning_curve.csv / .png (about 35 min)
 py -m surrogate.train --variants 10000 --no-extra  # step 3 as first run (13 Dec): 10,000 variants
 py -m surrogate.run_extra                          # the 7 extra schools through the full pipeline (about 21 min each)
 py -m surrogate.roof_shape                         # roof shape inputs and the roof sub-models -> roof_shapes.csv, models/roof_*

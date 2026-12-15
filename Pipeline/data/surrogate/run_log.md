@@ -1,5 +1,9 @@
 # AI surrogate run log
 
+## Learning curve remade (15 Dec 2026)
+
+- `py -m surrogate.learning_curve` on the 1,494 real runs of 24 buildings with 0 to 26,500 variants (31 min). The 26,500 end points match `metrics.json` exactly (NPV A 67.8, NPV B 53.5, payback B 81.7, option 93.0). The script used to reuse any score already in `learning_curve.csv`; it now reuses one only if it was made from the same real runs and buildings.
+
 ## Merge main + PR (14 Dec 2026)
 
 - **Merge:** `git merge --no-edit origin/main` (main at its PR #40 merge, 32 commits) into `ai-more-buildings-14dec`: no conflicts. Main changed 18 files (UI code, logs, tests, `.gitignore`), none of which the branch had changed.
