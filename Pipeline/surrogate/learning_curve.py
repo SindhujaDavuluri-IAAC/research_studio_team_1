@@ -1,10 +1,12 @@
-"""Does more data help? Retrain with 0 to 20,000 variants (always plus the 702 real runs), with and without the three
-sharing inputs of surrogate/features.py, and score each on the real runs with leave-one-building-out.
+"""Does more data help? Retrain with 0 variants up to all of them (always plus every real run that train.py uses, so without
+the buildings in excluded_buildings.json), with and without the three sharing inputs of surrogate/features.py, and
+score each on the real runs with leave-one-building-out.
 
-    py -m surrogate.learning_curve [--sizes 0,500,1000,2000,5000,10000,20000]
+    py -m surrogate.learning_curve [--sizes 0,500,1000,2000,5000,10000,26500]
 
 Writes data/surrogate/learning_curve.csv and learning_curve.png, and prints the setting to keep: the fewest variants
 (and, at equal size, the smaller input set) whose overall score is within 1 point of the best overall score.
+A restart reuses the sizes already scored, but only if they were scored on the same real runs and buildings.
 """
 from __future__ import annotations
 
@@ -17,7 +19,7 @@ import pandas as pd
 
 from surrogate import train as tr
 
-SIZES = [0, 500, 1000, 2000, 5000, 10000, 20000]
+SIZES = [0, 500, 1000, 2000, 5000, 10000, 26500]     # the last = all variants in variants.csv
 SCORED = ["surplus_kwh", "npv_a", "npv_b", "payback_b"]     # % within 10%; plus option accuracy
 TOLERANCE = 1.0     # ASSUMPTION: "within 1 point" of the best overall score, as asked; overall = mean of the 5 scores
 CSV = tr.OUT / "learning_curve.csv"
@@ -26,7 +28,13 @@ PNG = tr.OUT / "learning_curve.png"
 
 def run(sizes, extras=(False, True)) -> pd.DataFrame:
     rows = []
-    done = pd.read_csv(CSV) if CSV.exists() else pd.DataFrame(columns=["variants", "extra_features"])
+    base = tr.load(0)
+    n_runs, n_buildings = len(base), base["base_building"].nunique()
+    done = pd.read_csv(CSV) if CSV.exists() else pd.DataFrame()
+    if {"real_runs", "real_buildings"} <= set(done.columns):      # scores from other training data are not reused
+        done = done[(done.real_runs == n_runs) & (done.real_buildings == n_buildings)]
+    else:
+        done = pd.DataFrame(columns=["variants", "extra_features"])
     for extra in extras:
         for n in sizes:
             hit = done[(done.variants == n) & (done.extra_features == extra)]
@@ -39,6 +47,7 @@ def run(sizes, extras=(False, True)) -> pd.DataFrame:
             real, pred = tr.leave_one_building_out(d, SCORED)
             sc = tr.scores(real, pred)
             row = {"variants": int((d.source == "variant").sum()), "extra_features": extra,
+                   "real_runs": n_runs, "real_buildings": n_buildings,
                    **{f"{t}_within_10pct": round(100 * sc[t]["within_10pct"], 1) for t in SCORED},
                    "option_accuracy": round(100 * sc[tr.OPTION]["accuracy"], 1),
                    **{f"{t}_mae": round(sc[t]["mae"], 2) for t in SCORED},
@@ -73,8 +82,9 @@ def chart(lc: pd.DataFrame, path=PNG):
     W, H = 1300 * S, 560 * S
     img = Image.new("RGB", (W, H), tr.SURFACE)
     d = ImageDraw.Draw(img)
-    d.text((12 * S, 10 * S), "Does more data help? Leave-one-building-out on the 702 real runs "
-                             "(% within 10%; option: % right)", fill=tr.INK, font=f(15))
+    n_runs, n_buildings = int(lc.real_runs.iloc[0]), int(lc.real_buildings.iloc[0])
+    d.text((12 * S, 10 * S), f"Does more data help? Leave-one-building-out on {n_runs:,} real runs of "
+                             f"{n_buildings} buildings (% within 10%; option: % right)", fill=tr.INK, font=f(15))
     pw = (W - 40 * S) // 2
     xs = sorted(lc.variants.unique())
     lx = lambda n: np.log10(n + 100)          # log scale; +100 so that 0 variants has a place on the axis
@@ -104,7 +114,7 @@ def chart(lc: pd.DataFrame, path=PNG):
             ends[k][0] = max(ends[k][0], ends[k - 1][0] + 15 * S)
         for y, label, c, v in ends:
             d.ellipse([px1 + 8 * S, y - 4 * S, px1 + 16 * S, y + 4 * S], fill=c)
-            d.text((px1 + 20 * S, y), f"{label} {v:.0f}%", fill=tr.INK, font=f(10), anchor="lm")
+            d.text((px1 + 20 * S, y), f"{label} {v:.1f}%", fill=tr.INK, font=f(10), anchor="lm")
     img.save(path)
 
 
