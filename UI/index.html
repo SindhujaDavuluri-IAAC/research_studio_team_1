@@ -64,6 +64,17 @@
         <section id="spare-plan" class="spare-plan" aria-labelledby="spare-plan-title"></section>
         <div id="spare-charts" class="spare-charts"></div>
       </section>
+      <!-- Investment tab (15 Dec 2026): "Compare the layouts" shown large over the map, the partner switches beside it (owner.js expandLayouts) -->
+      <div id="lc-pop" class="lc-pop" role="dialog" aria-modal="false" aria-labelledby="lc-pop-title" hidden>
+        <div class="lc-pop-head">
+          <div><span class="investment-chart-title">COMPARE THE LAYOUTS</span><h2 id="lc-pop-title">Total return over 25 years</h2></div>
+          <button type="button" id="lc-pop-close" class="lc-pop-close" aria-label="Close">×</button>
+        </div>
+        <div class="lc-pop-body">
+          <div id="lc-pop-partners" class="lc-pop-partners"></div>
+          <div id="lc-pop-chart" class="lc-pop-chart"></div>
+        </div>
+      </div>
     </section>
     <!-- 14 Dec 2026 (phone): owner.js moves the map's floating cards here, under the map, at 500 px or less -->
     <div id="map-under-slot" class="map-under-slot"></div>
@@ -217,7 +228,7 @@
                 <details class="details"><summary>How this chart is made</summary><p id="money-so-far-note"></p></details>
               </section>
               <div class="layout-compare" id="layout-compare" hidden>
-                <div class="investment-chart-title">COMPARE THE LAYOUTS <span id="lc-note">base scenario · this route</span></div>
+                <div class="investment-chart-title"><b class="lc-name">COMPARE THE LAYOUTS</b> <span id="lc-note">base scenario · this route</span><button type="button" id="lc-expand" class="lc-expand" aria-controls="lc-pop" aria-expanded="false">Expand ⤢</button></div>
                 <div class="lc-chart" id="lc-chart"></div>
                 <div class="layout-compare-scroll" id="lc-table" hidden><table>
                   <thead><tr><th scope="col">Layout</th><th scope="col">Size · output</th><th scope="col">On site · surplus</th><th scope="col">A · sell</th><th scope="col">B · share</th><th scope="col">C · battery</th></tr></thead>

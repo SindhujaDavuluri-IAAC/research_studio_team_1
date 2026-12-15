@@ -405,11 +405,12 @@
   // ---- "Partners found" on the map, bottom left (10 Dec 2026, round 2): the same partners, the same switches ----
   // Sharing: it waits for the radar's scan to end (radarDone), then the rows come in one by one; Investment: at once.
   // A phone's map is too low for it: there it stands in the Investment tab, and Sharing has the cards.
+  let lcExpanded = false;     // "Compare the layouts" is open over the map (expandLayouts); the switches then sit beside it
   const PHONE_MAP = window.matchMedia('(max-width: 900px)');
   PHONE_MAP.addEventListener('change', () => renderMapPartners());
   let radarDone = false;
   function renderMapPartners(animate = false) {
-    const box = $('map-partners'), dock = PHONE_MAP.matches ? $('i-partners-slot') : $('map-dock');
+    const box = $('map-partners'), dock = lcExpanded ? $('lc-pop-partners') : PHONE_MAP.matches ? $('i-partners-slot') : $('map-dock');
     if (box.parentElement !== dock) dock.prepend(box);
     const tab = document.body.dataset.mapView;
     let V = null; try { V = current && current.b.full && siteData ? view() : null; } catch (e) { V = null; }
@@ -572,6 +573,7 @@
   // links in the Roof, Sharing and Investment tabs) opens research.html#<anchor> as a normal page.
   function showView(name, focus = false) {
     document.body.dataset.mapView = name;
+    if (name !== 'investment') shrinkLayouts(false);
     tabs.forEach(tab => {
       const active = tab.dataset.view === name;
       tab.setAttribute('aria-selected', String(active));
@@ -1340,7 +1342,7 @@
     pendingReason('invest-reason');
     if (current.b.full && !layoutFits()) { $('invest-reason').hidden = false; $('invest-reason').textContent = NOFIT; }
     else if (current.b.full && !layoutRun()) { $('invest-reason').hidden = false; $('invest-reason').textContent = NOT_RUN_LAYOUT; }
-    if (!full) { $('money-so-far').hidden = true; renderInvestmentMap(); return; }
+    if (!full) { shrinkLayouts(false); $('money-so-far').hidden = true; renderInvestmentMap(); return; }
     setHypo('i-hypo');
     setPvgis('i-pvgis');
     const S = star();
@@ -1573,7 +1575,7 @@
     const box = $('layout-compare');
     const o = current.owner;
     box.hidden = !(siteData && siteData.layouts && o && o.layouts);
-    if (box.hidden) return;
+    if (box.hidden) { shrinkLayouts(false); return; }
     $('lc-note').textContent = `${OL.scenario(state.scenario)} · ${CONN[state.conn] || state.conn}`;
     const body = $('lc-body');
     body.replaceChildren();
@@ -1620,6 +1622,39 @@
     }
     drawLayoutChart();
   }
+  // 15 Dec 2026: the same element (chart, table, button, note) moves into a pop-out over the map and back, so there is
+  // one set of ids and renderLayoutCompare() draws it wherever it is. A placeholder keeps its place in the tab.
+  function redrawLayouts() { renderMapPartners(); lcDrawnWidth = -1; drawLayoutChart(); }
+  function markExpanded() {
+    $('lc-pop').hidden = !lcExpanded;
+    $('lc-expand').setAttribute('aria-expanded', String(lcExpanded));
+    $('lc-expand').textContent = lcExpanded ? 'Shrink ⤡' : 'Expand ⤢';
+  }
+  function expandLayouts() {
+    if (lcExpanded) return;
+    const box = $('layout-compare');
+    const hold = el('p', {id: 'lc-placeholder', class: 'lc-placeholder', text: 'Shown larger on the map · '});
+    el('button', {type: 'button', class: 'link-button', text: 'Close'}, hold).addEventListener('click', () => shrinkLayouts());
+    box.before(hold);
+    lcExpanded = true;
+    markExpanded();
+    $('lc-pop-chart').append(box);
+    redrawLayouts();
+    $('lc-pop').scrollTop = 0;
+    $('lc-pop-close').focus({preventScroll: true});
+  }
+  // focus: false when a tab or building change closes it, so the focus stays where the user just went
+  function shrinkLayouts(focus = true) {
+    if (!lcExpanded) return;
+    lcExpanded = false;
+    $('lc-placeholder').replaceWith($('layout-compare'));
+    markExpanded();
+    redrawLayouts();
+    if (focus) $('lc-expand').focus();
+  }
+  $('lc-expand').addEventListener('click', () => (lcExpanded ? shrinkLayouts() : expandLayouts()));
+  $('lc-pop-close').addEventListener('click', () => shrinkLayouts());
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') shrinkLayouts(); });
   function textWidth(s, size, bold) {
     lcCanvas = lcCanvas || document.createElement('canvas');
     const c = lcCanvas.getContext('2d');
