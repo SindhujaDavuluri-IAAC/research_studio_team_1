@@ -1,5 +1,7 @@
 # Website
 
+Live site: https://iaac-maai.github.io/Rooftops_RePowered_OperableFutures2026_Team1/ (published from `UI/` on every push to main) · Blog post: https://blog.iaac.net/rooftops-repowered/
+
 Static HTML, CSS and JavaScript; there is no frontend build step.
 
 - `index.html` — owner view: choose a screened building and inspect roof potential, sharing and investment.

@@ -2,6 +2,12 @@
 
 Decision support for rooftop solar investments and potential energy sharing in Barcelona. The current case study is A160 in Poblenou; the pipeline is being prepared to screen other office buildings and later transfer to other Barcelona sites.
 
+**Links: Rooftops (Re)Powered**
+
+- **Website (live tool):** https://iaac-maai.github.io/Rooftops_RePowered_OperableFutures2026_Team1/
+  - [Owner view](https://iaac-maai.github.io/Rooftops_RePowered_OperableFutures2026_Team1/index.html) · [Project research](https://iaac-maai.github.io/Rooftops_RePowered_OperableFutures2026_Team1/research.html) · [AI estimate (beta)](https://iaac-maai.github.io/Rooftops_RePowered_OperableFutures2026_Team1/ai-beta.html)
+- **Blog post (IAAC):** https://blog.iaac.net/rooftops-repowered/
+
 The tool combines rooftop geometry and PV production, hourly demand scenarios, sharing options, and investment comparisons. It labels measured inputs, modelled outputs, and assumptions separately. Synthetic or modelled demand is for research only: it is not measured building consumption, proof of site eligibility, or permission to share energy.
 
 ## Project layout
