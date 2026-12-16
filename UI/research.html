@@ -52,7 +52,8 @@
       <li><a href="#neighbours"><span>4</span>How is energy shared with neighbours</a></li>
       <li><a href="#prices"><span>5</span>Investment</a></li>
       <li><a href="#ai-models"><span>6</span>Evidence and tests</a></li>
-      <li><a href="#sources"><span>7</span>Sources</a></li>
+      <li><a href="#ai-city"><span>7</span>City Wide Model Research</a></li>
+      <li><a href="#sources"><span>8</span>Sources</a></li>
     </ul>
     <p class="rail-note">Follow the questions behind a solar decision.</p>
   </nav>
@@ -533,13 +534,205 @@
         </div>
         <div class="card">
           <div class="card-head"><h3>Roof, sharing and investment</h3><span class="chip" data-kind="modelled">simulation + rules · AI trained on synthetic data</span></div>
-          <p class="note"><b>Roof and solar:</b> Catastro/ICGC geometry, panel-layout rules and weather simulation produce feasible layouts and hourly solar kWh. <b>Sharing:</b> hourly solar and demand are matched with explicit eligibility and allocation rules; an optimiser compares candidate groups. <b>Investment:</b> NPV, payback and cost sensitivities compare grid export and sharing. These modules do not use a trained model to pick the best investment.</p>
+          <p class="note"><b>Roof and solar:</b> Catastro/ICGC geometry, panel-layout rules and weather simulation produce feasible layouts and hourly solar kWh. <b>Sharing:</b> hourly solar and demand are matched with explicit eligibility and allocation rules; an optimiser compares candidate groups. <b>Investment:</b> NPV, payback and cost sensitivities compare grid export and sharing. These modules do not use a trained model to pick the best investment. The AI beta surrogate does estimate the best option for new roofs; see <a href="#ai-city">City Wide Model Research</a>.</p>
           <p class="small"><b>Where AI is used:</b> the demand and price models (step 5 and step 7) were trained and tested on synthetic and proxy data: GoiEner smart-meter shapes from other buildings, scaled to Barcelona's 2025 city consumption (Open Data BCN). They were not trained on meters from these buildings. <b>Next step:</b> refine the models with real meter data from hosts and neighbours. Review the <a href="https://github.com/SindhujaDavuluri-IAAC/rooftops_repowered_v2/tree/main/Models" target="_blank" rel="noopener noreferrer">model files</a> and <a href="https://github.com/SindhujaDavuluri-IAAC/rooftops_repowered_v2/tree/main/Pipeline" target="_blank" rel="noopener noreferrer">pipeline source</a>.</p>
         </div>
       </section>
 
+      <section id="ai-city">
+        <span class="eyebrow">7 - City Wide Model Research</span>
+        <h2>Can an AI give every Barcelona roof an instant answer?</h2>
+        <p class="lede">We trained a fast model on our own pipeline's results. It gives a roof anywhere in Barcelona an estimate in about <span data-ai="sec"></span> seconds instead of <span data-ai="min"></span> minutes, with a range. It copies the pipeline, so it can never be more accurate than the pipeline.</p>
+        <p class="research-caution" id="ai-city-status" role="status" hidden></p>
+        <div class="ac-body" id="ai-city-body" hidden>
+        <div class="stats" id="ai-city-stats"></div>
+
+        <div class="card" id="ac-what">
+          <div class="card-head"><h3>What is the model?</h3><span class="chip" data-kind="modelled">modelled · surrogate model</span></div>
+          <div class="ac-two">
+            <p class="note">A surrogate model is a fast stand-in for a slow calculation. Our full pipeline (LiDAR roof, panel layout, hourly solar, demand, neighbour search, sharing and money) takes <span data-ai="min"></span> minutes per building. The surrogate has learnt the pipeline's answers from <span data-ai="runs"></span> real runs and <span data-ai="variants"></span> simulated variants, so for a new roof it returns the same kind of answers in about <span data-ai="sec"></span> seconds: how much solar the owner uses, how much is left over, how much can be shared, NPV and payback for option A (keep) and option B (share), and which option is better, each with a range.</p>
+            <div class="ac-io">
+              <div class="ac-io-box k-data"><b>Inputs</b><small>from Catastro, no site visit</small><ul><li>building type</li><li>open or closed at weekends</li><li>sharing route</li><li>system size (kWp)</li><li>yield per kWp</li><li>floor area</li><li>demand ÷ solar output</li><li>neighbours by type</li><li>neighbours' yearly demand</li></ul></div>
+              <span class="ac-arrow" aria-hidden="true"></span>
+              <div class="ac-io-box k-ai"><b>Model</b><p><span data-ai="models"></span> gradient-boosted models + range models</p></div>
+              <span class="ac-arrow" aria-hidden="true"></span>
+              <div class="ac-io-box k-output"><b>Outputs</b><ul><li>self-use</li><li>surplus kWh</li><li>shared kWh</li><li>grid kWh</li><li>NPV A</li><li>NPV B</li><li>payback A</li><li>payback B</li><li>best option</li></ul></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card" id="ac-boosting">
+          <div class="card-head"><h3>What is a gradient-boosted model?</h3><span class="chip">method · scikit-learn</span></div>
+          <p class="note">A decision tree answers a question with a few yes/no splits, for example "is demand more than twice the solar output?" then "are there more than 2 neighbours?". One tree is rough. Gradient boosting builds hundreds of small trees one after another: each new tree looks only at the mistakes the trees before it still make and corrects part of them. Added together, the trees give a precise estimate.</p>
+          <div id="ac-trees" role="img" aria-label="Illustration of gradient boosting: tree 1 makes a first guess, tree 2 fixes what is left, tree 3 fixes what is still left; added together they give the estimate, and the error left shrinks with each tree"></div>
+          <p class="small">Illustration, not real values.</p>
+          <p class="note">We use scikit-learn's HistGradientBoosting, which first sorts each input into up to 255 bins, so it trains in minutes on about <span data-ai="rows"></span> rows. A regressor predicts a number (kWh, euros, years); a classifier predicts a choice (A or B); a quantile version predicts the 10th and 90th percentile, which gives the range.</p>
+          <p class="small">Sources: <a href="https://scikit-learn.org/stable/modules/ensemble.html#histogram-based-gradient-boosting" target="_blank" rel="noopener noreferrer">scikit-learn, histogram-based gradient boosting</a>; <a href="https://doi.org/10.1214/aos/1013203451" target="_blank" rel="noopener noreferrer">Friedman (2001), "Greedy function approximation: a gradient boosting machine"</a>, Annals of Statistics 29(5): what gradient boosting is.</p>
+        </div>
+
+        <div class="card ac-wide" id="ac-arch-card">
+          <div class="card-head"><h3>System architecture: where the AI sits</h3><span class="chip" data-kind="modelled">modelled · whole tool</span></div>
+          <div class="ac-arch" id="ac-arch" role="img" aria-label="Two lanes. The full pipeline studies one building through seven stages, from Catastro and LiDAR to the owner view. Its results train the AI surrogate, which goes from the Catastro bulk files through roof-size sub-models and gradient-boosted models to the AI beta map. The full study confirms any AI estimate.">
+            <h4>Full pipeline <small>one building, <span data-ai="min"></span> min</small></h4>
+            <div class="ac-lane">
+              <div class="sa-box k-data" id="ac-a"><svg class="sa-ic"><use href="#ic-db"/></svg><span><b>Catastro + ICGC LiDAR</b></span></div>
+              <div class="sa-box k-model" id="ac-b"><svg class="sa-ic"><use href="#ic-roof"/></svg><span><b>Roof layout + solar</b><small>PVGIS</small></span></div>
+              <div class="sa-box k-model" id="ac-c"><svg class="sa-ic"><use href="#ic-clockbars"/></svg><span><b>Demand</b><small>GoiEner + Barcelona averages</small></span></div>
+              <div class="sa-box k-data" id="ac-d"><svg class="sa-ic"><use href="#ic-city"/></svg><span><b>Neighbours within 100 m</b></span></div>
+              <div class="sa-box k-model" id="ac-e"><svg class="sa-ic"><use href="#ic-share"/></svg><span><b>Sharing</b></span></div>
+              <div class="sa-box k-model" id="ac-f"><svg class="sa-ic"><use href="#ic-coins"/></svg><span><b>Money</b><small>REE PVPC prices, costs</small></span></div>
+              <div class="sa-box k-output" id="ac-g"><svg class="sa-ic"><use href="#ic-charts"/></svg><span><b>Owner view</b></span></div>
+            </div>
+            <div class="ac-links"><span class="ac-down"><span data-ai="runs"></span> real runs + <span data-ai="variants"></span> variants</span><span class="ac-up">Run the full study to confirm</span></div>
+            <h4>AI surrogate <small>any roof, about <span data-ai="sec"></span> s; offline for the whole city</small></h4>
+            <div class="ac-lane">
+              <div class="sa-box k-data" id="ac-h"><svg class="sa-ic"><use href="#ic-db"/></svg><span><b>Catastro bulk files</b><small>all Barcelona</small></span></div>
+              <div class="sa-box k-ai" id="ac-i"><svg class="sa-ic"><use href="#ic-roof"/></svg><span><b>Roof-size sub-models</b></span></div>
+              <div class="sa-box k-ai" id="ac-j"><svg class="sa-ic"><use href="#ic-tree"/></svg><span><b><span data-ai="models"></span> gradient-boosted models</b><small>+ quantile ranges</small></span></div>
+              <div class="sa-box k-ai" id="ac-k"><svg class="sa-ic"><use href="#ic-city"/></svg><span><b>AI beta map</b><small><span data-ai="estimated"></span> roofs</small></span></div>
+            </div>
+          </div>
+          <p class="small"><a href="#overview">See the whole system in the Overview ↑</a></p>
+        </div>
+
+        <div class="card ac-wide" id="ac-learn">
+          <div class="card-head"><h3>How the AI learns from our pipeline</h3><span class="chip" data-kind="modelled">modelled · Pipeline/surrogate</span></div>
+          <div class="ac-flow">
+            <div class="ac-col ac-real"><h4>1. Real buildings</h4>
+              <p><b><span data-ai="buildings"></span> real roofs in Sant Martí</b><br>Schools, offices, sports, industrial; each through the full pipeline: LiDAR roof → panel layout → PVGIS yield → demand → neighbours → sharing → money, <span data-ai="min"></span> min per building.</p>
+              <p><b>× up to <span data-ai="runsMax"></span> runs per roof</b><br><span data-ai="layouts"></span> panel layouts × <span data-ai="demands"></span> demand cases (low/base/high) × <span data-ai="schedules"></span> schedules (open/closed weekends) × <span data-ai="routes"></span> sharing routes (wired / legal fixed / legal hourly) = <span data-ai="runsMain"></span>, plus <span data-ai="southRuns"></span> runs with south-facing panels on <span data-ai="southRoofs"></span> roofs.</p>
+              <p><b><span data-ai="runs"></span> real runs in total</b><br>Some roofs fit fewer layouts.</p></div>
+            <span class="ac-arrow" aria-hidden="true"></span>
+            <div class="ac-col ac-sim"><h4>2. Simulated variants</h4>
+              <p><b><span data-ai="variants"></span> what-if copies of real runs</b><br>PV size × 0.5-2, building type + floor area, demand case, 0-5 random neighbours; only the fast steps are re-run (energy to spare, sharing, money), <span data-ai="varSec"></span> s each.</p>
+              <p><b>Why</b><br><span data-ai="buildings"></span> roofs is too few on its own; variants teach how results move when size, demand and neighbours change. They are not new roofs, so they are never used to score accuracy.</p></div>
+            <span class="ac-arrow" aria-hidden="true"></span>
+            <div class="ac-col"><h4>3. Models <small>scikit-learn</small></h4>
+              <p><b>Roof-size sub-models</b><br>Catastro footprint shape → usable roof, kWp.</p>
+              <p><b><span data-ai="regressors"></span> gradient-boosted regressors</b><br>HistGradientBoosting: self-use, surplus, shared, grid kWh, NPV A, NPV B, payback A, payback B; learnt per kWp / per kWh so size does not dominate.</p>
+              <p><b>1 gradient-boosted classifier</b><br>Best option, A or B.</p>
+              <p><b>Quantile models</b><br>10th/90th percentile, for a range per estimate.</p>
+              <p class="small" id="ac-features"></p></div>
+            <span class="ac-arrow" aria-hidden="true"></span>
+            <div class="ac-col ac-test"><h4>4. Test + use</h4>
+              <p><b>Leave one building out × <span data-ai="buildings"></span></b><br>Hide one roof, its runs and its variants, train on <span data-ai="others"></span>, predict its real runs, repeat.</p>
+              <p><b>Keep rule</b><br>A new building is kept only if accuracy improves and no score drops more than <span data-ai="maxDrop"></span> points.</p>
+              <p><b><a href="ai-beta.html">AI beta map</a></b><br>Catastro bulk file, offline → <span data-ai="estimated"></span> Barcelona roofs, <span data-ai="secOffline"></span> s each.</p></div>
+          </div>
+          <div class="research-caution ac-strip">
+            <p><b><span data-ai="buildings"></span> buildings</b> = the independent data points; accuracy is tested per building.</p>
+            <p><b>Up to <span data-ai="runsMax"></span> runs</b> = the same roof under different settings, not <span data-ai="runs"></span> different roofs.</p>
+            <p><b><span data-ai="variants"></span> variants</b> = cheap extra examples between settings; the option levels off after ~500 variants; the money estimates still improve slowly, and more roofs still help.</p>
+          </div>
+        </div>
+
+        <div class="card" id="ac-accuracy">
+          <div class="card-head"><h3>How accurate is it?</h3><span class="chip" data-kind="measured">measured · leave one building out</span></div>
+          <div class="ac-two">
+            <div class="ac-big"><strong id="ac-option"></strong><b>picks the right option (keep or share)</b><p class="note">Always guessing B would be right <span data-ai="alwaysB"></span>% of the time.</p></div>
+            <div>
+              <div class="seg" id="ac-check" role="group" aria-label="Accuracy check"></div>
+              <div class="benchmark-chart" id="ac-bars"></div>
+              <p class="small" id="ac-bars-cap"></p>
+            </div>
+          </div>
+          <details class="model-details"><summary>Full table</summary><div class="table-wrap"><table id="ac-table"></table></div><p id="ac-rule"></p></details>
+          <p class="small"><b>Reliable:</b> self-use, surplus, payback A, and NPV A for offices. <b>Rough:</b> shared kWh, grid kWh, NPV B and payback B. They depend on the guests, and the model only sees their count by kind and total demand.</p>
+        </div>
+
+        <div class="card" id="ac-buildings">
+          <div class="card-head"><h3>Accuracy building by building</h3><span class="chip" data-kind="measured">measured · per building</span></div>
+          <p class="small">% of each building's real runs, with that building hidden from training. Gold: option right in under 85% of runs.</p>
+          <div id="ac-per-building"></div>
+          <p class="benchmark-takeaway">The AI is weakest on buildings unlike the rest.</p>
+        </div>
+
+        <div class="card" id="ac-curve-card">
+          <div class="card-head"><h3>Does more data help?</h3><span class="chip" data-kind="measured">measured · learning_curve.csv</span></div>
+          <div class="seg" id="ac-curve-seg" role="group" aria-label="Model inputs"></div>
+          <p class="small">% of estimates within 10% of the full pipeline (option: % right), by number of simulated variants.</p>
+          <div id="ac-curve"></div>
+          <div class="ac-legend" id="ac-curve-legend"></div>
+          <p class="benchmark-takeaway" id="ac-curve-text"></p>
+          <details class="model-details"><summary>Numbers behind the chart</summary><div class="table-wrap"><table id="ac-curve-table"></table></div></details>
+        </div>
+
+        <div class="card" id="ac-keep">
+          <div class="card-head"><h3>More buildings, not more copies</h3><span class="chip" data-kind="measured">measured · keep rule</span></div>
+          <p class="small">On the first 13 buildings (% within 10%; option: % right)</p>
+          <div class="table-wrap"><table id="ac-keep-first"></table></div>
+          <p class="small">On the 7 new schools the old model never saw (% within 10%; option: % right)</p>
+          <div class="table-wrap"><table id="ac-keep-schools"></table></div>
+          <p class="note" id="ac-keep-text"></p>
+        </div>
+
+        <div class="card" id="ac-drivers">
+          <div class="card-head"><h3>What drives the answer</h3><span class="chip" data-kind="measured">measured · permutation importance</span></div>
+          <div class="seg" id="ac-imp-seg" role="group" aria-label="Estimate"></div>
+          <div class="benchmark-chart" id="ac-imp"></div>
+          <p class="small">How much worse the estimate gets when one input is shuffled. Compare bars within one estimate, not between estimates.</p>
+          <p class="note" id="ac-imp-text"></p>
+        </div>
+
+        <div class="card" id="ac-ranges">
+          <div class="card-head"><h3>How wide is the range?</h3><span class="chip" data-kind="measured">measured · quantile models</span></div>
+          <p class="small">% of real runs that fall inside the 10-90 range, on a building the model has not seen.</p>
+          <div id="ac-cover"></div>
+          <div class="ac-legend"><span><i class="ac-raw"></i>Raw range</span><span><i class="ac-wide-range"></i>Widened range</span><span><i class="ac-target"></i><span><span data-ai="cover"></span>% target</span></span></div>
+          <p class="note" id="ac-cover-text"></p>
+        </div>
+
+        <div class="card" id="ac-city">
+          <div class="card-head"><h3>Every large roof in Barcelona</h3><span class="chip" data-kind="modelled">modelled · AI estimate</span></div>
+          <div class="ac-two">
+            <div><h4>From every plot to the estimated roofs</h4><div id="ac-funnel"></div><p class="small" id="ac-funnel-note"></p></div>
+            <div><h4>Which option is better?</h4><div id="ac-ab"></div><p class="small" id="ac-use"></p></div>
+          </div>
+          <h4>By district</h4>
+          <div class="ac-legend"><span><i class="ac-a"></i>A: keep their energy</span><span><i class="ac-b"></i>B: share it</span></div>
+          <div id="ac-districts"></div>
+          <a class="ac-btn" href="ai-beta.html">Open the AI beta map <span aria-hidden="true">↗</span></a>
+        </div>
+
+        <div class="card" id="ac-offline">
+          <div class="card-head"><h3>Fully offline: Catastro bulk data</h3><span class="chip" data-kind="measured">measured · bulk vs live</span></div>
+          <p class="note">The whole city comes from Catastro's INSPIRE bulk download (buildings, parcels, addresses; extract of 21 Aug 2026), so an estimate sends no request. The city run took <span data-ai="secOffline"></span> s per roof; the <span data-ai="sec"></span> s on this page is for one new roof looked up live.</p>
+          <div class="table-wrap"><table id="ac-bulk"></table></div>
+          <p class="note" id="ac-local"></p>
+        </div>
+
+        <div class="card" id="ac-two-buildings">
+          <div class="card-head"><h3>Checked on two real buildings</h3><span class="chip" data-kind="measured">measured · predict --check</span></div>
+          <div class="table-wrap"><table id="ac-check-table"></table></div>
+        </div>
+
+        <div class="research-caution" id="ac-limits"><strong>What the AI cannot do</strong>
+          <ul>
+            <li>It copies our pipeline, so it can't be more accurate than the pipeline (synthetic demand, PVPC prices, costs.csv and host-first sharing are all inside it).</li>
+            <li>It is trained only on <span data-ai="buildings"></span> buildings in Sant Martí; every other district is extrapolation.</li>
+            <li>It has no battery option (C): a battery needs the full run.</li>
+            <li>Roof size comes from the footprint shape (typical error still <span data-ai="errArea"></span>% for usable area, <span data-ai="errKwp"></span>% for kWp per m²); orientation and shade of a new roof are not seen.</li>
+            <li>A Catastro plot is not always one roof (sites over 30,000 m² are flagged).</li>
+          </ul>
+          <p><b>Next step:</b> real meter data from hosts and neighbours.</p>
+        </div>
+        </div>
+
+        <div class="ac-refs"><h3>Data and code behind this section</h3>
+          <ul class="small">
+            <li><a href="https://github.com/iaac-maai/Rooftops_RePowered_OperableFutures2026_Team1/blob/main/Pipeline/surrogate/README.md" target="_blank" rel="noopener noreferrer">Code and full method: Pipeline/surrogate/README.md</a>: the method behind every number in this section.</li>
+            <li>Dirección General del Catastro, INSPIRE ATOM bulk download: <a href="https://www.catastro.hacienda.gob.es/INSPIRE/buildings/ES.SDGC.BU.atom.xml" target="_blank" rel="noopener noreferrer">Buildings</a>, <a href="https://www.catastro.hacienda.gob.es/INSPIRE/CadastralParcels/ES.SDGC.CP.atom.xml" target="_blank" rel="noopener noreferrer">Parcels</a>, <a href="https://www.catastro.hacienda.gob.es/INSPIRE/Addresses/ES.SDGC.AD.atom.xml" target="_blank" rel="noopener noreferrer">Addresses</a> (<a href="https://www.catastro.hacienda.gob.es/webinspire/index_eng.html" target="_blank" rel="noopener noreferrer">service page</a>): building outlines, floors, use and addresses for every estimated roof.</li>
+            <li>Ajuntament de Barcelona, Open Data BCN, <a href="https://opendata-ajuntament.barcelona.cat/data/dataset/808daafa-d9ce-48c0-925a-fa5afdb1ed41" target="_blank" rel="noopener noreferrer">districts and barris (20170706-districtes-barris)</a>: the district of each roof.</li>
+            <li><a href="https://scikit-learn.org/stable/modules/ensemble.html#histogram-based-gradient-boosting" target="_blank" rel="noopener noreferrer">scikit-learn HistGradientBoostingRegressor / Classifier</a>: the regressors, the classifier and the quantile models.</li>
+            <li><a href="https://scikit-learn.org/stable/modules/permutation_importance.html" target="_blank" rel="noopener noreferrer">scikit-learn permutation importance</a>: "What drives the answer".</li>
+            <li><a href="https://arxiv.org/abs/1905.03222" target="_blank" rel="noopener noreferrer">Romano, Patterson and Candès (2019), "Conformalized Quantile Regression"</a>, NeurIPS 2019: how the ranges are widened.</li>
+            <li><a href="https://doi.org/10.1214/aos/1013203451" target="_blank" rel="noopener noreferrer">Friedman (2001), "Greedy function approximation: a gradient boosting machine"</a>: what gradient boosting is.</li>
+          </ul>
+        </div>
+      </section>
+
       <section id="sources" class="sources">
-        <span class="eyebrow">7 - Sources</span>
+        <span class="eyebrow">8 - Sources</span>
         <h2>Sources</h2>
         <p class="lede">The key sources first, then every other source by topic. All of them are listed in <code>Project Notes/references/SOURCES.md</code> in the repository.</p>
         <div id="sources-body"></div>
@@ -553,6 +746,7 @@
 <script src="option-labels.js"></script>
 <script src="hourly-charts.js"></script>
 <script src="app.js"></script>
+<script src="research-ai-city.js"></script>
 <script src="arch-graphic.js"></script>
 <script src="latest-host-runs.js"></script>
 <script src="research-experiment.js"></script>

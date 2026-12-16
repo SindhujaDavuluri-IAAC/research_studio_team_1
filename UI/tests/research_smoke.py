@@ -29,6 +29,48 @@ def roi_allocation_pairs(data):
     return out
 
 
+def check_ai_city(page, width):
+    """16 Dec 2026: the "City Wide Model Research" section, drawn from data/ai_research.json."""
+    expect(page.locator('#ai-city-body')).to_be_visible()
+    ids = page.evaluate("[...document.querySelectorAll('main section[id]')].map(s => s.id)")
+    assert ids[ids.index('ai-city') - 1] == 'ai-models' and ids[ids.index('ai-city') + 1] == 'sources', ids
+    assert page.locator('#ai-city .card h3').all_inner_texts()[:3] == [
+        'What is the model?', 'What is a gradient-boosted model?', 'System architecture: where the AI sits']
+    rail = page.locator('#steps li a')
+    expect(rail).to_have_count(9)
+    expect(rail.nth(7)).to_have_text('7City Wide Model Research')
+    expect(page.locator('#sources .eyebrow').first).to_have_text('8 - Sources')
+    for value in ('21-29 min → 1.5 s', '24 buildings · 1,494 runs', '26,500', '93%', '3,949'):
+        expect(page.locator('#ai-city-stats .stat .value', has_text=value)).to_have_count(1)
+    assert page.evaluate("[...document.querySelectorAll('#ai-city [data-ai]')].every(n => n.textContent)")
+    # accuracy toggle
+    expect(page.locator('#ac-bars .benchmark-row')).to_have_count(5)
+    bars = page.locator('#ac-bars').inner_text()
+    page.locator('#ac-check button').nth(1).click()
+    assert page.locator('#ac-bars').inner_text() != bars
+    expect(page.locator('#ac-per-building .ac-brow:not(.ac-bhead)')).to_have_count(24)
+    expect(page.locator('#ac-per-building .ac-brow.weak')).to_have_count(3)
+    # learning curve: 5 lines, and the toggle redraws them
+    lines = "[...document.querySelectorAll('#ac-curve path.ac-line')].map(p => p.getAttribute('d'))"
+    base = page.evaluate(lines)
+    page.get_by_role('button', name='With 3 sharing inputs').click()
+    sharing = page.evaluate(lines)
+    assert len(base) == len(sharing) == 5 and all(a != b for a, b in zip(base, sharing))
+    page.locator('#ac-imp-seg button').nth(2).click()
+    expect(page.locator('#ac-imp .benchmark-label').first).to_have_text("neighbours' yearly demand")
+    for value in ('74.0%', '80.6%', '40.8%', '79.7%', '58.3%', '79.6%', '53.4%', '79.8%'):
+        expect(page.locator('#ac-cover b', has_text=value)).to_have_count(1)
+    expect(page.locator('#ac-ab .ac-split .ac-a')).to_have_text('1,716')
+    expect(page.locator('#ac-ab .ac-split .ac-b')).to_have_text('2,233')
+    expect(page.locator('#ac-check-table td', has_text='none (no neighbours)')).to_have_count(2)
+    expect(page.get_by_role('link', name='Open the AI beta map')).to_have_attribute('href', 'ai-beta.html')
+    page.locator('#steps a[href="#ai-city"]').click()
+    expect(page.locator('#steps a[href="#ai-city"]')).to_have_class('on')
+    for summary in page.locator('#ai-city details summary').all():
+        summary.click()
+    assert page.evaluate('document.documentElement.scrollWidth') <= width
+
+
 def main():
     data = json.loads((WEB / "data" / "site_data.json").read_text(encoding="utf-8"))
     pairs = roi_allocation_pairs(data)
@@ -44,6 +86,8 @@ def main():
                 page = browser.new_page(viewport=viewport)
                 errors = []
                 page.on('pageerror', lambda error: errors.append(str(error)))
+                # the aborted external requests below log their own console error: only the page's own count
+                page.on('console', lambda m: errors.append(m.text) if m.type == 'error' and 'ERR_FAILED' not in m.text else None)
                 # External fonts and map tiles are optional to the research content.
                 page.route('https://**/*', lambda route: route.abort())
                 page.goto(f'http://127.0.0.1:{server.server_port}/research.html', wait_until='domcontentloaded')
@@ -79,6 +123,8 @@ def main():
                 expect(page.locator('#ai-models')).to_be_visible()
                 expect(page.get_by_role('heading', name='Hourly building demand')).to_be_visible()
                 expect(page.get_by_text('They were not trained on meters from these buildings.', exact=False)).to_be_visible()   # 13 Dec 2026
+                check_ai_city(page, viewport['width'])
+                assert not errors, errors
                 assert page.evaluate('document.documentElement.scrollWidth <= window.innerWidth')
                 page.close()
             page = browser.new_page()
@@ -87,6 +133,13 @@ def main():
             page.goto(f'http://127.0.0.1:{server.server_port}/research.html', wait_until='domcontentloaded')
             expect(page.locator('#experiment-status')).to_contain_text('Research results are unavailable')
             assert page.locator('#experiment-results').is_hidden()
+            page.close()
+            page = browser.new_page()
+            page.route('https://**/*', lambda route: route.abort())
+            page.route('**/data/ai_research.json', lambda route: route.abort())
+            page.goto(f'http://127.0.0.1:{server.server_port}/research.html', wait_until='domcontentloaded')
+            expect(page.locator('#ai-city-status')).to_have_text('The AI research data is unavailable.')
+            assert page.locator('#ai-city-body').is_hidden()
             page.close()
             browser.close()
     finally:

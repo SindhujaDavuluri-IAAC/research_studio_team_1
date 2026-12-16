@@ -1,0 +1,883 @@
+{
+ "made": "2026-12-14",
+ "model_version": "3ed220ba",
+ "trained_on": {
+  "real_runs": 1494,
+  "real_buildings": 24,
+  "variants": 26500
+ },
+ "times": {
+  "source": "Pipeline/data/surrogate/run_log.md (14 Dec 2026)",
+  "pipeline_minutes": [
+   21,
+   29
+  ],
+  "estimate_seconds": 1.5,
+  "estimate_seconds_offline": 0.21,
+  "variant_seconds": 0.24
+ },
+ "runs": {
+  "layouts": 4,
+  "demand_cases": 3,
+  "schedules": 2,
+  "routes": 3,
+  "main_max": 72,
+  "south_roofs": 7,
+  "south_runs_each": 12,
+  "max": 84
+ },
+ "features": [
+  "kind",
+  "weekend",
+  "route",
+  "kwp",
+  "kwh_per_kwp",
+  "floor_m2",
+  "demand_ratio",
+  "guests_office",
+  "guests_shop",
+  "guests_school",
+  "guests_home",
+  "guests_other",
+  "guest_demand_kwh"
+ ],
+ "within_10pct_rule": "|estimate - pipeline| <= max(10% of |pipeline|, floor); floors (ASSUMPTION): 1% of yearly PV kWh, EUR 1,000, 0.5 years, 0.01 share",
+ "lobo": {
+  "self_use_share": {
+   "within_10pct": 0.998,
+   "mae": 0.0089,
+   "n": 1494
+  },
+  "surplus_kwh": {
+   "within_10pct": 0.8715,
+   "mae": 1205.6195,
+   "n": 1494
+  },
+  "shared_kwh": {
+   "within_10pct": 0.5689,
+   "mae": 5861.3311,
+   "n": 1494
+  },
+  "grid_kwh": {
+   "within_10pct": 0.4384,
+   "mae": 4942.9082,
+   "n": 1494
+  },
+  "npv_a": {
+   "within_10pct": 0.678,
+   "mae": 2988.0303,
+   "n": 1494
+  },
+  "npv_b": {
+   "within_10pct": 0.5349,
+   "mae": 10413.0639,
+   "n": 1247
+  },
+  "payback_a": {
+   "within_10pct": 0.994,
+   "mae": 0.1832,
+   "n": 1494
+  },
+  "payback_b": {
+   "within_10pct": 0.8172,
+   "mae": 0.9151,
+   "n": 1247
+  }
+ },
+ "group_kfold": {
+  "folds": 5,
+  "self_use_share": {
+   "within_10pct": 0.9946,
+   "mae": 0.0096,
+   "n": 1494
+  },
+  "surplus_kwh": {
+   "within_10pct": 0.8708,
+   "mae": 1338.0974,
+   "n": 1494
+  },
+  "shared_kwh": {
+   "within_10pct": 0.5321,
+   "mae": 5715.1961,
+   "n": 1494
+  },
+  "grid_kwh": {
+   "within_10pct": 0.3876,
+   "mae": 5220.0012,
+   "n": 1494
+  },
+  "npv_a": {
+   "within_10pct": 0.678,
+   "mae": 3904.4001,
+   "n": 1494
+  },
+  "npv_b": {
+   "within_10pct": 0.4828,
+   "mae": 11816.945,
+   "n": 1247
+  },
+  "payback_a": {
+   "within_10pct": 0.9906,
+   "mae": 0.2634,
+   "n": 1494
+  },
+  "payback_b": {
+   "within_10pct": 0.7739,
+   "mae": 0.9678,
+   "n": 1247
+  }
+ },
+ "option_accuracy": {
+  "lobo": 0.9304,
+  "group_kfold": 0.925,
+  "always_B_baseline": 0.581
+ },
+ "per_building": [
+  {
+   "id": "esc_bogatell",
+   "name": "Escola Bogatell",
+   "option_accuracy": 0.7143,
+   "npv_a_within_10pct": 0.4167,
+   "n": 84
+  },
+  {
+   "id": "cem_bogatell",
+   "name": "Complex Esportiu Municipal Bogatell",
+   "option_accuracy": 0.7976,
+   "npv_a_within_10pct": 0.4167,
+   "n": 84
+  },
+  {
+   "id": "esc_marbella",
+   "name": "Escola La Mar Bella",
+   "option_accuracy": 0.8333,
+   "npv_a_within_10pct": 0.8333,
+   "n": 24
+  },
+  {
+   "id": "incubadora_165",
+   "name": "Incubadora Almogàvers 165",
+   "option_accuracy": 0.881,
+   "npv_a_within_10pct": 1.0,
+   "n": 84
+  },
+  {
+   "id": "ind_ramonturro133",
+   "name": "Carrer de Ramon Turró 133",
+   "option_accuracy": 0.8889,
+   "npv_a_within_10pct": 0.9722,
+   "n": 72
+  },
+  {
+   "id": "a160",
+   "name": "A160",
+   "option_accuracy": 0.9048,
+   "npv_a_within_10pct": 1.0,
+   "n": 84
+  },
+  {
+   "id": "esc_catalonia",
+   "name": "Escola Catalònia",
+   "option_accuracy": 0.9167,
+   "npv_a_within_10pct": 0.4583,
+   "n": 72
+  },
+  {
+   "id": "ind_rocboronat99",
+   "name": "Carrer de Roc Boronat 99",
+   "option_accuracy": 0.9306,
+   "npv_a_within_10pct": 1.0,
+   "n": 72
+  },
+  {
+   "id": "atrium_22",
+   "name": "ATRIUM 22@ Business Park",
+   "option_accuracy": 0.9444,
+   "npv_a_within_10pct": 1.0,
+   "n": 18
+  },
+  {
+   "id": "esc_fluvia",
+   "name": "Escola Fluvià",
+   "option_accuracy": 0.9444,
+   "npv_a_within_10pct": 0.2639,
+   "n": 72
+  },
+  {
+   "id": "ins_poblenou",
+   "name": "Institut Poblenou",
+   "option_accuracy": 0.9444,
+   "npv_a_within_10pct": 0.6528,
+   "n": 72
+  },
+  {
+   "id": "p180",
+   "name": "Pallars 180 (P180)",
+   "option_accuracy": 0.9524,
+   "npv_a_within_10pct": 1.0,
+   "n": 84
+  },
+  {
+   "id": "esc_provencals",
+   "name": "Escola Provençals",
+   "option_accuracy": 0.9583,
+   "npv_a_within_10pct": 0.5833,
+   "n": 72
+  },
+  {
+   "id": "off_ciutatdegranada47",
+   "name": "Carrer de Ciutat de Granada 47",
+   "option_accuracy": 0.9722,
+   "npv_a_within_10pct": 1.0,
+   "n": 72
+  },
+  {
+   "id": "esc_pereiv",
+   "name": "Escola Pere IV",
+   "option_accuracy": 0.9762,
+   "npv_a_within_10pct": 0.5357,
+   "n": 84
+  },
+  {
+   "id": "esc_acacies",
+   "name": "Escola Les Acàcies",
+   "option_accuracy": 0.9861,
+   "npv_a_within_10pct": 1.0,
+   "n": 72
+  },
+  {
+   "id": "ins_frontmaritim",
+   "name": "Institut Front Marítim",
+   "option_accuracy": 0.9861,
+   "npv_a_within_10pct": 0.4028,
+   "n": 72
+  },
+  {
+   "id": "cem_marbella",
+   "name": "Complex Esportiu Municipal La Mar Bella",
+   "option_accuracy": 1.0,
+   "npv_a_within_10pct": 0.381,
+   "n": 84
+  },
+  {
+   "id": "ind_litoral49",
+   "name": "Avinguda Litoral 49",
+   "option_accuracy": 1.0,
+   "npv_a_within_10pct": 0.2639,
+   "n": 72
+  },
+  {
+   "id": "ins_icaria",
+   "name": "Institut Icària",
+   "option_accuracy": 1.0,
+   "npv_a_within_10pct": 0.4028,
+   "n": 72
+  },
+  {
+   "id": "mediatic",
+   "name": "MediaTIC",
+   "option_accuracy": 1.0,
+   "npv_a_within_10pct": 1.0,
+   "n": 18
+  },
+  {
+   "id": "one_parc",
+   "name": "One Parc Central",
+   "option_accuracy": 1.0,
+   "npv_a_within_10pct": 1.0,
+   "n": 18
+  },
+  {
+   "id": "sa65",
+   "name": "Sancho de Ávila 65 (SA65)",
+   "option_accuracy": 1.0,
+   "npv_a_within_10pct": 1.0,
+   "n": 18
+  },
+  {
+   "id": "smart22",
+   "name": "Smart 22@",
+   "option_accuracy": 1.0,
+   "npv_a_within_10pct": 1.0,
+   "n": 18
+  }
+ ],
+ "learning_curve": [
+  {
+   "variants": 0,
+   "extra_features": false,
+   "real_runs": 1494,
+   "real_buildings": 24,
+   "surplus_kwh_within_10pct": 76.4,
+   "npv_a_within_10pct": 51.7,
+   "npv_b_within_10pct": 36.6,
+   "payback_b_within_10pct": 65.5,
+   "option_accuracy": 88.1,
+   "surplus_kwh_mae": 2174.85,
+   "npv_a_mae": 9716.92,
+   "npv_b_mae": 17361.87,
+   "payback_b_mae": 1.05,
+   "seconds": 115.8,
+   "overall": 63.66
+  },
+  {
+   "variants": 500,
+   "extra_features": false,
+   "real_runs": 1494,
+   "real_buildings": 24,
+   "surplus_kwh_within_10pct": 83.5,
+   "npv_a_within_10pct": 51.7,
+   "npv_b_within_10pct": 41.1,
+   "payback_b_within_10pct": 75.6,
+   "option_accuracy": 93.2,
+   "surplus_kwh_mae": 1885.15,
+   "npv_a_mae": 6334.78,
+   "npv_b_mae": 10771.59,
+   "payback_b_mae": 0.94,
+   "seconds": 139.5,
+   "overall": 69.02
+  },
+  {
+   "variants": 1000,
+   "extra_features": false,
+   "real_runs": 1494,
+   "real_buildings": 24,
+   "surplus_kwh_within_10pct": 83.4,
+   "npv_a_within_10pct": 52.6,
+   "npv_b_within_10pct": 49.3,
+   "payback_b_within_10pct": 74.7,
+   "option_accuracy": 93.2,
+   "surplus_kwh_mae": 1748.21,
+   "npv_a_mae": 5853.84,
+   "npv_b_mae": 11010.01,
+   "payback_b_mae": 0.92,
+   "seconds": 149.1,
+   "overall": 70.64
+  },
+  {
+   "variants": 2000,
+   "extra_features": false,
+   "real_runs": 1494,
+   "real_buildings": 24,
+   "surplus_kwh_within_10pct": 84.0,
+   "npv_a_within_10pct": 57.0,
+   "npv_b_within_10pct": 47.9,
+   "payback_b_within_10pct": 80.7,
+   "option_accuracy": 93.1,
+   "surplus_kwh_mae": 1470.2,
+   "npv_a_mae": 5227.47,
+   "npv_b_mae": 11615.13,
+   "payback_b_mae": 0.92,
+   "seconds": 129.4,
+   "overall": 72.54
+  },
+  {
+   "variants": 5000,
+   "extra_features": false,
+   "real_runs": 1494,
+   "real_buildings": 24,
+   "surplus_kwh_within_10pct": 86.2,
+   "npv_a_within_10pct": 58.8,
+   "npv_b_within_10pct": 51.5,
+   "payback_b_within_10pct": 82.8,
+   "option_accuracy": 92.6,
+   "surplus_kwh_mae": 1347.27,
+   "npv_a_mae": 4158.87,
+   "npv_b_mae": 11244.95,
+   "payback_b_mae": 0.91,
+   "seconds": 108.3,
+   "overall": 74.38
+  },
+  {
+   "variants": 10000,
+   "extra_features": false,
+   "real_runs": 1494,
+   "real_buildings": 24,
+   "surplus_kwh_within_10pct": 87.0,
+   "npv_a_within_10pct": 64.4,
+   "npv_b_within_10pct": 49.4,
+   "payback_b_within_10pct": 80.0,
+   "option_accuracy": 92.6,
+   "surplus_kwh_mae": 1254.48,
+   "npv_a_mae": 3792.64,
+   "npv_b_mae": 10838.24,
+   "payback_b_mae": 0.92,
+   "seconds": 100.4,
+   "overall": 74.68
+  },
+  {
+   "variants": 26500,
+   "extra_features": false,
+   "real_runs": 1494,
+   "real_buildings": 24,
+   "surplus_kwh_within_10pct": 87.2,
+   "npv_a_within_10pct": 67.8,
+   "npv_b_within_10pct": 53.5,
+   "payback_b_within_10pct": 81.7,
+   "option_accuracy": 93.0,
+   "surplus_kwh_mae": 1205.62,
+   "npv_a_mae": 2988.03,
+   "npv_b_mae": 10413.06,
+   "payback_b_mae": 0.92,
+   "seconds": 123.2,
+   "overall": 76.64
+  },
+  {
+   "variants": 0,
+   "extra_features": true,
+   "real_runs": 1494,
+   "real_buildings": 24,
+   "surplus_kwh_within_10pct": 76.6,
+   "npv_a_within_10pct": 51.0,
+   "npv_b_within_10pct": 33.6,
+   "payback_b_within_10pct": 67.9,
+   "option_accuracy": 87.2,
+   "surplus_kwh_mae": 2083.53,
+   "npv_a_mae": 8236.94,
+   "npv_b_mae": 17147.7,
+   "payback_b_mae": 1.03,
+   "seconds": 111.7,
+   "overall": 63.26
+  },
+  {
+   "variants": 500,
+   "extra_features": true,
+   "real_runs": 1494,
+   "real_buildings": 24,
+   "surplus_kwh_within_10pct": 80.0,
+   "npv_a_within_10pct": 50.4,
+   "npv_b_within_10pct": 40.6,
+   "payback_b_within_10pct": 69.6,
+   "option_accuracy": 93.3,
+   "surplus_kwh_mae": 1622.87,
+   "npv_a_mae": 6277.41,
+   "npv_b_mae": 11398.99,
+   "payback_b_mae": 1.0,
+   "seconds": 129.1,
+   "overall": 66.78
+  },
+  {
+   "variants": 1000,
+   "extra_features": true,
+   "real_runs": 1494,
+   "real_buildings": 24,
+   "surplus_kwh_within_10pct": 82.2,
+   "npv_a_within_10pct": 53.4,
+   "npv_b_within_10pct": 46.9,
+   "payback_b_within_10pct": 70.2,
+   "option_accuracy": 93.5,
+   "surplus_kwh_mae": 1827.14,
+   "npv_a_mae": 5974.76,
+   "npv_b_mae": 11007.74,
+   "payback_b_mae": 1.1,
+   "seconds": 105.9,
+   "overall": 69.24
+  },
+  {
+   "variants": 2000,
+   "extra_features": true,
+   "real_runs": 1494,
+   "real_buildings": 24,
+   "surplus_kwh_within_10pct": 83.7,
+   "npv_a_within_10pct": 55.4,
+   "npv_b_within_10pct": 45.7,
+   "payback_b_within_10pct": 79.1,
+   "option_accuracy": 93.2,
+   "surplus_kwh_mae": 1451.82,
+   "npv_a_mae": 5069.76,
+   "npv_b_mae": 11296.53,
+   "payback_b_mae": 0.95,
+   "seconds": 124.2,
+   "overall": 71.42
+  },
+  {
+   "variants": 5000,
+   "extra_features": true,
+   "real_runs": 1494,
+   "real_buildings": 24,
+   "surplus_kwh_within_10pct": 84.4,
+   "npv_a_within_10pct": 55.8,
+   "npv_b_within_10pct": 52.0,
+   "payback_b_within_10pct": 82.0,
+   "option_accuracy": 92.5,
+   "surplus_kwh_mae": 1300.57,
+   "npv_a_mae": 4581.74,
+   "npv_b_mae": 10358.38,
+   "payback_b_mae": 0.9,
+   "seconds": 186.5,
+   "overall": 73.34
+  },
+  {
+   "variants": 10000,
+   "extra_features": true,
+   "real_runs": 1494,
+   "real_buildings": 24,
+   "surplus_kwh_within_10pct": 84.7,
+   "npv_a_within_10pct": 65.6,
+   "npv_b_within_10pct": 51.6,
+   "payback_b_within_10pct": 81.7,
+   "option_accuracy": 92.2,
+   "surplus_kwh_mae": 1298.02,
+   "npv_a_mae": 3561.17,
+   "npv_b_mae": 10533.26,
+   "payback_b_mae": 0.91,
+   "seconds": 159.0,
+   "overall": 75.16
+  },
+  {
+   "variants": 26500,
+   "extra_features": true,
+   "real_runs": 1494,
+   "real_buildings": 24,
+   "surplus_kwh_within_10pct": 85.2,
+   "npv_a_within_10pct": 68.9,
+   "npv_b_within_10pct": 52.5,
+   "payback_b_within_10pct": 82.6,
+   "option_accuracy": 92.8,
+   "surplus_kwh_mae": 1255.3,
+   "npv_a_mae": 3061.4,
+   "npv_b_mae": 10104.02,
+   "payback_b_mae": 0.88,
+   "seconds": 187.0,
+   "overall": 76.4
+  }
+ ],
+ "importance": {
+  "self_use_share": [
+   {
+    "feature": "demand_ratio",
+    "value": 1.9405
+   },
+   {
+    "feature": "weekend",
+    "value": 0.0079
+   },
+   {
+    "feature": "kind",
+    "value": 0.0062
+   },
+   {
+    "feature": "kwh_per_kwp",
+    "value": 0.0011
+   },
+   {
+    "feature": "kwp",
+    "value": 0.0001
+   }
+  ],
+  "surplus_kwh": [
+   {
+    "feature": "demand_ratio",
+    "value": 1.9398
+   },
+   {
+    "feature": "weekend",
+    "value": 0.0079
+   },
+   {
+    "feature": "kind",
+    "value": 0.0062
+   },
+   {
+    "feature": "kwh_per_kwp",
+    "value": 0.0011
+   },
+   {
+    "feature": "kwp",
+    "value": 0.0001
+   }
+  ],
+  "npv_b": [
+   {
+    "feature": "demand_ratio",
+    "value": 1.2891
+   },
+   {
+    "feature": "guest_demand_kwh",
+    "value": 0.5555
+   },
+   {
+    "feature": "kwp",
+    "value": 0.1728
+   },
+   {
+    "feature": "kwh_per_kwp",
+    "value": 0.1016
+   },
+   {
+    "feature": "route",
+    "value": 0.0432
+   }
+  ],
+  "recommended": [
+   {
+    "feature": "guest_demand_kwh",
+    "value": 0.2756
+   },
+   {
+    "feature": "demand_ratio",
+    "value": 0.2359
+   },
+   {
+    "feature": "kwp",
+    "value": 0.1007
+   },
+   {
+    "feature": "kind",
+    "value": 0.0145
+   },
+   {
+    "feature": "weekend",
+    "value": 0.0113
+   }
+  ]
+ },
+ "quantile_coverage": {
+  "target": 0.8,
+  "surplus_kwh": {
+   "raw": 0.7403,
+   "calibrated": 0.8059
+  },
+  "npv_a": {
+   "raw": 0.4076,
+   "calibrated": 0.7972
+  },
+  "npv_b": {
+   "raw": 0.583,
+   "calibrated": 0.7963
+  },
+  "payback_b": {
+   "raw": 0.5341,
+   "calibrated": 0.7979
+  }
+ },
+ "city": {
+  "min_footprint_m2": 400.0,
+  "trained_district": "Sant Martí",
+  "funnel": {
+   "plots_with_buildings": 69911,
+   "footprint_400": 14043,
+   "residential_or_agri": 9898,
+   "no_use": 169,
+   "studied": 14,
+   "kept": 3962,
+   "estimated": 3949
+  },
+  "A": 1716,
+  "B": 2233,
+  "extrapolated": 3204,
+  "by_use": {
+   "3_industrial": 1013,
+   "4_1_office": 808,
+   "4_2_retail": 758,
+   "4_3_publicServices": 1383
+  },
+  "by_district": {
+   "(none)": {
+    "hosts": 2,
+    "A": 0,
+    "B": 2
+   },
+   "Ciutat Vella": {
+    "hosts": 374,
+    "A": 262,
+    "B": 112
+   },
+   "Eixample": {
+    "hosts": 621,
+    "A": 489,
+    "B": 132
+   },
+   "Gràcia": {
+    "hosts": 195,
+    "A": 101,
+    "B": 94
+   },
+   "Horta-Guinardó": {
+    "hosts": 180,
+    "A": 52,
+    "B": 128
+   },
+   "Les Corts": {
+    "hosts": 188,
+    "A": 95,
+    "B": 93
+   },
+   "Nou Barris": {
+    "hosts": 148,
+    "A": 26,
+    "B": 122
+   },
+   "Sant Andreu": {
+    "hosts": 479,
+    "A": 90,
+    "B": 389
+   },
+   "Sant Martí": {
+    "hosts": 745,
+    "A": 267,
+    "B": 478
+   },
+   "Sants-Montjuïc": {
+    "hosts": 666,
+    "A": 143,
+    "B": 523
+   },
+   "Sarrià-Sant Gervasi": {
+    "hosts": 351,
+    "A": 191,
+    "B": 160
+   }
+  }
+ },
+ "poblenou": {
+  "estimated": 388,
+  "A": 176,
+  "B": 212
+ },
+ "bulk_check": {
+  "mapping_public_services": "school",
+  "buildings": 411,
+  "compared": 411,
+  "errors": 0,
+  "kind_match_pct": 88.3,
+  "floor_diff_pct_median": 0.1,
+  "floor_diff_pct_p90": 371.1,
+  "demand_diff_pct_median": 15.1,
+  "demand_diff_pct_p90": 370.2,
+  "option_match_pct": 90.3,
+  "studied_option_match": "13 of 13"
+ },
+ "local_vs_live": {
+  "compared": 164,
+  "same_option": 164
+ },
+ "roof_size_error_pct": {
+  "usable_area": 64.486,
+  "kwp_per_m2": 32.8
+ },
+ "two_buildings": [
+  {
+   "id": "p180",
+   "name": "Pallars 180 (P180)",
+   "estimate": {
+    "kwp": 110.07,
+    "self_use_share": 0.9957,
+    "surplus_kwh": 608.1,
+    "npv_a": 92411.9,
+    "npv_b": 90967.0,
+    "payback_a": 6.7,
+    "payback_b": 6.9,
+    "recommended": "A"
+   },
+   "pipeline": {
+    "kwp": 97.2,
+    "n_guests": 0,
+    "self_use_share": 0.999,
+    "surplus_kwh": 137.0,
+    "npv_a": 95616.29,
+    "npv_b": null,
+    "payback_a": 6.2167,
+    "payback_b": null,
+    "recommended": "A"
+   }
+  },
+  {
+   "id": "esc_pereiv",
+   "name": "Escola Pere IV",
+   "estimate": {
+    "kwp": 98.99,
+    "self_use_share": 0.4697,
+    "surplus_kwh": 66345.9,
+    "npv_a": 23904.2,
+    "npv_b": 58470.1,
+    "payback_a": 9.9,
+    "payback_b": 7.8,
+    "recommended": "B"
+   },
+   "pipeline": {
+    "kwp": 108.0,
+    "n_guests": 28,
+    "self_use_share": 0.4283,
+    "surplus_kwh": 78475.0,
+    "npv_a": 20504.55,
+    "npv_b": 60917.41,
+    "payback_a": 10.5,
+    "payback_b": 7.942,
+    "recommended": "B"
+   }
+  }
+ ],
+ "keep_rule": {
+  "source": "Pipeline/surrogate/README.md 'Seven more schools and roof shape' and Pipeline/data/surrogate/run_log.md (14 Dec 2026)",
+  "columns": [
+   "self_use_share",
+   "surplus_kwh",
+   "npv_a",
+   "npv_b",
+   "payback_b",
+   "recommended"
+  ],
+  "first_13": {
+   "before": {
+    "buildings": 13,
+    "variants": 10000,
+    "within_10pct": [
+     100,
+     87,
+     64,
+     59,
+     80,
+     87
+    ]
+   },
+   "after": {
+    "buildings": 20,
+    "variants": 25000,
+    "within_10pct": [
+     100,
+     87,
+     70,
+     62,
+     77,
+     88
+    ]
+   }
+  },
+  "new_schools": {
+   "buildings": 7,
+   "before": {
+    "npv_a": 41,
+    "npv_b": 33,
+    "payback_b": 64,
+    "recommended": 88
+   },
+   "after": {
+    "npv_a": 64,
+    "npv_b": 41,
+    "payback_b": 80,
+    "recommended": 93
+   }
+  },
+  "max_drop_points": 3,
+  "rejected": {
+   "buildings": [
+    "Pamplona 86",
+    "Tànger 43"
+   ],
+   "panels_each": 4,
+   "npv_a_points": -7.5,
+   "npv_b_points": -8.6
+  },
+  "kept": {
+   "buildings": [
+    "Ramon Turró 133",
+    "Ciutat de Granada 47",
+    "Roc Boronat 99",
+    "Avinguda Litoral 49"
+   ],
+   "option_points": 2.6,
+   "largest_drop_points": -2.6
+  }
+ }
+}
