@@ -3,7 +3,9 @@
 Static HTML, CSS and JavaScript; there is no frontend build step.
 
 - `index.html` — owner view: choose a screened building and inspect roof potential, sharing and investment.
-- `research.html` — methods and evidence, including the hourly solar-versus-demand comparison and the AI models section before Sources.
+- `research.html` — methods and evidence, including the hourly solar-versus-demand comparison. The last sections are "6 Evidence and tests", "7 City Wide Model Research" and "8 Sources".
+- `research-ai-city.js` — Research section 7, "City Wide Model Research". Reads `data/ai_research.json`, made by `py -m surrogate.research_export` (run from `Pipeline/`).
+- `ai-beta.html` / `ai-beta.js` / `ai-beta.css` — AI estimate (beta) map. Reads `data/ai_estimates.json` (Poblenou) and `data/ai_estimates_bcn.json` (all Barcelona).
 - `latest-host-runs.js` / `latest-host-runs.css` — interactive comparison of the five Dec 3 public-building LiDAR runs, reading the generated owner and case JSON files.
 - `ai-models.html` — compatibility redirect to `research.html#ai-models`.
 - `data/` — pipeline-generated website inputs. Regenerate through step 09; do not edit generated results by hand. `cep9_sharing.geojson` is copied from `Pipeline/step01_select_host/cases/cep9_map.geojson` and supplies public host and participant footprints; the private homes group has no mapped footprint.
@@ -15,9 +17,9 @@ available modelled weekday profiles; other buildings show it only when their
 published case data includes compatible 24-hour profiles. The chart is a view
 of stored model outputs, not a new prediction.
 
-The current website has two functional pages: `index.html` (owner view) and
-`research.html` (research view). `ai-models.html` is a small compatibility
-redirect into the AI models section of Research. Older standalone UI prototypes
+The current website has three functional pages: `index.html` (owner view),
+`research.html` (research view) and `ai-beta.html` (AI estimate, beta). `ai-models.html` is a small compatibility
+redirect into the Evidence and tests section of Research. Older standalone UI prototypes
 have been removed so they cannot be mistaken for active website pages.
 
 From the project root, run:
@@ -30,7 +32,7 @@ Open `http://localhost:8000`. The owner view defaults to the OpenStreetMap 3D bu
 
 ## Browser checks
 
-Install the requirements and have Google Chrome available, then run from the project root:
+The checks use Python Playwright (no Node needed). Install the requirements and have Google Chrome available, then run from the project root:
 
 ```powershell
 .venv\Scripts\python.exe UI/tests/research_smoke.py
@@ -38,6 +40,8 @@ Install the requirements and have Google Chrome available, then run from the pro
 ```
 
 These smoke checks cover desktop and mobile layouts, key building selections, the research chart, model tab, and fallback states. External fonts and maps are not required for the tests.
+
+Known failure (16 Dec 2026, also on main): `candidates_smoke.py` expects 15 studied buildings, but the list has 26.
 
 Run the local URL and anchor check with `python -m pytest UI/tests/test_local_links.py` from the project root.
 

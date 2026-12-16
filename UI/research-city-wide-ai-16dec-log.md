@@ -31,5 +31,7 @@ Branch `research-city-wide-ai-16dec`, from `main` at c7fae5fd.
 
 ## CHECK
 
-- `predict_check.json` (the two-building table) was last written just before the final roof-size update on 14 Dec, so its AI system sizes may differ slightly from the current model's.
-- `Pipeline/surrogate/README.md` still gives the 53% and 35% roof-size errors and the 20-building training counts in other sections. Only the ranges part was updated.
+Both points were closed on 16 Dec 2026, after PR #46:
+
+- `predict_check.json` was refreshed with the current models, so the two-building table shows new AI values.
+- `Pipeline/surrogate/README.md` now gives the 24-building numbers throughout. Older numbers are only in dated history sections.

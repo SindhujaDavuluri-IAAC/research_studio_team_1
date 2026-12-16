@@ -2,14 +2,16 @@
   "catastro": "2936566DF3823F",
   "kind": "office",
   "note": "AI estimate. Run the full pipeline to confirm.",
+  "host_area": "dnprc",
+  "kind_estimated": false,
   "inputs": {
     "footprint_m2": 1581.8,
-    "usable_m2": 1139.9,
-    "kwp": 110.07,
-    "yearly_kwh": 139239,
-    "est_surplus_kwh": 621,
+    "usable_m2": 730.8,
+    "kwp": 91.17,
+    "yearly_kwh": 111273,
+    "est_surplus_kwh": 129,
     "floor_m2": 9351,
-    "n_guests": 2.0,
+    "n_guests": 20.0,
     "lat": null,
     "lon": null,
     "host_demand_kwh": 907047,
@@ -22,76 +24,90 @@
     "weekend": "open",
     "route": "legal",
     "pv_offday_share": 0.3255,
-    "est_surplus_share": 0.0045,
-    "guest_daytime_share": 0.4851619072071474,
-    "kwh_per_kwp": 1265.0,
-    "demand_ratio": 6.5143011662141195,
+    "est_surplus_share": 0.0012,
+    "guest_daytime_share": 0.44959724587627836,
+    "kwh_per_kwp": 1220.5,
+    "demand_ratio": 8.15154617384139,
     "guests_office": 1.0,
-    "guests_shop": 0.0,
-    "guests_school": 1.0,
-    "guests_home": 0.0,
+    "guests_shop": 7.0,
+    "guests_school": 0.0,
+    "guests_home": 6.0,
     "guests_other": 0.0,
-    "guest_demand_kwh": 1131456.0
+    "guest_demand_kwh": 3730507.0,
+    "compactness": 0.2793,
+    "axis_angle_deg": 44.23,
+    "rect_fill": 0.4604,
+    "floors_max": 8,
+    "n_parts": 9,
+    "tallest_share": 0.47
   },
   "assumptions": {
-    "usable_m2": "footprint 1,582 m2 x 0.721 (median usable/footprint of the real buildings) (ASSUMPTION)",
-    "kwp": "usable m2 x 0.0966 kWp/m2 (median of the real buildings) (ASSUMPTION)",
-    "kwh_per_kwp": "1265 (median of the LiDAR runs) (ASSUMPTION)",
+    "usable_m2": "footprint 1,582 m2 x 0.462 (hgb roof sub-model from the footprint shape; median of the real buildings 0.673)",
+    "kwp": "usable m2 x 0.1248 kWp/m2 (hgb roof sub-model from the footprint shape)",
+    "kwh_per_kwp": "1220 (median of the real buildings (ASSUMPTION); LiDAR runs)",
     "pv_profile": "hour-by-hour median of the studied roofs' normalised PV profiles, scaled to the yearly kWh (ASSUMPTION); it gives pv_offday_share and est_surplus_kwh",
     "demand_kwh": "9,351 m2 (Catastro values stored in status.json / real_footprints.json (Catastro refused new requests)) x 97 kWh/m2 (office, base, step 05)",
     "guests": "median guest count and demand of the real 100 m searches (ASSUMPTION)"
   },
   "input_ranges": {
     "kwp": [
-      32.23,
-      375.9
+      26.39,
+      315.02
     ],
     "yearly_kwh": [
-      37189,
-      521331
+      30743,
+      402746
     ],
-    "how": "estimate / 3.42 to x 3.42 (kWp) and / 3.74 to x 3.74 (kWh): 80th percentile of the error when each studied building's kWp and kWh come from the other buildings' medians"
+    "how": "estimate / 3.46 to x 3.46 (kWp) and / 3.62 to x 3.62 (kWh): 80th percentile of the error when each studied building's kWp and kWh come from the other buildings' medians"
   },
   "estimate": {
     "self_use_share": {
-      "estimate": 0.9957,
-      "low": 0.9849,
-      "high": 1.0
+      "estimate": 1.0,
+      "low": 0.989,
+      "high": 1.0,
+      "range_from": "shared_band"
     },
     "surplus_kwh": {
-      "estimate": 608.1,
+      "estimate": 0.0,
       "low": 0.0,
-      "high": 2067.9
+      "high": 618.2,
+      "range_from": "quantile"
     },
     "shared_kwh": {
-      "estimate": 853.0,
+      "estimate": 1595.1,
       "low": 0.0,
-      "high": 6406.1
+      "high": 8138.5,
+      "range_from": "shared_band"
     },
     "grid_kwh": {
-      "estimate": 481.8,
+      "estimate": 0.0,
       "low": 0.0,
-      "high": 7032.8
+      "high": 5411.7,
+      "range_from": "shared_band"
     },
     "npv_a": {
-      "estimate": 92411.9,
-      "low": 87654.2,
-      "high": 97169.6
+      "estimate": 70855.2,
+      "low": 69108.5,
+      "high": 73164.8,
+      "range_from": "quantile"
     },
     "npv_b": {
-      "estimate": 90967.0,
-      "low": 76834.4,
-      "high": 105099.7
+      "estimate": 70222.4,
+      "low": 67241.6,
+      "high": 75228.8,
+      "range_from": "quantile"
     },
     "payback_a": {
-      "estimate": 6.7,
-      "low": 6.3,
-      "high": 7.2
+      "estimate": 6.9,
+      "low": 6.6,
+      "high": 7.2,
+      "range_from": "shared_band"
     },
     "payback_b": {
-      "estimate": 6.9,
-      "low": 6.1,
-      "high": 7.7
+      "estimate": 7.1,
+      "low": 6.7,
+      "high": 7.4,
+      "range_from": "quantile"
     },
     "recommended": {
       "estimate": "A",
@@ -101,5 +117,5 @@
       }
     }
   },
-  "seconds": 0.32
+  "seconds": 0.84
 }
