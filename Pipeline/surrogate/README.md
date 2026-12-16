@@ -157,14 +157,14 @@ The last live request was the host's floor area by use (Consulta_DNPRC). `local_
 ## Per-building ranges (`quantiles.py`, 14 Dec 2026)
 
 - For surplus, NPV A, NPV B and payback B, each estimate now has its own range: the 10th and 90th percentile from two extra models per target (HistGradientBoostingRegressor with `loss="quantile"`), instead of one shared ± for every building. The other values keep the shared ±.
-- Checked with each studied building left out: on their own the quantile ranges held only 37-70% of the real runs, not the 80% they should, because they learn the spread between variants of known buildings, not the extra error on an unseen building. So each range is widened by a margin learnt from the other buildings (conformalised quantile regression). With that, the ranges hold 79-80% of the real runs:
+- Checked with each studied building left out: on their own the quantile ranges held only 41-74% of the real runs, not the 80% they should, because they learn the spread between variants of known buildings, not the extra error on an unseen building. So each range is widened by a margin learnt from the other buildings (conformalised quantile regression). With that, the ranges hold 80-81% of the real runs (the 24-building models, `models/quantiles.json`):
 
 | Target | Raw 10-90 range | Widened |
 |---|---|---|
-| Surplus kWh | 70% | 80% |
-| NPV A | 37% | 79% |
-| NPV B | 57% | 80% |
-| Payback B | 55% | 79% |
+| Surplus kWh | 74.0% | 80.6% |
+| NPV A | 40.8% | 79.7% |
+| NPV B | 58.3% | 79.6% |
+| Payback B | 53.4% | 79.8% |
 
 - `pick_next.py` ranks the Poblenou estimates by how unsure the model is (width of the NPV B range / NPV B), to choose which buildings to run through the full pipeline next. See `data/surrogate/next_picks.json`.
 

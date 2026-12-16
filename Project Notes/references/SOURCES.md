@@ -231,3 +231,14 @@ Every row of `costs.csv` has a `source` and a `status` (`sourced` or `ASSUMPTION
 | [Madrid open data: municipal building energy, monthly](https://datos.madrid.es/dataset/?tags=kwh) and [its structure PDF (May 2024)](https://datos.madrid.es/FWProjects/egob/Catalogo/Energia/ficheros/Estructura_DS_Consumo_energ%C3%ADa_edificios_municipales.pdf) | Monthly kWh per municipal building and sensor since 2020, with building type and coordinates. Not hourly |
 | [Building Data Genome 2, Zenodo](https://zenodo.org/records/3887306) | 1,636 non-residential buildings, 2 years hourly, 19 sites in North America and Europe, CC BY 4.0. No Spanish site confirmed |
 | `Models/model_02_demand/daily_demand_gradient_boosted/` (historical training run) | Time-of-day shares and daily averages by building type from 2,960 real Spanish supply points (168 education, 252 office, 320 retail, 504 household). Mostly Basque Country and Navarre. The trained table is experimental; Daria's later held-out type-average shape is the selected baseline. |
+
+## AI surrogate (added 16 Dec 2026; `Pipeline/surrogate/`, Research page section "City Wide Model Research")
+
+| Source | What it backs up |
+|---|---|
+| Dirección General del Catastro, INSPIRE ATOM bulk download: [Buildings](https://www.catastro.hacienda.gob.es/INSPIRE/buildings/ES.SDGC.BU.atom.xml), [Parcels](https://www.catastro.hacienda.gob.es/INSPIRE/CadastralParcels/ES.SDGC.CP.atom.xml), [Addresses](https://www.catastro.hacienda.gob.es/INSPIRE/Addresses/ES.SDGC.AD.atom.xml) ([service page](https://www.catastro.hacienda.gob.es/webinspire/index_eng.html)) | Building outlines, floors, use and addresses for all 3,949 estimated Barcelona roofs (extract of 21 Aug 2026) |
+| Ajuntament de Barcelona, Open Data BCN, [districts and barris, dataset 20170706-districtes-barris](https://opendata-ajuntament.barcelona.cat/data/dataset/808daafa-d9ce-48c0-925a-fa5afdb1ed41) | The district of each estimated roof, and which roofs lie outside Sant Martí (extrapolated) |
+| [scikit-learn, histogram-based gradient boosting](https://scikit-learn.org/stable/modules/ensemble.html#histogram-based-gradient-boosting) (HistGradientBoostingRegressor / Classifier) | The 8 regressors, the A/B classifier and the quantile models |
+| [scikit-learn, permutation importance](https://scikit-learn.org/stable/modules/permutation_importance.html) | The "What drives the answer" card: which inputs matter most |
+| Romano, Patterson and Candès (2019), [Conformalized Quantile Regression](https://arxiv.org/abs/1905.03222), NeurIPS 2019 | How the 10-90 ranges are widened so they hold about 80% of real runs |
+| Friedman (2001), [Greedy function approximation: a gradient boosting machine](https://doi.org/10.1214/aos/1013203451), Annals of Statistics 29(5) | What gradient boosting is |
